@@ -1,0 +1,28 @@
+# Yerel sistem dosyaları
+.DS_Store
+Thumbs.db
+
+# Gizli ve makineye özel ayarlar
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Bağımlılıklar ve üretilen çıktılar
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+bin/
+obj/
+
+# Yerel günlükler ve editör dosyaları
+*.log
+.idea/
+.vscode/
