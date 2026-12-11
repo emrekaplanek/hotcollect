@@ -37,7 +37,14 @@ import "./style.css";
 
 function App() {
   const [session, setSession] = useState(null),
-    [garage, setGarage] = useState(emptyGarage),
+    [garage, setGarage] = useState(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("hotcollect-demo"));
+        return saved?.cars && saved?.lists ? saved : sampleGarage();
+      } catch {
+        return sampleGarage();
+      }
+    }),
     [version, setVersion] = useState(0),
     [page, setPage] = useState("overview"),
     [filter, setFilter] = useState(""),
@@ -52,29 +59,19 @@ function App() {
     [candidates, setCandidates] = useState([]),
     [scanPhoto, setScanPhoto] = useState(null),
     [mobileNav, setMobileNav] = useState(false),
-    [demo, setDemo] = useState(
-      localStorage.getItem("hotcollect-demo-active") === "1",
-    );
+    [demo, setDemo] = useState(true);
   const dialogRef = useRef(null);
   const notify = (text) => setToast(text);
   useEffect(() => {
     api("/session")
       .then(async (s) => {
         setSession(s);
-        if (s.authenticated) {
+        if (s.authenticationEnabled && s.authenticated) {
           const d = await api("/garage");
           setGarage(d.garage);
           setVersion(d.version);
           setDemo(false);
           localStorage.removeItem("hotcollect-demo-active");
-        } else if (demo) {
-          try {
-            const d = JSON.parse(localStorage.getItem("hotcollect-demo"));
-            if (d?.cars && d?.lists) setGarage(d);
-            else setGarage(sampleGarage());
-          } catch {
-            setGarage(sampleGarage());
-          }
         }
       })
       .catch((e) => notify(e.message));
@@ -243,7 +240,7 @@ function App() {
       if (demo) {
         if (format === "xlsx")
           return notify(
-            "XLSX dışa aktarma Google hesabıyla sunucu modunda kullanılabilir. Demoda CSV veya JSON indirebilirsin.",
+            "XLSX aktarımı sunucu bağlantısı gerektiriyor. Yerel modda CSV veya JSON indirebilirsin.",
           );
         if (format === "json")
           return download(
@@ -369,7 +366,7 @@ function App() {
     e.preventDefault();
     if (demo || !session?.authenticated)
       return notify(
-        "Gerçek fotoğraf tanıma için Google ile giriş ve Gemini bağlantısı gerekiyor. Elle fotoğraflı kayıt ekleyebilirsin.",
+        "Fotoğraf tanıma henüz etkin değil. Şimdilik fotoğraflı elle kayıt ekleyebilirsin.",
       );
     const files = [...e.target.elements.photos.files];
     if (
@@ -531,7 +528,7 @@ function App() {
             Sana ait bir garaj.
             <small>
               {demo
-                ? "Demo kayıtların bu tarayıcıda."
+                ? "Kayıtların bu tarayıcıda."
                 : "Koleksiyonun hesabınla birlikte."}
             </small>
           </p>
@@ -539,35 +536,34 @@ function App() {
         <div className="profile">
           <span className="avatar">{session?.name?.[0] || "H"}</span>
           <div>
-            <b>
-              {session?.name || (demo ? "Demo koleksiyoner" : "Koleksiyoner")}
-            </b>
+            <b>{session?.name || (demo ? "Koleksiyoner" : "Koleksiyoner")}</b>
             <small>
               {demo
-                ? "Tarayıcı demosu"
+                ? "Yerel çalışma"
                 : session?.authenticated
                   ? "Google hesabı"
                   : "Giriş yapılmadı"}
             </small>
           </div>
-          {(session?.authenticated || demo) && (
-            <button
-              title="Çıkış yap"
-              onClick={async () => {
-                if (demo) {
-                  localStorage.removeItem("hotcollect-demo-active");
-                  setDemo(false);
-                  setGarage(emptyGarage);
-                  nav("overview");
-                } else {
-                  await api("/logout", { method: "POST" });
-                  location.reload();
-                }
-              }}
-            >
-              <LogOut size={17} />
-            </button>
-          )}
+          {session?.authenticationEnabled &&
+            (session?.authenticated || demo) && (
+              <button
+                title="Çıkış yap"
+                onClick={async () => {
+                  if (demo) {
+                    localStorage.removeItem("hotcollect-demo-active");
+                    setDemo(false);
+                    setGarage(emptyGarage);
+                    nav("overview");
+                  } else {
+                    await api("/logout", { method: "POST" });
+                    location.reload();
+                  }
+                }}
+              >
+                <LogOut size={17} />
+              </button>
+            )}
         </div>
       </aside>
       {mobileNav && (
@@ -593,15 +589,15 @@ function App() {
           </div>
           <div className="headerActions">
             <span className="liveDot" />
-            <span>{demo ? "TARAYICI DEMOSU" : "İLK SÜRÜM"}</span>
-            {!session?.authenticated && (
+            <span>{demo ? "YEREL ÇALIŞMA" : "İLK SÜRÜM"}</span>
+            {session?.authenticationEnabled && !session?.authenticated && (
               <button
                 className="google"
                 onClick={() =>
                   session?.googleConfigured
                     ? location.assign("/auth/google")
                     : notify(
-                        "Google OAuth istemci bilgileri sunucuda henüz tanımlı değil. Tarayıcı demosunu kullanabilirsin.",
+                        "Google OAuth istemci bilgileri sunucuda henüz tanımlı değil. Yerel çalışmanu kullanabilirsin.",
                       )
                 }
               >
@@ -615,7 +611,7 @@ function App() {
             <div className="noticeBanner">
               <FlaskConical size={18} />
               <span>
-                <b>Demo modu.</b> Örnek araçlar katalog verisi değildir.
+                <b>Yerel mod.</b> Örnek araçlar katalog verisi değildir.
                 Değişikliklerin yalnızca bu tarayıcıda saklanır.
               </span>
               <button onClick={() => exportFile("json")}>

@@ -16,9 +16,11 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/HotCollect.Api --no-
 
 ## Deneme
 
-**Demoyu dene** düğmesiyle Google bilgisi olmadan örnek garajı açabilirsiniz. Demo yalnızca bu tarayıcının localStorage alanında saklanır; sunucuda oturum açmaz veya yetki denetimini atlamaz. Örnek araç/varyant kayıtları doğrulanmış katalog verisi değildir. Demoda kayıt/düzenleme/silme, adet, kondisyon, liste yönetimi, mükerrer birleştirme, istatistik, CSV/JSON dışa aktarma ve JSON geri yükleme denenebilir. XLSX dışa aktarma gerçek hesap modunda sunucudan üretilir. Fotoğraf tanıma, demo sonuç üretmez.
+Uygulama doğrudan **yerel modda** açılır; Google girişi şimdilik kapalıdır. Giriş veya demo başlatma düğmesi gerekmez. Mevcut tarayıcı kayıtları korunur. Demo yalnızca bu tarayıcının localStorage alanında saklanır; sunucuda oturum açmaz veya yetki denetimini atlamaz. Örnek araç/varyant kayıtları doğrulanmış katalog verisi değildir. Demoda kayıt/düzenleme/silme, adet, kondisyon, liste yönetimi, mükerrer birleştirme, istatistik, CSV/JSON dışa aktarma ve JSON geri yükleme denenebilir. XLSX dışa aktarma gerçek hesap modunda sunucudan üretilir. Fotoğraf tanıma, demo sonuç üretmez.
 
 ## Google OAuth ve Gemini
+
+İleride Google girişini etkinleştirmek için `Authentication__Google__Enabled=true` tanımlayın (varsayılan kapalı).
 
 Google Cloud Console'da OAuth onay ekranını ve **Web application** istemcisini oluşturun. Geliştirme modunda test kullanıcılarını ekleyin. Authorized redirect URI olarak `http://localhost:3000/signin-google` ve kullanacağınız HTTPS önizleme/üretim adresinin `/signin-google` yolunu tanımlayın. Port ve origin tam eşleşmelidir.
 
@@ -26,6 +28,7 @@ Sunucu ortamında aşağıdaki değişkenleri tanımlayın; gizli değerleri Git
 
 | Değişken | İşlev |
 | --- | --- |
+| `Authentication__Google__Enabled` | Google girişini etkinleştirir; varsayılan `false` |
 | `Authentication__Google__ClientId` | Google OAuth istemci kimliği |
 | `Authentication__Google__ClientSecret` | Google OAuth gizli anahtarı |
 | `Gemini__ApiKey` | Fotoğraf tanıma anahtarı |

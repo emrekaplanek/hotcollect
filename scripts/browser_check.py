@@ -13,12 +13,12 @@ with sync_playwright() as p:
  for width in [390,768]:
   page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'Overflow at {width}'
   page.screenshot(path=str(shots/f'mobile-{width}.png'),full_page=True)
- page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='Demoyu dene',exact=True).click()
- expect(page.get_by_text('Demo modu.',exact=True)).to_be_visible()
+ page.set_viewport_size({'width':1440,'height':1000});expect(page.get_by_role('button',name='Google ile giriş')).to_have_count(0)
+ expect(page.get_by_text('Yerel mod.',exact=True)).to_be_visible()
  page.get_by_role('button',name='Elle ekle',exact=True).click();page.get_by_label('Model adı',exact=True).fill('Test Porsche');page.get_by_label('Adet',exact=True).fill('2');page.get_by_role('button',name='Onayla ve kaydet').click();expect(page.get_by_role('dialog')).to_have_count(0)
  def stored():return page.evaluate('JSON.parse(localStorage.getItem("hotcollect-demo"))')
  assert len(stored()['cars'])==4 and stored()['cars'][0]['quantity']==2
- page.reload();expect(page.get_by_text('Demo modu.',exact=True)).to_be_visible();assert len(stored()['cars'])==4
+ page.reload();expect(page.get_by_text('Yerel mod.',exact=True)).to_be_visible();assert len(stored()['cars'])==4
  page.get_by_role('button',name='Yeni liste',exact=True).click();page.get_by_label('Liste adı',exact=True).fill('Porsche rafım');page.get_by_role('button',name='Listeyi oluştur').click();expect(page.get_by_role('dialog')).to_have_count(0)
  page.get_by_role('button',name='Araç ekle',exact=True).click();page.get_by_label('Model adı',exact=True).fill('Test Porsche');page.get_by_role('button',name='Onayla ve kaydet').click();expect(page.get_by_role('heading',name='Bu parça garajında var.')).to_be_visible();page.get_by_role('button',name='Adede ekle').click();expect(page.get_by_role('dialog')).to_have_count(0)
  car=next(c for c in stored()['cars'] if c['name']=='Test Porsche');assert car['quantity']==3 and 'Porsche rafım' in car['lists']

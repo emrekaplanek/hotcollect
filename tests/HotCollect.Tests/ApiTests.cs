@@ -34,6 +34,14 @@ public sealed class Factory : WebApplicationFactory<Program>
 public class ApiTests
 {
     static HttpClient User(Factory f, string id) { var c = f.CreateClient(); c.DefaultRequestHeaders.Add("Test-User", id); c.DefaultRequestHeaders.Add("X-HotCollect", "1"); return c; }
+    [Fact] public async Task GoogleAuthenticationIsDisabledByDefault()
+    {
+        using var f = new Factory(); using var c = f.CreateClient(new() { AllowAutoRedirect = false });
+        var session = await c.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>("/api/session");
+        Assert.False((bool)session!["authenticationEnabled"]!);
+        Assert.False((bool)session["googleConfigured"]!);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await c.GetAsync("/auth/google")).StatusCode);
+    }
     [Fact] public async Task AnonymousCannotAccessPrivateData()
     {
         using var f = new Factory(); using var c = f.CreateClient();
