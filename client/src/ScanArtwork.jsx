@@ -1,0 +1,48 @@
+import React from "react";
+import cardedSmall from "./assets/scan/carded-480.jpg";
+import carded from "./assets/scan/carded-900.jpg";
+import looseSmall from "./assets/scan/loose-480.jpg";
+import loose from "./assets/scan/loose-900.jpg";
+import sideSmall from "./assets/scan/side-480.jpg";
+import side from "./assets/scan/side-900.jpg";
+import "./scan-artwork.css";
+
+const artwork = {
+  Carded: [
+    cardedSmall,
+    carded,
+    "Kartonetli aracın turuncu hizalama köşeleriyle X-ray tarama illüstrasyonu",
+  ],
+  Loose: [
+    looseSmall,
+    loose,
+    "Kartonetsiz aracın ön çapraz açıdan X-ray tarama illüstrasyonu",
+  ],
+  Side: [
+    sideSmall,
+    side,
+    "Kartonetsiz aracın yan detaylarını gösteren X-ray tarama illüstrasyonu",
+  ],
+};
+
+// Presentation artwork only: never added to uploaded images or camera capture.
+export default function ScanArtwork({
+  type = "Loose",
+  className = "",
+  sizes = "(max-width: 639px) 90vw, 480px",
+}) {
+  const [small, large, alt] = artwork[type] || artwork.Loose;
+  return (
+    <img
+      className={"scan-artwork " + className}
+      src={large}
+      srcSet={`${small} 480w, ${large} 900w`}
+      sizes={sizes}
+      width="900"
+      height="900"
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}

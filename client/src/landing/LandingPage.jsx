@@ -19,7 +19,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { go, useApp } from "../App";
-import { Ghost } from "../components";
+import ScanArtwork from "../ScanArtwork";
 import GarageArtwork from "./GarageArtwork";
 import { request } from "../lib";
 import "./landing.css";
@@ -229,12 +229,14 @@ export default function LandingPage({ notice, dismissNotice }) {
         >
           <div className="landing-scan-visual">
             <div className="landing-scan-frame">
-              <Ghost />
-              <span className="landing-scan-corner tl" />
-              <span className="landing-scan-corner tr" />
-              <span className="landing-scan-corner bl" />
-              <span className="landing-scan-corner br" />
-              <div className="landing-scan-ray" />
+              <ScanArtwork
+                type="Carded"
+                sizes="(max-width: 599px) 42vw, 240px"
+              />
+              <ScanArtwork
+                type="Loose"
+                sizes="(max-width: 599px) 42vw, 240px"
+              />
             </div>
             <div className="landing-scan-label">
               <ScanLine size={18} />

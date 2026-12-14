@@ -31,6 +31,7 @@ test("themes, navigation and responsive overflow", async ({
       "collection",
       "lists",
       "stats",
+      "scan",
       "profile",
     ]) {
       await page.goto("/#" + route);
@@ -93,6 +94,14 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
   page,
 }) => {
   await page.goto("/#scan");
+  const artwork = page.locator(".scan-type > .scan-artwork");
+  await expect(artwork).toHaveCount(2);
+  for (const image of await artwork.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+  }
   await page
     .locator(".scan-type")
     .first()

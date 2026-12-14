@@ -15,6 +15,7 @@ import { useApp } from "../App";
 import { Ghost, Modal, VehicleCard } from "../components";
 import { request, readImage, imageUrl, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
+import ScanArtwork from "../ScanArtwork";
 const angleLabels = {
   Front: "Sağ ön çapraz · 45°",
   Base: "Alt yüz",
@@ -179,7 +180,7 @@ export default function Scan() {
               ],
             ].map(([t, title, text]) => (
               <article className="scan-type" key={t}>
-                <Ghost carded={t === "Carded"} />
+                <ScanArtwork type={t} />
                 <div>
                   <h2>{title}</h2>
                   <p>{text}</p>
@@ -311,7 +312,7 @@ export default function Scan() {
             </>
           ) : (
             <div className="empty">
-              <Ghost carded={type === "Carded"} />
+              <ScanArtwork type={type} />
               <h2>Aracını kadraja al.</h2>
               <p>
                 {type === "Carded"
@@ -501,7 +502,11 @@ function Guide({ type, angle, close, complete }) {
       title={carded ? "Kartonetli Çekim Rehberi" : "Kartonetsiz Çekim Rehberi"}
       close={close}
     >
-      <Ghost carded={carded} angle={angle} />
+      {angle === "Front" ? (
+        <ScanArtwork type={type} className="scan-guide-artwork" />
+      ) : (
+        <Ghost carded={carded} angle={angle} />
+      )}
       <h3>
         {carded
           ? "Tam üstten. Tam kadraj. Yansımasız."
@@ -530,6 +535,14 @@ function Guide({ type, angle, close, complete }) {
           </p>
         </div>
       </div>
+      {!carded && angle === "Front" && (
+        <figure className="scan-side-example">
+          <ScanArtwork type="Side" sizes="260px" />
+          <figcaption>
+            Yan detay örneği · İlk çekimde ön çapraz açıyı kullan.
+          </figcaption>
+        </figure>
+      )}
       <ul className="guide-tips">
         <li>Sade, mat zemin ve yumuşak dolaylı ışık kullan.</li>
         <li>

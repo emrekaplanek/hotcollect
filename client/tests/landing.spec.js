@@ -23,6 +23,15 @@ test("public landing promotes the product and keeps sign-in at the top right", a
     auth.getByRole("button", { name: "Yerel garajı aç" }),
   ).toBeVisible();
   await expect(page.locator(".landing-feature")).toHaveCount(4);
+  const scanArtwork = page.locator(".landing-scan-frame .scan-artwork");
+  await expect(scanArtwork).toHaveCount(2);
+  for (const image of await scanArtwork.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+  }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect(
     page.getByText(
       "Görsel tanıma bu ortamda demo modunda; gerçek araç analizi etkin değil.",

@@ -1,0 +1,35 @@
+.scan-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #000;
+}
+.scan-type > .scan-artwork {
+  max-height: 440px;
+}
+.scan-guide-artwork {
+  max-width: 380px;
+  margin: 0 auto 20px;
+  border-radius: var(--r-md);
+}
+.scan-side-example {
+  margin: 20px 0;
+}
+.scan-side-example .scan-artwork {
+  max-width: 260px;
+  margin: auto;
+  border-radius: var(--r-md);
+}
+.scan-side-example figcaption {
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.empty > .scan-artwork {
+  max-width: 300px;
+  margin: 0 auto 20px;
+  border-radius: var(--r-md);
+}
