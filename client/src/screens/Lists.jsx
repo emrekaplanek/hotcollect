@@ -1,0 +1,267 @@
+import React, { useState } from "react";
+import { Heart, Plus, Pencil, Trash2 } from "lucide-react";
+import { useApp, useResource, Resource, go } from "../App";
+import { Empty, VehicleCard, Modal, Pager } from "../components";
+import { request, defaultInstance, readImage } from "../lib";
+import { InstanceForm } from "./Collection";
+export default function Lists({ id }) {
+  const { revision, lists, open, wish, act, busy, notify } = useApp();
+  const [editor, setEditor] = useState(null),
+    [remove, setRemove] = useState(null),
+    [purchase, setPurchase] = useState(null),
+    [page, setPage] = useState(1);
+  const state = useResource(
+    id ? `/lists/${id}/items?page=${page}` : "/lists",
+    revision,
+  );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">TUTKUNU DÜZENLE</p>
+          <h1>{id ? state.data?.list?.name || "Listem" : "Listelerim"}</h1>
+          <p>
+            {id
+              ? state.data?.list?.description
+              : "Hayalindeki araçlardan takas için ayırdıklarına."}
+          </p>
+        </div>
+        <button
+          className="primary"
+          onClick={() => setEditor({ name: "", description: "" })}
+        >
+          <Plus size={18} />
+          Yeni Liste Oluştur
+        </button>
+      </div>
+      {id && (
+        <a href="#lists" className="back-link">
+          ← Tüm Listelerim
+        </a>
+      )}
+      <Resource state={state}>
+        {(d) =>
+          !id ? (
+            <div className="series-grid">
+              {d.map((l) => (
+                <article className="list-card" key={l.id}>
+                  <Heart />
+                  <h2>
+                    <a href={"#lists/" + l.id}>{l.name}</a>
+                  </h2>
+                  <p>{l.description || "Kendi seçkini oluştur."}</p>
+                  <strong>{l.count} varyant</strong>
+                  <div className="actions">
+                    <a className="button" href={"#lists/" + l.id}>
+                      Listeyi Aç ↗
+                    </a>
+                    <button
+                      className="icon-button"
+                      aria-label={l.name + " düzenle"}
+                      onClick={() => setEditor(l)}
+                    >
+                      <Pencil size={17} />
+                    </button>
+                    <button
+                      className="icon-button danger"
+                      aria-label={l.name + " sil"}
+                      onClick={() => setRemove(l)}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : d.items.length ? (
+            <>
+              <div className="vehicle-grid">
+                {d.items.map((i) => (
+                  <VehicleCard
+                    key={i.variant_id}
+                    item={i}
+                    open={open}
+                    wishlist={wish}
+                    extra={
+                      <div className="list-item-actions">
+                        {d.list.kind === "wishlist" && (
+                          <button
+                            disabled={busy}
+                            onClick={() => setPurchase(i)}
+                          >
+                            Satın Aldım
+                          </button>
+                        )}
+                        <button
+                          className="danger"
+                          aria-label={i.catalog.title + " listeden çıkar"}
+                          onClick={() => setRemove({ item: i })}
+                        >
+                          Çıkar
+                        </button>
+                        <label className="button small">
+                          Fotoğraf
+                          <input
+                            className="sr-only"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={async (e) => {
+                              try {
+                                const image = await readImage(
+                                  e.target.files[0],
+                                );
+                                await act(
+                                  () =>
+                                    request("/photos", {
+                                      variantId: i.variant_id,
+                                      listId: id,
+                                      image,
+                                    }),
+                                  "Kişisel liste fotoğrafı eklendi.",
+                                );
+                              } catch (err) {
+                                notify(err.message);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    }
+                  />
+                ))}
+              </div>
+              <Pager page={page} total={d.total} setPage={setPage} />
+            </>
+          ) : (
+            <Empty
+              title="Bu seçki seni bekliyor."
+              text="Katalogdan listene araç ekleyerek başla."
+              action={
+                <a className="button primary" href="#catalog">
+                  Kataloğu Keşfet
+                </a>
+              }
+            />
+          )
+        }
+      </Resource>
+      {editor && (
+        <Modal
+          title={editor.id ? "Listeyi Düzenle" : "Yeni Liste Oluştur"}
+          close={() => setEditor(null)}
+        >
+          <form
+            className="form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await act(
+                  () =>
+                    request(
+                      editor.id ? "/lists/" + editor.id : "/lists",
+                      { name: editor.name, description: editor.description },
+                      editor.id ? "PUT" : "POST",
+                    ),
+                  "Liste kaydedildi.",
+                )
+              )
+                setEditor(null);
+            }}
+          >
+            <label>
+              Liste adı
+              <input
+                required
+                maxLength={80}
+                value={editor.name}
+                onChange={(e) => setEditor({ ...editor, name: e.target.value })}
+              />
+            </label>
+            <label>
+              Açıklama
+              <textarea
+                maxLength={1000}
+                value={editor.description}
+                onChange={(e) =>
+                  setEditor({ ...editor, description: e.target.value })
+                }
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              Kaydet
+            </button>
+          </form>
+        </Modal>
+      )}
+      {remove && (
+        <Modal
+          title={
+            remove.item ? "Araç listeden çıkarılsın mı?" : "Liste silinsin mi?"
+          }
+          close={() => setRemove(null)}
+        >
+          <p>
+            {remove.item ? remove.item.catalog.title : remove.name}{" "}
+            kaldırılacak. Koleksiyonun ve katalog etkilenmez.
+          </p>
+          <button
+            className="danger"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                await act(
+                  () =>
+                    request(
+                      remove.item
+                        ? `/lists/${id}/items/${remove.item.variant_id}`
+                        : "/lists/" + remove.id,
+                      undefined,
+                      "DELETE",
+                    ),
+                  "Kaldırıldı.",
+                )
+              ) {
+                setRemove(null);
+                if (!remove.item) go("lists");
+              }
+            }}
+          >
+            Kaldır
+          </button>
+        </Modal>
+      )}
+      {purchase && (
+        <Modal
+          title={
+            purchase.owned ? "Yeni Kopyayla Koleksiyona Aktar" : "Satın Aldım"
+          }
+          close={() => setPurchase(null)}
+        >
+          {purchase.owned && (
+            <p>
+              Bu varyant zaten koleksiyonunda. Yeni bir fiziksel kopya eklenir.
+            </p>
+          )}
+          <InstanceForm
+            initial={defaultInstance}
+            busy={busy}
+            submit={async (instance) => {
+              if (
+                await act(
+                  () =>
+                    request(`/lists/${id}/purchase`, {
+                      variantId: purchase.variant_id,
+                      instance,
+                      addCopy: purchase.owned,
+                    }),
+                  "Koleksiyona eklendi ve istek listesinden çıkarıldı.",
+                )
+              )
+                setPurchase(null);
+            }}
+          />
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,206 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using HotCollect;
+using HotCollect.Application;
+using HotCollect.Domain;
+using HotCollect.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+using SkiaSharp;
+using Xunit;
+
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute() { if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION"))) Skip = "HOTCOLLECT_TEST_CONNECTION gerekli; production veritabanı kullanılmaz."; }
+}
+public sealed class FakeAnalyzer : IVehicleAnalyzer
+{
+    public int Calls;
+    public Exception? Error;
+    public AiAnalysis Result = new(new Features { ProductCode = "CFH97", ModelName = "'68 COPO Camaro", Color = "Purple", ModerationResult = new("Inconclusive", true, null, true, []) }, false, "fake-test", 10);
+    public async Task<AiAnalysis> Analyze(ScanImage[] i, string t, JsonElement? e, CancellationToken ct) { Interlocked.Increment(ref Calls); await Task.Delay(40, ct); if (Error is not null) throw Error; return Result; }
+}
+public sealed class MvpFactory : WebApplicationFactory<Program>
+{
+    public readonly FakeAnalyzer Analyzer = new();
+    public readonly string UserId = "test-" + Guid.NewGuid();
+    readonly string directory = Path.Combine(Path.GetTempPath(), "hc-mvp-" + Guid.NewGuid());
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        var connection = Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION")!;
+        if (new NpgsqlConnectionStringBuilder(connection).Database != "hotmigrator_test") throw new InvalidOperationException("Testler yalnız hotmigrator_test üzerinde çalışır.");
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Catalog", connection); builder.UseSetting("Database:AutoMigrate", "true"); builder.UseSetting("DataDirectory", directory);
+        builder.ConfigureServices(s => { s.AddAuthentication(o => { o.DefaultAuthenticateScheme = "Test"; o.DefaultChallengeScheme = "Test"; }).AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MvpAuth>("Test", _ => { }); s.RemoveAll<IVehicleAnalyzer>(); s.AddSingleton<IVehicleAnalyzer>(Analyzer); });
+    }
+    public HttpClient Client(string? user = null, bool admin = false)
+    { var c = CreateClient(); c.DefaultRequestHeaders.Add("Test-User", user ?? UserId); if (admin) c.DefaultRequestHeaders.Add("Test-Admin", "1"); c.DefaultRequestHeaders.Add("X-HotCollect", "1"); return c; }
+    protected override void Dispose(bool disposing) { base.Dispose(disposing); if (Directory.Exists(directory)) Directory.Delete(directory,true); }
+}
+public sealed class MvpAuth(Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions> o, Microsoft.Extensions.Logging.ILoggerFactory l, System.Text.Encodings.Web.UrlEncoder e) : Microsoft.AspNetCore.Authentication.AuthenticationHandler<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions>(o,l,e)
+{
+    protected override Task<Microsoft.AspNetCore.Authentication.AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue("Test-User",out var user)) return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.NoResult());
+        var claims = new List<System.Security.Claims.Claim> { new(System.Security.Claims.ClaimTypes.NameIdentifier,user.ToString()) };
+        if (Request.Headers.ContainsKey("Test-Admin")) claims.Add(new(System.Security.Claims.ClaimTypes.Role,"Admin"));
+        return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(new(new(new System.Security.Claims.ClaimsIdentity(claims,"Test")),"Test")));
+    }
+}
+public class MvpTests
+{
+    public static ScanImage Image()
+    { using var bitmap = new SKBitmap(300,200);bitmap.Erase(new SKColor(80,100,120));using var image=SKImage.FromBitmap(bitmap);using var encoded=image.Encode(SKEncodedImageFormat.Jpeg,85);return new("image/jpeg",Convert.ToBase64String(encoded.ToArray())); }
+    static async Task<Guid> Variant(HttpClient c,string sku="CFH97")
+    { var data = await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q="+sku); return Guid.Parse((string)data!["items"]![0]!["variant_id"]!); }
+    static async Task<Guid> Wishlist(HttpClient c)
+    { var data=await c.GetFromJsonAsync<JsonArray>("/api/v1/lists"); return Guid.Parse((string)data!.Single(l=>(string?)l!["kind"]=="wishlist")!["id"]!); }
+    [Fact] public void MatcherDoesNotConfuseSameSkuDifferentWheels()
+    {
+        var cfg=new ConfigurationBuilder().Build(); var f=new Features{ProductCode="CFH97",WheelType="MC5"};
+        var one=CatalogMatcher.Score(f,JsonSerializer.SerializeToElement(new{sku="CFH97",wheel_types="MC5"}),cfg);
+        var two=CatalogMatcher.Score(f,JsonSerializer.SerializeToElement(new{sku="CFH97",wheel_types="PR5"}),cfg);
+        Assert.True(one.Score>two.Score);Assert.Equal(35,two.Score);Assert.Contains("Jant aynı",one.Reasons);
+    }
+    [Fact] public async Task FakeImageAndOversizedDimensionsRejected()
+    {
+        await Assert.ThrowsAsync<AppError>(()=>ImageProcessor.Clean(new("image/png",Convert.ToBase64String(new byte[500])),default));
+        using var bitmap=new SKBitmap(100,100);using var image=SKImage.FromBitmap(bitmap);using var encoded=image.Encode(SKEncodedImageFormat.Jpeg,85);using var stream=new MemoryStream(encoded.ToArray());
+        await Assert.ThrowsAsync<AppError>(()=>ImageProcessor.Clean(new("image/jpeg",Convert.ToBase64String(stream.ToArray())),default));
+    }
+    [Fact] public async Task ExifRemovedAndMimeMismatchRejected()
+    {
+        var original=Image();var input=Convert.FromBase64String(original.Data);
+        // Insert a valid JPEG APP1 segment containing synthetic EXIF metadata.
+        var marker=System.Text.Encoding.ASCII.GetBytes("Exif\0\0Private Name GPS");
+        var bytesWithMetadata=new byte[input.Length+marker.Length+4];input.AsSpan(0,2).CopyTo(bytesWithMetadata);bytesWithMetadata[2]=0xff;bytesWithMetadata[3]=0xe1;bytesWithMetadata[4]=0;bytesWithMetadata[5]=(byte)(marker.Length+2);marker.CopyTo(bytesWithMetadata,6);input.AsSpan(2).CopyTo(bytesWithMetadata.AsSpan(marker.Length+6));
+        var bytes=await ImageProcessor.Clean(new("image/jpeg",Convert.ToBase64String(bytesWithMetadata)),default);
+        Assert.DoesNotContain("Private Name",System.Text.Encoding.ASCII.GetString(bytes));using var stream=new MemoryStream(input);
+        await Assert.ThrowsAsync<AppError>(()=>ImageProcessor.Clean(new("image/png",Convert.ToBase64String(stream.ToArray())),default));
+    }
+    [Fact] public void IncompleteAiResponseRejected() => Assert.Throws<JsonException>(()=>GeminiAnalyzer.Validate(new Features()));
+    [PostgresFact] public async Task CatalogPreservesKnownVariantsAndNullFields()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var data=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=CFH97");
+        Assert.Equal(2,data!["items"]!.AsArray().Count);Assert.Equal(2,data["items"]!.AsArray().Select(i=>(string)i!["variant_id"]!).Distinct().Count());
+        var hyx=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=HYX26&year=2025");var catalog=hyx!["items"]![0]!["catalog"]!;Assert.Null(catalog["mainline_index"]);Assert.Equal("2/10",(string)catalog["series_index"]!);Assert.Null(catalog["images"]);
+        var scales=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=HWT05");Assert.Equal("1/43",(string)scales!["items"]![0]!["catalog"]!["scale"]!);
+    }
+    [PostgresFact] public async Task CatalogPaginationAndFiltersAreServerSide()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var data=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?year=2025&brand=Chevrolet&pageSize=2");Assert.Equal(2,data!["items"]!.AsArray().Count);Assert.All(data["items"]!.AsArray(),i=>{Assert.Equal(2025,(int)i!["catalog"]!["release_year"]!);Assert.Equal("Chevrolet",(string)i["catalog"]!["oem"]!);});
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/catalog?pageSize=10000")).StatusCode);
+    }
+    [PostgresFact] public async Task ConcurrentAddsCreateOneRootAndCopyMustBeExplicit()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c);var body=new CollectionInput(v,new());var results=await Task.WhenAll(Enumerable.Range(0,6).Select(_=>c.PostAsJsonAsync("/api/v1/collection",body)));
+        Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(5,results.Count(r=>r.StatusCode==HttpStatusCode.Conflict));
+        Assert.Equal(HttpStatusCode.OK,(await c.PostAsJsonAsync("/api/v1/collection",body with{AddCopy=true,Instance=new(Packaging:"Loose",Condition:"Worn")})).StatusCode);
+        var collection=await c.GetFromJsonAsync<JsonObject>("/api/v1/collection");Assert.Single(collection!["items"]!.AsArray());Assert.Equal(2,(int)collection["items"]![0]!["quantity"]!);
+        var instances=await c.GetFromJsonAsync<JsonArray>("/api/v1/collection/"+(string)collection["items"]![0]!["id"]!+"/instances");Assert.Equal(2,instances!.Count);Assert.Contains(instances,i=>(string)i!["packaging"]! == "Loose");
+    }
+    [PostgresFact] public async Task ListsAreIdempotentAndOwnershipIsEnforced()
+    {
+        using var f=new MvpFactory();using var a=f.Client();using var b=f.Client(f.UserId+"-other");var list=await Wishlist(a);var v=await Variant(a);
+        await Task.WhenAll(Enumerable.Range(0,5).Select(_=>a.PostAsJsonAsync($"/api/v1/lists/{list}/items",new VariantInput(v))));
+        var items=await a.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{list}/items");Assert.Single(items!["items"]!.AsArray());
+        Assert.Equal(HttpStatusCode.NotFound,(await b.GetAsync($"/api/v1/lists/{list}/items")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await b.PostAsJsonAsync($"/api/v1/lists/{list}/items",new VariantInput(v))).StatusCode);
+        Assert.Equal(3,(await a.GetFromJsonAsync<JsonArray>("/api/v1/lists"))!.Count);
+        var duplicate=await a.PostAsJsonAsync("/api/v1/lists",new ListInput("Porsche Koleksiyonum","Özel seçki"));Assert.Equal(HttpStatusCode.OK,duplicate.StatusCode);
+    }
+    [PostgresFact] public async Task WishlistTransferRollsBackOnDuplicateAndKeepsCollectionWhenListDeleted()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c);var l=await Wishlist(c);await c.PostAsJsonAsync($"/api/v1/lists/{l}/items",new VariantInput(v));await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()));
+        Assert.Equal(HttpStatusCode.Conflict,(await c.PostAsJsonAsync($"/api/v1/lists/{l}/purchase",new CollectionInput(v,new()))).StatusCode);
+        Assert.Single((await c.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{l}/items"))!["items"]!.AsArray());
+        Assert.Equal(HttpStatusCode.OK,(await c.PostAsJsonAsync($"/api/v1/lists/{l}/purchase",new CollectionInput(v,new(),true))).StatusCode);
+        Assert.Empty((await c.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{l}/items"))!["items"]!.AsArray());await c.DeleteAsync($"/api/v1/lists/{l}");Assert.Single((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray());
+    }
+    [PostgresFact] public async Task StatisticsUseInstancesAndSeparateCurrencies()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var empty=await c.GetFromJsonAsync<JsonObject>("/api/v1/statistics");Assert.Equal(0,(int)empty!["totals"]!["physical_count"]!);
+        var v=await Variant(c);foreach(var i in new[]{new InstanceInput(PurchasePrice:100,Currency:"TRY",PurchaseDate:new(2025,1,1)),new InstanceInput(PurchasePrice:10,Currency:"USD"),new InstanceInput()})await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,i,true));
+        var data=await c.GetFromJsonAsync<JsonObject>("/api/v1/statistics");Assert.Equal(3,(int)data!["totals"]!["physical_count"]!);Assert.Equal(1,(int)data["totals"]!["variant_count"]!);Assert.Equal(1,(int)data["totals"]!["unpriced"]!);Assert.Equal(2,data["spending"]!.AsArray().Count);Assert.Contains(data["charts"]!["monthly"]!.AsArray(),r=>(string)r!["label"]! == "2025-01");
+    }
+    [PostgresFact] public async Task RecognitionDeduplicatesAndAdminResolutionNotifiesWithoutAutoCollection()
+    {
+        using var f=new MvpFactory();using var c=f.Client();using var admin=f.Client(f.UserId+"-admin",true);var body=new RecognitionInput("Loose",[Image()],true);
+        var response=await c.PostAsJsonAsync("/api/v1/recognitions",body);Assert.Equal(HttpStatusCode.OK,response.StatusCode);var analysis=await response.Content.ReadFromJsonAsync<JsonObject>();
+        await c.PostAsJsonAsync("/api/v1/recognitions",body);Assert.Equal(1,f.Analyzer.Calls);Assert.InRange(analysis!["result"]!["matches"]!.AsArray().Count,1,5);
+        var created=await c.PostAsJsonAsync("/api/v1/verifications",new VerificationInput(Guid.Parse((string)analysis["id"]!),"Hiçbiri"));var id=(string)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
+        Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/verifications")).StatusCode);
+        var v=await Variant(c);Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+id,new ReviewInput("Resolved","Katalog varyantıyla eşleştirildi",v,1))).StatusCode);
+        Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);Assert.Empty((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray());Assert.NotEmpty((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!);
+    }
+    [PostgresFact] public async Task AiConsentAndTimeoutFailSafely()
+    {
+        using var f=new MvpFactory();using var c=f.Client();Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Carded",[Image()],false))).StatusCode);Assert.Equal(0,f.Analyzer.Calls);
+        f.Analyzer.Error=new AppError(504,"Gemini zaman aşımı");Assert.Equal(HttpStatusCode.GatewayTimeout,(await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Carded",[Image()],true))).StatusCode);
+    }
+    [PostgresFact] public async Task PhotoContributionsFailClosedAndConsentCanBeWithdrawn()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c,"HWT05");var photo=new PhotoInput(v,Image(),true,AiConsent:true);
+        var result=await c.PostAsJsonAsync("/api/v1/photo-contributions",photo);Assert.Equal(HttpStatusCode.OK,result.StatusCode);Assert.Equal("Inconclusive",(string)(await result.Content.ReadFromJsonAsync<JsonObject>())!["status"]!);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo with { Consent=false })).StatusCode);
+        f.Analyzer.Result=new(new Features{ModerationResult=new("Approved",true,true,true,[])},false,"fake",1);
+        var approved=await c.PostAsJsonAsync("/api/v1/photo-contributions",photo);var id=(string)(await approved.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
+        var calls=f.Analyzer.Calls;Assert.Equal(HttpStatusCode.Conflict,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo)).StatusCode);Assert.Equal(calls,f.Analyzer.Calls);
+        await c.DeleteAsync("/api/v1/photos/"+id);Assert.Equal(HttpStatusCode.NotFound,(await c.GetAsync("/api/v1/photos/"+id)).StatusCode);Assert.Equal(HttpStatusCode.OK,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo)).StatusCode);
+        // Remove test contribution so the shared test catalog remains open for future runs.
+        var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
+    }
+    [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()
+    {
+        using var f=new MvpFactory();using var c=f.Client();using var other=f.Client(f.UserId+"-other");
+        var analysis=await (await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Loose",[Image()],true))).Content.ReadFromJsonAsync<JsonObject>();var a=Guid.Parse((string)analysis!["id"]!);
+        var created=await (await c.PostAsJsonAsync("/api/v1/verifications",new VerificationInput(a))).Content.ReadFromJsonAsync<JsonObject>();var id=(string)created!["id"]!;
+        Assert.Equal(HttpStatusCode.NoContent,(await c.PostAsJsonAsync($"/api/v1/verifications/{id}/supplements",new SupplementInput(a,"Tabanda farklı bir kod var",1))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await other.PostAsJsonAsync($"/api/v1/verifications/{id}/supplements",new SupplementInput(a,"Yetkisiz",2))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/recognitions/"+a)).StatusCode);
+        var detail=await c.GetFromJsonAsync<JsonObject>("/api/v1/verifications/"+id);Assert.Equal(2,(int)detail!["request"]!["version"]!);Assert.Single(detail["analyses"]!.AsArray());Assert.Equal(2,detail["history"]!.AsArray().Count);
+    }
+    [PostgresFact] public async Task PersonalPhotosAreNotSharedAndConcurrentContributionsAreReserved()
+    {
+        using var f=new MvpFactory();using var c=f.Client();using var other=f.Client(f.UserId+"-other");var v=await Variant(c,"HYX26");var list=await Wishlist(c);await c.PostAsJsonAsync($"/api/v1/lists/{list}/items",new VariantInput(v));
+        var personal=await (await c.PostAsJsonAsync("/api/v1/photos",new PhotoInput(v,Image(),ListId:list))).Content.ReadFromJsonAsync<JsonObject>();var privateId=(string)personal!["id"]!;
+        Assert.Equal(HttpStatusCode.OK,(await c.GetAsync("/api/v1/photos/"+privateId)).StatusCode);Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+privateId)).StatusCode);
+        f.Analyzer.Result=new(new Features{ModerationResult=new("Approved",true,true,true,[])},false,"fake",10);
+        var contribution=new PhotoInput(v,Image(),true,AiConsent:true);var results=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>c.PostAsJsonAsync("/api/v1/photo-contributions",contribution)));Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(1,f.Analyzer.Calls);
+        var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
+    }
+    [Fact] public void AdminCatalogRequiresManufacturerSource()
+    {Assert.Throws<AppError>(()=>AdminCatalogService.VerifySource("https://example.com/mattel.com"));Assert.Throws<AppError>(()=>AdminCatalogService.VerifySource("http://mattel.com/test"));AdminCatalogService.VerifySource("https://shop.mattel.com/test");}
+    [PostgresFact] public async Task MatcherReturnsAtMostFiveRelevantVariantsAndNoneForUnknownCode()
+    {
+        using var f=new MvpFactory();using var c=f.Client();f.Analyzer.Result=new(new Features{ProductCode="JHW42",ModerationResult=new("Inconclusive",null,null,null,[])},false,"fake",10);
+        var response=await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Loose",[Image()],true));Assert.Equal(HttpStatusCode.OK,response.StatusCode);var data=await response.Content.ReadFromJsonAsync<JsonObject>();Assert.Equal(5,data!["result"]!["matches"]!.AsArray().Count);Assert.All(data["result"]!["matches"]!.AsArray(),m=>Assert.Equal("JHW42",(string)m!["catalog"]!["sku"]!));
+        f.Analyzer.Result=new(new Features{ProductCode="NOT-IN-ANY-CATALOG",ModerationResult=new("Inconclusive",null,null,null,[])},false,"fake",10);
+        var unknown=await (await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Carded",[Image()],true))).Content.ReadFromJsonAsync<JsonObject>();Assert.Empty(unknown!["result"]!["matches"]!.AsArray());
+    }
+    [PostgresFact] public async Task AdminCanFilterAndRelateRequestsWithoutMergingAndRejectsStaleWrites()
+    {
+        using var f=new MvpFactory();using var user=f.Client();using var admin=f.Client(f.UserId+"-admin",true);
+        async Task<Guid> Create(string type,string description)
+        {
+            var a=await (await user.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput(type,[Image()],true))).Content.ReadFromJsonAsync<JsonObject>();
+            var r=await (await user.PostAsJsonAsync("/api/v1/verifications",new VerificationInput(Guid.Parse((string)a!["id"]!),description))).Content.ReadFromJsonAsync<JsonObject>();return Guid.Parse((string)r!["id"]!);
+        }
+        var label=Guid.NewGuid().ToString();var one=await Create("Loose","İlişkili deneme "+label);var two=await Create("Carded","İlişkili deneme "+label);
+        Assert.Equal(HttpStatusCode.Forbidden,(await user.GetAsync("/api/v1/admin/verifications/options")).StatusCode);
+        var options=await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/verifications/options?q="+label);Assert.Equal(2,options!.Count);
+        var input=new ReviewInput("InReview","Birbirinden ayrı varyant olasılıkları inceleniyor.",null,1,two);
+        Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+one,input)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+one,input)).StatusCode);
+        var detail=await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/verifications/"+one);Assert.Equal(two.ToString(),(string)detail!["request"]!["related_id"]!);
+        var filtered=await user.GetFromJsonAsync<JsonArray>("/api/v1/verifications?status=InReview");Assert.Single(filtered!);Assert.Equal(one.ToString(),(string)filtered![0]!["id"]!);
+        var pending=await user.GetFromJsonAsync<JsonArray>("/api/v1/verifications?status=Pending");Assert.Single(pending!);Assert.Equal(two.ToString(),(string)pending![0]!["id"]!);
+        Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+one,input with{Version=2,RelatedId=one})).StatusCode);
+    }
+}

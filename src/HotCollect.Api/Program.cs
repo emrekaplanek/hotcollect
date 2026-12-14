@@ -4,17 +4,28 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.RateLimiting;
 using HotCollect;
+using HotCollect.Domain;
+using HotCollect.Infrastructure;
+using HotCollect.Presentation;
+using Npgsql;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 
+if (args.Contains("--healthcheck"))
+{
+    try { using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) }; var response = await http.GetAsync("http://127.0.0.1:8080/health"); Environment.Exit(response.IsSuccessStatusCode ? 0 : 1); }
+    catch { Environment.Exit(1); }
+    return;
+}
 var builder = WebApplication.CreateBuilder(args);
 var root = builder.Configuration["DataDirectory"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+Directory.CreateDirectory(Path.Combine(root, "keys"));
 builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(root, "keys"))).SetApplicationName("HotCollect");
 var authenticationEnabled = builder.Configuration.GetValue<bool>("Authentication:Google:Enabled");
-var googleReady = authenticationEnabled && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientId"]) && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientSecret"]);
+var googleReady = GoogleSettings.IsConfigured(builder.Configuration);
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
     o.Cookie.Name = "hotcollect.session"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax;
@@ -27,14 +38,49 @@ if (googleReady) auth.AddGoogle(o =>
 {
     o.ClientId = builder.Configuration["Authentication:Google:ClientId"]!; o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
     o.SaveTokens = false;
+    o.Events.OnCreatingTicket = context =>
+    {
+        if (context.Identity is not null)
+        {
+            GoogleAdminAuthorization.Apply(context.Identity, context.User, builder.Configuration);
+            if (context.Identity.HasClaim(context.Identity.RoleClaimType, "Admin"))
+                context.Properties.RedirectUri = "/#admin";
+        }
+        return Task.CompletedTask;
+    };
     o.Events.OnRemoteFailure = c => { c.HandleResponse(); c.Response.Redirect("/?authError=google"); return Task.CompletedTask; };
 });
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton(_ => new GarageStore(root));
 builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(50));
-builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
+builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 14_000_000);
+var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
+if (mvpEnabled) builder.AddMvp();
+builder.Logging.AddJsonConsole();
 var app = builder.Build();
+if (mvpEnabled && builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
+    await app.Services.GetRequiredService<Database>().Migrate(CancellationToken.None);
+app.Use(async (context, next) =>
+{
+    try { await next(); }
+    catch (Exception ex) when (!context.Response.HasStarted)
+    {
+        var (status, message) = ex switch
+        {
+            AppError e => (e.Status, e.Message),
+            BadHttpRequestException => (400, "İstek verisi geçersiz."),
+            PostgresException { SqlState: "23503" } => (409, "İlişkili kayıt bulunamadı veya bu kayıt kullanımda."),
+            PostgresException { SqlState: "23505" } => (409, "Bu kayıt zaten mevcut."),
+            PostgresException { SqlState: "23514" or "23502" } => (400, "Alanları kontrol edin."),
+            OperationCanceledException => (408, "İstek iptal edildi veya zaman aşımına uğradı."),
+            _ => (500, "İşlem tamamlanamadı. Tekrar deneyin.")
+        };
+        if (status >= 500) app.Logger.LogError("Request failed type={Type} trace={Trace}", ex.GetType().Name, context.TraceIdentifier);
+        context.Response.StatusCode = status;
+        await context.Response.WriteAsJsonAsync(new { error = message, traceId = context.TraceIdentifier });
+    }
+});
 var trusted = builder.Configuration["TrustedProxies"]?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
 if (trusted.Length > 0)
 {
@@ -46,7 +92,7 @@ app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
-    ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
     if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
     if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method))
     {
@@ -56,7 +102,7 @@ app.Use(async (ctx, next) =>
 });
 app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter(); app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
-app.MapGet("/auth/google", () => googleReady ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
+app.MapGet("/auth/google", () => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
 string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
 api.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
@@ -99,5 +145,6 @@ api.MapPost("/recognize", async (ScanRequest input, IHttpClientFactory clients) 
     }
     catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { return Results.Json(new { error = "Fotoğraf çözümlenemedi. Daha net bir fotoğraf deneyin." }, statusCode: 502); }
 }).RequireRateLimiting("scan");
+if (mvpEnabled) app.MapMvp();
 app.MapFallbackToFile("index.html"); app.Run();
 public partial class Program { }

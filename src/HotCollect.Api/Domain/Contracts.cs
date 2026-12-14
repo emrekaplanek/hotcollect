@@ -1,0 +1,48 @@
+using System.Text.Json;
+namespace HotCollect.Domain;
+
+public sealed class AppError(int status, string message) : Exception(message) { public int Status { get; } = status; }
+public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24);
+public record InstanceInput(string Condition = "Unknown", string Packaging = "Unknown", decimal? PurchasePrice = null, string Currency = "TRY", DateOnly? PurchaseDate = null, string Notes = "", int Version = 1)
+{
+    public void Validate()
+    {
+        if (Condition is not ("Mint" or "Good" or "Worn" or "Unknown") || Packaging is not ("Carded" or "Loose" or "Unknown") || PurchasePrice < 0 || PurchasePrice > 999999999999 || !System.Text.RegularExpressions.Regex.IsMatch(Currency ?? "", "^[A-Z]{3}$") || Notes is null || Notes.Length > 4000 || Version < 1)
+            throw new AppError(400, "Fiziksel araç bilgilerini kontrol edin.");
+    }
+}
+public record CollectionInput(Guid VariantId, InstanceInput Instance, bool AddCopy = false);
+public record ListInput(string Name, string Description = "");
+public record VariantInput(Guid VariantId);
+public record RecognitionInput(string ScanType, ScanImage[] Images, bool AiConsent);
+public record VerificationInput(Guid AnalysisId, string Description = "");
+public record SupplementInput(Guid AnalysisId, string Description, int Version);
+public record PhotoCorrectionInput(Guid VariantId, string Reason);
+public record ReviewInput(string Status, string Notes, Guid? VariantId, int Version, Guid? RelatedId = null);
+public record PhotoInput(Guid VariantId, ScanImage Image, bool Consent = false, Guid? InstanceId = null, Guid? ListId = null, bool AiConsent = false);
+public record ReportInput(string Reason, string Notes = "");
+public record ReasonInput(string Reason);
+public record Features
+{
+    public string? Brand { get; init; }
+    public string? ModelName { get; init; }
+    public string? VehicleType { get; init; }
+    public string? Color { get; init; }
+    public string? WheelType { get; init; }
+    public string? Tampos { get; init; }
+    public string? ProductCode { get; init; }
+    public int? ReleaseYear { get; init; }
+    public string? Series { get; init; }
+    public string? PackagingStatus { get; init; }
+    public string? TreasureHuntIndicators { get; init; }
+    public string? SuperTreasureHuntIndicators { get; init; }
+    public string[] AdditionalVisualAttributes { get; init; } = [];
+    public string[] ConfidenceIndicators { get; init; } = [];
+    public string[] CandidateSuggestions { get; init; } = [];
+    public string[] SuggestedAngles { get; init; } = [];
+    public Moderation? ModerationResult { get; init; }
+}
+public record Moderation(string Status, bool? Safe, bool? CorrectVariant, bool? SufficientQuality, string[] Reasons);
+public record AiAnalysis(Features Features, bool IsMock, string Model, int? Tokens);
+public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] Reasons, Guid? PhotoId = null);
+public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }

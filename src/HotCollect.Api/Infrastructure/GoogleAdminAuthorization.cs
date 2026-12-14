@@ -1,0 +1,35 @@
+using System.Security.Claims;
+using System.Text.Json;
+
+namespace HotCollect.Infrastructure;
+
+public static class GoogleAdminAuthorization
+{
+    // Called only from Google's authenticated backchannel user-info event.
+    public static void Apply(ClaimsIdentity identity, JsonElement providerUser, IConfiguration configuration)
+    {
+        foreach (var claim in identity.FindAll(identity.RoleClaimType).Where(c => c.Value == "Admin").ToArray())
+            identity.RemoveClaim(claim);
+
+        string? Field(string name) => providerUser.ValueKind == JsonValueKind.Object &&
+            providerUser.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() : null;
+        bool Verified(string name) => providerUser.ValueKind == JsonValueKind.Object &&
+            providerUser.TryGetProperty(name, out var value) &&
+            (value.ValueKind == JsonValueKind.True || (value.ValueKind == JsonValueKind.String && value.GetString() == "true"));
+        string[] Setting(string key) => configuration[key]?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+        var subject = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var providerSubject = Field("id") ?? Field("sub");
+        if (string.IsNullOrWhiteSpace(subject) || subject != providerSubject) return;
+
+        var bySubject = Setting("Authentication:AdminUserIds").Contains(subject, StringComparer.Ordinal);
+        var email = Field("email");
+        var byVerifiedEmail = !string.IsNullOrWhiteSpace(email) &&
+            string.Equals(identity.FindFirst(ClaimTypes.Email)?.Value, email, StringComparison.OrdinalIgnoreCase) &&
+            (Verified("verified_email") || Verified("email_verified")) &&
+            Setting("Authentication:AdminEmails").Contains(email, StringComparer.OrdinalIgnoreCase);
+        if (bySubject || byVerifiedEmail)
+            identity.AddClaim(new Claim(identity.RoleClaimType, "Admin", ClaimValueTypes.String, "Google"));
+    }
+}

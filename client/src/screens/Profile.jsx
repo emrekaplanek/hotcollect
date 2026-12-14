@@ -1,0 +1,160 @@
+import React from "react";
+import { useApp, useResource, Resource, go } from "../App";
+import { request, statuses } from "../lib";
+export default function Profile() {
+  const { session, theme, setTheme, act, busy, loadSession, revision } =
+    useApp();
+  const photos = useResource("/my-photos", revision);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">GARAJININ AYARLARI</p>
+          <h1>Profil</h1>
+          <p>{session.name}</p>
+          {session.email && <small>{session.email}</small>}
+          {session.admin && <p className="status-badge">Yönetici hesabı</p>}
+        </div>
+      </div>
+      <div className="profile-grid">
+        <section className="panel">
+          <h2>Görünüm</h2>
+          <label>
+            Tema tercihi
+            <select value={theme} onChange={(e) => setTheme(e.target.value)}>
+              <option value="system">Sistem Tercihi</option>
+              <option value="light">Açık Tema</option>
+              <option value="dark">Koyu Tema</option>
+            </select>
+          </label>
+          <h2>Garajın</h2>
+          <div className="stack">
+            {[
+              ["lists", "Listelerim"],
+              ["stats", "İstatistikler"],
+              ["requests", "Doğrulama Taleplerim"],
+              ["notifications", "Bildirimler"],
+            ].map(([p, t]) => (
+              <a className="button" href={"#" + p} key={p}>
+                {t} ↗
+              </a>
+            ))}
+            {session.admin && (
+              <a className="button" href="#admin">
+                Admin Paneli ↗
+              </a>
+            )}
+          </div>
+        </section>
+        <section className="panel">
+          <h2>Hesap ve veri</h2>
+          <p>
+            Fotoğrafların varsayılan olarak kişiseldir. Araç tanıma ve katalog
+            fotoğrafı katkısında görseller, onayınla Google Gemini'ye
+            gönderilir.
+          </p>
+          <p>
+            {session.mock
+              ? "Yerel mock modu açık. Görseller Gemini tarafından analiz edilmez."
+              : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}
+          </p>
+          <a className="button" href="?legacy=1">
+            Önceki yerel kayıtlarım / demo
+          </a>
+          <p className="muted">
+            Eski verilerin otomatik taşınmadı. Önceki arayüzde JSON yedeğini
+            indirebilirsin.
+          </p>
+          <button
+            disabled={busy}
+            onClick={() =>
+              act(async () => {
+                await request("/logout", {});
+                await loadSession();
+                go("home");
+              })
+            }
+          >
+            Oturumu Kapat
+          </button>
+          {session.developmentLogin && (
+            <>
+              <h3>Yerel geliştirme profilleri</h3>
+              <p className="muted">
+                Yalnızca Development ortamında. OAuth hesabı değildir.
+              </p>
+              <div className="actions">
+                {[
+                  ["collector", "Koleksiyoncu"],
+                  ["second", "İkinci Kullanıcı"],
+                  ["admin", "Yönetici"],
+                ].map(([id, t]) => (
+                  <button
+                    key={id}
+                    disabled={busy}
+                    onClick={() =>
+                      act(async () => {
+                        await request("/development-login/" + id, {});
+                        await loadSession();
+                      }, "Yerel profil değiştirildi.")
+                    }
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+      <section>
+        <h2>Fotoğraflarım ve paylaşım izinlerim</h2>
+        <Resource state={photos}>
+          {(d) =>
+            d.length ? (
+              <div className="stack">
+                {d.map((p) => (
+                  <article className="panel actions" key={p.id}>
+                    <div>
+                      <strong>{statuses[p.status] || p.status}</strong>
+                      <p>
+                        {p.consent
+                          ? "Genel katalog paylaşım izni verildi."
+                          : "Genel paylaşım izni yok."}
+                      </p>
+                    </div>
+                    <a className="button" href={"#vehicle/" + p.variant_id}>
+                      Aracı Gör
+                    </a>
+                    {p.status !== "Removed" && (
+                      <button
+                        disabled={busy}
+                        className="danger"
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Fotoğraf silinsin ve varsa katalog paylaşım izni geri çekilsin mi?",
+                            )
+                          )
+                            act(
+                              () =>
+                                request("/photos/" + p.id, undefined, "DELETE"),
+                              "Fotoğraf kaldırıldı, paylaşım izni geri çekildi.",
+                            );
+                        }}
+                      >
+                        Fotoğrafı Sil / İzni Geri Çek
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="soft-empty">Henüz fotoğraf yüklemedin.</p>
+            )
+          }
+        </Resource>
+      </section>
+    </>
+  );
+}

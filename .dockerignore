@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+client_secret*.json
+.oauth-*
+**/node_modules
+**/bin
+**/obj
+**/App_Data
+**/wwwroot
+artifacts
+userasset
+tests
+docs

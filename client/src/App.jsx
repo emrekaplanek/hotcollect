@@ -1,0 +1,636 @@
+import React, {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import {
+  Camera,
+  Home,
+  Library,
+  Car,
+  User,
+  Heart,
+  ChartNoAxesCombined,
+  Bell,
+  ClipboardCheck,
+  Shield,
+  Sun,
+  Moon,
+  ArrowUpRight,
+} from "lucide-react";
+import { request } from "./lib";
+import { Empty, Ghost, Modal, Skeleton, VehicleCard } from "./components";
+import "./garage.css";
+const LandingPage = lazy(() => import("./landing/LandingPage"));
+const Catalog = lazy(() => import("./screens/Catalog"));
+const Collection = lazy(() => import("./screens/Collection"));
+const Lists = lazy(() => import("./screens/Lists"));
+const Scan = lazy(() => import("./screens/Scan"));
+const Stats = lazy(() => import("./screens/Stats"));
+const Requests = lazy(() => import("./screens/Requests"));
+const Profile = lazy(() => import("./screens/Profile"));
+const Detail = lazy(() => import("./screens/Detail"));
+export const Context = createContext();
+export const useApp = () => useContext(Context);
+export function useResource(path, revision = 0) {
+  const [state, setState] = useState({
+    data: null,
+    loading: true,
+    error: null,
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ data: null, loading: true, error: null });
+    request(path, undefined, undefined, controller.signal)
+      .then((data) => setState({ data, loading: false, error: null }))
+      .catch((e) => {
+        if (e.name !== "AbortError")
+          setState({ data: null, loading: false, error: e.message });
+      });
+    return () => controller.abort();
+  }, [path, revision]);
+  return state;
+}
+export function Resource({ state, children }) {
+  if (state.loading) return <Skeleton />;
+  if (state.error)
+    return (
+      <div className="error" role="alert">
+        {state.error}
+      </div>
+    );
+  return children(state.data);
+}
+export const go = (page) => {
+  location.hash = page;
+};
+const nav = [
+  ["home", "Ana Sayfa", Home],
+  ["catalog", "Katalog", Library],
+  ["scan", "Araç Tara", Camera],
+  ["collection", "Koleksiyonum", Car],
+  ["lists", "Listelerim", Heart],
+  ["stats", "İstatistikler", ChartNoAxesCombined],
+  ["requests", "Doğrulama Taleplerim", ClipboardCheck],
+  ["notifications", "Bildirimler", Bell],
+  ["profile", "Profil ve Ayarlar", User],
+];
+export default function App() {
+  const [session, setSession] = useState(null),
+    [error, setError] = useState(""),
+    [page, setPage] = useState(location.hash.slice(1) || "home"),
+    [toast, setToast] = useState(""),
+    [revision, setRevision] = useState(0),
+    [busy, setBusy] = useState(false),
+    [listPicker, setListPicker] = useState(null);
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("hotcollect-theme") || "system",
+  );
+  const refresh = () => setRevision((v) => v + 1);
+  async function loadSession() {
+    try {
+      setSession(await request("/session"));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  useEffect(() => {
+    loadSession();
+    const listener = () => {
+      const anchor = document.getElementById(location.hash.slice(1));
+      if (anchor?.closest(".landing-page")) return;
+      setPage(location.hash.slice(1) || "home");
+      window.scrollTo(0, 0);
+    };
+    addEventListener("hashchange", listener);
+    listener();
+    return () => removeEventListener("hashchange", listener);
+  }, []);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () =>
+      (document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "dark" : "light") : theme);
+    apply();
+    media.addEventListener("change", apply);
+    localStorage.setItem("hotcollect-theme", theme);
+    return () => media.removeEventListener("change", apply);
+  }, [theme]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const lists = useResource(
+    session?.authenticated ? "/lists" : "/session",
+    revision,
+  );
+  async function act(fn, message) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await fn();
+      refresh();
+      if (message) setToast(message);
+      return result ?? true;
+    } catch (e) {
+      setToast(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function wish(item) {
+    const list = lists.data?.find?.((l) => l.kind === "wishlist");
+    if (!list)
+      return setToast(
+        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenileyin.",
+      );
+    await act(
+      () => request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
+      "İstek listene eklendi.",
+    );
+  }
+  const open = (item) => go("vehicle/" + item.variant_id);
+  const value = {
+    session,
+    loadSession,
+    revision,
+    refresh,
+    notify: setToast,
+    act,
+    busy,
+    lists: lists.data || [],
+    wish,
+    open,
+    chooseList: setListPicker,
+    theme,
+    setTheme,
+  };
+  if (error)
+    return (
+      <main className="signin">
+        <h1>HotCollect</h1>
+        <p role="alert">{error}</p>
+        <button onClick={() => location.reload()}>Yeniden dene</button>
+        <a href="?legacy=1">Eski yerel garajı aç</a>
+      </main>
+    );
+  if (!session)
+    return (
+      <main className="signin">
+        <h1>HotCollect</h1>
+        <Skeleton />
+      </main>
+    );
+  if (!session.authenticated)
+    return (
+      <Context.Provider value={value}>
+        <Suspense
+          fallback={
+            <main className="signin">
+              <Skeleton />
+            </main>
+          }
+        >
+          <LandingPage notice={toast} dismissNotice={() => setToast("")} />
+        </Suspense>
+      </Context.Provider>
+    );
+  const base = page.split(/[/?]/)[0];
+  return (
+    <Context.Provider value={value}>
+      <div className="app-shell">
+        <a className="skip" href="#main">
+          İçeriğe geç
+        </a>
+        <aside className="sidebar">
+          <a href="#home" className="brand">
+            <span>HC</span> HOTCOLLECT
+          </a>
+          <p className="sidebar-label">KİŞİSEL GARAJIN</p>
+          <nav>
+            {nav.map(([id, label, Icon]) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={base === id ? "page" : undefined}
+                className={base === id ? "active" : ""}
+              >
+                <Icon size={19} />
+                {label}
+              </a>
+            ))}
+            {session.admin && (
+              <a href="#admin" className={base === "admin" ? "active" : ""}>
+                <Shield size={19} />
+                Admin Paneli
+              </a>
+            )}
+          </nav>
+          <div className="sidebar-foot">
+            <span className="live-dot" /> PostgreSQL kataloğu
+            <small>Kaynak: diecastDb · gayriresmî</small>
+          </div>
+        </aside>
+        <div className="workspace">
+          <header className="topbar">
+            <a href="#home" className="mobile-brand brand">
+              <span>HC</span> HOTCOLLECT
+            </a>
+            <div className="desktop-welcome">
+              KOLEKSİYON TUTKUSUYLA TASARLANDI
+            </div>
+            <div className="top-actions">
+              <button
+                className="icon-button"
+                aria-label="Temayı değiştir"
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              >
+                {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+              </button>
+              <a
+                className="icon-button"
+                href="#notifications"
+                aria-label="Bildirimler"
+              >
+                <Bell size={20} />
+              </a>
+              <a className="avatar" href="#profile" aria-label="Profil">
+                {session.name?.slice(0, 1) || "K"}
+              </a>
+            </div>
+          </header>
+          <main
+            id="main"
+            className={"content " + (base === "scan" ? "scan-content" : "")}
+          >
+            <Suspense fallback={<Skeleton />}>
+              {base === "home" ? (
+                <HomePage />
+              ) : base === "catalog" ? (
+                <Catalog key={page} />
+              ) : base === "vehicle" ? (
+                <Detail id={page.split("/")[1]} />
+              ) : base === "collection" ? (
+                <Collection />
+              ) : base === "lists" ? (
+                <Lists key={page} id={page.split("/")[1]} />
+              ) : base === "scan" ? (
+                <Scan />
+              ) : base === "stats" ? (
+                <Stats />
+              ) : base === "requests" ? (
+                <Requests />
+              ) : base === "admin" ? (
+                <Requests admin />
+              ) : base === "notifications" ? (
+                <Notifications />
+              ) : base === "profile" ? (
+                <Profile />
+              ) : (
+                <Empty
+                  title="Bu sayfa bulunamadı."
+                  text="Ana sayfaya dönerek devam edebilirsiniz."
+                  action={
+                    <a className="button primary" href="#home">
+                      Ana Sayfa
+                    </a>
+                  }
+                />
+              )}
+            </Suspense>
+          </main>
+          <footer className="app-footer">
+            HOTCOLLECT <span>Her varyantın bir hikâyesi var.</span>
+          </footer>
+        </div>
+        <nav className="bottom-nav" aria-label="Mobil navigasyon">
+          {[
+            ["home", "Ana Sayfa", Home],
+            ["catalog", "Katalog", Library],
+            ["scan", "Araç Tara", Camera],
+            ["collection", "Garajım", Car],
+            ["profile", "Profil", User],
+          ].map(([id, label, Icon]) => (
+            <a
+              href={"#" + id}
+              key={id}
+              aria-current={base === id ? "page" : undefined}
+              className={
+                (id === "scan" ? "scan-nav " : "") +
+                (base === id ? "active" : "")
+              }
+            >
+              <span>
+                <Icon size={22} />
+              </span>
+              <small>{label}</small>
+            </a>
+          ))}
+        </nav>
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+            <button
+              className="icon-button"
+              onClick={() => setToast("")}
+              aria-label="Bildirimi kapat"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {listPicker && (
+          <Modal title="Listeme Ekle" close={() => setListPicker(null)}>
+            <div className="stack">
+              {Array.isArray(lists.data) &&
+                lists.data.map((l) => (
+                  <button
+                    key={l.id}
+                    disabled={busy}
+                    onClick={async () => {
+                      if (
+                        await act(
+                          () =>
+                            request(`/lists/${l.id}/items`, {
+                              variantId: listPicker.variant_id,
+                            }),
+                          "Listeye eklendi.",
+                        )
+                      )
+                        setListPicker(null);
+                    }}
+                  >
+                    {l.name}
+                    <span>{l.count} araç</span>
+                  </button>
+                ))}
+              <a
+                className="button"
+                href="#lists"
+                onClick={() => setListPicker(null)}
+              >
+                + Yeni Liste Oluştur
+              </a>
+            </div>
+          </Modal>
+        )}
+      </div>
+    </Context.Provider>
+  );
+}
+function HomePage() {
+  const { revision, open, wish } = useApp();
+  const stats = useResource("/statistics", revision),
+    recent = useResource("/collection?page=1", revision),
+    discover = useResource("/catalog?sort=year&pageSize=4", revision);
+  const t = stats.data?.totals;
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">HOŞ GELDİN, KOLEKSİYONCU</p>
+          <h1>Tutkunun park yeri.</h1>
+          <p>Her bir parça, garajının yeni bir hikâyesi.</p>
+        </div>
+        <a className="button primary desktop-only" href="#scan">
+          <Camera size={18} />
+          Araç Tara
+        </a>
+      </div>
+      <div className="kpi-grid">
+        <Kpi label="Fiziksel araç" value={t?.physical_count} />
+        <Kpi label="Benzersiz varyant" value={t?.variant_count} />
+        <Kpi
+          label="Nadir araç"
+          value={
+            t
+              ? Number(t.treasure_hunt) + Number(t.super_treasure_hunt)
+              : undefined
+          }
+        />
+      </div>
+      <section className="scan-banner">
+        <div>
+          <p className="eyebrow">FOTOĞRAFTAN KEŞFET</p>
+          <h2>
+            Bu küçük efsaneyi
+            <br />
+            birlikte tanıyalım.
+          </h2>
+          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
+          <a className="button primary" href="#scan">
+            <Camera size={18} /> Aracını Tara
+          </a>
+        </div>
+        <Ghost />
+      </section>
+      <section>
+        <div className="section-heading">
+          <h2>Garajına son eklenenler</h2>
+          <a href="#collection">Garajını gör ↗</a>
+        </div>
+        <Resource state={recent}>
+          {(d) =>
+            d.items.length ? (
+              <div className="vehicle-grid horizontal-mobile">
+                {d.items.slice(0, 4).map((i) => (
+                  <VehicleCard
+                    key={i.id}
+                    item={i}
+                    open={open}
+                    wishlist={wish}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Empty
+                action={
+                  <a className="button primary" href="#catalog">
+                    İlk Aracını Ekle
+                  </a>
+                }
+              />
+            )
+          }
+        </Resource>
+      </section>
+      <SeriesPreview data={stats.data?.series} />
+      <WishlistPreview />
+      <section>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">KATALOĞU KEŞFET</p>
+            <h2>Yeni bir favoriye yer aç.</h2>
+          </div>
+          <a href="#catalog">Tüm katalog ↗</a>
+        </div>
+        <p className="muted">
+          Katalogdaki yayın yılına göre sıralanır; yeni piyasaya çıktığı
+          anlamına gelmez. 2027 verileri kısmidir.
+        </p>
+        <Resource state={discover}>
+          {(d) => (
+            <div className="vehicle-grid horizontal-mobile">
+              {d.items.map((i) => (
+                <VehicleCard
+                  key={i.variant_id}
+                  item={i}
+                  open={open}
+                  wishlist={wish}
+                />
+              ))}
+            </div>
+          )}
+        </Resource>
+      </section>
+    </>
+  );
+}
+export function Kpi({ label, value }) {
+  return (
+    <a className="kpi" href="#stats">
+      <span>{label}</span>
+      <strong>
+        {value === undefined ? "—" : Number(value).toLocaleString("tr-TR")}
+      </strong>
+      <small>Koleksiyonun ↗</small>
+    </a>
+  );
+}
+function SeriesPreview({ data }) {
+  return (
+    <section>
+      <div className="section-heading">
+        <h2>Seri yolculuğun</h2>
+        <a href="#stats">Detaylar ↗</a>
+      </div>
+      {data?.length ? (
+        <div className="series-grid">
+          {data.slice(0, 3).map((s, i) => (
+            <a
+              href={
+                "#catalog?" +
+                new URLSearchParams({
+                  series: s.name,
+                  year: s.year,
+                  type: s.segment,
+                })
+              }
+              className="series-card"
+              key={i}
+            >
+              <h3>{s.name}</h3>
+              <p>
+                {s.year} · {s.segment}
+              </p>
+              <strong>{s.owned} sahip olunan varyant</strong>
+              {s.completeness_verified ? (
+                <>
+                  <progress value={s.owned} max={s.total} />
+                  <small>
+                    {Math.round((s.owned / s.total) * 100)}% · {s.total} varyant
+                  </small>
+                </>
+              ) : (
+                <small>
+                  Katalog kapsamı doğrulanmadı; kesin yüzde hesaplanmaz.
+                </small>
+              )}
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="soft-empty">Araç ekledikçe serilerin burada görünecek.</p>
+      )}
+    </section>
+  );
+}
+function WishlistPreview() {
+  const { lists, revision, open, wish } = useApp();
+  const list = lists.find?.((l) => l.kind === "wishlist");
+  const state = useResource(
+    list ? `/lists/${list.id}/items` : "/lists",
+    revision,
+  );
+  return (
+    <section>
+      <div className="section-heading">
+        <h2>Bir sonraki avın</h2>
+        <a href={list ? "#lists/" + list.id : "#lists"}>Almak İstediklerim ↗</a>
+      </div>
+      {state.data?.items?.length ? (
+        <div className="vehicle-grid horizontal-mobile">
+          {state.data.items.slice(0, 4).map((i) => (
+            <VehicleCard
+              key={i.variant_id}
+              item={i}
+              open={open}
+              wishlist={wish}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="soft-empty">
+          Katalogdaki + simgesiyle hayalindeki araçları buraya ekle.
+        </p>
+      )}
+    </section>
+  );
+}
+function Notifications() {
+  const { revision, act, open } = useApp();
+  const state = useResource("/notifications", revision);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">GARAJINDAN HABERLER</p>
+          <h1>Bildirimler</h1>
+        </div>
+      </div>
+      <Resource state={state}>
+        {(d) =>
+          d.length ? (
+            <div className="stack">
+              {d.map((n) => (
+                <article className="panel" key={n.id}>
+                  <small>
+                    {new Date(n.created_at).toLocaleString("tr-TR")}
+                  </small>
+                  <p>{n.message}</p>
+                  <div className="actions">
+                    {n.variant_id && (
+                      <button onClick={() => open(n)}>Aracı Gör</button>
+                    )}
+                    {n.request_id && <a href="#requests">Talebe Git</a>}
+                    {!n.read_at && (
+                      <button
+                        onClick={() =>
+                          act(() =>
+                            request(`/notifications/${n.id}/read`, {}, "PUT"),
+                          )
+                        }
+                      >
+                        Okundu İşaretle
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <Empty
+              title="Garajın şimdilik sessiz."
+              text="Doğrulama taleplerinle ilgili gelişmeler burada görünecek."
+            />
+          )
+        }
+      </Resource>
+    </>
+  );
+}

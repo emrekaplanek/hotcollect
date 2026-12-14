@@ -1,0 +1,46 @@
+# HotCollect mimarisi
+
+## Başlangıç durumu
+Önceki uygulama .NET 10 minimal API, React 19/Vite, SQLite `garages(user_id,body,version)` ve localStorage demosundan oluşuyordu. Google OAuth isteğe bağlı, veriler tek JSON belgeydi. Katalog endpoint'i kişisel araçları arıyordu. Fiziksel kopyalar, gerçek katalog eşleşmesi, admin kuyruğu ve Docker yoktu. İlk incelemede çalışma ağacı temizdi.
+
+`LegacyApp.jsx`, `GarageStore`, dışa aktarma ve eski SQLite sözleşmesi korundu. `?legacy=1` önceki tarayıcı kayıtlarını açar. Otomatik migration yapılmadı: eski serbest metinlerin gerçek varyantlarla eşlenmesi insan onayı gerektirir. Eski kayıtlara dokunmayın. Eski SQLite dizini Docker'a kendiliğinden taşınmaz; gerektiğinde yedek alıp `DataDirectory` altında ayrıca bağlayın.
+
+## Katmanlar
+- `Domain`: DTO'lar, sözleşmeler, validation ve güvenli hata türü.
+- `Application`: katalog, matcher, koleksiyon, listeler, istatistik, AI kullanım sınırı, fotoğraf ve doğrulama servisleri.
+- `Infrastructure`: Npgsql bağlantı havuzu, parametreli sorgular, additive SQL migration, Gemini HTTP adaptörü, SkiaSharp görsel decoding ve metadata temizleme.
+- `Presentation`: `/api/v1` endpoint'leri, authentication/authorization, rate limiting ve global hata işleme.
+
+Tek deploy edilebilir proje içinde klasörlerle ayrım kullanılır. Şu ölçekte MediatR/CQRS bağımlılıkları eklenmedi. HTTP DTO'ları domain entity'lerinin yerine tüm tabloyu istemciden yazma yetkisi vermez. İş kuralları backend'dedir. Scoped servisler DI üzerinden çözülür; I/O işlemleri async ve CancellationToken taşır. Eski SQLite API'si uyumluluk içindir.
+
+## Katalog sözleşmesi
+`public.catalog_variants` HotMigrator'a aittir. 14 Aralık 2026 salt okunur doğrulamasında 8.587 varyant ve 36 adet 1/43 kayıt görüldü. Kaynak gayriresmî diecastDb'dir; Mattel üretici doğrulaması yapılmış gibi sunulmaz. `variant_id` tek kalıcı referanstır. `catalog` JSONB: null/eksik/boş metin ayrımı korunur. Sayfalama, sıralama, filtreleme SQL'dedir. Hiçbir SKU veya başlık bazında birleştirme yapılmaz.
+
+Model kimliğini kaynaktaki adlardan türetmek güvenilir değildir. `hotcollect.vehicle_models` ve `model_variants`, açık üretici doğrulamasıyla admin tarafından oluşturulan model/varyant ilişkilerini tutar. Mevcut 8.587 kayıt otomatik gruplanmaz. Bu nedenle mevcut katalog için dashboard model sayısı **farklı model etiketi** olarak açıklanır; doğrulanmış benzersiz model kimliği sayısı değildir. Kaynak eşleme anahtarı source_repository+source_path+source_id'dir. Admin kaydı `hotcollect-admin/verified-manufacturer` kaynağı, üretici kayıt kimliği ve audit ile ayrılır. İlerideki importer ile otomatik uzlaştırma yoktur.
+
+Kaynak `images` URL'leri DB'de korunur. API görünümünden çıkarılır ve indirilmez. Yeniden kullanım hakkı varsayılmaz. UI yalnız onaylı kullanıcı katkılarını veya SVG silüeti gösterir. API DTO'sundaki çıkarma, DB'deki JSON'u değiştirmez.
+
+## Uygulama tabloları
+`migrations/001_hotcollect.sql` ayrı `hotcollect` şemasında kullanıcılar, koleksiyon ana kayıtları, fiziksel kopyalar, özel listeler/üyelikler, fotoğraflar/şikâyetler, analizler/kullanım sayacı, doğrulamalar/geçmiş, bildirimler, audit, doğrulanmış seri kapsamları ve admin model/kaynak kayıtlarını oluşturur. Mevcut tabloya yalnız non-destructive sorgu indeksleri ekler. Katalog verisine FK'ler `ON DELETE RESTRICT` kullanır.
+
+- Koleksiyon `UNIQUE(user_id,variant_id)`. Adet alanı saklanmaz; fiziksel kopyalardan sayılır. Ekleme ve son kopyayı çıkarma aynı kullanıcı/varyant advisory lock'ını kullanır. Kopya güncellemede version kontrolü gerekir.
+- Liste üyeliği PK(list_id,variant_id). Liste sahipliği her işlemde denetlenir. İstek listesinden satın alma, kopya ekleme ve listeden çıkarma aynı transaction'dır.
+- Hazır listeler kullanıcı ilk oluşturulduğu transaction'da idempotent eklenir. Kullanıcının sildiği liste her istekte yeniden oluşturulmaz.
+- Katalog fotoğrafı için partial unique index, varyant başına bir Pending/Processing/Approved kaydı sağlar. Reservation decode/depolama/AI çağrısından önce alınır. 3 dakikayı aşan processing kaydı sonraki katkıda failed olur. Maksimum servis timeout'ı 50 saniyedir.
+- Özel fotoğraflar bytea'da; public dosya URL'si yok. Endpoint sahipliği, admin rolü veya aktif katalog onayını kontrol eder. Kişisel koleksiyon ve liste fotoğrafları birbirinden ayrıdır. Kaldırma/izin geri çekme görsel bytes'ını siler, varyant/koleksiyona dokunmaz.
+- Fotoğraf onayı gerçek sağlayıcı + Approved + safe=true + correctVariant=true + sufficientQuality=true + aktif izin gerektirir. Mock/eksik/belirsiz/hata fail-closed'dur. Gemini yüzde yüz güvenilir varsayılmaz; şikâyet ve kaldırma vardır.
+- AI çıktısı backend'de kontrol edilir. Matcher puanı olasılık değildir, eşikler henüz kalibre değildir. Maksimum 5 uygun aday, kullanıcı onayı ve Hiçbiri akışı vardır. AI katalog kaydı oluşturamaz.
+- Admin güncellemesi version, transaction, history, audit ve uygulama içi notification ile çalışır. Koleksiyona otomatik ekleme yapılmaz.
+- Ek bilgi/fotoğraf aynı talebe `verification_analyses` ilişkisiyle eklenir. Önceki analizler ve görseller sahiplik denetimli olarak korunur; analiz başına tek talep ve talep başına10analiz sınırı vardır. Admin fotoğrafı başka varyanta taşırken hedef reservation ve yeniden fail-closed moderasyon uygulanır; işlem ve sonuç audit'e yazılır.
+- Harcamalar yalnız girilen fiyatlardan ve para birimi ayrı hesaplanır. Satın alma tarihi yoksa fiziksel kopyanın eklenme tarihi kullanılır. Seri yüzdesi yalnız `series_scopes.completeness_verified=true` olduğunda gösterilir. Varsayılan doğrulanmış seri yoktur.
+
+## Güvenlik ve işletim
+Cookie HttpOnly/SameSite, production Secure; özel header + Origin ile CSRF kontrolü, CSP/nosniff ve özel verilerde no-store uygulanır. Admin rolü sunucu config'indeki kullanıcı kimlikleriyle verilir. Development login yalnız Development + explicit flag ile haritalanır; Compose portu yalnız 127.0.0.1'e bağlıdır. Çok kullanıcılı/production ortamında Development modu kullanılmaz.
+
+Admin rolü ayrıca `Authentication__AdminEmails` izin listesiyle verilebilir: `GoogleAdminAuthorization`, yalnız Google OAuth backchannel yanıtındaki doğrulanmış e-postayı, mapped e-postayla ve Google subject ile eşleştirir. İstemci e-postası/rolü kabul edilmez. Başarılı admin callback `/#admin` açar. İzin listeleri kaynakta kişisel veri tutmaz; özel config'dedir. Rol değişiklikleri yeniden Google oturum açıldığında uygulanır. Admin talepleri status ile SQL'de filtrelenir; `/admin/verifications/options` yalnız yöneticiye açık hafif ilişkilendirme adaylarını sunar. Açık ilişkilendirme kayıtları/varyantları birleştirmez.
+
+Yeni görsellerde imza+MIME doğrulaması, 4 MB/adet, 20 MP üst sınır, minimum160px, tam decoding, yön düzeltme, maksimum1600px ve metadata içermeyen yeniden JPEG encoding uygulanır. Dosya adı kullanıcıdan alınmaz. EXIF/GPS saklanmaz. HEIC kabul edilmez; istemcide güvenli dönüştürülmüş JPEG/PNG/WebP gerekir. Backend toplam istek sınırı14MB; dört büyük görseli aynı anda yüklemek bu sınırı aşabilir.
+
+AI API key sadece sunucuda header üzerinden gönderilir. Fotoğraf, key, connection string ve provider ham yanıtı loglanmaz. Model/token/süre logu ve `HotCollect.AI` Meter ölçümleri vardır. OpenTelemetry exporter/cost dashboard henüz bağlı değildir. Retry sayısı sıfırdır: belirsiz ağ hatasında ikinci ücretli inference otomatik tetiklenmez. Kullanıcı/gün sınırı DB'de, kısa rate limit process belleğindedir. Çok replikalı dağıtımda ortak kısa süreli rate limit gerekir.
+
+Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, en az yetkili DB rolü ve migration rolü ayrımı, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.

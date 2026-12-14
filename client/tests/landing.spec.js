@@ -1,0 +1,117 @@
+import { test, expect } from "@playwright/test";
+
+test("public landing promotes the product and keeps sign-in at the top right", async ({
+  page,
+}) => {
+  const privateRequests = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/") && !r.url().includes("/api/v1/session"))
+      privateRequests.push(r.url());
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Küçük araçlar. Büyük bir tutku.",
+    }),
+  ).toBeVisible();
+  const auth = page.getByRole("navigation", { name: "Giriş seçenekleri" });
+  await expect(
+    auth.getByRole("link", { name: "Google ile giriş yap", exact: true }),
+  ).toHaveAttribute("href", "/auth/google");
+  await expect(
+    auth.getByRole("button", { name: "Yerel garajı aç" }),
+  ).toBeVisible();
+  await expect(page.locator(".landing-feature")).toHaveCount(4);
+  await expect(
+    page.getByText(
+      "Görsel tanıma bu ortamda demo modunda; gerçek araç analizi etkin değil.",
+    ),
+  ).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [header, buttons] = await Promise.all([
+      page.locator(".landing-header").boundingBox(),
+      auth.boundingBox(),
+    ]);
+    expect(
+      Math.abs(header.x + header.width - (buttons.x + buttons.width)),
+    ).toBeLessThan(3);
+    expect(buttons.y).toBeLessThan(60);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  expect(privateRequests).toEqual([]);
+});
+
+test("landing section navigation, FAQ and theme work without signing in", async ({
+  page,
+}, testInfo) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: "HotCollect’i keşfet", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#ozellikler$/);
+  await expect
+    .poll(async () => (await page.locator("#ozellikler").boundingBox()).y)
+    .toBeLessThan(100);
+  await page
+    .getByRole("link", { name: "Garajına ilk adımı at", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#giris$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(40);
+  const question = page
+    .locator("summary")
+    .filter({ hasText: "Aynı araçtan birden fazla varsa?" });
+  await question.click();
+  await expect(
+    page.getByText("Bir varyant koleksiyonunda tek ana kayıt olarak durur.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (value) => localStorage.setItem("hotcollect-theme", value),
+      theme,
+    );
+    await page.goto("/");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({
+      path: `../artifacts/landing-${testInfo.project.name}-${theme}.png`,
+      fullPage: true,
+      scale: "css",
+      animations: "disabled",
+    });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("landing retains authentication error feedback and local garage access", async ({
+  page,
+}) => {
+  await page.goto("/?authError=google");
+  await expect(page.getByRole("alert")).toContainText(
+    "Google girişi tamamlanamadı.",
+  );
+  await page
+    .getByRole("link", { name: "Garajına ilk adımı at", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#giris$/);
+  await page.getByRole("button", { name: "Yerel garajı aç" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Tutkunun park yeri.", level: 1 }),
+  ).toBeVisible();
+  await expect(page.locator(".landing-page")).toHaveCount(0);
+  await expect(page).toHaveURL(/#home$/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Tutkunun park yeri.", level: 1 }),
+  ).toBeVisible();
+});

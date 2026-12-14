@@ -9,6 +9,8 @@ Thumbs.db
 !.env.*.example
 *.pem
 *.key
+.oauth-*
+client_secret*.json
 
 # Bağımlılıklar ve üretilen çıktılar
 node_modules/
@@ -30,3 +32,6 @@ obj/
 # Yerel kullanıcı verileri ve derlenmiş React dosyaları
 App_Data/
 wwwroot/
+artifacts/
+test-results/
+playwright-report/

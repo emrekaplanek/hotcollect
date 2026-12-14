@@ -1,0 +1,68 @@
+using System.Text.Json;
+using HotCollect.Domain;
+using HotCollect.Infrastructure;
+namespace HotCollect.Application;
+
+public sealed class CatalogService(Database database)
+{
+    public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
+    {
+        if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 60 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
+        var args = new List<(string, object?)> { ("u", user) }; var clauses = new List<string> { "true" };
+        void Filter(string key, string? value, string expression) { if (value is not null && value != "") { args.Add((key, value)); clauses.Add(expression); } }
+        Filter("q", q.Q, "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
+        Filter("brand", q.Brand, "v.catalog->>'oem'=@brand"); Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
+        Filter("year", q.Year?.ToString(), "v.catalog->>'release_year'=@year"); Filter("series", q.Series, "v.catalog->>'series_name'=@series");
+        Filter("color", q.Color, "v.catalog->>'body_color'=@color"); Filter("type", q.Type, "v.catalog->>'segment'=@type"); Filter("rarity", q.Rarity, "v.catalog->>'rarity'=@rarity");
+        const string owned = "EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id)";
+        if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
+        if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");
+        var where = string.Join(" AND ", clauses);
+        var order = q.Sort switch { "year" => "v.catalog->>'release_year' DESC NULLS LAST", "brand" => "v.catalog->>'oem' NULLS LAST, v.catalog->>'title'", "name" => "v.catalog->>'title' NULLS LAST", _ => throw new AppError(400, "Geçersiz sıralama.") };
+        await using var db = await database.Open(ct);
+        var count = await Database.Query(db, "SELECT count(*) AS total FROM public.catalog_variants v WHERE " + where, ct, args.ToArray());
+        args.Add(("limit", q.PageSize)); args.Add(("offset", (q.Page - 1) * q.PageSize));
+        var items = await Database.Query(db, $"SELECT v.variant_id, v.catalog - 'images' AS catalog, {owned} AS owned, (SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM public.catalog_variants v WHERE {where} ORDER BY {order},v.variant_id LIMIT @limit OFFSET @offset", ct, args.ToArray());
+        return new { items, total = count[0]["total"], page = q.Page, pageSize = q.PageSize, source = "HotMigrator · diecastDb (gayriresmî kaynak)", imageRightsVerified = false };
+    }
+    public async Task<Dictionary<string, object?>> Detail(Guid id, string user, CancellationToken ct)
+    {
+        await using var db = await database.Open(ct);
+        var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,source_repository,source_path,source_id,source_commit,source_url, EXISTS(SELECT 1 FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@id) AS owned,(SELECT id FROM hotcollect.photos WHERE variant_id=@id AND status='Approved' AND consent) AS photo_id,EXISTS(SELECT 1 FROM hotcollect.photos WHERE variant_id=@id AND status IN ('Pending','Processing','Approved')) AS contribution_reserved FROM public.catalog_variants WHERE variant_id=@id", ct, ("id", id), ("u", user));
+        return rows.SingleOrDefault() ?? throw new AppError(404, "Varyant bulunamadı.");
+    }
+    public async Task<object> Facets(CancellationToken ct)
+    {
+        await using var db = await database.Open(ct); var result = new Dictionary<string, object>();
+        foreach (var key in new[] { "oem", "release_year", "series_name", "body_color", "segment", "rarity" })
+            result[key] = await Database.Query(db, $"SELECT DISTINCT catalog->>'{key}' AS value FROM public.catalog_variants WHERE catalog->>'{key}' IS NOT NULL AND catalog->>'{key}'<>'' ORDER BY value LIMIT 1000", ct);
+        return result;
+    }
+}
+
+public sealed class CatalogMatcher(Database database, IConfiguration config)
+{
+    public static (double Score, string[] Reasons) Score(Features f, JsonElement c, IConfiguration config)
+    {
+        var score = 0d; var reasons = new List<string>();
+        void Compare(string? input, string field, string label, double weight)
+        {
+            if (string.IsNullOrWhiteSpace(input) || input.Equals("unknown", StringComparison.OrdinalIgnoreCase)) return;
+            if (!c.TryGetProperty(field, out var value) || value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number)) return;
+            var text = value.ToString();
+            if (string.Equals(input.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase)) { score += config.GetValue<double?>("Matcher:Weights:" + field) ?? weight; reasons.Add(label + " aynı"); }
+        }
+        Compare(f.ProductCode, "sku", "Ürün kodu", 35); Compare(f.ModelName, "title", "Model", 30); Compare(f.Brand, "oem", "Marka", 5);
+        Compare(f.ReleaseYear?.ToString(), "release_year", "Yıl", 10); Compare(f.Series, "series_name", "Seri", 5); Compare(f.Color, "body_color", "Renk", 5); Compare(f.WheelType, "wheel_types", "Jant", 10);
+        // Tampos is absent in the source contract; never manufacture a match for it.
+        return (score, reasons.ToArray());
+    }
+    public async Task<Match[]> Match(Features features, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(features.ModelName) && string.IsNullOrWhiteSpace(features.ProductCode)) return [];
+        await using var db = await database.Open(ct);
+        var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,(SELECT id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM public.catalog_variants v WHERE (@sku<>'' AND catalog->>'sku' ILIKE @sku) OR (@model<>'' AND catalog->>'title' ILIKE '%'||@model||'%') ORDER BY variant_id LIMIT 500", ct, ("sku", features.ProductCode ?? ""), ("model", features.ModelName ?? ""));
+        return rows.Select(r => { var c = (JsonElement)r["catalog"]!; var s = Score(features, c, config); return new Match((Guid)r["variant_id"]!, c, s.Score, s.Reasons,r["photo_id"] as Guid?); })
+            .Where(m => m.Score >= config.GetValue("Matcher:MinimumScore", 25d)).OrderByDescending(m => m.Score).ThenBy(m => m.VariantId).Take(5).ToArray();
+    }
+}

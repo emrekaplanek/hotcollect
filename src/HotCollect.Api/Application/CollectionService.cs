@@ -1,0 +1,62 @@
+using HotCollect.Domain;
+using HotCollect.Infrastructure;
+using Npgsql;
+namespace HotCollect.Application;
+
+public sealed class CollectionService(Database database)
+{
+    public async Task<object> Read(string user, string? q, string? packaging, int page, CancellationToken ct)
+    {
+        if (page < 1 || page > 100000 || q?.Length > 160) throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
+        await using var db = await database.Open(ct);
+        const string where = "c.user_id=@u AND (@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%') AND (@p='' OR EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id AND i.packaging=@p))";
+        var args = new (string, object?)[] { ("u", user), ("q", q ?? ""), ("p", packaging ?? ""), ("offset", (page - 1) * 24) };
+        var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args);
+        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Private') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT 24 OFFSET @offset", ct, args);
+        return new { items, total = count[0]["total"], page, pageSize = 24 };
+    }
+    public async Task<Guid> Add(string user, CollectionInput input, Guid? fromList, CancellationToken ct)
+    {
+        input.Instance.Validate();
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        // Serialize the logical user/variant key across processes; uniqueness remains a DB invariant.
+        await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", ct, ("key", user + ":" + input.VariantId));
+        if (fromList is not null)
+        {
+            var lists = await Database.Query(db, "SELECT l.id FROM hotcollect.lists l JOIN hotcollect.list_items li ON li.list_id=l.id WHERE l.id=@id AND l.user_id=@u AND l.kind='wishlist' AND li.variant_id=@v FOR UPDATE OF l,li", ct, ("id", fromList.Value), ("u", user), ("v", input.VariantId));
+            if (lists.Count == 0) throw new AppError(404, "İstek listesi kaydı bulunamadı.");
+        }
+        var existing = await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@v", ct, ("u", user), ("v", input.VariantId));
+        if (existing.Count > 0 && !input.AddCopy) throw new AppError(409, "Bu varyant koleksiyonunuzda. Yeni fiziksel kopya eklemeyi seçin.");
+        var id = existing.Count > 0 ? (Guid)existing[0]["id"]! : Guid.NewGuid();
+        if (existing.Count == 0) await Database.Execute(db, "INSERT INTO hotcollect.collection_items(id,user_id,variant_id) VALUES(@id,@u,@v)", ct, ("id", id), ("u", user), ("v", input.VariantId));
+        var i = input.Instance;
+        await Database.Execute(db, "INSERT INTO hotcollect.instances(id,item_id,condition,packaging,purchase_price,currency,purchase_date,notes) VALUES(@id,@item,@c,@p,@price,@currency,@date,@notes)", ct, ("id", Guid.NewGuid()), ("item", id), ("c", i.Condition), ("p", i.Packaging), ("price", i.PurchasePrice), ("currency", i.Currency), ("date", i.PurchaseDate), ("notes", i.Notes));
+        if (fromList is not null) await Database.Execute(db, "DELETE FROM hotcollect.list_items WHERE list_id=@id AND variant_id=@v", ct, ("id", fromList.Value), ("v", input.VariantId));
+        await tx.CommitAsync(ct); return id;
+    }
+    public async Task<object> Instances(string user, Guid id, CancellationToken ct)
+    {
+        await using var db = await database.Open(ct);
+        var owner = await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user));
+        if (owner.Count == 0) throw new AppError(404, "Koleksiyon kaydı bulunamadı.");
+        return await Database.Query(db, "SELECT i.*,(SELECT id FROM hotcollect.photos p WHERE p.instance_id=i.id AND p.user_id=@u AND p.status='Private' ORDER BY p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.instances i WHERE item_id=@id ORDER BY created_at,id", ct, ("id", id), ("u", user));
+    }
+    public async Task UpdateInstance(string user, Guid id, InstanceInput i, CancellationToken ct)
+    {
+        i.Validate(); await using var db = await database.Open(ct);
+        var n = await Database.Execute(db, "UPDATE hotcollect.instances i SET condition=@c,packaging=@p,purchase_price=@price,currency=@currency,purchase_date=@date,notes=@notes,version=version+1 FROM hotcollect.collection_items c WHERE i.id=@id AND i.item_id=c.id AND c.user_id=@u AND i.version=@version", ct, ("id", id), ("u", user), ("c", i.Condition), ("p", i.Packaging), ("price", i.PurchasePrice), ("currency", i.Currency), ("date", i.PurchaseDate), ("notes", i.Notes), ("version", i.Version));
+        if (n == 0) throw new AppError(409, "Kayıt bulunamadı veya başka bir işlemle güncellendi. Yenileyin.");
+    }
+    public async Task DeleteInstance(string user, Guid id, int version, CancellationToken ct)
+    {
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        var rows = await Database.Query(db, "SELECT c.id,c.variant_id FROM hotcollect.collection_items c JOIN hotcollect.instances i ON i.item_id=c.id WHERE i.id=@id AND c.user_id=@u", ct, ("id", id), ("u", user));
+        if (rows.Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
+        await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", ct, ("key", user + ":" + rows[0]["variant_id"]));
+        var n = await Database.Execute(db, "DELETE FROM hotcollect.instances WHERE id=@id AND version=@version", ct, ("id", id), ("version", version));
+        if (n == 0) throw new AppError(409, "Kopya güncellendi. Yenileyin.");
+        await Database.Execute(db, "DELETE FROM hotcollect.collection_items c WHERE c.id=@id AND NOT EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id)", ct, ("id", rows[0]["id"]));
+        await tx.CommitAsync(ct);
+    }
+}

@@ -1,0 +1,42 @@
+name: hotcollect
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${HOTCOLLECT_PORT:-3000}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Catalog: ${ConnectionStrings__Catalog:?Run python3 scripts/configure-local.py first}
+      Database__AutoMigrate: "true"
+      Development__LoginEnabled: ${Development__LoginEnabled:-true}
+      Gemini__ApiKey: ${Gemini__ApiKey:-}
+      Gemini__Model: ${Gemini__Model:-gemini-2.5-flash}
+      Gemini__MockEnabled: ${Gemini__MockEnabled:-true}
+      Gemini__DailyUserLimit: ${Gemini__DailyUserLimit:-30}
+      Gemini__MinuteUserLimit: ${Gemini__MinuteUserLimit:-10}
+      Gemini__Tier: ${Gemini__Tier:-Free}
+      Gemini__ProductionTermsReviewed: ${Gemini__ProductionTermsReviewed:-false}
+      Authentication__Google__Enabled: ${Authentication__Google__Enabled:-false}
+      Authentication__Google__ClientId: ${Authentication__Google__ClientId:-}
+      Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}
+      Authentication__AdminUserIds: ${Authentication__AdminUserIds:-}
+      Authentication__AdminEmails: ${Authentication__AdminEmails:-}
+      TrustedProxies: ${TrustedProxies:-}
+      Matcher__MinimumScore: ${Matcher__MinimumScore:-25}
+      Matcher__Weights__sku: ${Matcher__Weights__sku:-35}
+      Matcher__Weights__title: ${Matcher__Weights__title:-30}
+      Matcher__Weights__oem: ${Matcher__Weights__oem:-5}
+      Matcher__Weights__release_year: ${Matcher__Weights__release_year:-10}
+      Matcher__Weights__series_name: ${Matcher__Weights__series_name:-5}
+      Matcher__Weights__body_color: ${Matcher__Weights__body_color:-5}
+      Matcher__Weights__wheel_types: ${Matcher__Weights__wheel_types:-10}
+    volumes:
+      - app-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "dotnet", "HotCollect.Api.dll", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+volumes:
+  app-data:

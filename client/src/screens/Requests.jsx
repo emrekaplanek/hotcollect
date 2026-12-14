@@ -1,0 +1,638 @@
+import React, { useEffect, useState } from "react";
+import AdminCatalog from "./AdminCatalog";
+import { useApp, useResource, Resource } from "../App";
+import { Empty, Modal } from "../components";
+import { request, statuses, imageUrl, readImage } from "../lib";
+export default function Requests({ admin = false }) {
+  const { session, revision, act, busy } = useApp();
+  const [correction, setCorrection] = useState(null);
+  const [selected, setSelected] = useState(null),
+    [page, setPage] = useState(1),
+    [statusFilter, setStatusFilter] = useState("");
+  const state = useResource(
+      (admin ? "/admin" : "") +
+        "/verifications?page=" +
+        page +
+        "&status=" +
+        statusFilter,
+      revision,
+    ),
+    reports = useResource(
+      admin ? "/admin/photo-reports" : "/notifications",
+      revision,
+    ),
+    audit = useResource(admin ? "/admin/audit" : "/notifications", revision);
+  if (admin && !session.admin)
+    return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">
+            {admin
+              ? "İSTİSNALAR VE DOĞRULAMA"
+              : "BİRLİKTE DOĞRU VARYANTI BULALIM"}
+          </p>
+          <h1>{admin ? "Admin Paneli" : "Doğrulama Taleplerim"}</h1>
+          <p>
+            {admin
+              ? "Yapay zekâ tahminleri ve katalog eşleşmeleri ayrı incelenir."
+              : "Sonuçlandığında bildirim alırsın. Koleksiyonuna sen eklersin."}
+          </p>
+        </div>
+      </div>
+      <label className="status-filter">
+        Talep durumu
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tüm talepler</option>
+          {[
+            "Pending",
+            "InReview",
+            "AdditionalInformationRequired",
+            "Approved",
+            "Rejected",
+            "Resolved",
+          ].map((s) => (
+            <option key={s} value={s}>
+              {statuses[s]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Resource state={state}>
+        {(d) =>
+          d.length ? (
+            <>
+              <div className="stack">
+                {d.map((r) => (
+                  <button
+                    className="request-card"
+                    key={r.id}
+                    onClick={() => setSelected(r.id)}
+                  >
+                    <div>
+                      <strong>
+                        {r.result?.ai?.features?.modelName ||
+                          "Tanımlanamayan araç"}
+                      </strong>
+                      <p>
+                        {r.description ||
+                          "Kullanıcı adaylardan hiçbirini seçmedi."}
+                      </p>
+                      <small>
+                        {new Date(r.created_at).toLocaleString("tr-TR")}
+                      </small>
+                    </div>
+                    <span className="status-badge">{statuses[r.status]}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="pager">
+                <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                  Önceki
+                </button>
+                <span>{page}</span>
+                <button
+                  disabled={d.length < 24}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Sonraki
+                </button>
+              </div>
+            </>
+          ) : (
+            <Empty
+              title="Bekleyen bir yolculuk yok."
+              text="Eşleşmeyen araçların için tarama sonucundan doğrulama talebi oluşturabilirsin."
+              action={
+                <a className="button primary" href="#scan">
+                  Araç Tara
+                </a>
+              }
+            />
+          )
+        }
+      </Resource>
+      {correction && (
+        <PhotoCorrection id={correction} close={() => setCorrection(null)} />
+      )}
+      {selected && (
+        <Review id={selected} admin={admin} close={() => setSelected(null)} />
+      )}
+      {admin && (
+        <>
+          <AdminCatalog />
+          <section>
+            <h2>Fotoğraf Şikâyetleri</h2>
+            <Resource state={reports}>
+              {(d) =>
+                d.length ? (
+                  <div className="stack">
+                    {d.map((r) => (
+                      <article className="panel" key={r.id}>
+                        <h3>{r.reason}</h3>
+                        <p>{r.notes}</p>
+                        <p>{statuses[r.status]}</p>
+                        {r.status === "Approved" && (
+                          <button onClick={() => setCorrection(r.photo_id)}>
+                            Doğru Varyanta Taşı
+                          </button>
+                        )}
+                        {r.status === "Approved" && (
+                          <img
+                            className="copy-photo"
+                            src={"/api/v1/photos/" + r.photo_id}
+                            alt="Şikâyet edilen katalog fotoğrafı"
+                          />
+                        )}
+                        <pre>{JSON.stringify(r.moderation, null, 2)}</pre>
+                        <button
+                          className="danger"
+                          disabled={busy || r.status === "Removed"}
+                          onClick={() => {
+                            const reason = prompt(
+                              "Fotoğrafı kaldırma gerekçesi",
+                            );
+                            if (reason)
+                              act(
+                                () =>
+                                  request(
+                                    "/admin/photos/" + r.photo_id,
+                                    { reason },
+                                    "DELETE",
+                                  ),
+                                "Fotoğraf yayından kaldırıldı.",
+                              );
+                          }}
+                        >
+                          Fotoğrafı Kaldır
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="soft-empty">Şikâyet bulunmuyor.</p>
+                )
+              }
+            </Resource>
+          </section>
+          <section>
+            <h2>İşlem Geçmişi</h2>
+            <Resource state={audit}>
+              {(d) =>
+                d.length ? (
+                  <div className="stack">
+                    {d.map((a) => (
+                      <article className="panel" key={a.id}>
+                        <strong>{a.action}</strong>
+                        <p>{a.reason}</p>
+                        <small>
+                          {a.admin_id} ·{" "}
+                          {new Date(a.created_at).toLocaleString("tr-TR")}
+                        </small>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="soft-empty">Henüz yönetici işlemi yok.</p>
+                )
+              }
+            </Resource>
+          </section>
+        </>
+      )}
+    </>
+  );
+}
+function Review({ id, admin, close }) {
+  const { revision, act, busy, open } = useApp();
+  const state = useResource(
+    (admin ? "/admin" : "") + "/verifications/" + id,
+    revision,
+  );
+  const [term, setTerm] = useState(""),
+    [search, setSearch] = useState(""),
+    [variant, setVariant] = useState(null),
+    [related, setRelated] = useState(undefined);
+  const catalog = useResource(
+    "/catalog?pageSize=5&q=" + encodeURIComponent(search),
+  );
+  return (
+    <Modal title="Araç Doğrulama Talebi" close={close} wide>
+      <Resource state={state}>
+        {({ request: r, history, analyses = [] }) => (
+          <>
+            <span className="status-badge">{statuses[r.status]}</span>
+            <p>{r.description}</p>
+            <div className="comparison">
+              {r.photos.map((p, i) => (
+                <img
+                  key={i}
+                  src={imageUrl(p)}
+                  alt={"Kullanıcının yüklediği fotoğraf " + (i + 1)}
+                />
+              ))}
+            </div>
+            <h3>Gemini özellik çıkarımı {r.result.ai.isMock && "· MOCK"}</h3>
+            <pre>{JSON.stringify(r.result.ai.features, null, 2)}</pre>
+            <h3>Gemini aday önerileri (doğrulanmış katalog değildir)</h3>
+            <p>
+              {r.result.ai.features.candidateSuggestions.join(", ") ||
+                "Öneri yok."}
+            </p>
+            <h3>Catalog Matcher adayları</h3>
+            <div className="stack">
+              {r.result.matches.map((m) => (
+                <button
+                  key={m.variantId}
+                  onClick={() =>
+                    setVariant({
+                      id: m.variantId,
+                      label: `${m.catalog.title} · ${m.catalog.release_year ?? "Yıl bilinmiyor"} · ${m.catalog.body_color ?? "Renk bilinmiyor"} · ${m.catalog.wheel_types ?? "Jant bilinmiyor"}`,
+                    })
+                  }
+                >
+                  {m.catalog.title} · {m.catalog.release_year} ·{" "}
+                  {m.catalog.body_color} · {m.catalog.wheel_types}
+                  <small>
+                    {m.score} puan: {m.reasons.join(", ")}
+                  </small>
+                </button>
+              ))}
+            </div>
+            <h3>Talep geçmişi</h3>
+            {analyses.length > 1 && (
+              <details>
+                <summary>Önceki analizler ({analyses.length})</summary>
+                {analyses.map((a) => (
+                  <PreviousAnalysis key={a.id} analysis={a} />
+                ))}
+              </details>
+            )}
+            <div className="stack">
+              {history.map((h, i) => (
+                <div className="panel" key={i}>
+                  <strong>{statuses[h.status]}</strong>
+                  <p>{h.notes}</p>
+                  <small>
+                    {new Date(h.created_at).toLocaleString("tr-TR")}
+                  </small>
+                </div>
+              ))}
+            </div>
+            {r.variant_id && (
+              <button
+                className="primary"
+                onClick={() => {
+                  close();
+                  open(r);
+                }}
+              >
+                Eşleştirilen Aracı Gör
+              </button>
+            )}
+            {!admin &&
+              ["Pending", "InReview", "AdditionalInformationRequired"].includes(
+                r.status,
+              ) && <Supplement requestData={r} close={close} />}
+            {admin && (
+              <>
+                <h3>Doğru katalog varyantını bul</h3>
+                <form
+                  className="actions"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setSearch(term);
+                  }}
+                >
+                  <input
+                    aria-label="Admin katalog araması"
+                    value={term}
+                    onChange={(e) => setTerm(e.target.value)}
+                    placeholder="Model veya ürün kodu"
+                  />
+                  <button>Ara</button>
+                </form>
+                {search &&
+                  catalog.data?.items.map((i) => (
+                    <button
+                      className="full"
+                      key={i.variant_id}
+                      onClick={() =>
+                        setVariant({
+                          id: i.variant_id,
+                          label: `${i.catalog.title} · ${i.catalog.release_year ?? "Yıl bilinmiyor"} · ${i.catalog.body_color ?? "Renk bilinmiyor"} · ${i.catalog.wheel_types ?? "Jant bilinmiyor"}`,
+                        })
+                      }
+                    >
+                      {i.catalog.title} · {i.catalog.sku} ·{" "}
+                      {i.catalog.body_color} · {i.catalog.wheel_types}
+                    </button>
+                  ))}
+                <form
+                  className="form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            "/admin/verifications/" + id,
+                            {
+                              status: f.get("status"),
+                              notes: f.get("notes"),
+                              variantId: variant?.id || r.variant_id,
+                              version: r.version,
+                              relatedId:
+                                related === undefined ? r.related_id : related,
+                            },
+                            "PUT",
+                          ),
+                        "Talep güncellendi; kullanıcıya bildirim gönderildi.",
+                      )
+                    )
+                      close();
+                  }}
+                >
+                  <p>
+                    Seçilen varyant:{" "}
+                    {variant?.label ||
+                      (r.variant_id
+                        ? "Daha önce eşleştirilmiş varyant"
+                        : "Seçilmedi")}
+                  </p>
+                  <RelatedRequests
+                    excludeId={id}
+                    value={related === undefined ? r.related_id : related}
+                    onChange={setRelated}
+                  />
+                  <label>
+                    İşlem
+                    <select name="status">
+                      <option value="InReview">İncelemeye Al</option>
+                      <option value="AdditionalInformationRequired">
+                        Ek Fotoğraf / Açıklama İste
+                      </option>
+                      <option value="Resolved">
+                        Varyantla Eşleştir ve Sonuçlandır
+                      </option>
+                      <option value="Rejected">Reddet</option>
+                    </select>
+                  </label>
+                  <label>
+                    Yönetici açıklaması
+                    <textarea name="notes" required maxLength={4000} />
+                  </label>
+                  <button className="primary" disabled={busy}>
+                    Talebi Güncelle
+                  </button>
+                </form>
+              </>
+            )}
+          </>
+        )}
+      </Resource>
+    </Modal>
+  );
+}
+
+function PreviousAnalysis({ analysis }) {
+  const [show, setShow] = useState(false);
+  return (
+    <details onToggle={(e) => setShow(e.currentTarget.open)}>
+      <summary>
+        {new Date(analysis.created_at).toLocaleString("tr-TR")} ·{" "}
+        {analysis.scan_type}
+      </summary>
+      {show && <AnalysisPhotos id={analysis.id} />}
+    </details>
+  );
+}
+function AnalysisPhotos({ id }) {
+  const state = useResource("/recognitions/" + id);
+  return (
+    <Resource state={state}>
+      {(a) => (
+        <>
+          <div className="comparison">
+            {a.photos.map((p, i) => (
+              <img
+                src={imageUrl(p)}
+                alt={"Önceki analiz fotoğrafı " + (i + 1)}
+                key={i}
+              />
+            ))}
+          </div>
+          <pre>{JSON.stringify(a.result, null, 2)}</pre>
+        </>
+      )}
+    </Resource>
+  );
+}
+function Supplement({ requestData: r, close }) {
+  const { act, busy, notify } = useApp();
+  const [images, setImages] = useState([]);
+  return (
+    <details className="panel">
+      <summary>Bu Talebe Ek Fotoğraf / Açıklama Gönder</summary>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const description = f.get("description");
+          const sent = await act(async () => {
+            let analysisId = r.analysis_id;
+            if (images.length) {
+              const a = await request("/recognitions", {
+                scanType: r.scan_type,
+                images,
+                aiConsent: true,
+              });
+              analysisId = a.id;
+            }
+            await request(`/verifications/${r.id}/supplements`, {
+              analysisId,
+              description,
+              version: r.version,
+            });
+          }, "Ek bilgi aynı talebe eklendi.");
+          if (sent) close();
+        }}
+      >
+        <label>
+          Ek fotoğraflar (isteğe bağlı)
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={async (e) => {
+              try {
+                const selected = await Promise.all(
+                  [...e.target.files].slice(0, 4).map(readImage),
+                );
+                setImages(selected);
+              } catch (err) {
+                notify(err.message);
+              }
+            }}
+          />
+        </label>
+        <div className="comparison">
+          {images.map((p, i) => (
+            <img src={imageUrl(p)} alt={"Ek fotoğraf " + (i + 1)} key={i} />
+          ))}
+        </div>
+        <label>
+          Açıklama
+          <textarea name="description" required maxLength={4000} />
+        </label>
+        {images.length > 0 && (
+          <label className="checkbox">
+            <input type="checkbox" required />
+            Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum.
+          </label>
+        )}
+        <button className="primary" disabled={busy}>
+          Aynı Talebe Ekle
+        </button>
+      </form>
+    </details>
+  );
+}
+function PhotoCorrection({ id, close }) {
+  const { act, busy } = useApp();
+  const [q, setQ] = useState(""),
+    [search, setSearch] = useState(""),
+    [selected, setSelected] = useState(null);
+  const state = useResource(
+    "/catalog?pageSize=5&q=" + encodeURIComponent(search),
+  );
+  return (
+    <Modal title="Fotoğrafı Doğru Varyanta Taşı" close={close}>
+      <p>
+        Hedef varyant için yeniden AI moderasyonu yapılır. Doğrulanamayan
+        fotoğraf yayımlanmaz.
+      </p>
+      <form
+        className="actions"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(q);
+        }}
+      >
+        <input
+          aria-label="Hedef varyant ara"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Model veya ürün kodu"
+        />
+        <button>Ara</button>
+      </form>
+      {search && (
+        <Resource state={state}>
+          {(d) => (
+            <div className="stack">
+              {d.items.map((i) => (
+                <button key={i.variant_id} onClick={() => setSelected(i)}>
+                  {i.catalog.title} · {i.catalog.release_year} ·{" "}
+                  {i.catalog.body_color} · {i.catalog.wheel_types}
+                </button>
+              ))}
+            </div>
+          )}
+        </Resource>
+      )}
+      {selected && (
+        <form
+          className="form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            if (
+              await act(
+                () =>
+                  request(
+                    "/admin/photos/" + id + "/variant",
+                    { variantId: selected.variant_id, reason: f.get("reason") },
+                    "PUT",
+                  ),
+                "Düzeltme analizi tamamlandı.",
+              )
+            )
+              close();
+          }}
+        >
+          <p>
+            Seçilen: {selected.catalog.title} · {selected.catalog.wheel_types}
+          </p>
+          <label>
+            Düzeltme gerekçesi
+            <textarea required name="reason" maxLength={1000} />
+          </label>
+          <button className="primary" disabled={busy}>
+            Varyantı Değiştir ve Yeniden Doğrula
+          </button>
+        </form>
+      )}
+    </Modal>
+  );
+}
+function RelatedRequests({ excludeId, value, onChange }) {
+  const [q, setQ] = useState(""),
+    [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(q), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const state = useResource(
+    "/admin/verifications/options?q=" + encodeURIComponent(term),
+  );
+  const options = (state.data || []).filter((r) => r.id !== excludeId);
+  return (
+    <fieldset>
+      <legend>İlişkili Talep (isteğe bağlı)</legend>
+      <p className="muted">
+        Aynı araca ait olabilecek talepleri ilişkilendirebilirsin. Kayıtlar veya
+        araç varyantları birleştirilmez.
+      </p>
+      <label>
+        İlişkili talep ara
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          maxLength={160}
+          placeholder="Model veya açıklama ara"
+        />
+      </label>
+      <label>
+        İlişkilendirilecek talep
+        <select
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
+          <option value="">İlişkilendirme yok</option>
+          {value && !options.some((o) => o.id === value) && (
+            <option value={value}>Mevcut ilişkili talep</option>
+          )}
+          {options.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.model_name || "Tanımlanamayan araç"} ·{" "}
+              {r.description?.slice(0, 60) || "Açıklama yok"} ·{" "}
+              {statuses[r.status]} ·{" "}
+              {new Date(r.created_at).toLocaleDateString("tr-TR")}
+            </option>
+          ))}
+        </select>
+      </label>
+      {state.error && <p role="alert">{state.error}</p>}
+    </fieldset>
+  );
+}
