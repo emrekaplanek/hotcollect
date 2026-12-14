@@ -15,6 +15,11 @@ test("public landing promotes the product and keeps sign-in at the top right", a
       name: "Küçük araçlar. Büyük bir tutku.",
     }),
   ).toBeVisible();
+  const hero = page.getByAltText("Turuncu X-ışınlı Skyline R34 illüstrasyonu");
+  await expect(hero).toBeVisible();
+  await expect
+    .poll(() => hero.evaluate((img) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
   const auth = page.getByRole("navigation", { name: "Giriş seçenekleri" });
   await expect(
     auth.getByRole("link", { name: "Google ile giriş yap", exact: true }),

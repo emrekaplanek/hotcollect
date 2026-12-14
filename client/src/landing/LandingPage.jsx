@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { go, useApp } from "../App";
 import ScanArtwork from "../ScanArtwork";
-import GarageArtwork from "./GarageArtwork";
+import heroSmall from "../assets/landing/skyline-orange-480.jpg";
+import heroLarge from "../assets/landing/skyline-orange-960.jpg";
 import { request } from "../lib";
 import "./landing.css";
 
@@ -160,8 +161,17 @@ export default function LandingPage({ notice, dismissNotice }) {
               <span className="landing-live-dot" />
               DİJİTAL GARAJIN<span>HC / 01</span>
             </div>
-            <div className="landing-art-orbit" />
-            <GarageArtwork />
+            <img
+              className="landing-hero-image"
+              src={heroLarge}
+              srcSet={`${heroSmall} 480w, ${heroLarge} 960w`}
+              sizes="(min-width: 1000px) 540px, (min-width: 600px) 600px, 90vw"
+              width="960"
+              height="960"
+              alt="Turuncu X-ışınlı Skyline R34 illüstrasyonu"
+              fetchPriority="high"
+              decoding="async"
+            />
             <div className="landing-art-caption">
               <span>
                 DETAYLARA OLAN TUTKUNU

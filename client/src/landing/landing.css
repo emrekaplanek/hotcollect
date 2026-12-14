@@ -173,33 +173,14 @@
   background: var(--accent);
   border-radius: 50%;
 }
-.landing-art-orbit {
-  position: absolute;
-  border: 1px solid #ffffff0a;
-  width: 250px;
-  height: 250px;
-  border-radius: 50%;
-  top: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: -1;
-}
-.landing-art-orbit:after {
-  content: "";
-  position: absolute;
-  inset: 25px;
-  border: 1px dashed #ffffff0a;
-  border-radius: 50%;
-}
-.garage-artwork {
-  width: 100%;
+.landing-hero-image {
   display: block;
-}
-.landing-hero-visual > .garage-artwork {
-  width: 120%;
-  max-width: none;
-  align-self: center;
-  margin: -10px -10% -18px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  aspect-ratio: 1;
+  margin-block: 16px;
+  border-radius: var(--r-md);
 }
 .landing-art-caption {
   display: flex;
@@ -669,11 +650,6 @@
     padding: 28px;
     min-height: 420px;
   }
-  .landing-hero-visual > .garage-artwork {
-    margin: -15px -8% -40px;
-    width: 116%;
-    max-height: 390px;
-  }
   .landing-art-header {
     font-size: 9px;
   }
@@ -791,11 +767,6 @@
     transform: rotate(-2deg);
     padding: 30px 27px;
   }
-  .landing-hero-visual > .garage-artwork {
-    width: 137%;
-    margin: -15px -18.5% -15px;
-    max-height: 390px;
-  }
   .landing-art-header,
   .landing-art-caption {
     transform: rotate(2deg);
@@ -814,11 +785,6 @@
   }
   .landing-floating-label ~ .landing-art-caption {
     padding-left: 0;
-  }
-  .landing-art-orbit {
-    width: 330px;
-    height: 330px;
-    top: 40px;
   }
   .landing-hero-actions .button {
     font-size: 13px;
