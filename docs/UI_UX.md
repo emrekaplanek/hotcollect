@@ -1,17 +1,17 @@
 # HotCollect tasarım sistemi
 
-Mobile-first React 19; yeni uygulama `App.jsx`, route bazında lazy ekranlar `screens/`. Eski arayüz `LegacyApp.jsx` ve `style.css` ile ayrı lazy giriştedir. Çalışan eski kayıt akışını yeni katalog kayıtlarıyla karıştırmayın.
+React ekranları client/src/screens altında, ana menü App.jsx içindedir.
 
 ## Token ve tipografi
-`client/src/tokens.css` kaynak dosyadır. Antrasit #1C1F24, kırık beyaz #F7F6F2, turuncu #F97316, özel nadirlik altını #D4AF37. Temalarda ikincil metin ve turuncu metin için kontrast uyarlamaları vardır. Turuncu butonda koyu yazı kullanılır. Altın standart aksiyon rengi değildir. Font sistem sans-serif; harici font isteği yok. Başlık 30–46px, gövde14px, input16px (iOS zoom davranışı için), tablo sayıları tabular. Aralık token'ları8/20/28/40px, radius8/14/20px, motion160ms. Bileşen ölçüleri `garage.css` içinde merkezi olarak yönetilir; tam sayısal token dönüşümü tamamlanmamıştır.
+`client/src/tokens.css` kaynak dosyadır. Antrasit #1C1F24, kırık beyaz #F7F6F2, turuncu #F97316, özel nadirlik altını #D4AF37. Temalarda ikincil metin ve turuncu metin için kontrast uyarlamaları vardır. Turuncu butonda koyu yazı kullanılır. Altın standart aksiyon rengi değildir. Font sistem sans-serif; harici font isteği yok. Başlık 30–46px, gövde 16px, input16px (iOS zoom davranışı için), tablo sayıları tabular. Aralık token'ları8/20/28/40px, radius8/14/20px, motion160ms. Bileşen ölçüleri `garage.css` içinde merkezi olarak yönetilir; tam sayısal token dönüşümü tamamlanmamıştır.
 
-`light`, `dark`, `system`; ilk tercih OS. localStorage yalnız tema/rehber tercihi ve korunmuş eski demo içindir; yeni koleksiyon sunucudadır. Tema Profil'den değişir, üst bardan hızlı geçiş yapılır. Her iki tema için renkler token'lardan gelir.
+`light`, `dark`, `system`; ilk tercih OS. localStorage yalnız tema/rehber tercihi içindir; yeni koleksiyon sunucudadır. Tema Profil'den değişir, üst bardan hızlı geçiş yapılır. Her iki tema için renkler token'lardan gelir.
 
 ## Responsive ve navigasyon
-<360px tek katalog sütunu, 360–639px iki sütun, 640px üç sütun, 1280px dört sütun. 1024px'de sidebar. Mobil sabit alt nav: Ana Sayfa, Katalog, büyük turuncu Araç Tara, Garajım, Profil. Safe area ve içerik alt boşluğu uygulanır. Kamera fullscreen ve nav üstünde. Diğer modüller Profil ve masaüstü sidebar'dan erişilir. Ana sayfada son araçlar mobilde yatay kayar. Koleksiyon tablo seçimi mobilde kompakt satırlardır.
+<360px tek katalog sütunu, 360–639px iki sütun, 640px üç sütun, 1280px dört sütun. 1024px'de sidebar. Ana Sayfa, Katalog, Araç Ara, Koleksiyonum ve Listelerim ana bağlantılardır. Diğer menüsü masaüstünde sol çubukta, mobilde üst çubuktadır.
 
 ## Bileşenler
-`VehicleCard`: fotoğraf alanı, placeholder, model/yıl/seri, kaynak nadirlik rozeti, sahiplik onayı, hızlı istek listesi. `Ghost`: özgün SVG wireframe; belirli bir gerçek modeli temsil etmez. `Modal`: dialog semantiği, Escape, focus trap ve focus restore; mobil bottom sheet, desktop modal. `Empty`, `Skeleton`, `Pager`, `InstanceForm`, `Resource` ortak bileşenlerdir. Loading/error/empty/success durumları ayrılır. Altın rozet yalnız kaynağın özel nadirlik etiketine bağlıdır. Fotoğraf önceliği backend sorgusunda kişisel > onaylı katalog > placeholder.
+`VehicleCard`: fotoğraf alanı, placeholder, model/yıl/seri, kaynak nadirlik rozeti, sahiplik onayı, hızlı istek listesi. Fotoğrafsız tüm araçlar aynı markasız temsili görseli kullanır. `Modal`: dialog semantiği, Escape, focus trap ve focus restore; mobil bottom sheet, desktop modal. `Empty`, `Skeleton`, `Pager`, `InstanceForm`, `Resource` ortak bileşenlerdir. Loading/error/empty/success durumları ayrılır. Altın rozet yalnız kaynağın özel nadirlik etiketine bağlıdır. Fotoğraf önceliği backend sorgusunda kişisel > onaylı katalog > placeholder.
 
 ## Herkese açık landing page
 

@@ -97,12 +97,11 @@ export default function Catalog() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">BİR SONRAKİ PARÇANI BUL</p>
           <h1>Katalog</h1>
-          <p>Her jant, her renk, ayrı bir varyant.</p>
+          <p>Aynı modelin renk ve jant çeşitlerini karşılaştır.</p>
         </div>
         <span className="counter">
-          {state.data?.total?.toLocaleString("tr-TR") ?? "—"} varyant
+          {state.data?.total?.toLocaleString("tr-TR") ?? "—"} çeşit
         </span>
       </div>
       <div className="catalog-toolbar">
@@ -145,11 +144,7 @@ export default function Catalog() {
             </button>
           ))}
       </div>
-      <p className="source-note">
-        Kaynak: HotMigrator / diecastDb. Üretici tarafından doğrulanmış katalog
-        değildir. Görsel hakları doğrulanana kadar kaynak fotoğrafları
-        gösterilmez.
-      </p>
+
       <Resource state={state}>
         {(d) =>
           d.items.length ? (

@@ -18,7 +18,6 @@ export default function Lists({ id }) {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">TUTKUNU DÜZENLE</p>
           <h1>{id ? state.data?.list?.name || "Listem" : "Listelerim"}</h1>
           <p>
             {id
@@ -50,7 +49,7 @@ export default function Lists({ id }) {
                     <a href={"#lists/" + l.id}>{l.name}</a>
                   </h2>
                   <p>{l.description || "Kendi seçkini oluştur."}</p>
-                  <strong>{l.count} varyant</strong>
+                  <strong>{l.count} çeşit</strong>
                   <div className="actions">
                     <a className="button" href={"#lists/" + l.id}>
                       Listeyi Aç ↗
@@ -239,7 +238,7 @@ export default function Lists({ id }) {
         >
           {purchase.owned && (
             <p>
-              Bu varyant zaten koleksiyonunda. Yeni bir fiziksel kopya eklenir.
+              Bu çeşit zaten koleksiyonunda. Yeni bir fiziksel kopya eklenir.
             </p>
           )}
           <InstanceForm

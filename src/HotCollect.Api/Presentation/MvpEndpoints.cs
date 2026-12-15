@@ -18,15 +18,9 @@ public static class MvpEndpoints
     public static void MapMvp(this WebApplication app)
     {
         app.MapGet("/health", async (Database database, CancellationToken ct) => { await using var db = await database.Open(ct); await Database.Query(db, "SELECT 1 FROM public.catalog_variants LIMIT 1", ct); return Results.Ok(new { status = "healthy" }); });
-        app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, IHostEnvironment e) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), admin = u.IsInRole("Admin"), developmentLogin = e.IsDevelopment() && c.GetValue<bool>("Development:LoginEnabled"), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c) });
+        app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, HttpContext context) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), admin = u.IsInRole("Admin"), developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c) });
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
-            app.MapPost("/api/v1/development-login/{profile}", async (string profile, HttpContext context) =>
-            {
-                if (profile is not ("collector" or "second" or "admin")) return Results.BadRequest();
-                var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "local-" + profile), new(ClaimTypes.Name, profile == "admin" ? "Yerel Yönetici" : "Yerel Koleksiyoncu") };
-                if (profile == "admin") claims.Add(new(ClaimTypes.Role, "Admin"));
-                await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(new ClaimsIdentity(claims, "LocalDevelopment"))); return Results.NoContent();
-            });
+            app.MapPost("/api/v1/development-login/{profile}", DevelopmentProfiles.Switch).RequireAuthorization();
         var api = app.MapGroup("/api/v1").RequireAuthorization();
         api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted); return await next(context); });
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });

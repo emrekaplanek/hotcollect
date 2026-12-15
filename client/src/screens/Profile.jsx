@@ -9,7 +9,6 @@ export default function Profile() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">GARAJININ AYARLARI</p>
           <h1>Profil</h1>
           <p>{session.name}</p>
           {session.email && <small>{session.email}</small>}
@@ -58,13 +57,7 @@ export default function Profile() {
               ? "Yerel mock modu açık. Görseller Gemini tarafından analiz edilmez."
               : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}
           </p>
-          <a className="button" href="?legacy=1">
-            Önceki yerel kayıtlarım / demo
-          </a>
-          <p className="muted">
-            Eski verilerin otomatik taşınmadı. Önceki arayüzde JSON yedeğini
-            indirebilirsin.
-          </p>
+
           <button
             disabled={busy}
             onClick={() =>
@@ -81,21 +74,24 @@ export default function Profile() {
             <>
               <h3>Yerel geliştirme profilleri</h3>
               <p className="muted">
-                Yalnızca Development ortamında. OAuth hesabı değildir.
+                Yerel profillerin koleksiyonları asıl hesabından ayrıdır.
               </p>
               <div className="actions">
                 {[
+                  ...(session.developmentProfile
+                    ? [["owner", "Asıl hesabıma dön"]]
+                    : []),
                   ["collector", "Koleksiyoncu"],
                   ["second", "İkinci Kullanıcı"],
                   ["admin", "Yönetici"],
                 ].map(([id, t]) => (
                   <button
                     key={id}
-                    disabled={busy}
+                    disabled={busy || session.developmentProfile === id}
                     onClick={() =>
                       act(async () => {
                         await request("/development-login/" + id, {});
-                        await loadSession();
+                        window.location.reload();
                       }, "Yerel profil değiştirildi.")
                     }
                   >

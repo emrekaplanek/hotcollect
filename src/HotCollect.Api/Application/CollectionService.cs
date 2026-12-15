@@ -27,7 +27,7 @@ public sealed class CollectionService(Database database)
             if (lists.Count == 0) throw new AppError(404, "İstek listesi kaydı bulunamadı.");
         }
         var existing = await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@v", ct, ("u", user), ("v", input.VariantId));
-        if (existing.Count > 0 && !input.AddCopy) throw new AppError(409, "Bu varyant koleksiyonunuzda. Yeni fiziksel kopya eklemeyi seçin.");
+        if (existing.Count > 0 && !input.AddCopy) throw new AppError(409, "Bu çeşit koleksiyonunuzda. Yeni fiziksel kopya eklemeyi seçin.");
         var id = existing.Count > 0 ? (Guid)existing[0]["id"]! : Guid.NewGuid();
         if (existing.Count == 0) await Database.Execute(db, "INSERT INTO hotcollect.collection_items(id,user_id,variant_id) VALUES(@id,@u,@v)", ct, ("id", id), ("u", user), ("v", input.VariantId));
         var i = input.Instance;

@@ -25,7 +25,7 @@
 .scan-side-example figcaption {
   color: var(--muted);
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 8px;
 }
 .empty > .scan-artwork {

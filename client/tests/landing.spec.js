@@ -26,7 +26,7 @@ test("public landing promotes the product and keeps sign-in at the top right", a
   ).toHaveAttribute("href", "/auth/google");
   await expect(
     auth.getByRole("button", { name: "Yerel garajı aç" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.locator(".landing-feature")).toHaveCount(4);
   const scanArtwork = page.locator(".landing-scan-frame .scan-artwork");
   await expect(scanArtwork).toHaveCount(2);
@@ -75,7 +75,7 @@ test("landing section navigation, FAQ and theme work without signing in", async 
     .poll(async () => (await page.locator("#ozellikler").boundingBox()).y)
     .toBeLessThan(100);
   await page
-    .getByRole("link", { name: "Garajına ilk adımı at", exact: true })
+    .getByRole("link", { name: "Giriş seçenekleri", exact: true })
     .click();
   await expect(page).toHaveURL(/#giris$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(40);
@@ -84,7 +84,7 @@ test("landing section navigation, FAQ and theme work without signing in", async 
     .filter({ hasText: "Aynı araçtan birden fazla varsa?" });
   await question.click();
   await expect(
-    page.getByText("Bir varyant koleksiyonunda tek ana kayıt olarak durur.", {
+    page.getByText("Her çeşit koleksiyonunda yalnızca bir kez listelenir.", {
       exact: false,
     }),
   ).toBeVisible();
@@ -107,7 +107,7 @@ test("landing section navigation, FAQ and theme work without signing in", async 
   expect(errors).toEqual([]);
 });
 
-test("landing retains authentication error feedback and local garage access", async ({
+test("landing retains authentication error feedback without public development access", async ({
   page,
 }) => {
   await page.goto("/?authError=google");
@@ -115,17 +115,17 @@ test("landing retains authentication error feedback and local garage access", as
     "Google girişi tamamlanamadı.",
   );
   await page
-    .getByRole("link", { name: "Garajına ilk adımı at", exact: true })
+    .getByRole("link", { name: "Giriş seçenekleri", exact: true })
     .click();
   await expect(page).toHaveURL(/#giris$/);
-  await page.getByRole("button", { name: "Yerel garajı aç" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Tutkunun park yeri.", level: 1 }),
-  ).toBeVisible();
-  await expect(page.locator(".landing-page")).toHaveCount(0);
-  await expect(page).toHaveURL(/#home$/);
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Tutkunun park yeri.", level: 1 }),
-  ).toBeVisible();
+  await expect(page.getByText("Yerel geliştirme profilleri")).toHaveCount(0);
+  const session = await (await page.request.get("/api/v1/session")).json();
+  expect(session.developmentLogin).toBe(false);
+  for (const mode of ["collector", "second", "admin", "owner"]) {
+    const response = await page.request.post(
+      "/api/v1/development-login/" + mode,
+      { headers: { "X-HotCollect": "1" } },
+    );
+    expect([401, 403, 404]).toContain(response.status());
+  }
 });

@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource, Kpi } from "../App";
-import { VehicleCard, Empty, Pager, Modal } from "../components";
+import {
+  VehiclePreview,
+  VehicleCard,
+  Empty,
+  Pager,
+  Modal,
+} from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
 export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   const [i, setI] = useState({ ...defaultInstance, ...initial });
@@ -126,9 +132,7 @@ export default function Collection() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">SANA AİT BİR DÜNYA</p>
           <h1>Koleksiyonum</h1>
-          <p>Varyantların, fiziksel kopyaların, hikâyelerin.</p>
         </div>
         <a className="button primary" href="#catalog">
           + Araç Ekle
@@ -137,7 +141,7 @@ export default function Collection() {
       <div className="kpi-grid">
         <Kpi label="Fiziksel araç" value={stats.data?.totals.physical_count} />
         <Kpi
-          label="Benzersiz varyant"
+          label="Çeşit sayısı"
           value={stats.data?.totals.variant_count}
         />
         <Kpi
@@ -233,12 +237,14 @@ function Copies({ item, close }) {
           <div className="stack">
             {data.map((i) => (
               <article className="panel" key={i.id}>
-                {i.photo_id && (
+                {i.photo_id ? (
                   <img
                     className="copy-photo"
                     src={"/api/v1/photos/" + i.photo_id}
                     alt="Kişisel araç fotoğrafı"
                   />
+                ) : (
+                  <VehiclePreview />
                 )}
                 <strong>
                   {
@@ -347,7 +353,7 @@ function Copies({ item, close }) {
         >
           <p>
             Yalnızca bu kopya ve ona ait kişisel fotoğraflar kaldırılır. Son
-            kopyaysa varyant koleksiyonundan çıkar.
+            kopyaysa bu çeşit de koleksiyonundan çıkar.
           </p>
           <button
             className="danger"

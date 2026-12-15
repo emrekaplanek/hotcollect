@@ -136,7 +136,7 @@ public class MvpTests
         await c.PostAsJsonAsync("/api/v1/recognitions",body);Assert.Equal(1,f.Analyzer.Calls);Assert.InRange(analysis!["result"]!["matches"]!.AsArray().Count,1,5);
         var created=await c.PostAsJsonAsync("/api/v1/verifications",new VerificationInput(Guid.Parse((string)analysis["id"]!),"Hiçbiri"));var id=(string)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/verifications")).StatusCode);
-        var v=await Variant(c);Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+id,new ReviewInput("Resolved","Katalog varyantıyla eşleştirildi",v,1))).StatusCode);
+        var v=await Variant(c);Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+id,new ReviewInput("Resolved","Katalog çeşidiyle eşleştirildi",v,1))).StatusCode);
         Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);Assert.Empty((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray());Assert.NotEmpty((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!);
     }
     [PostgresFact] public async Task AiConsentAndTimeoutFailSafely()
@@ -195,7 +195,7 @@ public class MvpTests
         var label=Guid.NewGuid().ToString();var one=await Create("Loose","İlişkili deneme "+label);var two=await Create("Carded","İlişkili deneme "+label);
         Assert.Equal(HttpStatusCode.Forbidden,(await user.GetAsync("/api/v1/admin/verifications/options")).StatusCode);
         var options=await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/verifications/options?q="+label);Assert.Equal(2,options!.Count);
-        var input=new ReviewInput("InReview","Birbirinden ayrı varyant olasılıkları inceleniyor.",null,1,two);
+        var input=new ReviewInput("InReview","Birbirinden ayrı çeşit olasılıkları inceleniyor.",null,1,two);
         Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+one,input)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+one,input)).StatusCode);
         var detail=await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/verifications/"+one);Assert.Equal(two.ToString(),(string)detail!["request"]!["related_id"]!);

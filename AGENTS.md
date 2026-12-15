@@ -5,7 +5,7 @@
 - Backend `Domain/Application/Infrastructure/Presentation` klasörlerinde; iş kuralları Application servislerinde. DI, async I/O, CancellationToken, parametreli SQL ve ownership zorunlu. Gereksiz MediatR/abstraction eklemeyin.
 - Katalog `public.catalog_variants` HotMigrator'a aittir. Permanent `variant_id` referans alınır; SKU/model/renge göre birleştirmeyin. JSON null/eksik/boş değer ayrımını ve1/43 ölçeği koruyun. Kaynak görsel haklarını varsaymayın.
 - Yeni tablolar `hotcollect` şemasında, additive embedded SQL `migrations/`. Koleksiyon user+variant unique; adet fiziksel kopya sayısıdır. Liste üyelikleri unique. Transaction/concurrency ve RBAC backend'de garanti edilir.
-- Eski SQLite `GarageStore` ve tarayıcı demosu `LegacyApp.jsx` / `?legacy=1` ile korunur. Otomatik aktarım veya silme yapmayın.
+Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Frontend yeni ekranlar `client/src/screens`; [UI_UX](docs/UI_UX.md), `tokens.css`, `garage.css` korunmalı. Mobile-first,44px hedef, safe area, tema, reduced-motion, erişilebilir dialog; lazy routes/server pagination kullanın.
 - Tarama illüstrasyonları `ScanArtwork.jsx` ve `client/src/assets/scan/` altındadır; `userasset/` orijinallerini koruyun. Bunları katalog fotoğrafı/AI sonucu olarak sunmayın veya kamera pikseline eklemeyin.
 - Giriş yapılmamış `/` landing page'dir (`client/src/landing`). Google/yerel giriş sağ üstte; ürün tanıtımında mock AI sonuçlarını gerçek gibi sunmayın. Public anchor'ları hash router'dan ayırın; özel API erişimi eklemeyin.

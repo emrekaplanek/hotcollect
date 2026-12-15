@@ -12,7 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useApp } from "../App";
-import { Ghost, Modal, VehicleCard } from "../components";
+import { Modal, VehicleCard } from "../components";
 import { request, readImage, imageUrl, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
 import ScanArtwork from "../ScanArtwork";
@@ -76,7 +76,7 @@ export default function Scan() {
       notify(
         r.result.ai.isMock
           ? "Mock sonuç: fotoğraflar Gemini tarafından analiz edilmedi."
-          : "Analiz tamamlandı. Doğru varyantı sen onaylamalısın.",
+          : "Analiz tamamlandı. Doğru çeşidi sen onaylamalısın.",
       );
     } catch (e) {
       notify(e.message);
@@ -148,9 +148,7 @@ export default function Scan() {
       {hiddenInputs}
       <div className="page-heading">
         <div>
-          <p className="eyebrow">KÜÇÜK DETAYLAR, DOĞRU VARYANT</p>
           <h1>Araç Tara</h1>
-          <p>Bir fotoğrafla başla. Son sözü sen söyle.</p>
         </div>
         {type && (
           <button
@@ -201,10 +199,6 @@ export default function Scan() {
               </article>
             ))}
           </div>
-          <p className="source-note">
-            İlk fotoğraf yeterliyse ek çekim gerekmez. Taban üzerindeki telif
-            yılı, çıkış yılı olarak kullanılmaz.
-          </p>
         </>
       ) : (
         <>
@@ -466,7 +460,7 @@ export default function Scan() {
       )}
       {add && (
         <Modal
-          title="Seçtiğim Varyantı Koleksiyona Ekle"
+          title="Seçtiğim Çeşidi Koleksiyona Ekle"
           close={() => setAdd(null)}
         >
           <p>
@@ -505,7 +499,7 @@ function Guide({ type, angle, close, complete }) {
       {angle === "Front" ? (
         <ScanArtwork type={type} className="scan-guide-artwork" />
       ) : (
-        <Ghost carded={carded} angle={angle} />
+        <ScanArtwork type={angle === "Side" ? "Side" : type} />
       )}
       <h3>
         {carded
@@ -515,7 +509,7 @@ function Guide({ type, angle, close, complete }) {
       <div className="guide-grid">
         <div className="good-example">
           <span>✓ DOĞRU</span>
-          <Ghost carded={carded} angle={angle} />
+          <ScanArtwork type={angle === "Side" ? "Side" : type} />
           <p>
             {carded
               ? "Telefon kartonete paralel; tüm kenarlar ve yazılar kadrajda."
@@ -525,7 +519,7 @@ function Guide({ type, angle, close, complete }) {
         <div className="bad-example">
           <span>× KAÇIN</span>
           <div className="glare-example">
-            <Ghost carded={carded} />
+            <ScanArtwork type={angle === "Side" ? "Side" : type} />
             <div />
           </div>
           <p>
@@ -675,7 +669,19 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
           autoPlay
           aria-label="Canlı kamera önizlemesi"
         />
-        {overlay && <Ghost carded={type === "Carded"} angle={angle} />}
+        {overlay && (
+          <span
+            className="ghost"
+            aria-hidden="true"
+            style={{
+              border: "2px dashed white",
+              borderRadius: 16,
+              aspectRatio: type === "Carded" ? "3/4" : "3/2",
+              maxHeight: "90%",
+              width: type === "Carded" ? "65%" : "90%",
+            }}
+          />
+        )}
         {error && (
           <div className="camera-error" role="alert">
             <p>{error}</p>

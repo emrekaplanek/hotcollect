@@ -21,6 +21,7 @@ services:
       Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}
       Authentication__AdminUserIds: ${Authentication__AdminUserIds:-}
       Authentication__AdminEmails: ${Authentication__AdminEmails:-}
+      Development__ProfileOwnerEmail: ${Development__ProfileOwnerEmail:-}
       TrustedProxies: ${TrustedProxies:-}
       Matcher__MinimumScore: ${Matcher__MinimumScore:-25}
       Matcher__Weights__sku: ${Matcher__Weights__sku:-35}

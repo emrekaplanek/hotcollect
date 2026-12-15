@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import { Ghost, Modal } from "../components";
+import { VehiclePreview, Modal } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
 export default function Detail({ id }) {
-  const { revision, chooseList, wish, act, busy, notify } = useApp(),
+  const { revision, chooseList, act, busy, notify } = useApp(),
     state = useResource("/catalog/" + id, revision);
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
@@ -24,8 +24,8 @@ export default function Detail({ id }) {
                   <img src={"/api/v1/photos/" + item.photo_id} alt={c.title} />
                 ) : (
                   <>
-                    <Ghost />
-                    <p>Onaylı katalog fotoğrafı bulunmuyor.</p>
+                    <VehiclePreview />
+                    <p>Temsili görsel</p>
                   </>
                 )}
                 {c.rarity && <span className="rarity gold">{c.rarity}</span>}
@@ -38,9 +38,7 @@ export default function Detail({ id }) {
                 <h1>{c.title}</h1>
                 <p>{c.series_name || "Seri belirtilmemiş"}</p>
                 {item.owned && (
-                  <div className="success-note">
-                    ✓ Bu varyant koleksiyonunda.
-                  </div>
+                  <div className="success-note">✓ Bu çeşit koleksiyonunda.</div>
                 )}
                 <dl className="specs">
                   {[
@@ -66,11 +64,11 @@ export default function Detail({ id }) {
                       <dt>{label}</dt>
                       <dd>
                         {!Object.hasOwn(c, k)
-                          ? "Kaynakta alan yok"
+                          ? "Alan yok"
                           : c[k] === null
                             ? "Bilinmiyor"
                             : c[k] === ""
-                              ? "Kaynakta boş"
+                              ? "Boş"
                               : c[k]}
                       </dd>
                     </div>
@@ -83,16 +81,8 @@ export default function Detail({ id }) {
                       : "Koleksiyonuma Ekle"}
                   </button>
                   <button onClick={() => chooseList(item)}>Listeme Ekle</button>
-                  <button onClick={() => wish(item)}>
-                    + Almak İstediklerim
-                  </button>
                 </div>
-                <small className="muted">Kalıcı varyant kimliği: {id}</small>
-                <p className="source-note">
-                  Kaynak: {item.source_repository} · {item.source_path} ·{" "}
-                  {item.source_id}. Gemini tahmini değildir; kaynak verisidir,
-                  üretici doğrulaması yapılmamıştır.
-                </p>
+
                 {!item.contribution_reserved && (
                   <button onClick={() => setContribute(true)}>
                     Kendi Fotoğrafımla Kataloğa Katkıda Bulun
@@ -246,8 +236,8 @@ function Contribution({ variantId, close }) {
         </label>
         <label className="checkbox">
           <input required type="checkbox" />
-          Fotoğrafın moderasyon ve varyant kontrolü için Google Gemini'ye
-          gönderilmesine izin veriyorum.
+          Fotoğrafın içeriğini ve seçilen çeşitle eşleşip eşleşmediğini kontrol
+          etmek için Google Gemini'ye gönderilmesine izin veriyorum.
         </label>
         <button className="primary" disabled={busy}>
           {busy ? "Kontrol ediliyor…" : "Katkıyı Gönder"}

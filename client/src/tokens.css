@@ -27,7 +27,7 @@
   --r-md: 14px;
   --r-lg: 20px;
   --shadow: 0 14px 45px #0002;
-  --body-font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --body-font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --motion: 160ms ease;
 }
 :root[data-theme="dark"] {

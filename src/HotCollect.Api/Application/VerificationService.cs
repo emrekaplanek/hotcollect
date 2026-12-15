@@ -59,7 +59,7 @@ public sealed class VerificationService(Database database)
     }
     public async Task Review(string admin, Guid id, ReviewInput input, CancellationToken ct)
     {
-        if (input.Status is not ("InReview" or "AdditionalInformationRequired" or "Approved" or "Rejected" or "Resolved") || string.IsNullOrWhiteSpace(input.Notes) || input.Notes.Length > 4000 || (input.Status is "Approved" or "Resolved" && input.VariantId is null)) throw new AppError(400, "Durum, gerekçe ve gerektiğinde doğru katalog varyantını seçin.");
+        if (input.Status is not ("InReview" or "AdditionalInformationRequired" or "Approved" or "Rejected" or "Resolved") || string.IsNullOrWhiteSpace(input.Notes) || input.Notes.Length > 4000 || (input.Status is "Approved" or "Resolved" && input.VariantId is null)) throw new AppError(400, "Durum, gerekçe ve gerektiğinde doğru katalog çeşidini seçin.");
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         var rows = await Database.Query(db, "SELECT * FROM hotcollect.verifications WHERE id=@id FOR UPDATE", ct, ("id", id));
         if (rows.Count == 0) throw new AppError(404, "Talep bulunamadı.");

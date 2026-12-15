@@ -18,42 +18,42 @@ import {
   Sun,
   TrendingUp,
 } from "lucide-react";
-import { go, useApp } from "../App";
+import { useApp } from "../App";
 import ScanArtwork from "../ScanArtwork";
 import heroSmall from "../assets/landing/skyline-orange-480.jpg";
 import heroLarge from "../assets/landing/skyline-orange-960.jpg";
-import { request } from "../lib";
+
 import "./landing.css";
 
 const features = [
   {
     icon: Library,
-    title: "Her detayın peşinden git.",
-    text: "Model, yıl, seri, renk ve ürün koduyla kataloğu keşfet. Birbirine benzeyen araçların farklı varyantlarını karşılaştır.",
+    title: "Katalog araması",
+    text: "Model, yıl, seri, renk ve ürün koduyla kataloğu keşfet. Aynı modelin farklı çeşitlerini karşılaştır.",
     tag: "KATALOG KEŞFİ",
   },
   {
     icon: Layers3,
-    title: "Her kopyanın hikâyesi ayrı.",
-    text: "Aynı varyantın kartonetli ve kartonetsiz kopyalarını ayrı sakla. Kondisyon, alış tarihi, fiyat ve kişisel notlarını ekle.",
+    title: "Fiziksel kopyalar",
+    text: "Aynı çeşidin kartonetli ve kartonetsiz kopyalarını ayrı sakla. Kondisyon, alış tarihi, fiyat ve kişisel notlarını ekle.",
     tag: "KİŞİSEL KOLEKSİYON",
   },
   {
     icon: Heart,
-    title: "Bir sonraki avını planla.",
+    title: "İstek listeleri",
     text: "Favorilerini seç, almak istediklerini biriktir. Takaslıkların ya da özel seçkilerin için kendi listelerini oluştur.",
     tag: "SANA ÖZEL LİSTELER",
   },
   {
     icon: TrendingUp,
-    title: "Koleksiyonunu başka bir açıdan gör.",
+    title: "İstatistikler",
     text: "Marka ve yıl dağılımlarını, araç adetlerini ve alış kayıtlarını incele. Serilerindeki sahip olduğun ve eksik araçları keşfet.",
     tag: "İSTATİSTİKLER VE SERİLER",
   },
 ];
 
 export default function LandingPage({ notice, dismissNotice }) {
-  const { session, act, busy, loadSession, theme, setTheme } = useApp();
+  const { session, theme, setTheme } = useApp();
   const authError = new URLSearchParams(location.search).has("authError");
   return (
     <div className="landing-page">
@@ -83,23 +83,7 @@ export default function LandingPage({ notice, dismissNotice }) {
               Google ile giriş yap
             </a>
           )}
-          {session.developmentLogin && (
-            <button
-              className="landing-local-login"
-              disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  await request("/development-login/collector", {});
-                  go("home");
-                  await loadSession();
-                }, "Yerel geliştirme hesabı açıldı.")
-              }
-            >
-              Yerel garajı aç
-              <ArrowUpRight size={15} />
-            </button>
-          )}
-          {!session.google && !session.developmentLogin && (
+          {!session.google && (
             <span className="landing-login-pending">Giriş hazırlanıyor</span>
           )}
         </nav>
@@ -115,25 +99,21 @@ export default function LandingPage({ notice, dismissNotice }) {
             )}
             {session.googleEnabled && !session.google && (
               <p className="warning" role="status">
-                Google girişi için sunucu yapılandırması tamamlanmalı. Yerel
-                garajını kullanmaya devam edebilirsin.
+                Google girişi için sunucu yapılandırması tamamlanmalı.
               </p>
             )}
           </div>
         )}
         <section className="landing-hero" aria-labelledby="landing-heading">
           <div className="landing-hero-copy">
-            <p className="eyebrow">
-              <span /> HOT WHEELS TUTKUNUN DİJİTAL GARAJI
-            </p>
             <h1 id="landing-heading">
               Küçük araçlar.
               <br />
               <span>Büyük bir tutku.</span>
             </h1>
             <p className="landing-lead">
-              Rafındaki koleksiyonu dijital garajına taşı. Araçlarını keşfet,
-              detaylarını sakla ve bir sonraki favorine yer aç.
+              Katalogda araç ara, fiziksel kopyalarını kaydet ve listelerini
+              düzenle.
             </p>
             <div className="landing-hero-actions">
               <a className="button primary" href="#ozellikler">
@@ -172,48 +152,15 @@ export default function LandingPage({ notice, dismissNotice }) {
               fetchPriority="high"
               decoding="async"
             />
-            <div className="landing-art-caption">
-              <span>
-                DETAYLARA OLAN TUTKUNU
-                <br />
-                <strong>OLDUĞU GİBİ SAKLA.</strong>
-              </span>
-              <span className="landing-art-stamp">
-                KENDİ
-                <br />
-                SEÇKİN.
-              </span>
-            </div>
-            <div className="landing-floating-label">
-              <CheckCheck size={18} />
-              <div>
-                <strong>Her varyanta ayrı bir yer.</strong>
-                <small>Her kopyaya ayrı bir hikâye.</small>
-              </div>
-            </div>
           </div>
         </section>
-        <div className="landing-manifesto">
-          <span>KEŞFET.</span>
-          <i />
-          <span>BİRİKTİR.</span>
-          <i />
-          <span>DÜZENLE.</span>
-          <i />
-          <span>KEYFİNİ ÇIKAR.</span>
-        </div>
         <section
           id="ozellikler"
           className="landing-features"
           aria-labelledby="features-heading"
         >
           <div className="landing-section-heading">
-            <p className="eyebrow">KOLEKSİYONCULUĞUN TÜM DETAYLARI</p>
-            <h2 id="features-heading">
-              Koleksiyonun bir arada.
-              <br />
-              Her detayı senin elinde.
-            </h2>
+            <h2 id="features-heading">Koleksiyon yönetimi</h2>
             <p>
               İlk aracından en özel parçana kadar, koleksiyonunun her adımında
               yanında.
@@ -254,18 +201,10 @@ export default function LandingPage({ notice, dismissNotice }) {
             </div>
             <div className="landing-angle-badge">
               <Camera size={17} />
-              <span>Doğru açı. Daha iyi bir başlangıç.</span>
             </div>
           </div>
           <div className="landing-recognition-copy">
-            <p className="eyebrow">
-              <Sparkles size={14} /> YENİ BİR KEŞİF YÖNTEMİ
-            </p>
-            <h2 id="recognition-heading">
-              Bir fotoğraf.
-              <br />
-              Detaylara açılan bir kapı.
-            </h2>
+            <h2 id="recognition-heading">Fotoğrafla tanıma</h2>
             <p>
               Kamera ya da galeriyle başla. Görsel çekim rehberleriyle aracını
               kadraja al; yapay zekâ gözlemlerini katalog adaylarıyla
@@ -304,12 +243,7 @@ export default function LandingPage({ notice, dismissNotice }) {
           aria-labelledby="how-heading"
         >
           <div className="landing-section-heading">
-            <p className="eyebrow">GARAJINA GİDEN EN KISA YOL</p>
-            <h2 id="how-heading">
-              Tutkun zaten var.
-              <br />
-              Gerisi üç küçük adım.
-            </h2>
+            <h2 id="how-heading">Nasıl çalışır?</h2>
           </div>
           <div className="landing-steps">
             {[
@@ -320,12 +254,12 @@ export default function LandingPage({ notice, dismissNotice }) {
               },
               {
                 icon: CheckCheck,
-                title: "Doğru varyantı seç",
+                title: "Doğru çeşidi seç",
                 text: "Yıl, renk, jant ve seri detaylarını karşılaştır. Aracını sen onayla.",
               },
               {
                 icon: Heart,
-                title: "Garajında yerini ayır",
+                title: "Koleksiyonuna ekle",
                 text: "Koleksiyonuna ekle, fiziksel kopyalarını kaydet ya da özel bir listeye al.",
               },
             ].map(({ icon: Icon, title, text }, i) => (
@@ -343,7 +277,7 @@ export default function LandingPage({ notice, dismissNotice }) {
         <section className="landing-privacy">
           <ShieldCheck size={28} />
           <div>
-            <h2>Koleksiyonun sana özel.</h2>
+            <h2>Gizlilik</h2>
             <p>
               Kişisel fotoğrafların varsayılan olarak paylaşılmaz. Görsel analiz
               ve genel katalog fotoğrafı katkısı için izinleri sen yönetirsin.
@@ -357,18 +291,13 @@ export default function LandingPage({ notice, dismissNotice }) {
           aria-labelledby="faq-heading"
         >
           <div>
-            <p className="eyebrow">MERAK ETTİKLERİN</p>
-            <h2 id="faq-heading">
-              Garajın hakkında
-              <br />
-              birkaç küçük detay.
-            </h2>
+            <h2 id="faq-heading">Sık sorulan sorular</h2>
           </div>
           <div className="landing-faq-list">
             {[
               {
                 q: "Aynı araçtan birden fazla varsa?",
-                a: "Bir varyant koleksiyonunda tek ana kayıt olarak durur. Her fiziksel kopyanın kondisyonunu, ambalajını ve alış bilgilerini ayrı kaydedebilirsin.",
+                a: "Her çeşit koleksiyonunda yalnızca bir kez listelenir. Her fiziksel kopyanın kondisyonunu, ambalajını ve alış bilgilerini ayrı kaydedebilirsin.",
               },
               {
                 q: "Sadece kartonetli araçlar için mi?",
@@ -390,17 +319,9 @@ export default function LandingPage({ notice, dismissNotice }) {
           </div>
         </section>
         <section className="landing-final">
-          <p className="eyebrow">HER PARÇANIN BİR HİKÂYESİ VAR.</p>
-          <h2>
-            Senin garajında
-            <br />
-            neler var?
-          </h2>
-          <p>
-            Favorilerine yer aç. Koleksiyonunu kendi tarzında bir araya getir.
-          </p>
+          <h2>Hesabına giriş yap</h2>
           <a className="button primary" href="#giris">
-            Garajına ilk adımı at
+            Giriş seçenekleri
             <ArrowUpRight size={18} />
           </a>
           <div className="landing-final-line" />
@@ -410,16 +331,8 @@ export default function LandingPage({ notice, dismissNotice }) {
         <a className="brand" href="#">
           <span>HC</span>HOTCOLLECT
         </a>
-        <p>
-          Bağımsız bir koleksiyon uygulaması.
-          <br />
-          Küçük detaylar. Büyük hikâyeler.
-        </p>
+        <p>Bağımsız bir koleksiyon uygulaması.</p>
         <div className="landing-footer-actions">
-          <a href="?legacy=1">
-            Önceki yerel kayıtlarım / demo
-            <ArrowUpRight size={14} />
-          </a>
           <button
             className="icon-button"
             aria-label="Temayı değiştir"

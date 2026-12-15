@@ -18,7 +18,7 @@ Uygulama: **http://localhost:3000** — sağlık: `http://localhost:3000/health`
 
 Giriş yapılmamış ana sayfa, HotCollect'in katalog, koleksiyon kopyaları, listeler ve istatistik özelliklerini tanıtan responsive landing page'dir. Google ve yerel giriş düğmeleri sağ üsttedir; giriş sonrası kişisel garaj açılır. Tanıtımdaki araç çizimi özgün SVG illüstrasyonudur; katalog kaydı veya üretici fotoğrafı değildir.
 
-Ana ekrandan **Yerel garajı aç** ile geliştirme hesabı açılır. Profil'den ikinci kullanıcı ve yönetici profiline geçilebilir. Bu hesaplar yalnız `Development` + `Development__LoginEnabled=true` iken vardır; OAuth hesabı değildir. Port yalnız `127.0.0.1` adresine bağlıdır. Production için bu modu kapatın, gerçek Google OAuth ve HTTPS yapılandırın.
+Giriş Google üzerinden yapılır. Yerel profil seçimi yalnız Development ortamında, Development__LoginEnabled açıkken ve özel .env içindeki Development__ProfileOwnerEmail adresi Authentication__AdminEmails listesinde de yer alıyorsa etkinleşir. Google hesabın e-postasını doğrulamalıdır. Mevcut oturumlar yetkiyi bir sonraki Google girişinde alır. Profil ve Ayarlar ekranında “Asıl hesabıma dön” ile geçiş sonlandırılır.
 
 Betik `../hotmigrator/.env` içindeki `POSTGRES_PASSWORD` değerini okuyarak bu repo içinde izinleri0600 olan, Git'ten dışlanmış `.env` üretir; parolayı yazdırmaz. Alternatif kaynak: `python3 scripts/configure-local.py --source /yerel/yol/.env`. HotMigrator reposuna yazmaz. Secret değerlerini terminal çıktısına, kaynak koda veya frontend'e eklemeyin.
 
@@ -115,7 +115,7 @@ Frontend hot reload: `npm --prefix client run dev` → `http://localhost:5173`, 
 ## Testler
 
 ```sh
-# Eski API + saf unit testler; PostgreSQL opt-in testleri env yoksa skipped
+# saf unit testler; PostgreSQL opt-in testleri env yoksa skipped
 # .NET10 SDK PATH'te olmalı
 dotnet test HotCollect.slnx
 # Ayrı test veritabanına karşı entegrasyon (yalnız hotmigrator_test kabul edilir)
@@ -128,14 +128,16 @@ npm --prefix client run build
 dotnet build HotCollect.slnx -c Release
 ```
 
+Oturum gerektiren Playwright testleri için HOTCOLLECT_TEST_STORAGE değişkeni izole bir test ortamındaki yetkili yerel koleksiyoncu oturum dosyasını göstermelidir. Bu dosyayı depo dışında tutun.
+
 Test betiği normal bağlantıyı **yalnız test subprocess'inde** hotmigrator_test'e çevirir. Test DB'de gerçek katalog sözleşmesinin fixture kopyası bulunmalıdır; testler normal uygulama bağlantısını değiştirmez. Test kullanıcıları rastgele `test-*` kimlikleridir. Katalogdan veri silinmez. Browser testleri varsayılan yerel geliştirme hesabında geçici liste, fiziksel kopya ve mock doğrulama talebi oluşturur; kendi test instance'ınızda çalıştırın. `HOTCOLLECT_URL` ile URL seçilebilir. Sonuçlar Git'ten dışlanan `artifacts/` altındadır.
 
 Tarayıcı testleri Chrome masaüstü ve mobil emülasyondur. Fiziksel iOS Safari/Android Chrome, gerçek kamera/torch ve gerçek Gemini test edilmiş sayılmaz. [Detaylı sonuç ve eksikler](docs/MVP_STATUS.md).
 
 ## Korunan özellikler ve sınırlar
 
-Önceki tarayıcı kayıtları `http://localhost:3000/?legacy=1` ile açılır. localStorage demo verileri gerçek üretici kataloğu değildir. SQLite JSON garaj ve CSV/XLSX/JSON yedek özellikleri eski API'de korunur. Yeni PostgreSQL garajına otomatik aktarılmaz; yanlış varyant ilişkilendirmemek için onaylı eşleme gerektirir.
+Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 
-Katalog fotoğraf URL'lerinin kullanım hakkı doğrulanmamıştır; kaynak URL'leri sunulmaz. Kullanıcı katkısı fotoğrafları onay koşullarını sağlamadan yayımlanmaz. Serilerin eksiksizliği doğrulanmadığı için kesin tamamlanma yüzdesi gösterilmez. Piyasa değeri, alım satım, ödeme, scraper ve native mobil uygulama geliştirilmedi. Eski kodda bulunan kullanılmayan satış medyanı yardımcı sınıfı yeni ürün akışına bağlanmadı.
+Katalog fotoğraf URL'lerinin kullanım hakkı doğrulanmamıştır; kaynak URL'leri sunulmaz. Kullanıcı katkısı fotoğrafları onay koşullarını sağlamadan yayımlanmaz. Serilerin eksiksizliği doğrulanmadığı için kesin tamamlanma yüzdesi gösterilmez. Piyasa değeri, alım satım, ödeme, scraper ve native mobil uygulama geliştirilmedi.
 
 [Mimari ve veri kararları](docs/ARCHITECTURE.md) · [UI/UX](docs/UI_UX.md) · [API](docs/API.md) · [Proje durumu](docs/MVP_STATUS.md).

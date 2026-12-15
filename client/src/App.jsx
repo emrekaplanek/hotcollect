@@ -22,7 +22,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { request } from "./lib";
-import { Empty, Ghost, Modal, Skeleton, VehicleCard } from "./components";
+import { Empty, Modal, Skeleton, VehicleCard } from "./components";
 import "./garage.css";
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
@@ -70,7 +70,7 @@ export const go = (page) => {
 const nav = [
   ["home", "Ana Sayfa", Home],
   ["catalog", "Katalog", Library],
-  ["scan", "Araç Tara", Camera],
+  ["scan", "Araç Ara", Camera],
   ["collection", "Koleksiyonum", Car],
   ["lists", "Listelerim", Heart],
   ["stats", "İstatistikler", ChartNoAxesCombined],
@@ -78,6 +78,42 @@ const nav = [
   ["notifications", "Bildirimler", Bell],
   ["profile", "Profil ve Ayarlar", User],
 ];
+function MoreMenu({ base, admin }) {
+  const links = nav.slice(5);
+  if (admin) links.push(["admin", "Admin Paneli", Shield]);
+  return (
+    <details
+      className="more-menu"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary").focus();
+        }
+      }}
+    >
+      <summary className={links.some(([id]) => base === id) ? "active" : ""}>
+        Diğer
+      </summary>
+      <div>
+        {links.map(([id, label, Icon]) => (
+          <a
+            key={id}
+            href={"#" + id}
+            aria-current={base === id ? "page" : undefined}
+            onClick={(e) => (e.currentTarget.closest("details").open = false)}
+          >
+            <Icon size={18} />
+            {label}
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+}
 export default function App() {
   const [session, setSession] = useState(null),
     [error, setError] = useState(""),
@@ -176,7 +212,6 @@ export default function App() {
         <h1>HotCollect</h1>
         <p role="alert">{error}</p>
         <button onClick={() => location.reload()}>Yeniden dene</button>
-        <a href="?legacy=1">Eski yerel garajı aç</a>
       </main>
     );
   if (!session)
@@ -211,9 +246,9 @@ export default function App() {
           <a href="#home" className="brand">
             <span>HC</span> HOTCOLLECT
           </a>
-          <p className="sidebar-label">KİŞİSEL GARAJIN</p>
+
           <nav>
-            {nav.map(([id, label, Icon]) => (
+            {nav.slice(0, 5).map(([id, label, Icon]) => (
               <a
                 key={id}
                 href={"#" + id}
@@ -224,26 +259,15 @@ export default function App() {
                 {label}
               </a>
             ))}
-            {session.admin && (
-              <a href="#admin" className={base === "admin" ? "active" : ""}>
-                <Shield size={19} />
-                Admin Paneli
-              </a>
-            )}
+            <MoreMenu base={base} admin={session.admin} />
           </nav>
-          <div className="sidebar-foot">
-            <span className="live-dot" /> PostgreSQL kataloğu
-            <small>Kaynak: diecastDb · gayriresmî</small>
-          </div>
         </aside>
         <div className="workspace">
           <header className="topbar">
             <a href="#home" className="mobile-brand brand">
               <span>HC</span> HOTCOLLECT
             </a>
-            <div className="desktop-welcome">
-              KOLEKSİYON TUTKUSUYLA TASARLANDI
-            </div>
+
             <div className="top-actions">
               <button
                 className="icon-button"
@@ -252,15 +276,14 @@ export default function App() {
               >
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
+              <MoreMenu base={base} admin={session.admin} />
               <a
-                className="icon-button"
-                href="#notifications"
-                aria-label="Bildirimler"
+                className="avatar"
+                href="#profile"
+                aria-label="Profil ve Ayarlar"
+                title="Profil ve Ayarlar"
               >
-                <Bell size={20} />
-              </a>
-              <a className="avatar" href="#profile" aria-label="Profil">
-                {session.name?.slice(0, 1) || "K"}
+                {session.name?.slice(0, 1).toLocaleUpperCase("tr-TR") || "K"}
               </a>
             </div>
           </header>
@@ -304,17 +327,15 @@ export default function App() {
               )}
             </Suspense>
           </main>
-          <footer className="app-footer">
-            HOTCOLLECT <span>Her varyantın bir hikâyesi var.</span>
-          </footer>
+          <footer className="app-footer">HOTCOLLECT</footer>
         </div>
         <nav className="bottom-nav" aria-label="Mobil navigasyon">
           {[
             ["home", "Ana Sayfa", Home],
             ["catalog", "Katalog", Library],
-            ["scan", "Araç Tara", Camera],
+            ["scan", "Araç Ara", Camera],
             ["collection", "Garajım", Car],
-            ["profile", "Profil", User],
+            ["lists", "Listelerim", Heart],
           ].map(([id, label, Icon]) => (
             <a
               href={"#" + id}
@@ -393,9 +414,7 @@ function HomePage() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">HOŞ GELDİN, KOLEKSİYONCU</p>
-          <h1>Tutkunun park yeri.</h1>
-          <p>Her bir parça, garajının yeni bir hikâyesi.</p>
+          <h1>Garajım</h1>
         </div>
         <a className="button primary desktop-only" href="#scan">
           <Camera size={18} />
@@ -404,7 +423,7 @@ function HomePage() {
       </div>
       <div className="kpi-grid">
         <Kpi label="Fiziksel araç" value={t?.physical_count} />
-        <Kpi label="Benzersiz varyant" value={t?.variant_count} />
+        <Kpi label="Çeşit sayısı" value={t?.variant_count} />
         <Kpi
           label="Nadir araç"
           value={
@@ -416,18 +435,12 @@ function HomePage() {
       </div>
       <section className="scan-banner">
         <div>
-          <p className="eyebrow">FOTOĞRAFTAN KEŞFET</p>
-          <h2>
-            Bu küçük efsaneyi
-            <br />
-            birlikte tanıyalım.
-          </h2>
+          <h2>Fotoğrafla araç ara</h2>
           <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
           <a className="button primary" href="#scan">
             <Camera size={18} /> Aracını Tara
           </a>
         </div>
-        <Ghost />
       </section>
       <section>
         <div className="section-heading">
@@ -464,8 +477,7 @@ function HomePage() {
       <section>
         <div className="section-heading">
           <div>
-            <p className="eyebrow">KATALOĞU KEŞFET</p>
-            <h2>Yeni bir favoriye yer aç.</h2>
+            <h2>Katalogdan araç ekle</h2>
           </div>
           <a href="#catalog">Tüm katalog ↗</a>
         </div>
@@ -506,7 +518,7 @@ function SeriesPreview({ data }) {
   return (
     <section>
       <div className="section-heading">
-        <h2>Seri yolculuğun</h2>
+        <h2>Seri ilerlemesi</h2>
         <a href="#stats">Detaylar ↗</a>
       </div>
       {data?.length ? (
@@ -528,12 +540,12 @@ function SeriesPreview({ data }) {
               <p>
                 {s.year} · {s.segment}
               </p>
-              <strong>{s.owned} sahip olunan varyant</strong>
+              <strong>{s.owned} çeşit koleksiyonunda</strong>
               {s.completeness_verified ? (
                 <>
                   <progress value={s.owned} max={s.total} />
                   <small>
-                    {Math.round((s.owned / s.total) * 100)}% · {s.total} varyant
+                    {Math.round((s.owned / s.total) * 100)}% · {s.total} çeşit
                   </small>
                 </>
               ) : (
@@ -560,7 +572,7 @@ function WishlistPreview() {
   return (
     <section>
       <div className="section-heading">
-        <h2>Bir sonraki avın</h2>
+        <h2>İstek listen</h2>
         <a href={list ? "#lists/" + list.id : "#lists"}>Almak İstediklerim ↗</a>
       </div>
       {state.data?.items?.length ? (
@@ -576,7 +588,7 @@ function WishlistPreview() {
         </div>
       ) : (
         <p className="soft-empty">
-          Katalogdaki + simgesiyle hayalindeki araçları buraya ekle.
+          Katalogdaki + simgesiyle araçları buraya ekle.
         </p>
       )}
     </section>
@@ -589,7 +601,6 @@ function Notifications() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">GARAJINDAN HABERLER</p>
           <h1>Bildirimler</h1>
         </div>
       </div>
@@ -625,7 +636,7 @@ function Notifications() {
             </div>
           ) : (
             <Empty
-              title="Garajın şimdilik sessiz."
+              title="Henüz araç eklemedin."
               text="Doğrulama taleplerinle ilgili gelişmeler burada görünecek."
             />
           )

@@ -28,11 +28,6 @@ export default function Requests({ admin = false }) {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">
-            {admin
-              ? "İSTİSNALAR VE DOĞRULAMA"
-              : "BİRLİKTE DOĞRU VARYANTI BULALIM"}
-          </p>
           <h1>{admin ? "Admin Paneli" : "Doğrulama Taleplerim"}</h1>
           <p>
             {admin
@@ -141,7 +136,7 @@ export default function Requests({ admin = false }) {
                         <p>{statuses[r.status]}</p>
                         {r.status === "Approved" && (
                           <button onClick={() => setCorrection(r.photo_id)}>
-                            Doğru Varyanta Taşı
+                            Doğru Çeşide Taşı
                           </button>
                         )}
                         {r.status === "Approved" && (
@@ -303,7 +298,7 @@ function Review({ id, admin, close }) {
               ) && <Supplement requestData={r} close={close} />}
             {admin && (
               <>
-                <h3>Doğru katalog varyantını bul</h3>
+                <h3>Doğru katalog çeşidini bul</h3>
                 <form
                   className="actions"
                   onSubmit={(e) => {
@@ -362,10 +357,10 @@ function Review({ id, admin, close }) {
                   }}
                 >
                   <p>
-                    Seçilen varyant:{" "}
+                    Seçilen çeşit:{" "}
                     {variant?.label ||
                       (r.variant_id
-                        ? "Daha önce eşleştirilmiş varyant"
+                        ? "Daha önce eşleştirilmiş çeşit"
                         : "Seçilmedi")}
                   </p>
                   <RelatedRequests
@@ -381,7 +376,7 @@ function Review({ id, admin, close }) {
                         Ek Fotoğraf / Açıklama İste
                       </option>
                       <option value="Resolved">
-                        Varyantla Eşleştir ve Sonuçlandır
+                        Çeşitle Eşleştir ve Sonuçlandır
                       </option>
                       <option value="Rejected">Reddet</option>
                     </select>
@@ -516,9 +511,9 @@ function PhotoCorrection({ id, close }) {
     "/catalog?pageSize=5&q=" + encodeURIComponent(search),
   );
   return (
-    <Modal title="Fotoğrafı Doğru Varyanta Taşı" close={close}>
+    <Modal title="Fotoğrafı Doğru Çeşide Taşı" close={close}>
       <p>
-        Hedef varyant için yeniden AI moderasyonu yapılır. Doğrulanamayan
+        Hedef çeşit için yeniden AI moderasyonu yapılır. Doğrulanamayan
         fotoğraf yayımlanmaz.
       </p>
       <form
@@ -529,7 +524,7 @@ function PhotoCorrection({ id, close }) {
         }}
       >
         <input
-          aria-label="Hedef varyant ara"
+          aria-label="Taşınacak çeşidi ara"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Model veya ürün kodu"
@@ -578,7 +573,7 @@ function PhotoCorrection({ id, close }) {
             <textarea required name="reason" maxLength={1000} />
           </label>
           <button className="primary" disabled={busy}>
-            Varyantı Değiştir ve Yeniden Doğrula
+            Çeşidi Değiştir ve Yeniden Doğrula
           </button>
         </form>
       )}
@@ -601,7 +596,7 @@ function RelatedRequests({ excludeId, value, onChange }) {
       <legend>İlişkili Talep (isteğe bağlı)</legend>
       <p className="muted">
         Aynı araca ait olabilecek talepleri ilişkilendirebilirsin. Kayıtlar veya
-        araç varyantları birleştirilmez.
+        araç çeşitleri birleştirilmez.
       </p>
       <label>
         İlişkili talep ara

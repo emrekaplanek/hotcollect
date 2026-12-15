@@ -3,7 +3,7 @@
 ## Başlangıç durumu
 Önceki uygulama .NET 10 minimal API, React 19/Vite, SQLite `garages(user_id,body,version)` ve localStorage demosundan oluşuyordu. Google OAuth isteğe bağlı, veriler tek JSON belgeydi. Katalog endpoint'i kişisel araçları arıyordu. Fiziksel kopyalar, gerçek katalog eşleşmesi, admin kuyruğu ve Docker yoktu. İlk incelemede çalışma ağacı temizdi.
 
-`LegacyApp.jsx`, `GarageStore`, dışa aktarma ve eski SQLite sözleşmesi korundu. `?legacy=1` önceki tarayıcı kayıtlarını açar. Otomatik migration yapılmadı: eski serbest metinlerin gerçek varyantlarla eşlenmesi insan onayı gerektirir. Eski kayıtlara dokunmayın. Eski SQLite dizini Docker'a kendiliğinden taşınmaz; gerektiğinde yedek alıp `DataDirectory` altında ayrıca bağlayın.
+Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 
 ## Katmanlar
 - `Domain`: DTO'lar, sözleşmeler, validation ve güvenli hata türü.
@@ -11,7 +11,7 @@
 - `Infrastructure`: Npgsql bağlantı havuzu, parametreli sorgular, additive SQL migration, Gemini HTTP adaptörü, SkiaSharp görsel decoding ve metadata temizleme.
 - `Presentation`: `/api/v1` endpoint'leri, authentication/authorization, rate limiting ve global hata işleme.
 
-Tek deploy edilebilir proje içinde klasörlerle ayrım kullanılır. Şu ölçekte MediatR/CQRS bağımlılıkları eklenmedi. HTTP DTO'ları domain entity'lerinin yerine tüm tabloyu istemciden yazma yetkisi vermez. İş kuralları backend'dedir. Scoped servisler DI üzerinden çözülür; I/O işlemleri async ve CancellationToken taşır. Eski SQLite API'si uyumluluk içindir.
+Tek deploy edilebilir proje içinde klasörlerle ayrım kullanılır. Şu ölçekte MediatR/CQRS bağımlılıkları eklenmedi. HTTP DTO'ları domain entity'lerinin yerine tüm tabloyu istemciden yazma yetkisi vermez. İş kuralları backend'dedir. Scoped servisler DI üzerinden çözülür; I/O işlemleri async ve CancellationToken taşır.
 
 ## Katalog sözleşmesi
 `public.catalog_variants` HotMigrator'a aittir. 14 Aralık 2026 salt okunur doğrulamasında 8.587 varyant ve 36 adet 1/43 kayıt görüldü. Kaynak gayriresmî diecastDb'dir; Mattel üretici doğrulaması yapılmış gibi sunulmaz. `variant_id` tek kalıcı referanstır. `catalog` JSONB: null/eksik/boş metin ayrımı korunur. Sayfalama, sıralama, filtreleme SQL'dedir. Hiçbir SKU veya başlık bazında birleştirme yapılmaz.

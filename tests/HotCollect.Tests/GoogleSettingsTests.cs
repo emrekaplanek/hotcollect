@@ -29,17 +29,24 @@ public class GoogleSettingsTests
     }
 }
 
-public sealed class GoogleFactory : WebApplicationFactory<Program>
+public sealed class GoogleFactory(bool development = false) : WebApplicationFactory<Program>
 {
     readonly string directory = Path.Combine(Path.GetTempPath(), "hotcollect-oauth-test-" + Guid.NewGuid());
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(development ? "Development" : "Testing");
+        if (development)
+        {
+            builder.UseSetting("ConnectionStrings:Catalog", "Host=localhost;Database=hotmigrator_test;Port=1");
+            builder.UseSetting("Database:AutoMigrate", "false");
+            builder.UseSetting("Development:LoginEnabled", "true");
+            builder.UseSetting("Development:ProfileOwnerEmail", "admin@example.test");
+        }
         builder.UseSetting("DataDirectory", directory);
         builder.UseSetting("Authentication:Google:Enabled", "true");
         builder.UseSetting("Authentication:Google:ClientId", "123-test.apps.googleusercontent.com");
         builder.UseSetting("Authentication:Google:ClientSecret", "synthetic-test-secret");
-        builder.UseSetting("Authentication:AdminEmails", "admin@example.test");
+        builder.UseSetting("Authentication:AdminEmails", "admin@example.test,another-admin@example.test");
     }
     protected override void Dispose(bool disposing)
     { base.Dispose(disposing); if(Directory.Exists(directory)) Directory.Delete(directory,true); }
@@ -47,13 +54,13 @@ public sealed class GoogleFactory : WebApplicationFactory<Program>
 
 public sealed class GoogleFlowTests
 {
-    sealed class FakeGoogle(bool verified) : HttpMessageHandler
+    sealed class FakeGoogle(bool verified, string emailAddress = "admin@example.test") : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             object body=request.Method==HttpMethod.Post
                 ? new {access_token="synthetic-access-token",token_type="Bearer",expires_in=3600}
-                : new {id="synthetic-google-subject",name="Synthetic User",email="admin@example.test",verified_email=verified};
+                : new {id="synthetic-google-subject",name="Synthetic User",email=emailAddress,verified_email=verified};
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=JsonContent.Create(body)});
         }
     }
@@ -79,6 +86,49 @@ public sealed class GoogleFlowTests
         Assert.Equal("select_account", nextQuery["prompt"]);
         Assert.False(nextQuery.ContainsKey("login_hint"));
     }
+    [Theory]
+    [InlineData("admin@example.test", true, true)]
+    [InlineData("admin@example.test", false, false)]
+    [InlineData("other@example.test", true, false)]
+    [InlineData("another-admin@example.test", true, false)]
+    public async Task ProfileSwitchRequiresVerifiedGoogleOwnerAndRestoresOriginalTicket(string email, bool verified, bool allowed)
+    {
+        using var factory = new GoogleFactory(true);
+        using var client = factory.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost:3000") });
+        client.DefaultRequestHeaders.Add("X-HotCollect", "1");
+        Task<HttpResponseMessage> Switch(string mode) => client.PostAsJsonAsync("/api/v1/development-login/" + mode, new {});
+        async Task<System.Text.Json.Nodes.JsonObject> Session() =>
+            (await client.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>("/api/v1/session"))!;
+        Assert.False((bool)(await Session())["developmentLogin"]!);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Switch("admin")).StatusCode);
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<GoogleOptions>>().Get(GoogleDefaults.AuthenticationScheme);
+        using var backchannel = new HttpClient(new FakeGoogle(verified, email));
+        options.Backchannel = backchannel;
+        var challenge = await client.GetAsync("/auth/google");
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
+        await client.GetAsync("/signin-google?code=synthetic-code&state=" + Uri.EscapeDataString(query["state"].ToString()));
+        var original = await Session();
+        Assert.True((bool)original["authenticated"]!);
+        Assert.Equal(allowed, (bool)original["developmentLogin"]!);
+        if (email.StartsWith("another-")) Assert.True((bool)original["admin"]!);
+        foreach (var mode in new[] { "collector", "second", "admin", "owner" })
+        {
+            Assert.Equal(allowed ? HttpStatusCode.NoContent : HttpStatusCode.Forbidden, (await Switch(mode)).StatusCode);
+            var current = await Session();
+            if (!allowed || mode == "owner") Assert.Equal(original.ToJsonString(), current.ToJsonString());
+            else
+            {
+                Assert.Equal(mode, (string?)current["developmentProfile"]);
+                Assert.Equal(mode == "admin", (bool)current["admin"]!);
+                Assert.Null(current["email"]);
+            }
+        }
+        if (allowed) await Switch("second");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/logout", null)).StatusCode);
+        Assert.False((bool)(await Session())["authenticated"]!);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Switch("owner")).StatusCode);
+    }
+
     [Fact] public async Task ConfiguredLoginRedirectsToGoogleWithLocalCallback()
     {
         using var factory = new GoogleFactory();

@@ -1,6 +1,48 @@
 import React from "react";
-import { useApp, useResource, Resource, Kpi } from "../App";
+import { useApp, useResource, Resource } from "../App";
 import { money } from "../lib";
+import {
+  Car,
+  Layers,
+  Tags,
+  Flame,
+  Trophy,
+  Package,
+  PackageOpen,
+} from "lucide-react";
+
+function HuntIcon() {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="16" cy="16" r="14" />
+      <Flame
+        x="5"
+        y="4"
+        width="22"
+        height="23"
+        fill="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function SuperHuntIcon() {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6 16 2l13 4v8c0 7-6 12-13 16C9 26 3 21 3 14Z" />
+      <path d="M7 11h8m-4 0v9m7-9v9m6-9v9m-6-5h6" />
+    </svg>
+  );
+}
+
 export default function Stats() {
   const { revision } = useApp();
   const state = useResource("/statistics", revision);
@@ -8,8 +50,7 @@ export default function Stats() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">RAKAMLARIN ARKASINDAKİ TUTKU</p>
-          <h1>Garajının hikâyesi</h1>
+          <h1>Koleksiyon istatistikleri</h1>
           <p>Gerçek kopyalarından hesaplanan koleksiyon istatistiklerin.</p>
         </div>
       </div>
@@ -18,16 +59,26 @@ export default function Stats() {
           <>
             <div className="kpi-grid stats-kpis">
               {[
-                ["physical_count", "Fiziksel araç"],
-                ["variant_count", "Benzersiz varyant"],
-                ["model_count", "Farklı model etiketi"],
-                ["treasure_hunt", "Treasure Hunt"],
-                ["super_treasure_hunt", "Super Treasure Hunt"],
-                ["completed_series", "Tamamlanan seri"],
-                ["carded", "Kartonetli"],
-                ["loose", "Kartonetsiz"],
-              ].map(([k, label]) => (
-                <Kpi key={k} label={label} value={d.totals[k]} />
+                ["physical_count", "Fiziksel araç", Car],
+                ["variant_count", "Çeşit sayısı", Layers],
+                ["model_count", "Farklı model etiketi", Tags],
+                ["treasure_hunt", "Treasure Hunt", HuntIcon],
+                ["super_treasure_hunt", "Super Treasure Hunt", SuperHuntIcon],
+                ["completed_series", "Tamamlanan seri", Trophy],
+                ["carded", "Kartonetli", Package],
+                ["loose", "Kartonetsiz", PackageOpen],
+              ].map(([k, label, Icon]) => (
+                <div className="kpi" key={k}>
+                  <div className="metric-icon" aria-hidden="true">
+                    <Icon />
+                  </div>
+                  <span>{label}</span>
+                  <strong>
+                    {d.totals[k] === undefined
+                      ? "—"
+                      : Number(d.totals[k]).toLocaleString("tr-TR")}
+                  </strong>
+                </div>
               ))}
             </div>
             <section className="panel">
@@ -65,10 +116,7 @@ export default function Stats() {
                 </section>
               ))}
             </div>
-            <p className="source-note">
-              {d.dateBasis} Tarihi bilinmediği için eklenme tarihi kullanılan
-              kopya: {d.totals.acquisition_date_fallback}.
-            </p>
+
             <section>
               <h2>Seri tamamlama</h2>
               <div className="series-grid">
@@ -78,7 +126,7 @@ export default function Stats() {
                     <p>
                       {s.year} · {s.segment}
                     </p>
-                    <strong>{s.owned} benzersiz varyant sende</strong>
+                    <strong>{s.owned} çeşit koleksiyonunda</strong>
                     {s.completeness_verified ? (
                       <>
                         <progress value={s.owned} max={s.total} />

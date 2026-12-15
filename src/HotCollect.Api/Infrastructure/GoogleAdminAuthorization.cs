@@ -11,6 +11,9 @@ public static class GoogleAdminAuthorization
         foreach (var claim in identity.FindAll(identity.RoleClaimType).Where(c => c.Value == "Admin").ToArray())
             identity.RemoveClaim(claim);
 
+        foreach (var claim in identity.FindAll(DevelopmentProfiles.VerifiedOwner).ToArray())
+            identity.RemoveClaim(claim);
+
         string? Field(string name) => providerUser.ValueKind == JsonValueKind.Object &&
             providerUser.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
                 ? value.GetString() : null;
@@ -29,6 +32,8 @@ public static class GoogleAdminAuthorization
             string.Equals(identity.FindFirst(ClaimTypes.Email)?.Value, email, StringComparison.OrdinalIgnoreCase) &&
             (Verified("verified_email") || Verified("email_verified")) &&
             Setting("Authentication:AdminEmails").Contains(email, StringComparer.OrdinalIgnoreCase);
+        if (byVerifiedEmail && DevelopmentProfiles.MatchesOwner(email, configuration))
+            identity.AddClaim(new Claim(DevelopmentProfiles.VerifiedOwner, subject, ClaimValueTypes.String, "Google"));
         if (bySubject || byVerifiedEmail)
             identity.AddClaim(new Claim(identity.RoleClaimType, "Admin", ClaimValueTypes.String, "Google"));
     }

@@ -1,24 +1,25 @@
 import { test, expect } from "@playwright/test";
+test.use({ storageState: process.env.HOTCOLLECT_TEST_STORAGE });
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Yerel garajı aç" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Tutkunun park yeri." }),
-  ).toBeVisible();
+  test.skip(
+    !process.env.HOTCOLLECT_TEST_STORAGE,
+    "Requires an isolated authenticated development test session",
+  );
+  await page.goto("/#home");
+  await expect(page.getByRole("heading", { name: "Garajım" })).toBeVisible();
 });
 test("catalog search, pagination and variant details", async ({ page }) => {
   await page.goto("/#catalog");
   const search = page.getByRole("textbox", { name: "Katalogda ara" });
   await search.fill("CFH97");
+  await expect(page.getByText("2 çeşit", { exact: true })).toBeVisible();
   await expect(page.locator(".vehicle-card")).toHaveCount(2);
   await page.locator(".vehicle-open").first().click();
   await expect(
     page.getByRole("heading", { level: 1, name: "'68 COPO Camaro" }),
   ).toBeVisible();
   await expect(page.getByText("Jant", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("Kalıcı varyant kimliği:", { exact: false }),
-  ).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/varyant/i);
 });
 test("themes, navigation and responsive overflow", async ({
   page,
@@ -172,9 +173,7 @@ test("camera permission failure keeps gallery available", async ({
       };
   });
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Tutkunun park yeri." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Garajım" })).toBeVisible();
   await page.goto("/#scan");
   await page
     .locator(".scan-type")
@@ -212,9 +211,7 @@ test("camera overlay is separate from captured pixels and tracks stop", async ({
     };
   });
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Tutkunun park yeri." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Garajım" })).toBeVisible();
   await page.goto("/#scan");
   await page
     .locator(".scan-type")
@@ -405,4 +402,98 @@ test("admin queue filters, reviews and notifies without creating a collection it
   await expect(
     page.getByText("InReview: Tarayıcı testinde incelemeye alındı.").first(),
   ).toBeVisible();
+});
+
+test("list screen recovers when a deployment removes its module", async ({
+  page,
+}) => {
+  await page.route(
+    "**/assets/Lists-*.js",
+    (route) => route.fulfill({ status: 404 }),
+    { times: 1 },
+  );
+  await page.locator('nav a[href="#lists"]:visible').first().click();
+  await expect(
+    page.getByRole("heading", { name: "Listelerim", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".list-card").first()).toBeVisible();
+  await expect(page).toHaveURL(/#lists$/);
+});
+
+test("statistics show eight distinct icons with right-aligned counts", async ({
+  page,
+}) => {
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith("/api/v1/statistics") && r.status() === 200,
+  );
+  await page.goto("/#stats");
+  const cards = page.locator(".stats-kpis .kpi");
+  await expect(cards).toHaveCount(8);
+  const { totals } = await (await response).json();
+  const keys = [
+    "physical_count",
+    "variant_count",
+    "model_count",
+    "treasure_hunt",
+    "super_treasure_hunt",
+    "completed_series",
+    "carded",
+    "loose",
+  ];
+  await expect(cards.locator("strong")).toHaveText(
+    keys.map((k) => Number(totals[k]).toLocaleString("tr-TR")),
+  );
+  const icons = await cards
+    .locator(".metric-icon > svg")
+    .evaluateAll((nodes) => nodes.map((n) => n.outerHTML));
+  expect(new Set(icons).size).toBe(8);
+  for (const width of [320, 390, 520, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await cards.evaluateAll((nodes) =>
+        nodes.every((card) => {
+          const icon = card
+            .querySelector(".metric-icon")
+            .getBoundingClientRect();
+          return (
+            card.scrollWidth <= card.clientWidth &&
+            [...card.querySelectorAll(":scope > span, :scope > strong")].every(
+              (el) =>
+                getComputedStyle(el).textAlign === "right" &&
+                el.getBoundingClientRect().left > icon.right &&
+                el.scrollWidth <= el.clientWidth,
+            )
+          );
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test("avatar opens settings without logging out", async ({ page }) => {
+  const logout = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/logout")) logout.push(r.url());
+  });
+  await page.locator(".top-actions .avatar").click();
+  await expect(page).toHaveURL(/#profile$/);
+  await expect(
+    page.getByRole("button", { name: "Oturumu Kapat" }),
+  ).toBeVisible();
+  expect(logout).toHaveLength(0);
+});
+
+test("Diğer menüsünden profile erişilir", async ({ page }) => {
+  const menu = page.locator(".more-menu:visible");
+  await menu.locator("summary").click();
+  await menu.getByRole("link", { name: "Profil ve Ayarlar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Profil", exact: true }),
+  ).toBeVisible();
+  await expect(menu).not.toHaveAttribute("open", "");
 });

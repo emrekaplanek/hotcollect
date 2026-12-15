@@ -29,7 +29,7 @@ public sealed class CatalogService(Database database)
     {
         await using var db = await database.Open(ct);
         var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,source_repository,source_path,source_id,source_commit,source_url, EXISTS(SELECT 1 FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@id) AS owned,(SELECT id FROM hotcollect.photos WHERE variant_id=@id AND status='Approved' AND consent) AS photo_id,EXISTS(SELECT 1 FROM hotcollect.photos WHERE variant_id=@id AND status IN ('Pending','Processing','Approved')) AS contribution_reserved FROM public.catalog_variants WHERE variant_id=@id", ct, ("id", id), ("u", user));
-        return rows.SingleOrDefault() ?? throw new AppError(404, "Varyant bulunamadı.");
+        return rows.SingleOrDefault() ?? throw new AppError(404, "Çeşit bulunamadı.");
     }
     public async Task<object> Facets(CancellationToken ct)
     {

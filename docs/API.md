@@ -1,6 +1,6 @@
 # API sözleşmesi
 
-Yeni endpoint prefix'i `/api/v1`. `/session` ve development-login dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit,502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
+Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit,502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
 
 ## Oturum ve katalog
 
@@ -8,7 +8,7 @@ Yeni endpoint prefix'i `/api/v1`. `/session` ve development-login dışında coo
 |---|---|---|
 | GET | `/health` (prefix yok) | DB bağlantı kontrolü; anahtar dizini startup'ta doğrulanır |
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
-| POST | `/development-login/{collector,second,admin}` | Yalnız Development+flag; localhost geliştirme |
+| POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
 | POST | `/logout` | Cookie kapat |
 | GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |
@@ -80,4 +80,4 @@ MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar 
 
 Admin kaynak bağlantısı HTTPS mattel.com veya alt alan adı olmalıdır. URL kaydedilir; otomatik veri toplama/üretici doğrulaması yapılmaz, admin belgeyi inceleyerek onaylar. Gemini önerisi kanıt sayılmaz. Sonuçlanan talep history+audit+notification yazar; kullanıcı koleksiyonuna otomatik kayıt yazmaz. İlişkilendirme yalnız açık admin işlemiyle olur; benzerlikten otomatik birleştirme yoktur.
 
-Önceki `/api/garage`, `/api/export*`, `/api/recognize`, `/auth/google` endpoint'leri uyumluluk için korunur; yeni uygulama serbest metin garajını gerçek katalog yerine kullanmaz.
+Kaldırılan yerel garaj ve dışa aktarma uçları HTTP 404 döndürür.

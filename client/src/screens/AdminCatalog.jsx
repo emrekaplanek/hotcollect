@@ -11,13 +11,13 @@ export default function AdminCatalog() {
       <h2>Doğrulanmış Üretici Kaydı</h2>
       <p>
         Yeni araç kaydı yalnız güvenilir üretici belgesiyle oluşturulur. Gemini
-        önerileri üretici verisi değildir. Mevcut varyantları ürün koduna göre
+        önerileri üretici verisi değildir. Mevcut çeşitleri ürün koduna göre
         birleştirmeyin.
       </p>
       <div className="actions">
         <button onClick={() => setForm("model")}>+ Araç Modeli Oluştur</button>
         <button onClick={() => setForm("variant")}>
-          + Katalog Varyantı Oluştur
+          + Kataloğa Yeni Çeşit Ekle
         </button>
       </div>
       {form && (
@@ -25,7 +25,7 @@ export default function AdminCatalog() {
           title={
             form === "model"
               ? "Üretici Verisinden Model"
-              : "Üretici Verisinden Varyant"
+              : "Üretici Bilgileriyle Çeşit Ekle"
           }
           close={() => setForm(null)}
         >
@@ -75,11 +75,11 @@ export default function AdminCatalog() {
                       modelId: f.get("modelId"),
                       catalog,
                     }),
-                  "Katalog varyantı oluşturuldu.",
+                  "Katalog çeşidi oluşturuldu.",
                 );
                 if (result) {
                   setForm(null);
-                  notify("Varyant oluşturuldu: " + result.id);
+                  notify("Çeşit oluşturuldu: " + result.id);
                 }
               }
             }}
@@ -122,7 +122,7 @@ export default function AdminCatalog() {
                   </select>
                 </label>
                 <label>
-                  Üreticinin benzersiz varyant kayıt kimliği
+                  Üreticinin bu çeşide verdiği benzersiz kimlik
                   <input
                     name="sourceId"
                     required
@@ -162,7 +162,7 @@ export default function AdminCatalog() {
                 </label>
                 <label className="checkbox">
                   <input required type="checkbox" />
-                  Bu varyantı güvenilir üretici belgesinden doğruladım; Gemini
+                  Bu çeşidi güvenilir üretici belgesinden doğruladım; Gemini
                   önerisini kaynak olarak kullanmadım.
                 </label>
               </>

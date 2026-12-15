@@ -4,7 +4,7 @@ Tarih:14Aralık2026. Bu repo üzerinde geliştirme yapıldı, Docker ile çalı�
 
 ## Önceden bulunan ve korunanlar
 
-.NET10 minimal API, React19/Vite, SQLite JSON garaj, optimistic version kontrolü, Google OAuth adaptörü (kapalı), tarayıcı demosu, serbest metin araç düzenleme, liste/arama, alış tutarları, CSV/XLSX/JSON dışa aktarma/geri yükleme. Kaynakta test10adetti. Eski `main.jsx`, içerik kaybetmeden `LegacyApp.jsx` olarak ayrıldı; `?legacy=1` ve aynı localStorage anahtarlarıyla erişilir. `GarageStore`, `Models`, `Spreadsheet` ve uyumluluk endpoint'leri korundu. Git çalışma ağacı başlangıçta temizdi.
+Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 
 ## Gereksinim karşılaştırması
 
@@ -15,7 +15,7 @@ Implemented: belirtilen davranış kodda var ve ilgili yerel kontrol uygulanmı�
 |1 .NET/React responsive web|Implemented|Implemented|Native uygulama yok|
 |2 mevcut kod/DB analizi ve koruma|Not Implemented|Implemented|ARCHITECTURE, salt okunur şema/edge fixture incelemesi|
 |3 katmanlar, DI, validation, global hata|Partially Implemented|Implemented|Domain/Application/Infrastructure/Presentation; minimal servisler, MediatR gereksiz|
-|3 async, CancellationToken, log, indeks|Partially Implemented|Implemented|Yeni PostgreSQL I/O async; eski SQLite uyumluluk kodu senkron korunur|
+|3 async, CancellationToken, log, indeks|Partially Implemented|Implemented|Yeni PostgreSQL I/O async|
 |3 authentication, RBAC|Partially Implemented|Partially Implemented|Backend rol ve cookie denetimi var; gerçek Google OAuth bu ortamda doğrulanmadı|
 |4 mevcut PostgreSQL JSONB kataloğu|Not Implemented|Implemented|8.587 kayıt; permanent variant_id; SKU unique varsayımı yok|
 |4 ayrı model/varyant kimliği|Requires Refactoring|Partially Implemented|Admin için vehicle_models/model_variants var; mevcut kaynak varyantlarının model kimliği üretici kanıtıyla eşlenmeli|
@@ -95,7 +95,7 @@ Yeni model/varyant ilişkisi `vehicle_models`,`model_variants`; kaynak `catalog_
 
 `001_hotcollect.sql`: additive hotcollect şeması; FK/unique/check/index'ler, `public.catalog_variants` JSONB expression indeksleri; transaction/advisory startup lock. Migration komutları README'dedir. destructive down migration yok. Uygulama tabloları normal `hotmigrator` DB'de; testler ayrı `hotmigrator_test` DB'de. DB parolası .env/private; Git'e alınmadı.
 
-Yeni API'ler ve payload'lar [API.md](API.md); yeni ekranlar: Home/Catalog/Detail/Scan/Collection/Lists/Stats/Requests/Notifications/Profile/Admin. `App.jsx` yalnız shell/session/context; screens lazy. C# endpoint içi eski harici tanıma mantığı yeni akışta analyzer+matcher servislerine ayrıldı; SQLite uyumluluğu ayrı kaldı.
+Yeni API'ler ve payload'lar [API.md](API.md); yeni ekranlar: Home/Catalog/Detail/Scan/Collection/Lists/Stats/Requests/Notifications/Profile/Admin. `App.jsx` yalnız shell/session/context; screens lazy. C# endpoint içi eski harici tanıma mantığı yeni akışta analyzer+matcher servislerine ayrıldı.
 
 ## Test ve build kanıtı
 
