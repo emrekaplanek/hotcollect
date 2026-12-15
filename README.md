@@ -1,143 +1,270 @@
-# HotCollect
+# HotCollect • Yeni bilgisayara kurulum
 
-Hot Wheels koleksiyoncuları için **.NET 10 + React 19 + PostgreSQL** responsive web uygulaması. Yerel Docker kurulumu mevcut HotMigrator kataloğunu kullanır; scraper/worker geliştirilmez. Üretim hazırlığı tamamlanmış değildir; ayrıntılı durum ve doğrulama sınırları [MVP raporunda](docs/MVP_STATUS.md).
+Bu dosya Codex ve kullanıcı için tek kurulum rehberidir. Komutlar **PowerShell 7** ve **Docker Desktop, Linux containers** içindir. İki depoyu yan yana kurun. Her adımda hata varsa durun. Yeni bir terminal açınca çalışma dizinini ve aşağıdaki yol değişkenlerini yeniden ayarlayın.
 
-## Docker ile çalıştırma (Mac)
+> **Codex’e verilecek görev**
+> HotCollect README.md dosyasını izle. Önce depoları, Docker’ı, mevcut volume’ları, portları ve yedekleri kontrol et. Var olan kayıtları koru. Yedek varsa boş hedefe geri yükle. Yedek yoksa ve yeni kimliklerle sıfırdan kurulum istiyorsam içe aktar. Özel dosyaları veya parolaları gösterme. Google girişini, uygulamayı ve varsa yerel görsel sunucularını ayrı ayrı doğrula. Eksik kaynakları ve doğrulayamadığın adımları bildir.
 
-Docker Desktop çalışır, HotMigrator PostgreSQL konteyneri `localhost:54329` üzerinde erişilebilir olmalıdır. Bu Compose yeni PostgreSQL başlatmaz, mevcut veritabanını silmez veya yeniden içe aktarmaz.
+## 1. Önce neyi taşıyacağını seç
 
-```sh
-# Repository kökünde; mevcut .env varsa üzerine yazmaz.
-python3 scripts/configure-local.py
-# Üç aşamalı frontend/backend/çalıştırma imajı:
-docker compose up -d --build
-docker compose ps
-```
-
-Uygulama: **http://localhost:3000** — sağlık: `http://localhost:3000/health`.
-
-Giriş yapılmamış ana sayfa, HotCollect'in katalog, koleksiyon kopyaları, listeler ve istatistik özelliklerini tanıtan responsive landing page'dir. Google ve yerel giriş düğmeleri sağ üsttedir; giriş sonrası kişisel garaj açılır. Tanıtımdaki araç çizimi özgün SVG illüstrasyonudur; katalog kaydı veya üretici fotoğrafı değildir.
-
-Giriş Google üzerinden yapılır. Yerel profil seçimi yalnız Development ortamında, Development__LoginEnabled açıkken ve özel .env içindeki Development__ProfileOwnerEmail adresi Authentication__AdminEmails listesinde de yer alıyorsa etkinleşir. Google hesabın e-postasını doğrulamalıdır. Mevcut oturumlar yetkiyi bir sonraki Google girişinde alır. Profil ve Ayarlar ekranında “Asıl hesabıma dön” ile geçiş sonlandırılır.
-
-Betik `../hotmigrator/.env` içindeki `POSTGRES_PASSWORD` değerini okuyarak bu repo içinde izinleri0600 olan, Git'ten dışlanmış `.env` üretir; parolayı yazdırmaz. Alternatif kaynak: `python3 scripts/configure-local.py --source /yerel/yol/.env`. HotMigrator reposuna yazmaz. Secret değerlerini terminal çıktısına, kaynak koda veya frontend'e eklemeyin.
-
-Docker bağlantısında **host.docker.internal:54329**, Mac üzerinde çalışan backend'de **localhost:54329** kullanılır. Linux'ta `host.docker.internal` için host-gateway veya PostgreSQL'in ortak Docker ağı ayrıca yapılandırılmalıdır.
-
-```sh
-# Başlatma / güncelleme
-docker compose up -d --build
-# Yalnız uygulamayı durdurma; PostgreSQL ve veriler korunur
-docker compose stop
-# Kısa günlük
-docker compose logs --tail 100 app
-```
-
-Katalog `public.catalog_variants`, yeni veriler ayrı **hotcollect** şemasındadır. Uygulama anahtarları/eski SQLite için `hotcollect_app-data` named volume kullanılır; yeni koleksiyon ve fotoğraflar PostgreSQL'dedir. **`docker compose down -v` kullanmayın**; volume'u ve oturum anahtarlarını siler. Mevcut eski volume root sahipliyse yalnız bu uygulamanın verisi için `docker compose exec -u root app chown -R app:app /data` düzeltmesi uygulanabilir; yeni imaj doğru sahiplikle hazırlanır.
-
-## Yapılandırma
-
-Compose `.env` okur; doğrudan `dotnet run` kendiliğinden okumaz. `ConnectionStrings__Catalog` gerekli; diğerleri [.env.example](.env.example). Secret store/user-secrets veya environment kullanılmalıdır.
-
-| Değişken | Kullanım |
+| Amaç | Gerekenler |
 |---|---|
-| `ConnectionStrings__Catalog` | Npgsql bağlantısı; normal veritabanı `hotmigrator` |
-| `HOTCOLLECT_PORT` | Docker host portu, varsayılan3000 |
-| `ASPNETCORE_ENVIRONMENT` | Yerel Development; production Production |
-| `Database__AutoMigrate` | Docker'da true; yalnız additive SQL uygulanır |
-| `Development__LoginEnabled` | Yerel profiller; production'da false |
-| `Gemini__ApiKey` | Yalnız sunucuda Gemini Developer API anahtarı |
-| `Gemini__Model` | Varsayılan `gemini-2.5-flash`; kalibre edilmiş seçim değildir |
-| `Gemini__MockEnabled` | Anahtar yoksa development/testing için etiketli mock; production'da çalışmaz |
-| `Gemini__Tier` | Free / Paid; production Paid gerektirir |
-| `Gemini__ProductionTermsReviewed` | Production canlı AI kapısı; gerçek inceleme sonrası true |
-| `Gemini__DailyUserLimit` | Kullanıcı başına son24saat sınırı, varsayılan30 |
-| `Gemini__MinuteUserLimit` | Süreç başına kullanıcı/dakika sınırı, varsayılan10 |
-| `Matcher__MinimumScore` | Aday alt eşiği25; gerçek veriyle henüz kalibre edilmedi |
-| `Matcher__Weights__sku` | Örnek alan ağırlığı override; varsayılan35 |
-| `Authentication__Google__Enabled` | Gerçek Google OAuth'u açar |
-| `Authentication__Google__ClientId` / `ClientSecret` | Sunucu OAuth secret'ları |
-| `Authentication__AdminUserIds` | Virgülle ayrılmış Google subject kimlikleri; frontend rol atayamaz |
-| `Authentication__AdminEmails` | Google tarafından doğrulanmış e-postalar için yönetici izin listesi; yalnız sunucuda |
-| `DataDirectory` | Docker `/data`, direkt çalıştırmada proje `App_Data` |
-| `TrustedProxies` | HTTPS reverse proxy için gerçek güvenilir IP'ler; virgülle |
+| Yeni katalog, boş koleksiyon | İki Git deposu, internet, Google OAuth web istemcisi. Bölüm 3A. |
+| Mevcut koleksiyon ve fotoğraflar | Eski makineden **tam** PostgreSQL yedeği, aynı Google hesabı ve OAuth ayarları. Bölüm 3B. |
+| Yalnız eski katalog kimlikleri | Katalog yedeği ve ona ait doğrulama bilgileri. Bölüm 3B. Bu yedek kullanıcı kayıtlarını kapsamayabilir. |
+| Yerel katalog görselleri | Ayrıca `photos.sqlite` ve `public/` veya izinli yeniden indirme. Bölüm 5. |
 
-Google authorized redirect URI `http://localhost:3000/signin-google` veya production HTTPS origin + `/signin-google` olmalıdır. Google OAuth istemcisi özel yapılandırmaya bağlandı; canlı Google yönlendirmesi HTTP302 ve callback adresi doğrulandı. Gerçek kullanıcıyla giriş henüz tamamlanmadı. Gemini anahtarı sağlanmadı; gerçek tanıma doğruluğu ve moderasyon başarımı test edilmedi. Mock; bilinmeyen özellikler, boş eşleşmeler ve belirsiz moderasyon döndürür. Gerçek Gemini sonucu gibi gösterilmez, katalog fotoğrafı onaylayamaz.
+Git klonu veritabanını, kişisel fotoğrafları, oturum anahtarlarını, OAuth sırlarını ve indirilen arşivi getirmez. PostgreSQL'de `public.catalog_variants` kataloğu, `hotcollect` şeması kullanıcıları, koleksiyonları, fiziksel kopyaları, listeleri ve yüklenen fotoğrafları tutar. Bağlantılar kalıcı `variant_id` üzerinden kurulur. **Eski kullanıcı verisini yeni oluşturulmuş katalogla birleştirmeyin.** SKU, model adı veya renk aynı kimliği garanti etmez.
 
-### Google girişini etkinleştirme
+### Taşımadan önce eski bilgisayarda
 
-Google Cloud'da **Web application** türünde OAuth istemcisi oluşturun. Authorized redirect URI olarak tam `http://localhost:3000/signin-google` adresini kaydedin; test modundaki uygulamada giriş yapacak hesabı test kullanıcılarına ekleyin. İstemci JSON dosyasını yerel makinenize indirin. İstemci gizli anahtarını sohbete veya Git'e koymayın.
+Tam yedeği **eski hotmigrator deposunun kökünden** alın. Bu işlem çalışan PostgreSQL’den tutarlı bir anlık görüntü okur. Yedek sonrasındaki değişiklikler bu kopyaya girmez. Yeterli disk alanını kontrol edin. Yedekleri erişimi sınırlı ve şifreli bir ortamda taşıyın.
 
-```sh
-python3 scripts/configure-google.py --credentials "/yerel/yol/client_secret.json"
+```powershell
+$stamp = Get-Date -Format yyyyMMdd-HHmmss
+$dump = "hotcollect-$stamp.dump"
+docker compose exec -T db pg_dump -U hotmigrator -d hotmigrator -Fc -f "/tmp/$dump"
+if ($LASTEXITCODE) { throw "Yedek alınamadı" }
+docker compose cp "db:/tmp/$dump" "../$dump"
+if ($LASTEXITCODE) { throw "Yedek kopyalanamadı" }
+Get-FileHash -Algorithm SHA256 "../$dump"
+docker compose exec -T db psql -X -U hotmigrator -d hotmigrator -c "SELECT count(*), md5(string_agg(variant_id::text, ',' ORDER BY variant_id)) AS ids FROM public.catalog_variants; SELECT (SELECT count(*) FROM hotcollect.collection_items) AS items, (SELECT count(*) FROM hotcollect.instances) AS copies, (SELECT count(*) FROM hotcollect.photos) AS photos;"
+```
+
+SHA-256 değerini, kimlik özetini ve kayıt sayılarını ayrı saklayın. Kopyayı doğruladıktan sonra yalnız bu komutun oluşturduğu geçici dosyayı `docker compose exec -T db rm "/tmp/$dump"` ile kaldırabilirsiniz. PowerShell üzerinden ikili yedeği metin olarak yönlendirmeyin. Eski makinede kurulumun devamını çalıştırmayın.
+
+## 2. Yeni bilgisayar ve temiz klon
+
+Git, Docker Desktop ve Compose v2, Python 3.11+ ve görsel hizmetleri için Node.js 24 ile npm gerekir. Uygulamanın .NET 10 ve Vite derlemesi Docker içinde yapılır. Docker Desktop çalışıyor olmalı. Python komutu `py -3` ise aşağıdaki `python` çağrılarını o şekilde kullanın.
+
+```powershell
+git --version
+docker version
+docker compose version
+python --version
+node --version
+npm --version
+docker ps --format 'table {{.Names}}\t{{.Ports}}'
+docker volume ls
+```
+
+Aşağıdaki komutları yazılabilir bir üst dizinde çalıştırın. Codex HotCollect’i zaten klonladıysa onun üst dizininden başlayın ve ilgili klon satırını atlayın. Mevcut dizinlerde önce `git status -sb` ve `git remote -v` ile hedefi kontrol edin. Değişiklik varsa üzerine yazmayın.
+
+```powershell
+$root = (Get-Location).Path
+git clone --branch main https://github.com/emrekaplanek/hotmigrator.git hotmigrator
+git clone --branch main https://github.com/emrekaplanek/hotcollect.git hotcollect
+$hm = Join-Path $root hotmigrator
+$hc = Join-Path $root hotcollect
+$cdn = Join-Path $hm cdn
+git -C $hm rev-parse HEAD
+git -C $hc rev-parse HEAD
+Test-Path (Join-Path $cdn compose.yaml)
+```
+
+GitHub erişimi gerekirse yetkili hesabı kullanın. `cdn/` bulunamazsa HotMigrator’ın güncel `main` dalını kontrol edin. Yalnız temiz çalışma ağacında `git -C $hm pull --ff-only origin main` çalıştırın. Dosyalar hâlâ yoksa CDN kurulumu bekler. Katalog ve HotCollect bağımsız çalışır.
+
+| Bileşen | Yerel erişim | Görev |
+|---|---|---|
+| HotMigrator `db` | `127.0.0.1:54329 → 5432` | PostgreSQL 17, kalıcı `hotmigrator_catalog-data` |
+| HotMigrator `cli` | Port yok | Tek seferlik katalog denetimi ve içe aktarma |
+| HotCollect `app` | `localhost:3000 → 8080` | React arayüzü, API, `hotcollect_app-data` içinde anahtarlar |
+| CDN `router` | `127.0.0.1:8097 → 80` | NGINX, görsel yoluna göre önbellek seçer |
+| CDN `edge1` ve `edge2` | İç ağda 80 | İki Varnish önbelleği |
+| CDN `origin` | İç ağda 80 | NGINX, yalnız `public/` dizinini salt okunur sunar |
+
+## 3. PostgreSQL ve katalog
+
+Klasör adını `hotmigrator` olarak bırakın. Varsayılan Compose proje adını değiştirmeyin. `COMPOSE_PROJECT_NAME` gibi eski ortam değişkenleri varsa önce hangi projeye bağlandığınızı kontrol edin. **Mevcut volume veya tablolar varsa yeni kurulum varsayımıyla devam etmeyin.** Geçerli veritabanı zaten kullanılıyorsa yalnız sağlığını ve kataloğu doğrulayıp bölüm 4'e geçin.
+
+```powershell
+Set-Location $hm
+python scripts/init-local.py
+docker compose config --quiet
+docker compose up -d --wait db
+docker compose exec -T db pg_isready -U hotmigrator -d hotmigrator
+docker compose exec -T db psql -X -U hotmigrator -d hotmigrator -c "SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('public','hotcollect');"
+```
+
+Betik yeni kurulumda `hotmigrator/.env` içine rastgele `POSTGRES_PASSWORD` üretir. Eski volume varsa özgün parolayı koruyun. Dosyayı değiştirmek mevcut PostgreSQL rolünün parolasını değiştirmez. Aşağıdaki seçeneklerden **yalnız birini** uygulayın.
+
+### 3A. Yeni katalog
+
+Boş veritabanında yeni kimlikler üretilir. `inspect` sabit kaynak dosyalarını ağdan okur. `import --yes` yerel `db` servisine yazar. Aynı anda ikinci bir içe aktarma başlatmayın.
+
+```powershell
+docker compose build cli
+python scripts/run-cli.py --docker inspect
+if ($LASTEXITCODE) { throw "Katalog denetimi başarısız" }
+python scripts/run-cli.py --docker import --yes
+if ($LASTEXITCODE) { throw "İçe aktarma başarısız" }
+```
+
+### 3B. Mevcut kimlikleri veya tam veriyi geri yükleme
+
+Önce yedeği güvenli biçimde yeni makineye getirin. Tam yedekte hem `public` hem `hotcollect` bulunmalıdır. Arşiv türü PostgreSQL custom dump olmalı. Aşağıdaki komutlar **yalnız boş hedef** içindir. Doğrulama özeti yoksa önce eski bilgisayardan alın.
+
+```powershell
+Set-Location $hm
+$backup = (Resolve-Path (Read-Host 'Yedek dosyasının yolu')).Path
+$expected = (Read-Host 'Kaynakta kaydedilen SHA-256').Trim()
+if ((Get-FileHash -Algorithm SHA256 $backup).Hash -ne $expected) { throw "Yedek özeti farklı" }
+$tables = docker compose exec -T db psql -XAt -U hotmigrator -d hotmigrator -c "SELECT count(*) FROM pg_tables WHERE schemaname IN ('public','hotcollect');"
+if ($LASTEXITCODE -or $tables -ne '0') { throw "Hedef boş değil veya doğrulanamadı" }
+$archive = '/tmp/' + [guid]::NewGuid().ToString() + '.dump'
+docker compose cp $backup "db:$archive"
+if ($LASTEXITCODE) { throw "Arşiv aktarılamadı" }
+docker compose exec -T db pg_restore -l $archive | Select-String 'TABLE (public catalog_variants|hotcollect (collection_items|photos|instances)) '
+if ($LASTEXITCODE) { throw "Arşiv okunamadı" }
+```
+
+Beklenen tablolar listelenmiyorsa devam etmeyin. Kaynak farklı bir paketle geldiyse HotMigrator’daki `docs/RESTORE-BACKUP.md` belgesindeki o pakete özel manifest ve parmak izi kurallarını da uygulayın.
+
+```powershell
+docker compose exec -T db pg_restore -U hotmigrator -d hotmigrator --single-transaction --exit-on-error --no-owner --no-privileges $archive
+if ($LASTEXITCODE) { throw "Geri yükleme tamamlanamadı" }
+docker compose exec -T db rm $archive
+```
+
+### Her iki yolun sonunda
+
+```powershell
+docker compose exec -T db psql -X -U hotmigrator -d hotmigrator -c "SELECT count(*) AS rows, count(DISTINCT variant_id) AS ids, count(DISTINCT source_path) AS sources, md5(string_agg(variant_id::text, ',' ORDER BY variant_id)) AS fingerprint FROM public.catalog_variants;"
+```
+
+Sabit kaynak sürümünün başlangıç değerleri 8.587 satır, 8.587 farklı kimlik ve 39 dosyadır. Sonradan kayıt eklenmiş yedeklerde kaynak makinenin sayıları ve aynı SQL ile üretilen özet esas alınır. Tam geri yüklemede eski bilgisayardaki kopya ve fotoğraf sayılarını da karşılaştırın. Yedeğin üzerine tekrar import gerekmez.
+
+## 4. HotCollect ve Google girişi
+
+```powershell
+Set-Location $hc
+python scripts/configure-local.py --source ../hotmigrator/.env
+```
+
+Betik `hotcollect/.env` dosyasını oluşturur. Mevcutsa üzerine yazmaz. Otomatik oluşturulan `ConnectionStrings__Catalog` değeri Docker Desktop üzerinden `host.docker.internal:54329` adresine, `hotmigrator` kullanıcısı ve aynı adlı veritabanına bağlanır. Parolayı komut satırına yazmayın. `.env.example` alan listesidir. Özel dosyanın üzerine kopyalamayın.
+
+**Oturum için Google gerekir.** Girişsiz açılış sayfası ve sağlık denetimi OAuth olmadan çalışır. Gerçek koleksiyona erişmek için mevcut [Google Cloud](https://console.cloud.google.com/) projesindeki **Web application** istemcisini kullanın veya yeni bir web istemcisi oluşturun. Test durumunda ilgili hesabı test kullanıcılarına ekleyin. Yerel kaynak `http://localhost:3000`, dönüş adresi tam olarak `http://localhost:3000/signin-google` olmalıdır. [Google web akışı](https://developers.google.com/identity/protocols/oauth2/web-server) ve [izin ekranı](https://developers.google.com/workspace/guides/configure-oauth-consent) ayrıntılarına bakabilirsiniz.
+
+İstemci JSON dosyasını depo dışında saklayın. Betik dönüş adresini doğrular ve `Authentication__Google__Enabled`, `Authentication__Google__ClientId` ve `Authentication__Google__ClientSecret` alanlarını özel dosyaya işler.
+
+```powershell
+$oauth = (Resolve-Path (Read-Host 'OAuth web istemcisinin JSON yolu')).Path
+python scripts/configure-google.py --credentials $oauth
+```
+
+Gerekirse `hotcollect/.env` içine aşağıdaki alanları **birer kez** yazın. Örnek adresi gerçek yönetici ile değiştirin. Yetki verilmeyecekse adresleri boş bırakın.
+
+```dotenv
+HOTCOLLECT_PORT=3000
+ASPNETCORE_ENVIRONMENT=Development
+Authentication__AdminEmails=admin@example.test
+Development__LoginEnabled=true
+Development__ProfileOwnerEmail=admin@example.test
+Gemini__MockEnabled=true
+Gemini__ApiKey=
+```
+
+- Yönetici listesi virgülle ayrılır. Sabit Google subject listesi `Authentication__AdminUserIds` ile tanımlanabilir. Yerel profil seçimi için tek sahip adresi ayrıca `Authentication__AdminEmails` içinde bulunmalı ve Google tarafından doğrulanmalıdır. Görünen ad yeterli değildir.
+- Yerel profilleri kullanmayacaksanız `Development__LoginEnabled=false` yapın. Yetkiler Google girişinde işlenir. Profil ve Ayarlar içinden yerel moda geçilir ve **Asıl hesabıma dön** ile geri dönülür. Yeni bilgisayarda oturum yeniden açılır. Tarayıcı çerezlerini ve eski oturum anahtarlarını taşımayın.
+- Gemini anahtarı boşken örnek analiz kullanılır. Canlı analiz isteğe bağlıdır. Anahtar yalnız sunucuda tutulur. Model ve kota alanları `.env.example` içindedir. Örnek sonuçla katalog fotoğrafı yayımlanamaz.
+- `.env`, OAuth JSON, yedek, kullanıcı fotoğrafı, tarayıcı oturumu ve özel bağlantı bilgilerini Git’e, sohbete veya günlüklere koymayın. Ayar kontrolü için değerleri yazdırmayan `config --quiet` kullanın.
+
+```powershell
+Set-Location $hc
+docker compose config --quiet
+docker compose up -d --build --wait app
+docker compose ps
+Invoke-RestMethod http://localhost:3000/health
+Invoke-RestMethod http://localhost:3000/api/v1/session | Select-Object authenticated,google,developmentLogin
+```
+
+İlk açılışta gömülü SQL geçişleri kilit ve işlem altında `hotcollect` şemasını ve indeksleri ekler. Uygulama katalog içe aktarmaz. EF komutu gerekmez. `/health` sonucu `healthy` olmalı. Oturumsuz istekte `authenticated` ve `developmentLogin` kapalı, OAuth yapılandırıldıysa `google` açık olmalıdır. [HotCollect’i açın](http://localhost:3000), giriş yapın ve Katalog, Koleksiyonum, Listelerim ile Profil ekranlarını kontrol edin. Geri yükleme yaptıysanız aynı Google hesabındaki sayıları eski makineyle karşılaştırın.
+
+## 5. Yerel görsel arşivi ve CDN
+
+Bu hizmetler katalogdaki kaynak görsellerini ayrı sunar. **HotCollect şu sürümde bu CDN’den otomatik fotoğraf çekmez.** Uygulamada kişisel veya onaylı fotoğraf yoksa ortak temsili görsel kullanılır. CDN kurulumu bu davranışı ve PostgreSQL kayıtlarını değiştirmez.
+
+```powershell
+Set-Location $cdn
+foreach ($file in 'compose.yaml','storage.mjs','sync.mjs','verify.mjs','package-lock.json','router.conf','default.vcl') {
+  if (!(Test-Path $file)) { throw "Eksik CDN dosyası $file" }
+}
+npm ci
+docker compose config --quiet
+```
+
+Varsayılan kök `hotmigrator/cdn/data` dizinidir. Başka bir dizin isterseniz yalnız `cdn/.env` dosyasına örneğin `IMAGE_ROOT=./arsiv` yazın. Docker ve Node aynı değeri kullanmalı. Kabukta önceden tanımlı `IMAGE_ROOT` dosyadaki değeri geçersiz kılabilir. Aşağıdaki komut etkin yolu betiğin kendisinden alır.
+
+```powershell
+$images = node --input-type=module -e "import {root} from './storage.mjs'; console.log(root)"
+if ($LASTEXITCODE -or !$images) { throw "Görsel dizini çözülemedi" }
+New-Item -ItemType Directory -Force -Path (Join-Path $images public) | Out-Null
+```
+
+**Arşiv taşıma.** Kaynakta senkronizasyon tamamlanana veya durana kadar bekleyin. Çalışan indiricinin SQLite dosyasını tek başına kopyalamayın. Eski kökten `public/`, `photos.sqlite` ve varsa `photos.sqlite-wal` ile `photos.sqlite-shm` dosyalarını birlikte, aynı dizin yapısıyla yeni boş köke taşıyın. `public/public` dizini oluşturmayın. Özel SQLite veritabanını `public/` içine koymayın. Eski eşlemelerin geçerli kalması için aynı PostgreSQL kimliklerini geri yükleyin. Yeni katalog kimlikleri oluşturduysanız izinli senkronizasyonla ilişkileri yeniden kurun.
+
+**Yeni arşiv veya kaldığı yerden devam.** Önce sunucuları başlatın. Arşiv eksiksiz taşındıysa doğrudan doğrulamaya geçin.
+
+```powershell
+Set-Location $cdn
+docker compose up -d origin edge1 edge2 router
+docker compose ps
+docker compose exec -T origin nginx -t
+docker compose exec -T router nginx -t
+```
+
+Yalnız indirme izniniz varsa ve çalışan başka bir senkronizasyon yoksa `node sync.mjs` çalıştırın. İşlem ön planda kalır. `hotmigrator-db-1` içindeki katalogdan yolları okur, özeti doğru dosyaları atlar ve eksikleri yeniden dener. Erişim reddi, yönlendirme veya hız sınırında durursa sağlayıcı koşullarını ve bekleme süresini kontrol edin. Docker yeniden başlayınca bu Node işlemi kendiliğinden başlamaz. Görsel kullanım haklarını varsaymayın. Sunucuları internete açmayın.
+
+### Doğrulama
+
+İkinci terminalde `hotmigrator/cdn` dizinine geçin. İlk durum dosyası oluşana kadar `status.json` 404 dönebilir. Tam doğrulama bütün hazır görselleri okur. Büyük arşivde indirme bittikten sonra çalıştırın.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8097/status.json
+node verify.mjs
+```
+
+- `ready` doğrulanmış URL sayısı, `files` benzersiz dosya sayısı, `failed` hata sayısıdır. Tamlık için `ready = total` ve `failed = 0` beklenir. Tek dosyaya birden fazla URL işaret edebilir.
+- `verify.mjs` hazır dosyaları HTTP üzerinden SHA-256 ile sınar ve önbellek dağılımını raporlar. `/status.json` doğrudan kaynağa gider. `/<64 haneli özet>.webp` isteklerinde router aynı yolu aynı Varnish düğümüne yönlendirir. `X-Edge` ve `X-Cache` başlıkları düğümü ve HIT/MISS durumunu gösterir.
+- İsteğe bağlı `node verify.mjs --export > mapping.jsonl` ile kimlik, sıra, kaynak ve yerel adres eşlemesini dışa aktarabilirsiniz. Dosyayı özel tutun. Eşleme tek başına görsel yedeği değildir.
+
+## 6. Sonraki açılışlar, güncelleme ve sorun giderme
+
+Her terminalde bölüm 2'deki yol değişkenlerini yeniden oluşturun. Normal açılışta import ve restore tekrarlanmaz.
+
+```powershell
+Set-Location $hm
+docker compose up -d --wait db
+Set-Location $hc
+docker compose up -d --wait app
+# Görsel servisini kurduysanız
+Set-Location $cdn
 docker compose up -d
 ```
 
-Betik yalnız `web` istemcisini kabul eder, callback kaydını kontrol eder, mevcut veritabanı/Gemini ayarlarını korur ve OAuth değerlerini özel0600 `.env` dosyasına yazar. Başka port/origin için `--callback "https://ornek.test/signin-google"` kullanın; aynı adres Google istemcisinde kayıtlı olmalıdır.
+Güncellemeden önce durumu ve yedeği kontrol edin. Her depoda ayrı `git status -sb` ve temizse `git pull --ff-only origin main` kullanın. HotCollect değiştiğinde kendi klasöründe `docker compose up -d --build --wait app` çalıştırın. CLI değiştiğinde `docker compose build cli`, CDN kilit dosyası değiştiğinde `npm ci` uygulayın. Durdurmak için ilgili dizinde `docker compose stop` kullanın. **`down -v`, volume temizliği, `DROP`, `TRUNCATE` ve `pg_restore --clean` kullanmayın.**
 
-Alternatif olarak `.env` içinde `Authentication__Google__Enabled=true`, `Authentication__Google__ClientId` ve `Authentication__Google__ClientSecret` tanımlanabilir. Üçü hazır olduğunda giriş ekranında **Google ile giriş yap** görünür. Yalnız bayrağın açılması yeterli değildir; kimlik bilgileri eksikse arayüz yapılandırma gerektiğini belirtir. Gerçek kullanıcıyla uçtan uca giriş, geçerli istemci sağlandıktan sonra ayrıca doğrulanmalıdır. Yerel geliştirme profilleri bu işlemle silinmez.
+| Belirti | Yapılacak kontrol |
+|---|---|
+| Docker veya kimlik bilgisi yardımcısı bulunamıyor | Docker Desktop’ı açın. Docker CLI ve yardımcı programların kurulu olduğu dizini PATH’e ekleyip terminali yeniden açın. |
+| Port kullanımda | `docker ps` ile sahibini belirleyin. Başka servisi durdurmayın. Uygulama portu değişirse OAuth kaynak ve dönüş adresiyle `configure-google.py --callback` değerini de güncelleyin. |
+| DB bağlantısı veya yetki hatası | `db` sağlığını, özgün parolayı ve iki özel dosyanın uyumunu kontrol edin. Docker Desktop içinde `localhost` uygulama konteynerinin kendisidir. Bu tarif `host.docker.internal` kullanır. Saf Linux Engine üzerinde ortak özel Docker ağı ve `db:5432` bağlantısı gerekebilir. |
+| `catalog_variants` bulunamadı | Bölüm 3’teki katalog sorgusunu çalıştırın. Yanlış hedefe veya boş veritabanına bağlanmadığınızı doğrulayın. |
+| Google düğmesi yok veya `redirect_uri_mismatch` | İstemcinin web türünü, üç Google ayarını, `localhost` yazımını, protokolü, portu, son eğik çizgiyi ve test kullanıcılarını kontrol edin. Ayar değişince app’i yeniden oluşturun. |
+| CDN 404 veya 502 | `docker compose ps` ile dört servisi, etkin veri kökünü ve `public` bağını kontrol edin. `nginx -t` ve gerekirse `docker compose logs --tail 30 router edge1 edge2 origin` kullanın. |
+| Uygulama açılmıyor | HotCollect kökünde `docker compose logs --tail 50 app` ve `/health` sonucunu inceleyin. Kişisel bilgi içerebilecek ham günlükleri paylaşmayın. |
 
-OAuth yardımcı betik kontrolleri: `python3 scripts/test-configure-google.py`. Sunucudaki yönlendirme/callback kontrolleri: `dotnet test HotCollect.slnx --filter 'FullyQualifiedName~Google'`; bu testler Google hesabıyla gerçek oturum açıldığını kanıtlamaz.
+## Geliştirici kontrolleri
 
-Google hesabını yönetici yapmak için özel `.env` dosyasında `Authentication__AdminEmails` değerine yönetici e-postasını yazın. Backend, Google'ın backchannel user-info yanıtındaki e-posta doğrulamasını ve hesap kimliğinin eşleşmesini kontrol eder. Google ile başarılı girişte izin listesindeki hesap `Admin` rolü alır ve `/#admin` ekranına yönlendirilir. E-posta veya rol frontend formundan kabul edilmez. İzin listesi değişiklikleri sonraki Google girişinde uygulanır; mevcut cookie oturumunda rol yenilemek için çıkış/giriş gerekir. Yönetici e-postalarını kaynak koda veya `.env.example` dosyasına koymayın.
+İsteğe bağlı .NET 10 SDK ile `dotnet test HotCollect.slnx` çalışır. PostgreSQL testleri yalnız ayrı `hotmigrator_test` veritabanında `python scripts/test-postgres.py` ile çalıştırılır. Normal uygulamanın bağlantısını test veritabanına yönlendirmeyin.
 
-Her Google giriş isteği `prompt=select_account` ile gönderilir; daha önce kullanılan Google hesabı olsa da kullanıcıdan hesap seçmesi istenir. Mevcut HotCollect oturumuyla normal sayfa ziyaretleri yeni Google giriş isteği başlatmaz.
-
-Basit adımlar ve sorun çözme: [Google giriş rehberi](docs/GOOGLE_AUTH.md).
-
-Görsellerin Gemini'ye gönderilmesi açıkça onaylanır. Genel katalogda fotoğraf paylaşma izni ayrıdır ve işaretsiz başlar. Free Tier'da yalnız kişisel veri içermeyen test görselleri kullanın. Production öncesi [veri işleme şartlarını](https://ai.google.dev/gemini-api/terms) ve [gizlilik taslağını](docs/PRIVACY.md) değerlendirin.
-
-## Migration
-
-`migrations/001_hotcollect.sql` uygulamaya embedded resource olarak gömülür; `Database__AutoMigrate=true` başlangıçta advisory lock + transaction altında idempotent uygulanır. EF kullanılmadığı için `dotnet ef database update` komutu yoktur. SQL; `hotcollect` şemasını ve katalog sorgu indekslerini ekler, katalog satırlarını silmez/değiştirmez. Admin'in açık üretici doğrulamalı yeni kayıt işlemi ayrı bir endpoint'tir; başlangıçta katalog seed edilmez.
-
-Manuel uygulama örneği, parola içermeyen **libpq** ortam değişkenleri/PGPASSFILE önceden güvenli yapılandırılmışken:
-
-```sh
-psql -v ON_ERROR_STOP=1 --single-transaction -h localhost -p 54329 -U hotmigrator -d hotmigrator -f migrations/001_hotcollect.sql
-```
-
-Production'da migration rolü ile normal API rolünü ayırın; uygulama rolüne yalnız gereken izinleri verin. `public.catalog_variants` FK'leri kullanılan varyantların silinmesini engeller. HotMigrator importer permanent variant_id sözleşmesini korumalıdır.
-
-## Docker dışında geliştirme
-
-.NET10 SDK ve Node24 (veya Vite'ın desteklediği22.12+) gereklidir.
-
-```sh
-npm ci --prefix client
+```powershell
+Set-Location $hc
+npm --prefix client ci
 npm --prefix client run build
-# Bağlantıyı önce environment / secret manager ile tanımlayın; parolayı komut satırına yazmayın.
-ASPNETCORE_ENVIRONMENT=Development Database__AutoMigrate=true Development__LoginEnabled=true Gemini__MockEnabled=true dotnet run --project src/HotCollect.Api --no-launch-profile --urls http://localhost:3000
+npm --prefix client run test:e2e -- landing.spec.js profile-access.spec.js
 ```
 
-Frontend hot reload: `npm --prefix client run dev` → `http://localhost:5173`, API3000'e proxy. API'nin Origin/CSRF koruması nedeniyle Vite proxy için browser Origin backend'e uygun yeniden yazılmalıdır; yapılandırmada dev proxy bunu yapar. API ve statik frontend aynı origin3000'de çalışırken bu ek proxy gerekli değildir.
+Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen özel garaj testleri yalnız izole test ortamında, `HOTCOLLECT_TEST_STORAGE` depo dışındaki yetkili test oturumunu işaret ettiğinde çalıştırılmalıdır.
 
-## Testler
-
-```sh
-# saf unit testler; PostgreSQL opt-in testleri env yoksa skipped
-# .NET10 SDK PATH'te olmalı
-dotnet test HotCollect.slnx
-# Ayrı test veritabanına karşı entegrasyon (yalnız hotmigrator_test kabul edilir)
-python3 scripts/test-postgres.py
-# DOTNET_CMD ile özel SDK yolu seçilebilir.
-# Docker çalışırken, sistem Chrome kurulu olmalı:
-npm --prefix client run test:e2e
-# Build kontrolleri:
-npm --prefix client run build
-dotnet build HotCollect.slnx -c Release
-```
-
-Oturum gerektiren Playwright testleri için HOTCOLLECT_TEST_STORAGE değişkeni izole bir test ortamındaki yetkili yerel koleksiyoncu oturum dosyasını göstermelidir. Bu dosyayı depo dışında tutun.
-
-Test betiği normal bağlantıyı **yalnız test subprocess'inde** hotmigrator_test'e çevirir. Test DB'de gerçek katalog sözleşmesinin fixture kopyası bulunmalıdır; testler normal uygulama bağlantısını değiştirmez. Test kullanıcıları rastgele `test-*` kimlikleridir. Katalogdan veri silinmez. Browser testleri varsayılan yerel geliştirme hesabında geçici liste, fiziksel kopya ve mock doğrulama talebi oluşturur; kendi test instance'ınızda çalıştırın. `HOTCOLLECT_URL` ile URL seçilebilir. Sonuçlar Git'ten dışlanan `artifacts/` altındadır.
-
-Tarayıcı testleri Chrome masaüstü ve mobil emülasyondur. Fiziksel iOS Safari/Android Chrome, gerçek kamera/torch ve gerçek Gemini test edilmiş sayılmaz. [Detaylı sonuç ve eksikler](docs/MVP_STATUS.md).
-
-## Korunan özellikler ve sınırlar
-
-Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
-
-Katalog fotoğraf URL'lerinin kullanım hakkı doğrulanmamıştır; kaynak URL'leri sunulmaz. Kullanıcı katkısı fotoğrafları onay koşullarını sağlamadan yayımlanmaz. Serilerin eksiksizliği doğrulanmadığı için kesin tamamlanma yüzdesi gösterilmez. Piyasa değeri, alım satım, ödeme, scraper ve native mobil uygulama geliştirilmedi.
-
-[Mimari ve veri kararları](docs/ARCHITECTURE.md) · [UI/UX](docs/UI_UX.md) · [API](docs/API.md) · [Proje durumu](docs/MVP_STATUS.md).
+Teknik başvuru belgeleri [mimari ve veri](docs/ARCHITECTURE.md), [API](docs/API.md), [gizlilik](docs/PRIVACY.md) ve [arayüz](docs/UI_UX.md) konularını kapsar. Bu yerel kurulum canlı yayın için hazırlanmadı.

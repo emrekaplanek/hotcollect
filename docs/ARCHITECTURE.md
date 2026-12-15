@@ -1,10 +1,5 @@
 # HotCollect mimarisi
 
-## Başlangıç durumu
-Önceki uygulama .NET 10 minimal API, React 19/Vite, SQLite `garages(user_id,body,version)` ve localStorage demosundan oluşuyordu. Google OAuth isteğe bağlı, veriler tek JSON belgeydi. Katalog endpoint'i kişisel araçları arıyordu. Fiziksel kopyalar, gerçek katalog eşleşmesi, admin kuyruğu ve Docker yoktu. İlk incelemede çalışma ağacı temizdi.
-
-Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
-
 ## Katmanlar
 - `Domain`: DTO'lar, sözleşmeler, validation ve güvenli hata türü.
 - `Application`: katalog, matcher, koleksiyon, listeler, istatistik, AI kullanım sınırı, fotoğraf ve doğrulama servisleri.
@@ -35,7 +30,7 @@ Kaynak `images` URL'leri DB'de korunur. API görünümünden çıkarılır ve in
 - Harcamalar yalnız girilen fiyatlardan ve para birimi ayrı hesaplanır. Satın alma tarihi yoksa fiziksel kopyanın eklenme tarihi kullanılır. Seri yüzdesi yalnız `series_scopes.completeness_verified=true` olduğunda gösterilir. Varsayılan doğrulanmış seri yoktur.
 
 ## Güvenlik ve işletim
-Cookie HttpOnly/SameSite, production Secure; özel header + Origin ile CSRF kontrolü, CSP/nosniff ve özel verilerde no-store uygulanır. Admin rolü sunucu config'indeki kullanıcı kimlikleriyle verilir. Development login yalnız Development + explicit flag ile haritalanır; Compose portu yalnız 127.0.0.1'e bağlıdır. Çok kullanıcılı/production ortamında Development modu kullanılmaz.
+Cookie HttpOnly/SameSite, production Secure; özel header + Origin ile CSRF kontrolü, CSP/nosniff ve özel verilerde no-store uygulanır. Admin rolü sunucu config'indeki kullanıcı kimlikleriyle verilir. Yerel profil geçişi Development ortamında etkinleştirildiğinde yalnız Google tarafından doğrulanmış, yönetici rolü ve özel sahip izni bulunan asıl oturuma açılır; Compose portu yalnız 127.0.0.1'e bağlıdır. Çok kullanıcılı/production ortamında Development modu kullanılmaz.
 
 Admin rolü ayrıca `Authentication__AdminEmails` izin listesiyle verilebilir: `GoogleAdminAuthorization`, yalnız Google OAuth backchannel yanıtındaki doğrulanmış e-postayı, mapped e-postayla ve Google subject ile eşleştirir. İstemci e-postası/rolü kabul edilmez. Başarılı admin callback `/#admin` açar. İzin listeleri kaynakta kişisel veri tutmaz; özel config'dedir. Rol değişiklikleri yeniden Google oturum açıldığında uygulanır. Admin talepleri status ile SQL'de filtrelenir; `/admin/verifications/options` yalnız yöneticiye açık hafif ilişkilendirme adaylarını sunar. Açık ilişkilendirme kayıtları/varyantları birleştirmez.
 
@@ -44,3 +39,7 @@ Yeni görsellerde imza+MIME doğrulaması, 4 MB/adet, 20 MP üst sınır, minimu
 AI API key sadece sunucuda header üzerinden gönderilir. Fotoğraf, key, connection string ve provider ham yanıtı loglanmaz. Model/token/süre logu ve `HotCollect.AI` Meter ölçümleri vardır. OpenTelemetry exporter/cost dashboard henüz bağlı değildir. Retry sayısı sıfırdır: belirsiz ağ hatasında ikinci ücretli inference otomatik tetiklenmez. Kullanıcı/gün sınırı DB'de, kısa rate limit process belleğindedir. Çok replikalı dağıtımda ortak kısa süreli rate limit gerekir.
 
 Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, en az yetkili DB rolü ve migration rolü ayrımı, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.
+
+## Yayın öncesi ek kontroller
+
+Katalog kapsamını ve model kimliklerini üretici belgeleriyle doğrulayın. Gerçek cihazlarda kamera, yön değişimi, klavye, ekran okuyucu ve kontrastı sınayın. İzinli örneklerde tanıma ve moderasyon doğruluğunu ölçüp eşleştirme eşiklerini ayarlayın. Büyük koleksiyonlarda bellek, sayfalama, dağıtık hız sınırı ve maliyetleri izleyin. Kişisel verilerin silinmesi, saklama süreleri, şifreli yedekler ve geri yükleme tatbikatını tamamlayın.
