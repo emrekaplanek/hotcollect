@@ -5,15 +5,54 @@ namespace HotCollect.Application;
 
 public sealed class CollectionService(Database database)
 {
-    public async Task<object> Read(string user, string? q, string? packaging, int page, CancellationToken ct, string? rarity = null)
+    public async Task<object> Read(string user, CollectionQuery query, CancellationToken ct)
     {
-        if (page < 1 || page > 100000 || q?.Length > 160 || rarity is not (null or "" or "rare" or "Treasure Hunt" or "Super Treasure Hunt") || packaging is not (null or "" or "Carded" or "Loose" or "Unknown")) throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
+        if (query.Page < 1 || query.Page > 100000 || query.Q?.Length > 160 || query.Value?.Length > 160 || query.ScopeYear?.Length > 16 || query.ScopeSegment?.Length > 160 ||
+            query.Rarity is not (null or "" or "rare" or "Treasure Hunt" or "Super Treasure Hunt") || query.Packaging is not (null or "" or "Carded" or "Loose" or "Unknown") ||
+            query.Stat is not (null or "" or "brand" or "year" or "series" or "monthly" or "yearly" or "spending" or "unpriced" or "dateFallback" or "completedSeries" or "seriesScope"))
+            throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
+        if ((query.Stat == "monthly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}-(0[1-9]|1[0-2])\z")) ||
+            (query.Stat == "yearly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}\z")))
+            throw new AppError(400, "Geçersiz edinim dönemi.");
+        var args = new List<(string, object?)> { ("u", user), ("q", query.Q ?? ""), ("r", query.Rarity ?? ""), ("offset", (query.Page - 1) * 24) };
+        var clauses = new List<string> {
+            "c.user_id=@u",
+            "(@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%')",
+            "(@r='' OR (@r='rare' AND v.catalog->>'rarity' IN ('Treasure Hunt','Super Treasure Hunt')) OR v.catalog->>'rarity'=@r)"
+        };
+        var instances = new List<string> { "i.item_id=c.id" };
+        if (!string.IsNullOrEmpty(query.Packaging)) { instances.Add("i.packaging=@packaging"); args.Add(("packaging", query.Packaging)); }
+        if (!string.IsNullOrEmpty(query.Stat)) args.Add(("value", query.Missing ? null : query.Value ?? ""));
+        switch (query.Stat)
+        {
+            case "brand": clauses.Add("v.catalog->>'oem' IS NOT DISTINCT FROM @value::text"); break;
+            case "year": clauses.Add("v.catalog->>'release_year' IS NOT DISTINCT FROM @value::text"); break;
+            case "series": clauses.Add("v.catalog->>'series_name' IS NOT DISTINCT FROM @value::text"); break;
+            case "monthly": instances.Add("to_char(coalesce(i.purchase_date,i.created_at::date),'YYYY-MM')=@value"); break;
+            case "yearly": instances.Add("to_char(coalesce(i.purchase_date,i.created_at::date),'YYYY')=@value"); break;
+            case "spending": instances.Add("i.purchase_price IS NOT NULL AND i.currency=@value"); break;
+            case "unpriced": instances.Add("i.purchase_price IS NULL"); break;
+            case "dateFallback": instances.Add("i.purchase_date IS NULL"); break;
+            case "seriesScope":
+                clauses.Add("v.catalog->>'series_name' IS NOT DISTINCT FROM @value::text AND v.catalog->>'release_year' IS NOT DISTINCT FROM @scopeYear::text AND v.catalog->>'segment' IS NOT DISTINCT FROM @scopeSegment::text");
+                args.Add(("scopeYear", query.ScopeYear)); args.Add(("scopeSegment", query.ScopeSegment)); break;
+            case "completedSeries":
+                clauses.Add("""
+                    EXISTS(SELECT 1 FROM hotcollect.series_scopes s WHERE s.completeness_verified
+                    AND s.name=v.catalog->>'series_name' AND s.release_year::text=v.catalog->>'release_year' AND s.segment=v.catalog->>'segment'
+                    AND NOT EXISTS(SELECT 1 FROM public.catalog_variants sv WHERE sv.catalog->>'series_name'=s.name
+                    AND sv.catalog->>'release_year'=s.release_year::text AND sv.catalog->>'segment'=s.segment
+                    AND NOT EXISTS(SELECT 1 FROM hotcollect.collection_items sc WHERE sc.user_id=@u AND sc.variant_id=sv.variant_id)))
+                    """); break;
+        }
+        // All physical-copy filters must match the same copy, not different copies of a variant.
+        var copyWhere = string.Join(" AND ", instances);
+        clauses.Add($"EXISTS(SELECT 1 FROM hotcollect.instances i WHERE {copyWhere})");
+        var where = string.Join(" AND ", clauses);
         await using var db = await database.Open(ct);
-        const string where = "c.user_id=@u AND (@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%') AND (@p='' OR EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id AND i.packaging=@p)) AND (@r='' OR (@r='rare' AND v.catalog->>'rarity' IN ('Treasure Hunt','Super Treasure Hunt')) OR v.catalog->>'rarity'=@r)";
-        var args = new (string, object?)[] { ("u", user), ("q", q ?? ""), ("p", packaging ?? ""), ("r", rarity ?? ""), ("offset", (page - 1) * 24) };
-        var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args);
-        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT 24 OFFSET @offset", ct, args);
-        return new { items, total = count[0]["total"], page, pageSize = 24 };
+        var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args.ToArray());
+        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT count(*) FROM hotcollect.instances i WHERE {copyWhere}) AS matching_quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT 24 OFFSET @offset", ct, args.ToArray());
+        return new { items, total = count[0]["total"], page = query.Page, pageSize = 24 };
     }
     public async Task<Guid> Add(string user, CollectionInput input, Guid? fromList, CancellationToken ct)
     {

@@ -1,5 +1,10 @@
 import React from "react";
 import { useApp, useResource, Resource } from "../App";
+import {
+  collectionHref,
+  chartValue,
+  packagingLabels,
+} from "../collectionFilters";
 import { money } from "../lib";
 import {
   Car,
@@ -78,7 +83,7 @@ export default function Stats() {
                   "completed_series",
                   "Tamamlanan seri",
                   Trophy,
-                  "#stats-series",
+                  collectionHref("completedSeries"),
                 ],
                 [
                   "carded",
@@ -93,18 +98,7 @@ export default function Stats() {
                   "#collection?packaging=Loose",
                 ],
               ].map(([k, label, Icon, href]) => (
-                <a
-                  className="kpi"
-                  key={k}
-                  href={href}
-                  onClick={(e) => {
-                    if (!href.startsWith("#stats-")) return;
-                    e.preventDefault();
-                    document
-                      .getElementById(href.slice(1))
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
+                <a className="kpi" key={k} href={href}>
                   <div className="metric-icon" aria-hidden="true">
                     <Icon />
                   </div>
@@ -114,11 +108,7 @@ export default function Stats() {
                       ? "—"
                       : Number(d.totals[k]).toLocaleString("tr-TR")}
                   </strong>
-                  <small>
-                    {k === "completed_series"
-                      ? "Serileri gör ↓"
-                      : "Araçları gör ↗"}
-                  </small>
+                  <small>Araçları gör ↗</small>
                 </a>
               ))}
             </div>
@@ -127,19 +117,25 @@ export default function Stats() {
               <div className="spending">
                 {d.spending.length ? (
                   d.spending.map((s) => (
-                    <div key={s.currency}>
+                    <a
+                      className="stat-spending-link"
+                      key={s.currency}
+                      href={collectionHref("spending", s.currency)}
+                    >
                       <strong>{money(s.amount, s.currency)}</strong>
-                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı</p>
-                    </div>
+                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı ↗</p>
+                    </a>
                   ))
                 ) : (
                   <p>Henüz alış fiyatı girilmedi.</p>
                 )}
               </div>
               <p className="muted">
-                {d.totals.unpriced} kopyanın fiyatı bilinmiyor; sıfır kabul
-                edilmedi. Para birimleri birleştirilmez. Piyasa değeri
-                hesaplanmaz.
+                <a href={collectionHref("unpriced")}>
+                  {d.totals.unpriced} kopyanın fiyatı bilinmiyor
+                </a>
+                ; sıfır kabul edilmedi. Para birimleri birleştirilmez. Piyasa
+                değeri hesaplanmaz.
               </p>
             </section>
             <div className="chart-grid">
@@ -153,7 +149,16 @@ export default function Stats() {
               ].map(([key, title]) => (
                 <section className="panel" key={key}>
                   <h2>{title}</h2>
-                  <Bars data={d.charts[key]} />
+                  <Bars data={d.charts[key]} kind={key} />
+                  {["monthly", "yearly"].includes(key) && (
+                    <p className="muted">
+                      Satın alma tarihi; bilinmiyorsa eklenme tarihi.{" "}
+                      <a href={collectionHref("dateFallback")}>
+                        {d.totals.acquisition_date_fallback ?? 0} kopyada
+                        eklenme tarihi kullanıldı.
+                      </a>
+                    </p>
+                  )}
                 </section>
               ))}
             </div>
@@ -163,37 +168,50 @@ export default function Stats() {
               <div className="series-grid">
                 {d.series.map((s, i) => (
                   <article className="series-card" key={i}>
-                    <h3>{s.name}</h3>
+                    <h3>
+                      <a
+                        href={collectionHref("seriesScope", s.name, {
+                          scopeYear: s.year,
+                          scopeSegment: s.segment,
+                        })}
+                      >
+                        {s.name}
+                      </a>
+                    </h3>
                     <p>
                       {s.year} · {s.segment}
                     </p>
-                    <strong>{s.owned} çeşit koleksiyonunda</strong>
-                    {s.completeness_verified ? (
-                      <>
-                        <progress value={s.owned} max={s.total} />
+                    <a
+                      className="series-progress-link"
+                      href={collectionHref("seriesScope", s.name, {
+                        scopeYear: s.year,
+                        scopeSegment: s.segment,
+                      })}
+                      aria-label={s.name + " serisindeki araçlarım"}
+                    >
+                      <strong>{s.owned} çeşit koleksiyonunda</strong>
+                      {s.completeness_verified ? (
+                        <>
+                          <progress value={s.owned} max={s.total} />
+                          <p>
+                            {Math.round((s.owned / s.total) * 100)}% · {s.owned}
+                            /{s.total}
+                          </p>
+                        </>
+                      ) : (
                         <p>
-                          {Math.round((s.owned / s.total) * 100)}% · {s.owned}/
-                          {s.total}
+                          Kapsam doğrulanmadı. Kesin tamamlanma yüzdesi
+                          gösterilmez.
                         </p>
-                      </>
-                    ) : (
-                      <p>
-                        Kapsam doğrulanmadı. Kesin tamamlanma yüzdesi
-                        gösterilmez.
-                      </p>
-                    )}
+                      )}
+                    </a>
                     <div className="actions">
                       <a
                         className="button"
-                        href={
-                          "#catalog?" +
-                          new URLSearchParams({
-                            series: s.name,
-                            year: s.year,
-                            type: s.segment,
-                            owned: "yes",
-                          })
-                        }
+                        href={collectionHref("seriesScope", s.name, {
+                          scopeYear: s.year,
+                          scopeSegment: s.segment,
+                        })}
                       >
                         Sahip Olduklarım
                       </a>
@@ -227,27 +245,28 @@ export default function Stats() {
     </>
   );
 }
-function Bars({ data }) {
+function Bars({ data, kind }) {
   const max = Math.max(1, ...data.map((x) => x.count));
   return (
     <div className="bar-chart">
       {data.length ? (
         data.map((x, i) => (
-          <div className="bar-row" key={i}>
-            <span title={x.label || "Bilinmiyor"}>
-              {{
-                Carded: "Kartonetli",
-                Loose: "Kartonetsiz",
-                Unknown: "Bilinmiyor",
-              }[x.label] ||
-                x.label ||
-                "Bilinmiyor"}
+          <a
+            className="bar-row"
+            key={i}
+            href={collectionHref(kind, x.label)}
+            aria-label={`${chartValue(kind === "packaging" ? packagingLabels[x.label] || x.label : x.label)}: ${x.count} araç`}
+          >
+            <span title={chartValue(x.label)}>
+              {kind === "packaging"
+                ? packagingLabels[x.label] || chartValue(x.label)
+                : chartValue(x.label)}
             </span>
             <div>
               <i style={{ width: (100 * x.count) / max + "%" }} />
             </div>
             <strong>{x.count}</strong>
-          </div>
+          </a>
         ))
       ) : (
         <p>Henüz veri yok.</p>

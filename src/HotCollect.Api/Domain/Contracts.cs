@@ -49,3 +49,5 @@ public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] 
 public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }
 
 public record PhotoReviewInput(string Decision, string? Reason, bool Confirmed = false);
+
+public record CollectionQuery(string? Q = null, string? Packaging = null, string? Rarity = null, int Page = 1, string? Stat = null, string? Value = null, bool Missing = false, string? ScopeYear = null, string? ScopeSegment = null);

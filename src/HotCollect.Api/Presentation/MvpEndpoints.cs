@@ -53,7 +53,7 @@ public static class MvpEndpoints
         api.MapGet("/catalog", ([AsParameters] CatalogQuery q, ClaimsPrincipal u, CatalogService s, CancellationToken ct) => s.Search(q, User(u), ct));
         api.MapGet("/catalog/facets", (CatalogService s, CancellationToken ct) => s.Facets(ct));
         api.MapGet("/catalog/{id:guid}", (Guid id, ClaimsPrincipal u, CatalogService s, CancellationToken ct) => s.Detail(id, User(u), ct));
-        api.MapGet("/collection", (ClaimsPrincipal u, CollectionService s, string? q, string? packaging, string? rarity, int? page, CancellationToken ct) => s.Read(User(u), q, packaging, page ?? 1, ct, rarity));
+        api.MapGet("/collection", ([AsParameters] CollectionQuery query, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => s.Read(User(u), query, ct));
         api.MapPost("/collection", async (CollectionInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => Results.Ok(new { id = await s.Add(User(u), i, null, ct) }));
         api.MapDelete("/collection/{id:guid}", async (Guid id, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.Remove(User(u), id, null, ct); return Results.NoContent(); });
         api.MapPost("/collection/{id:guid}/move", async (Guid id, MoveInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.Remove(User(u), id, i.TargetListId, ct); return Results.NoContent(); });

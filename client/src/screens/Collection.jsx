@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource, Kpi } from "../App";
+import { X } from "lucide-react";
+import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
@@ -104,13 +106,25 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
 }
 export default function Collection() {
   const { revision, open, wish, act, busy, notify, lists } = useApp();
-  // KPI cards link here with filters, e.g. #collection?rarity=rare.
   const initial = new URLSearchParams(location.hash.split("?")[1] || "");
-  const [q, setQ] = useState(""),
-    [term, setTerm] = useState(""),
+  const [q, setQ] = useState(initial.get("q") || ""),
+    [term, setTerm] = useState(initial.get("q") || ""),
     [page, setPage] = useState(1),
-    [packaging, setPackaging] = useState(initial.get("packaging") || ""),
-    [rarity, setRarity] = useState(initial.get("rarity") || ""),
+    [filters, setFilters] = useState(() =>
+      Object.fromEntries(
+        [...initial].filter(([k]) =>
+          [
+            "packaging",
+            "rarity",
+            "stat",
+            "value",
+            "missing",
+            "scopeYear",
+            "scopeSegment",
+          ].includes(k),
+        ),
+      ),
+    ),
     [view, setView] = useState("cards"),
     [selected, setSelected] = useState(null),
     [edit, setEdit] = useState(null),
@@ -123,9 +137,73 @@ export default function Collection() {
     }, 300);
     return () => clearTimeout(t);
   }, [q]);
+  const changeFilter = (key, value) => {
+    setFilters((old) => {
+      const next = { ...old };
+      if (value) next[key] = value;
+      else delete next[key];
+      return next;
+    });
+    setPage(1);
+  };
+  const removeStat = () => {
+    setFilters(
+      ({ stat, value, missing, scopeYear, scopeSegment, ...rest }) => rest,
+    );
+    setPage(1);
+  };
+  const clearFilters = () => {
+    setFilters({});
+    setQ("");
+    setTerm("");
+    setPage(1);
+  };
+  useEffect(() => {
+    const p = new URLSearchParams(filters);
+    if (term) p.set("q", term);
+    const hash = "#collection" + (p.size ? "?" + p : "");
+    if (location.hash !== hash)
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search + hash,
+      );
+  }, [filters, term]);
+  const chips = [
+    ...(filters.packaging
+      ? [
+          {
+            label: packagingLabels[filters.packaging] || filters.packaging,
+            remove: () => changeFilter("packaging", ""),
+          },
+        ]
+      : []),
+    ...(filters.rarity
+      ? [
+          {
+            label: filters.rarity === "rare" ? "Nadir araçlar" : filters.rarity,
+            remove: () => changeFilter("rarity", ""),
+          },
+        ]
+      : []),
+    ...(filters.stat
+      ? [{ label: collectionStatChip(filters), remove: removeStat }]
+      : []),
+    ...(term
+      ? [
+          {
+            label: "Arama: " + term,
+            remove: () => {
+              setQ("");
+              setTerm("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+  ];
   const state = useResource(
-      "/collection?" +
-        new URLSearchParams({ q: term, packaging, rarity, page }),
+      "/collection?" + new URLSearchParams({ ...filters, q: term, page }),
       revision,
     ),
     stats = useResource("/statistics", revision);
@@ -159,24 +237,23 @@ export default function Collection() {
         <label>
           <span className="sr-only">Ambalaj filtresi</span>
           <select
-            value={packaging}
+            value={filters.packaging || ""}
             onChange={(e) => {
-              setPackaging(e.target.value);
-              setPage(1);
+              changeFilter("packaging", e.target.value);
             }}
           >
             <option value="">Tüm ambalajlar</option>
             <option value="Carded">Kartonetli</option>
             <option value="Loose">Kartonetsiz</option>
+            <option value="Unknown">Ambalaj bilinmiyor</option>
           </select>
         </label>
         <label>
           <span className="sr-only">Nadirlik filtresi</span>
           <select
-            value={rarity}
+            value={filters.rarity || ""}
             onChange={(e) => {
-              setRarity(e.target.value);
-              setPage(1);
+              changeFilter("rarity", e.target.value);
             }}
           >
             <option value="">Tüm araçlar</option>
@@ -200,6 +277,24 @@ export default function Collection() {
           </button>
         </div>
       </div>
+      {chips.length > 0 && (
+        <nav
+          className="filter-chips collection-filter-chips"
+          aria-label="Aktif koleksiyon filtreleri"
+        >
+          {chips.map((chip) => (
+            <button
+              key={chip.label}
+              onClick={chip.remove}
+              aria-label={chip.label + " filtresini kaldır"}
+            >
+              <span>{chip.label}</span>
+              <X size={16} aria-hidden="true" />
+            </button>
+          ))}
+          <button onClick={clearFilters}>Tüm filtreleri temizle</button>
+        </nav>
+      )}
       <Resource state={state}>
         {(d) =>
           d.items.length ? (
@@ -215,6 +310,13 @@ export default function Collection() {
                     wishlist={wish}
                     extra={
                       <div className="list-item-actions">
+                        {item.matching_quantity != null &&
+                          item.matching_quantity !== item.quantity && (
+                            <small>
+                              Bu filtrede {item.matching_quantity}/
+                              {item.quantity} kopya
+                            </small>
+                          )}
                         <button onClick={() => setSelected(item)}>
                           Kopyalar · {item.quantity}
                         </button>
@@ -244,10 +346,24 @@ export default function Collection() {
             </>
           ) : (
             <Empty
+              title={
+                chips.length
+                  ? "Bu filtrede araç bulunamadı."
+                  : "Henüz araç yok."
+              }
+              text={
+                chips.length
+                  ? "Filtreyi kaldırarak tüm koleksiyonunu görebilirsin."
+                  : "İlk aracını tara veya katalogdan bir çeşit seç."
+              }
               action={
-                <a className="button primary" href="#scan">
-                  İlk Aracını Tara
-                </a>
+                chips.length ? (
+                  <button onClick={clearFilters}>Tüm filtreleri temizle</button>
+                ) : (
+                  <a className="button primary" href="#scan">
+                    İlk Aracını Tara
+                  </a>
+                )
               }
             />
           )

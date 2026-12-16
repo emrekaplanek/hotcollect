@@ -26,6 +26,8 @@ async function setup(page) {
   await page.route("**/api/v1/**", (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
+    if (path.endsWith("/local-images/lookup"))
+      return route.fulfill({ json: {} });
     if (req.method() !== "GET") {
       writes.push({
         method: req.method(),
