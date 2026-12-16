@@ -37,6 +37,8 @@ Analizde tarama çizgisi ve gerçek tek isteğin sürdüğünü anlatan durum va
 
 `ocr/cardText.js` yüksek güvenli tam ürün kodlarını ve kısa model adı adaylarını çıkarır. Logo/seri sıra numarası/telif yılı aday değildir. Mevcut `/catalog` API'si `ocrSku` ile tam kod, yoksa `ocrModel` ile noktalama/büyük-küçük harften arındırılmış tam model eşleşmesi yapar; en fazla beş farklı `variant_id` döner. Renk/jant bilgileriyle son seçim kullanıcıdadır. Aynı SKU çeşitleri birleşmez, otomatik koleksiyon kaydı yapılmaz.
 
+Kartonet karenin yalnız bir kısmını kaplıyorsa (elde/raf fotoğrafı) isim küçük kalır. İlk okumalar aday vermezse veya tam kare okumasına geçilince `ocr/carded.js` fotoğrafı üst üste binen yatay bantlar halinde yaklaşık 2,5 kat büyütüp gri tonda tekrar okur. İsim gibi görünen satırları (en az iki kelime, biri yüksek güvenli) tek satır olarak yeniden okur; ™ gibi işaretler bir kelimenin güvenini düşürse de tam ad kurtarılır. Bu adım tek seferliktir ve görüntü cihazdan çıkmaz.
+
 OCR aday vermezse, yalnız Google gönderim izni varsa aynı fotoğraf mevcut Gemini akışına bir kez gider. İzin verilmemişse açık `Gemini ile dene` seçeneği ve izin kutusu sunulur. Hata/kota/boş sonuç tekrar çağrı oluşturmaz; `Elle ara` (debounce ile mevcut katalog API'si) ve `Atla` kullanılabilir. OCR worker'ı işlem sonunda bırakılır. Kartonetsiz prompt, fotoğraf akışı ve alt yüz ek açı davranışı değiştirilmez.
 
 Testler sentetik fotoğraflarla mevcut tarama ekranında çalışır. Gerçek Tesseract, model önbelleği ve ağ istekleri Chrome üzerinde doğrulanır; Gemini çağrıları taklit edilir. Mobil Chrome emülasyonu gerçek iPhone Safari testi değildir; iPhone kamera/galeri, WASM bellek sınırları ve Safari önbellek davranışı gerçek cihazda ayrıca doğrulanmalıdır.

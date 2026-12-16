@@ -1,11 +1,57 @@
 import { imageUrl } from "../lib";
-import { candidatesFromBlocks, focusLines, mergeCandidates } from "./cardText";
+import {
+  candidatesFromBlocks,
+  focusLines,
+  mergeCandidates,
+  textLines,
+} from "./cardText";
+
+// Overlapping vertical bands (fractions of image height), most likely name area first.
+const BANDS = [
+  [0.45, 0.8],
+  [0.6, 0.95],
+  [0.25, 0.6],
+];
+function grayscale(ctx, width, height) {
+  const image = ctx.getImageData(0, 0, width, height);
+  const d = image.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+// Lines that look like a printed name: at least two words with letters, one of
+// them read confidently, and wide rather than tall. At most three per band.
+function nameLines(blocks) {
+  return textLines(blocks)
+    .map((line) => {
+      const b = line.bbox;
+      const words = (line.words || []).filter((w) =>
+        /[a-z]{2}/i.test(w.text || ""),
+      );
+      const best = Math.max(0, ...words.map((w) => w.confidence || 0));
+      if (
+        !b ||
+        words.length < 2 ||
+        best < 80 ||
+        (b.x1 - b.x0) / Math.max(1, b.y1 - b.y0) < 4
+      )
+        return null;
+      return { ...b, score: best };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
 
 export async function createCardReader(signal, progress) {
   const { createWorker, PSM } = await import("tesseract.js");
   let worker;
   let ended = false;
   let labelFallbackRead = false;
+  let bandFallbackRead = false;
   const stop = () => {
     ended = true;
     worker?.terminate();
@@ -162,9 +208,103 @@ export async function createCardReader(signal, progress) {
             if (labels.some((r) => r.codes.length || r.models.length)) break;
           }
         }
+        // Handheld/shelf photos: the card fills only part of the frame and the
+        // name is small. Re-read overlapping horizontal bands enlarged ~2.5x in
+        // grayscale, where Tesseract can resolve small printed names.
+        const bands = [];
+        if (
+          !bandFallbackRead &&
+          (fullFrame || (!detected.codes.length && !detected.models.length))
+        ) {
+          bandFallbackRead = true;
+          await worker.setParameters({
+            tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+          });
+          for (const [y0, y1] of BANDS) {
+            if (signal.aborted) throw new Error("OCR durduruldu.");
+            const sy = bitmap.naturalHeight * y0,
+              sh = bitmap.naturalHeight * (y1 - y0);
+            const scale = Math.min(
+              2.5,
+              2600 / bitmap.naturalWidth,
+              4_000_000 / (bitmap.naturalWidth * sh),
+            );
+            // No extra detail over the first (at most 1800px wide) pass: skip.
+            if (
+              bitmap.naturalWidth * scale <
+              Math.min(bitmap.naturalWidth, 1800) * 1.3
+            )
+              continue;
+            const band = document.createElement("canvas");
+            band.width = Math.round(bitmap.naturalWidth * scale);
+            band.height = Math.max(1, Math.round(sh * scale));
+            const ctx = band.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(
+              bitmap,
+              0,
+              sy,
+              bitmap.naturalWidth,
+              sh,
+              0,
+              0,
+              band.width,
+              band.height,
+            );
+            grayscale(ctx, band.width, band.height);
+            const result = await worker.recognize(
+              band,
+              {},
+              { text: false, blocks: true },
+            );
+            bands.push(candidatesFromBlocks(result.data.blocks));
+            // A trademark sign or blur can sink one word's confidence. Re-read
+            // name-like lines alone, which usually recovers the whole name.
+            await worker.setParameters({
+              tessedit_pageseg_mode: PSM.SINGLE_LINE,
+            });
+            for (const box of nameLines(result.data.blocks)) {
+              if (signal.aborted) throw new Error("OCR durduruldu.");
+              const pad = 6,
+                left = Math.max(0, box.x0 - pad),
+                top = Math.max(0, box.y0 - pad);
+              const w = Math.min(band.width - left, box.x1 - box.x0 + 2 * pad),
+                h = Math.min(band.height - top, box.y1 - box.y0 + 2 * pad);
+              if (w <= 0 || h <= 0) continue;
+              const s = Math.min(4, 96 / h);
+              const line = document.createElement("canvas");
+              line.width = Math.max(1, Math.round(w * s));
+              line.height = Math.max(1, Math.round(h * s));
+              line
+                .getContext("2d")
+                .drawImage(
+                  band,
+                  left,
+                  top,
+                  w,
+                  h,
+                  0,
+                  0,
+                  line.width,
+                  line.height,
+                );
+              const reread = await worker.recognize(
+                line,
+                {},
+                { text: false, blocks: true },
+              );
+              bands.unshift(candidatesFromBlocks(reread.data.blocks));
+              line.width = line.height = 1;
+            }
+            await worker.setParameters({
+              tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+            });
+            band.width = band.height = 1;
+            if (bands.some((r) => r.codes.length || r.models.length)) break;
+          }
+        }
         canvas.width = canvas.height = 1;
         if (signal.aborted) throw new Error("OCR durduruldu.");
-        return mergeCandidates(...refined, ...labels, broad);
+        return mergeCandidates(...refined, ...bands, ...labels, broad);
       },
       close() {
         signal.removeEventListener("abort", stop);
