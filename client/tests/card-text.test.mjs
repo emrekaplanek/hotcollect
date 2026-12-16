@@ -33,10 +33,14 @@ test("codes are high confidence whole tokens; series positions, years and brandi
   assert.deepEqual(r.models, ["\'68 COPO CAMARO"]);
 });
 test("unreadable and low confidence text produces no candidates", () => {
-  assert.deepEqual(candidatesFromBlocks(), { codes: [], models: [] });
+  assert.deepEqual(candidatesFromBlocks(), {
+    codes: [],
+    models: [],
+    lines: [],
+  });
   assert.deepEqual(
     candidatesFromBlocks(blocks(["Nissan Skyline", 20], ["CFH97", 20])),
-    { codes: [], models: [] },
+    { codes: [], models: [], lines: [] },
   );
 });
 
@@ -61,4 +65,41 @@ test("short genuine model names are kept, while low-confidence edge noise is dro
   const b = blocks(["BMW M3"]);
   b[0].paragraphs[0].lines[0].words.unshift({ text: "?", confidence: 10 });
   assert.deepEqual(candidatesFromBlocks(b).models, ["BMW M3"]);
+});
+
+test("partly read lines keep an anchor word for the catalog's fuzzy step", () => {
+  const r = candidatesFromBlocks([
+    {
+      paragraphs: [
+        {
+          lines: [
+            {
+              text: "‘87 CHEVY CO 3+",
+              words: [
+                { text: "‘87", confidence: 46 },
+                { text: "CHEVY", confidence: 86 },
+                { text: "CO", confidence: 23 },
+                { text: "3+", confidence: 88 },
+              ],
+            },
+            {
+              text: "HOT WHEELS",
+              words: [
+                { text: "HOT", confidence: 95 },
+                { text: "WHEELS", confidence: 95 },
+              ],
+            },
+            {
+              text: "ab CO",
+              words: [
+                { text: "ab", confidence: 95 },
+                { text: "CO", confidence: 30 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(r.lines, [{ text: "‘87 CHEVY CO", anchor: "CHEVY" }]);
 });

@@ -2,7 +2,7 @@ using System.Text.Json;
 namespace HotCollect.Domain;
 
 public sealed class AppError(int status, string message) : Exception(message) { public int Status { get; } = status; }
-public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false);
+public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false, string? OcrFuzzy = null, string? OcrAnchor = null);
 public record InstanceInput(string Condition = "Unknown", string Packaging = "Unknown", decimal? PurchasePrice = null, string Currency = "TRY", DateOnly? PurchaseDate = null, string Notes = "", int Version = 1)
 {
     public void Validate()
@@ -14,6 +14,7 @@ public record InstanceInput(string Condition = "Unknown", string Packaging = "Un
 public record CollectionInput(Guid VariantId, InstanceInput Instance, bool AddCopy = false);
 public record ListInput(string Name, string Description = "");
 public record VariantInput(Guid VariantId);
+public record MoveInput(Guid TargetListId);
 public record RecognitionInput(string ScanType, ScanImage[] Images, bool AiConsent);
 public record VerificationInput(Guid AnalysisId, string Description = "");
 public record SupplementInput(Guid AnalysisId, string Description, int Version);
@@ -48,3 +49,5 @@ public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] 
 public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }
 
 public record PhotoReviewInput(string Decision, string? Reason, bool Confirmed = false);
+
+public record CollectionQuery(string? Q = null, string? Packaging = null, string? Rarity = null, int Page = 1, string? Stat = null, string? Value = null, bool Missing = false, string? ScopeYear = null, string? ScopeSegment = null);

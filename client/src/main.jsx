@@ -1,5 +1,8 @@
 import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+// Self-hosted variable fonts (CSP allows only same-origin); latin-ext covers Turkish.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/plus-jakarta-sans";
 // Tabs opened before deployment can request a removed route bundle.
 class ScreenErrorBoundary extends React.Component {
   state = { failed: false };

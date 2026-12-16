@@ -8,6 +8,7 @@ public sealed class CatalogService(Database database)
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
     {
         if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 60 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
+        if (q.OcrFuzzy is not null || q.OcrAnchor is not null) return await Fuzzy(q.OcrFuzzy, q.OcrAnchor, user, ct);
         var ocr = q.OcrSku is not null || q.OcrModel is not null;
         if (q.OcrSku is not null && !System.Text.RegularExpressions.Regex.IsMatch(q.OcrSku, "^[A-Za-z]{3}[0-9]{2}$"))
             throw new AppError(400, "Geçersiz OCR ürün kodu.");
@@ -44,6 +45,46 @@ public sealed class CatalogService(Database database)
         args.Add(("limit", q.PageSize)); args.Add(("offset", (q.Page - 1) * q.PageSize));
         var items = await Database.Query(db, $"SELECT v.variant_id, v.catalog - 'images' AS catalog, {owned} AS owned, (SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM public.catalog_variants v WHERE {where} ORDER BY {order},v.variant_id LIMIT @limit OFFSET @offset", ct, args.ToArray());
         return new { items, total = count[0]["total"], page = q.Page, pageSize = q.PageSize, source = "HotMigrator · diecastDb (gayriresmî kaynak)", imageRightsVerified = false };
+    }
+    // Last OCR step for blurry/low-resolution cards: the line was read only partly
+    // ("87 CHEVY CO" for "'67 Chevy C10"). A confidently read word (anchor) narrows
+    // the titles; edit distance on normalized text ranks them. At most 5 candidates,
+    // which the user must still confirm. No photo or full OCR text is sent.
+    async Task<object> Fuzzy(string? line, string? anchor, string user, CancellationToken ct)
+    {
+        var text = line is null ? null : NormalizeCardedModel(line);
+        var key = anchor?.ToLowerInvariant();
+        if (text is null || text.Length is < 4 or > 60 || key is null || !System.Text.RegularExpressions.Regex.IsMatch(key, "^[a-z]{4,30}$") || !text.Contains(key))
+            throw new AppError(400, "Geçersiz OCR satırı.");
+        await using var db = await database.Open(ct);
+        const string owned = "EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id)";
+        var rows = await Database.Query(db, $"SELECT v.variant_id, v.catalog - 'images' AS catalog, {owned} AS owned, (SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id, regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g') AS norm, v.catalog->>'release_year' AS ry FROM public.catalog_variants v WHERE regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g') LIKE '%'||@k||'%' LIMIT 3000", ct, ("u", user), ("k", key));
+        var items = rows
+            .Select(r => (row: r, distance: Distance(text, (string)r["norm"]!), title: (string)r["norm"]!))
+            .Where(x => x.distance <= 2 * Math.Max(2, (int)Math.Ceiling(x.title.Length * 0.35)))
+            .OrderBy(x => x.distance)
+            .ThenByDescending(x => int.TryParse(x.row["ry"] as string, out var y) ? y : 0)
+            .Take(5)
+            .Select(x => { x.row.Remove("norm"); x.row.Remove("ry"); return x.row; })
+            .ToList();
+        return new { items, total = items.Count, page = 1, pageSize = 5, source = "HotMigrator · diecastDb (gayriresmî kaynak)", imageRightsVerified = false };
+    }
+    // OCR mixes up similar shapes ('67 → '87, C10 → CO); those swaps cost half.
+    static readonly HashSet<(char, char)> Confusable = new[] { "0o", "1l", "1i", "li", "68", "5s", "8b", "6b", "2z", "ce", "0d", "un", "rn" }
+        .SelectMany(p => new[] { (p[0], p[1]), (p[1], p[0]) }).ToHashSet();
+    // Edit distance in half steps: insert/delete/substitute 2, confusable substitute 1.
+    static int Distance(string a, string b)
+    {
+        var prev = new int[b.Length + 1]; var cur = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) prev[j] = 2 * j;
+        for (var i = 1; i <= a.Length; i++)
+        {
+            cur[0] = 2 * i;
+            for (var j = 1; j <= b.Length; j++)
+                cur[j] = Math.Min(Math.Min(cur[j - 1] + 2, prev[j] + 2), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : Confusable.Contains((a[i - 1], b[j - 1])) ? 1 : 2));
+            (prev, cur) = (cur, prev);
+        }
+        return prev[b.Length];
     }
     public static string? NormalizeCardedModel(string value)
     {

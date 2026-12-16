@@ -103,7 +103,7 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
   page,
 }) => {
   await page.goto("/#scan");
-  const artwork = page.locator(".scan-type > .scan-artwork");
+  const artwork = page.locator(".scan-type > .scan-artwork .scan-artwork-img");
   await expect(artwork).toHaveCount(2);
   for (const image of await artwork.all()) {
     await image.scrollIntoViewIfNeeded();

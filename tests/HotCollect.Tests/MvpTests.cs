@@ -115,6 +115,37 @@ public class MvpTests
         Assert.Equal(3,(await a.GetFromJsonAsync<JsonArray>("/api/v1/lists"))!.Count);
         var duplicate=await a.PostAsJsonAsync("/api/v1/lists",new ListInput("Porsche Koleksiyonum","Özel seçki"));Assert.Equal(HttpStatusCode.OK,duplicate.StatusCode);
     }
+    [PostgresFact] public async Task CollectionRarityFilterBacksTheRareVehicleCard()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c);
+        (await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()))).EnsureSuccessStatusCode();
+        var all=(await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray();Assert.NotEmpty(all);
+        foreach(var r in new[]{"rare","Treasure Hunt","Super Treasure Hunt"})
+            Assert.All((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection?rarity="+Uri.EscapeDataString(r)))!["items"]!.AsArray(),i=>Assert.Contains((string?)i!["catalog"]!["rarity"],new[]{"Treasure Hunt","Super Treasure Hunt"}));
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?rarity=Common")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?packaging=Box")).StatusCode);
+    }
+    [PostgresFact] public async Task CollectionItemsRemoveAndMoveToListsAndBetweenListsAtomically()
+    {
+        using var f=new MvpFactory();using var c=f.Client();using var o=f.Client(f.UserId+"-other");var v=await Variant(c);var w=await Wishlist(c);
+        var other=Guid.Parse((string)(await (await c.PostAsJsonAsync("/api/v1/lists",new ListInput("Taşıma testi","")) ).Content.ReadFromJsonAsync<JsonObject>())!["id"]!);
+        async Task<Guid> Add(){var r=await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()));r.EnsureSuccessStatusCode();return Guid.Parse((string)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!);}
+        async Task<int> Owned()=>(await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray().Count(i=>(string?)i!["variant_id"]==v.ToString());
+        async Task<int> InList(Guid l)=>(await c.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{l}/items"))!["items"]!.AsArray().Count;
+        var id=await Add();
+        Assert.Equal(HttpStatusCode.NotFound,(await o.DeleteAsync($"/api/v1/collection/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await c.PostAsJsonAsync($"/api/v1/collection/{id}/move",new MoveInput(Guid.NewGuid()))).StatusCode);
+        Assert.Equal(1,await Owned());
+        Assert.Equal(HttpStatusCode.NoContent,(await c.DeleteAsync($"/api/v1/collection/{id}")).StatusCode);Assert.Equal(0,await Owned());
+        id=await Add();
+        Assert.Equal(HttpStatusCode.NoContent,(await c.PostAsJsonAsync($"/api/v1/collection/{id}/move",new MoveInput(w))).StatusCode);
+        Assert.Equal(0,await Owned());Assert.Equal(1,await InList(w));
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync($"/api/v1/lists/{w}/items/{v}/move",new MoveInput(w))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await o.PostAsJsonAsync($"/api/v1/lists/{w}/items/{v}/move",new MoveInput(other))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,(await c.PostAsJsonAsync($"/api/v1/lists/{w}/items/{v}/move",new MoveInput(other))).StatusCode);
+        Assert.Equal(0,await InList(w));Assert.Equal(1,await InList(other));
+        Assert.Equal(HttpStatusCode.NotFound,(await c.PostAsJsonAsync($"/api/v1/lists/{w}/items/{v}/move",new MoveInput(other))).StatusCode);
+    }
     [PostgresFact] public async Task WishlistTransferRollsBackOnDuplicateAndKeepsCollectionWhenListDeleted()
     {
         using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c);var l=await Wishlist(c);await c.PostAsJsonAsync($"/api/v1/lists/{l}/items",new VariantInput(v));await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()));

@@ -28,7 +28,7 @@ test("public landing promotes the product and keeps sign-in at the top right", a
     auth.getByRole("button", { name: "Yerel garajı aç" }),
   ).toHaveCount(0);
   await expect(page.locator(".landing-feature")).toHaveCount(4);
-  const scanArtwork = page.locator(".landing-scan-frame .scan-artwork");
+  const scanArtwork = page.locator(".landing-scan-frame .scan-artwork-img");
   await expect(scanArtwork).toHaveCount(2);
   for (const image of await scanArtwork.all()) {
     await image.scrollIntoViewIfNeeded();

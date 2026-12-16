@@ -141,17 +141,21 @@ export default function LandingPage({ notice, dismissNotice }) {
               <span className="landing-live-dot" />
               DİJİTAL GARAJIN<span>HC / 01</span>
             </div>
-            <img
-              className="landing-hero-image"
-              src={heroLarge}
-              srcSet={`${heroSmall} 480w, ${heroLarge} 960w`}
-              sizes="(min-width: 1000px) 540px, (min-width: 600px) 600px, 90vw"
-              width="960"
-              height="960"
-              alt="Turuncu X-ışınlı Skyline R34 illüstrasyonu"
-              fetchPriority="high"
-              decoding="async"
-            />
+            <span className="landing-hero-scan">
+              <img
+                className="landing-hero-image"
+                src={heroLarge}
+                srcSet={`${heroSmall} 480w, ${heroLarge} 960w`}
+                sizes="(min-width: 1000px) 540px, (min-width: 600px) 600px, 90vw"
+                width="960"
+                height="960"
+                alt="Turuncu X-ışınlı Skyline R34 illüstrasyonu"
+                fetchPriority="high"
+                decoding="async"
+              />
+              <span className="scan-artwork-beam" aria-hidden="true" />
+              <span className="scan-artwork-grid" aria-hidden="true" />
+            </span>
           </div>
         </section>
         <section

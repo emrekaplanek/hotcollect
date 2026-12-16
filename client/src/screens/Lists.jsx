@@ -9,6 +9,7 @@ export default function Lists({ id }) {
   const [editor, setEditor] = useState(null),
     [remove, setRemove] = useState(null),
     [purchase, setPurchase] = useState(null),
+    [moving, setMoving] = useState(null),
     [page, setPage] = useState(1);
   const state = useResource(
     id ? `/lists/${id}/items?page=${page}` : "/lists",
@@ -91,6 +92,13 @@ export default function Lists({ id }) {
                             Satın Aldım
                           </button>
                         )}
+                        <button
+                          disabled={busy || lists.length < 2}
+                          aria-label={i.catalog.title + " başka listeye taşı"}
+                          onClick={() => setMoving(i)}
+                        >
+                          Taşı
+                        </button>
                         <button
                           className="danger"
                           aria-label={i.catalog.title + " listeden çıkar"}
@@ -227,6 +235,40 @@ export default function Lists({ id }) {
           >
             Kaldır
           </button>
+        </Modal>
+      )}
+      {moving && (
+        <Modal title="Başka Listeye Taşı" close={() => setMoving(null)}>
+          <p>
+            <strong>{moving.catalog.title}</strong> bu listeden çıkarılıp
+            seçtiğin listeye taşınır. Kişisel liste fotoğrafları da taşınır.
+          </p>
+          <div className="stack">
+            {lists
+              .filter((l) => l.id !== id)
+              .map((l) => (
+                <button
+                  key={l.id}
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            `/lists/${id}/items/${moving.variant_id}/move`,
+                            { targetListId: l.id },
+                          ),
+                        `${l.name} listesine taşındı.`,
+                      )
+                    )
+                      setMoving(null);
+                  }}
+                >
+                  {l.name}
+                  <span>{l.count} araç</span>
+                </button>
+              ))}
+          </div>
         </Modal>
       )}
       {purchase && (

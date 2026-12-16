@@ -20,9 +20,11 @@ Katalog sonucu `{items,total,page,pageSize,source,imageRightsVerified}`. Item `{
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | `/collection?q=&packaging=&page=1` |24'lü sayfa; quantity fiziksel kopya sayısı |
+| GET | `/collection?q=&packaging=&rarity=&page=1` |24'lü sayfa; quantity fiziksel kopya sayısı. `rarity`: `rare` (Treasure Hunt + Super Treasure Hunt), `Treasure Hunt` veya `Super Treasure Hunt`; istatistik kartları bu filtrelerle koleksiyona bağlanır |
 | POST | `/collection` | `{variantId,instance,addCopy}`; duplicate409; addCopy=true açık yeni kopya |
 | GET | `/collection/{itemId}/instances` | Sahip olunan kaydın fiziksel kopyaları |
+| DELETE | `/collection/{itemId}` | Çeşidi tüm fiziksel kopyalarıyla çıkarır; paylaşılan katalog fotoğrafları ayrılır, kişisel kopya fotoğrafları silinir |
+| POST | `/collection/{itemId}/move` | `{targetListId}`; tek transaction: listeye ekle, koleksiyondan çıkar, kişisel kopya fotoğraflarını listeye taşı |
 | PUT | `/instances/{instanceId}` | InstanceInput; version gerekir |
 | DELETE | `/instances/{instanceId}?version=1` | Kopyayı sil; son kopyaysa ana kayıt çıkar |
 | GET/POST | `/lists` | Listeleri oku / `{name,description}` oluştur |
@@ -30,6 +32,7 @@ Katalog sonucu `{items,total,page,pageSize,source,imageRightsVerified}`. Item `{
 | GET | `/lists/{id}/items?page=1` |24'lü varyant listesi |
 | POST | `/lists/{id}/items` | `{variantId}`; idempotent üyelik |
 | DELETE | `/lists/{id}/items/{variantId}` | Koleksiyon etkilenmez |
+| POST | `/lists/{id}/items/{variantId}/move` | `{targetListId}`; aracı ve kişisel liste fotoğraflarını tek transaction ile taşır; aynı liste 400 |
 | POST | `/lists/{id}/purchase` | CollectionInput; wishlist→koleksiyon transaction |
 | GET | `/statistics` | totals,spending,currency,charts,series,dateBasis |
 
@@ -93,9 +96,14 @@ GET /api/v1/local-images/gallery/{id} oturum gerektirir. Tek araç çeşidine ai
 
 ### Kartonet OCR katalog sorgusu
 
-Mevcut yetkili `GET /api/v1/catalog` isteğinde isteğe bağlı `ocrSku=CFH97` veya `ocrModel=...` kullanılır. Tam ad eşleşmezse istemci `ocrModel=...&ocrPrefix=true` ile ikinci adımda normalleştirilmiş başlığın ön ekini arar (en az 6 karakter; kısa başlık ve yeni yıl önce, en çok 5 aday, kullanıcı onayı gerekir). Fotoğraf veya tam OCR çıktısı kabul edilmez/gönderilmez. `ocrSku` üç harf + iki rakam biçiminde tam kodu eşleştirir ve modele önceliklidir. `ocrModel` normalleştirilmiş tam başlığı arar; genel Hot Wheels/seri/telif/sayı girdileri reddedilir. OCR sorguları ilk sayfada en fazla beş çeşidi, kalıcı kimlikleri ayrı olarak döndürür. Gemini çağrısı, analiz kaydı veya koleksiyon kaydı oluşturmaz. Elle arama mevcut `q` parametresini kullanmayı sürdürür. Veritabanı şeması değişmez.
+Mevcut yetkili `GET /api/v1/catalog` isteğinde isteğe bağlı `ocrSku=CFH97` veya `ocrModel=...` kullanılır. Tam ad eşleşmezse istemci `ocrModel=...&ocrPrefix=true` ile ikinci adımda normalleştirilmiş başlığın ön ekini arar (en az 6 karakter; kısa başlık ve yeni yıl önce, en çok 5 aday, kullanıcı onayı gerekir). Son adım `ocrFuzzy=<kısmen okunan satır>&ocrAnchor=<emin okunan 4+ harfli kelime>`: başlığında anchor geçen kayıtlar, benzer karakterlerin (6/8, 0/o, 1/l…) yarım maliyet sayıldığı düzenleme mesafesine göre sıralanır; eşiği aşanlar elenir, en çok 5 aday döner. Fotoğraf veya tam OCR çıktısı kabul edilmez/gönderilmez. `ocrSku` üç harf + iki rakam biçiminde tam kodu eşleştirir ve modele önceliklidir. `ocrModel` normalleştirilmiş tam başlığı arar; genel Hot Wheels/seri/telif/sayı girdileri reddedilir. OCR sorguları ilk sayfada en fazla beş çeşidi, kalıcı kimlikleri ayrı olarak döndürür. Gemini çağrısı, analiz kaydı veya koleksiyon kaydı oluşturmaz. Elle arama mevcut `q` parametresini kullanmayı sürdürür. Veritabanı şeması değişmez.
 
 ## Fotoğraf katkısı ve Hot Point
 Katkı yüklemek yayına almaz. Kullanıcı araç eşleşmesi ve ekosistemde kullanım iznini ayrı, başlangıçta boş kutularla doğrular. Pending fotoğrafı yalnız sahibi/admin görebilir. Admin uygun içerik, kişisel veri yokluğu, kalite ve doğru varyantı doğrular. Karar, bildirim, audit ve puan tek transaction'dadır. Aynı onayın tekrarı409 verir. Red/geri çekilmiş izin puan kazandırmaz.
 
 Onaylanan katkı 1 Hot Point kazandırır. `photo_rewards` ledger'ında fotoğraf kimliği, kullanıcı+variant ve kullanıcı+temizlenmiş fotoğraf SHA256 özeti unique'dir. Aynı kullanıcının aynı varyantı veya aynı görseli tekrar sunması ikinci puan kazandırmaz. İzin geri çekilmesi görseli kaldırır; önceden kazanılmış puanı silmez. Eski onaylı fotoğraflara geriye dönük puan verilmez. SKU birleşimi yapılmaz.
+
+## İstatistikten koleksiyon filtreleme
+`GET /collection` mevcut `q`, `packaging`, `rarity`, `page` parametrelerini korur. `stat` seçenekleri: `brand`, `year` (çıkış yılı), `series`, `monthly` (edinim ayı YYYY-MM), `yearly` (edinim yılı YYYY), `spending`, `unpriced`, `dateFallback`, `completedSeries`, `seriesScope`. `value` tam etiket/değer/para birimidir; JSON null etiketi için `missing=true`, boş metin için `value=` kullanılır. `seriesScope` ayrıca `scopeYear`/`scopeSegment` alır; eksik olan scope alanı NULL ile eşleşir. Seri tamamlama yalnız doğrulanmış ve kullanıcının tüm varyantlarına sahip olduğu kapsamları içerir.
+
+Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bilinmiyorsa fiziksel kopyanın eklenme tarihi. Harcama filtresi yalnız belirtilen para biriminde fiyat girilmiş kopyaları içerir. Ambalaj/tarih/fiyat filtreleri aynı fiziksel kopyada birlikte eşleşir. Her sonuç `quantity` (varyantın toplam kopyası) ve `matching_quantity` (filtreye uyan kopyalar) döndürür. Sorgular kullanıcıya özel, parametreli ve sunucuda sayfalıdır; şema değişikliği yoktur.

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource, Kpi } from "../App";
+import { X } from "lucide-react";
+import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
@@ -103,14 +105,31 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   );
 }
 export default function Collection() {
-  const { revision, open, wish, act, busy, notify } = useApp();
-  const [q, setQ] = useState(""),
-    [term, setTerm] = useState(""),
+  const { revision, open, wish, act, busy, notify, lists } = useApp();
+  const initial = new URLSearchParams(location.hash.split("?")[1] || "");
+  const [q, setQ] = useState(initial.get("q") || ""),
+    [term, setTerm] = useState(initial.get("q") || ""),
     [page, setPage] = useState(1),
-    [packaging, setPackaging] = useState(""),
+    [filters, setFilters] = useState(() =>
+      Object.fromEntries(
+        [...initial].filter(([k]) =>
+          [
+            "packaging",
+            "rarity",
+            "stat",
+            "value",
+            "missing",
+            "scopeYear",
+            "scopeSegment",
+          ].includes(k),
+        ),
+      ),
+    ),
     [view, setView] = useState("cards"),
     [selected, setSelected] = useState(null),
-    [edit, setEdit] = useState(null);
+    [edit, setEdit] = useState(null),
+    [drop, setDrop] = useState(null),
+    [moving, setMoving] = useState(null);
   useEffect(() => {
     const t = setTimeout(() => {
       setTerm(q);
@@ -118,8 +137,73 @@ export default function Collection() {
     }, 300);
     return () => clearTimeout(t);
   }, [q]);
+  const changeFilter = (key, value) => {
+    setFilters((old) => {
+      const next = { ...old };
+      if (value) next[key] = value;
+      else delete next[key];
+      return next;
+    });
+    setPage(1);
+  };
+  const removeStat = () => {
+    setFilters(
+      ({ stat, value, missing, scopeYear, scopeSegment, ...rest }) => rest,
+    );
+    setPage(1);
+  };
+  const clearFilters = () => {
+    setFilters({});
+    setQ("");
+    setTerm("");
+    setPage(1);
+  };
+  useEffect(() => {
+    const p = new URLSearchParams(filters);
+    if (term) p.set("q", term);
+    const hash = "#collection" + (p.size ? "?" + p : "");
+    if (location.hash !== hash)
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search + hash,
+      );
+  }, [filters, term]);
+  const chips = [
+    ...(filters.packaging
+      ? [
+          {
+            label: packagingLabels[filters.packaging] || filters.packaging,
+            remove: () => changeFilter("packaging", ""),
+          },
+        ]
+      : []),
+    ...(filters.rarity
+      ? [
+          {
+            label: filters.rarity === "rare" ? "Nadir araçlar" : filters.rarity,
+            remove: () => changeFilter("rarity", ""),
+          },
+        ]
+      : []),
+    ...(filters.stat
+      ? [{ label: collectionStatChip(filters), remove: removeStat }]
+      : []),
+    ...(term
+      ? [
+          {
+            label: "Arama: " + term,
+            remove: () => {
+              setQ("");
+              setTerm("");
+              setPage(1);
+            },
+          },
+        ]
+      : []),
+  ];
   const state = useResource(
-      "/collection?" + new URLSearchParams({ q: term, packaging, page }),
+      "/collection?" + new URLSearchParams({ ...filters, q: term, page }),
       revision,
     ),
     stats = useResource("/statistics", revision);
@@ -153,15 +237,29 @@ export default function Collection() {
         <label>
           <span className="sr-only">Ambalaj filtresi</span>
           <select
-            value={packaging}
+            value={filters.packaging || ""}
             onChange={(e) => {
-              setPackaging(e.target.value);
-              setPage(1);
+              changeFilter("packaging", e.target.value);
             }}
           >
             <option value="">Tüm ambalajlar</option>
             <option value="Carded">Kartonetli</option>
             <option value="Loose">Kartonetsiz</option>
+            <option value="Unknown">Ambalaj bilinmiyor</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Nadirlik filtresi</span>
+          <select
+            value={filters.rarity || ""}
+            onChange={(e) => {
+              changeFilter("rarity", e.target.value);
+            }}
+          >
+            <option value="">Tüm araçlar</option>
+            <option value="rare">Nadir araçlar</option>
+            <option value="Treasure Hunt">Treasure Hunt</option>
+            <option value="Super Treasure Hunt">Super Treasure Hunt</option>
           </select>
         </label>
         <div className="segmented">
@@ -179,6 +277,24 @@ export default function Collection() {
           </button>
         </div>
       </div>
+      {chips.length > 0 && (
+        <nav
+          className="filter-chips collection-filter-chips"
+          aria-label="Aktif koleksiyon filtreleri"
+        >
+          {chips.map((chip) => (
+            <button
+              key={chip.label}
+              onClick={chip.remove}
+              aria-label={chip.label + " filtresini kaldır"}
+            >
+              <span>{chip.label}</span>
+              <X size={16} aria-hidden="true" />
+            </button>
+          ))}
+          <button onClick={clearFilters}>Tüm filtreleri temizle</button>
+        </nav>
+      )}
       <Resource state={state}>
         {(d) =>
           d.items.length ? (
@@ -193,9 +309,35 @@ export default function Collection() {
                     open={open}
                     wishlist={wish}
                     extra={
-                      <button onClick={() => setSelected(item)}>
-                        Kopyalar · {item.quantity}
-                      </button>
+                      <div className="list-item-actions">
+                        {item.matching_quantity != null &&
+                          item.matching_quantity !== item.quantity && (
+                            <small>
+                              Bu filtrede {item.matching_quantity}/
+                              {item.quantity} kopya
+                            </small>
+                          )}
+                        <button onClick={() => setSelected(item)}>
+                          Kopyalar · {item.quantity}
+                        </button>
+                        <button
+                          disabled={busy}
+                          aria-label={item.catalog.title + " listeye taşı"}
+                          onClick={() => setMoving(item)}
+                        >
+                          Listeye Taşı
+                        </button>
+                        <button
+                          className="danger"
+                          disabled={busy}
+                          aria-label={
+                            item.catalog.title + " koleksiyondan çıkar"
+                          }
+                          onClick={() => setDrop(item)}
+                        >
+                          Çıkar
+                        </button>
+                      </div>
                     }
                   />
                 ))}
@@ -204,15 +346,103 @@ export default function Collection() {
             </>
           ) : (
             <Empty
+              title={
+                chips.length
+                  ? "Bu filtrede araç bulunamadı."
+                  : "Henüz araç yok."
+              }
+              text={
+                chips.length
+                  ? "Filtreyi kaldırarak tüm koleksiyonunu görebilirsin."
+                  : "İlk aracını tara veya katalogdan bir çeşit seç."
+              }
               action={
-                <a className="button primary" href="#scan">
-                  İlk Aracını Tara
-                </a>
+                chips.length ? (
+                  <button onClick={clearFilters}>Tüm filtreleri temizle</button>
+                ) : (
+                  <a className="button primary" href="#scan">
+                    İlk Aracını Tara
+                  </a>
+                )
               }
             />
           )
         }
       </Resource>
+      {drop && (
+        <Modal title="Koleksiyondan çıkarılsın mı?" close={() => setDrop(null)}>
+          <p>
+            <strong>{drop.catalog.title}</strong> koleksiyonundan çıkarılacak.
+            {drop.quantity > 1
+              ? ` ${drop.quantity} fiziksel kopyanın`
+              : " Fiziksel kopyanın"}{" "}
+            bilgileri ve kişisel kopya fotoğrafları silinir. Katalog ve
+            onaylanmış katalog fotoğrafları etkilenmez.
+          </p>
+          <div className="stack">
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  await act(
+                    () =>
+                      request("/collection/" + drop.id, undefined, "DELETE"),
+                    "Koleksiyondan çıkarıldı.",
+                  )
+                )
+                  setDrop(null);
+              }}
+            >
+              Koleksiyondan Çıkar
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setMoving(drop);
+                setDrop(null);
+              }}
+            >
+              Bunun yerine bir listeye taşı
+            </button>
+          </div>
+        </Modal>
+      )}
+      {moving && (
+        <Modal title="Listeye Taşı" close={() => setMoving(null)}>
+          <p>
+            <strong>{moving.catalog.title}</strong> seçtiğin listeye taşınır ve
+            koleksiyonundan çıkar. Kopya bilgileri silinir; kişisel kopya
+            fotoğrafları listeye taşınır.
+          </p>
+          <div className="stack">
+            {lists.map((l) => (
+              <button
+                key={l.id}
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    await act(
+                      () =>
+                        request(`/collection/${moving.id}/move`, {
+                          targetListId: l.id,
+                        }),
+                      `${l.name} listesine taşındı.`,
+                    )
+                  )
+                    setMoving(null);
+                }}
+              >
+                {l.name}
+                <span>{l.count} araç</span>
+              </button>
+            ))}
+            <a className="button" href="#lists" onClick={() => setMoving(null)}>
+              + Yeni Liste Oluştur
+            </a>
+          </div>
+        </Modal>
+      )}
       {selected && <Copies item={selected} close={() => setSelected(null)} />}
     </>
   );
