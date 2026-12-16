@@ -1,10 +1,104 @@
 .scan-artwork {
+  position: relative;
   display: block;
   width: 100%;
-  height: auto;
   aspect-ratio: 1;
-  object-fit: contain;
+  overflow: hidden;
   background: #000;
+  isolation: isolate;
+}
+.scan-artwork-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: scan-artwork-breathe 4.8s ease-in-out infinite;
+}
+/* Orange beam that sweeps down and back, like a scanner head. */
+.scan-artwork-beam {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(249 115 22 / 0.08) 55%,
+    rgb(249 115 22 / 0.32) 92%,
+    rgb(255 196 140 / 0.95) 98%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgb(249 115 22 / 0.7));
+  animation: scan-artwork-sweep 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+/* Faint X-ray grid that flickers as the beam passes. */
+.scan-artwork-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.05) 0 1px,
+    transparent 1px 6px
+  );
+  mix-blend-mode: screen;
+  opacity: 0.5;
+  animation: scan-artwork-flicker 3.6s linear infinite;
+}
+.scan-artwork[data-type="Side"] .scan-artwork-beam,
+.scan-artwork[data-type="Side"] .scan-artwork-grid {
+  animation-delay: -1.2s;
+}
+.landing-scan-frame > .scan-artwork + .scan-artwork .scan-artwork-beam,
+.landing-scan-frame > .scan-artwork + .scan-artwork .scan-artwork-grid {
+  animation-delay: -1.8s;
+}
+@keyframes scan-artwork-sweep {
+  0% {
+    transform: translateY(-25%);
+  }
+  50% {
+    transform: translateY(380%);
+  }
+  100% {
+    transform: translateY(-25%);
+  }
+}
+@keyframes scan-artwork-breathe {
+  0%,
+  100% {
+    filter: brightness(1) saturate(1);
+  }
+  50% {
+    filter: brightness(1.08) saturate(1.12);
+  }
+}
+@keyframes scan-artwork-flicker {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  45% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 0.3;
+  }
+  55% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-artwork-img,
+  .scan-artwork-beam,
+  .scan-artwork-grid {
+    animation: none;
+  }
+  .scan-artwork-beam {
+    display: none;
+  }
 }
 .scan-type > .scan-artwork {
   max-height: 440px;

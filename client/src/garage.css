@@ -7,7 +7,15 @@ body {
   background: var(--bg);
   color: var(--text);
   font: var(--body-font);
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Inter: open digits and a distinct l/I for SKUs and counts. */
+  font-feature-settings:
+    "cv05",
+    "cv08",
+    "tnum" 0;
 }
 button,
 input,
@@ -84,18 +92,30 @@ h3,
 p {
   margin-top: 0;
 }
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  /* Plus Jakarta has a narrow space; with tight tracking words run together. */
+  word-spacing: 0.12em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
 h1 {
   font-size: clamp(30px, 5vw, 46px);
   line-height: 1.12;
-  letter-spacing: -1.5px;
+  letter-spacing: -0.02em;
   margin-bottom: 14px;
   font-weight: 800;
 }
 h2 {
   font-size: 23px;
   line-height: 1.25;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.01em;
   margin-bottom: 14px;
+  font-weight: 750;
 }
 h3 {
   font-size: 17px;
@@ -134,7 +154,7 @@ section {
 }
 .eyebrow {
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 2px;
   margin-bottom: 12px;
@@ -363,7 +383,7 @@ section {
   padding: 2px 7px;
   position: absolute;
   bottom: 9px;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.3px;
   color: #40454b;
 }
@@ -377,7 +397,7 @@ section {
   letter-spacing: -0.3px;
 }
 .vehicle-copy small {
-  font-size: 12px;
+  font-size: 13px;
 }
 .vehicle-copy p {
   font-size: 13px;
@@ -387,7 +407,7 @@ section {
   text-overflow: ellipsis;
 }
 .vehicle-copy > span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .vehicle-card footer {
@@ -415,7 +435,7 @@ section {
   left: 9px;
   padding: 4px 7px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 13px;
   background: var(--anthracite);
   color: white;
   font-weight: 700;
@@ -768,7 +788,7 @@ section {
   color: var(--muted);
 }
 .bottom-nav small {
-  font-size: 12px;
+  font-size: 13px;
   color: inherit;
 }
 .bottom-nav .active {
@@ -787,7 +807,7 @@ section {
 }
 .app-footer {
   padding: 24px var(--space-md) calc(110px + env(safe-area-inset-bottom));
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 1px;
   font-weight: 800;
   border-top: 1px solid var(--line);
@@ -1338,7 +1358,7 @@ details summary {
     padding: 12px 8px;
   }
   .kpi > span {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (min-width: 640px) {
@@ -1363,13 +1383,13 @@ details summary {
     font-size: 16px;
   }
   .vehicle-copy small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .vehicle-copy p {
     font-size: 14px;
   }
   .placeholder-label {
-    font-size: 12px;
+    font-size: 13px;
   }
   .series-grid,
   .chart-grid,
@@ -1474,7 +1494,7 @@ details summary {
   }
   .sidebar-label {
     margin: 45px 12px 16px;
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: 2px;
   }
   .sidebar nav {
@@ -1513,7 +1533,7 @@ details summary {
   }
   .desktop-welcome {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 650;
     letter-spacing: 2px;
     color: var(--muted);

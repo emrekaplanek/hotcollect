@@ -53,13 +53,11 @@ test("photo requires both confirmations and is sent only for admin review", asyn
     c.height = 200;
     return c.toDataURL().split(",")[1];
   });
-  await modal
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "synthetic.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(data, "base64"),
-    });
+  await modal.locator("input[type=file]").setInputFiles({
+    name: "synthetic.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(data, "base64"),
+  });
   await expect(
     modal.getByAltText("Katkı için seçtiğin fotoğraf"),
   ).toBeVisible();
@@ -91,7 +89,15 @@ test("admin reviews photo and profile displays Hot Point total", async ({
     modal.getByAltText("Onay bekleyen kullanıcı fotoğrafı"),
   ).toBeVisible();
   await modal.getByRole("checkbox").check();
-  await modal.getByLabel("Gerekçe").fill("Doğru varyant, uygun fotoğraf.");
+  // Approval needs no reason; rejection makes the reason required.
+  await expect(modal.getByLabel("Not (isteğe bağlı)")).not.toHaveAttribute(
+    "required",
+  );
+  await modal.getByLabel("Karar").selectOption("Rejected");
+  await expect(modal.getByLabel("Reddetme gerekçesi")).toHaveAttribute(
+    "required",
+  );
+  await modal.getByLabel("Karar").selectOption("Approved");
   await modal.getByRole("button", { name: "Kararı kaydet" }).click();
   await expect(modal).toHaveCount(0);
   expect(writes.find((w) => w.path.endsWith("/review")).body).toMatchObject({

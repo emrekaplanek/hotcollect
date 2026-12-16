@@ -94,8 +94,9 @@
 .landing-hero h1 {
   font-size: clamp(42px, 10.5vw, 78px);
   line-height: 1.06;
-  letter-spacing: -2px;
-  font-weight: 850;
+  letter-spacing: -0.025em;
+  word-spacing: 0.22em;
+  font-weight: 800;
   margin: 22px 0;
 }
 .landing-hero h1 > span {
@@ -172,6 +173,28 @@
   height: 5px;
   background: var(--accent);
   border-radius: 50%;
+  animation: landing-live-pulse 1.6s ease-out infinite;
+}
+@keyframes landing-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(249 115 22 / 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgb(249 115 22 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-live-dot {
+    animation: none;
+  }
+}
+.landing-hero-scan {
+  position: relative;
+  display: block;
+  margin-block: 16px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  isolation: isolate;
 }
 .landing-hero-image {
   display: block;
@@ -179,8 +202,16 @@
   height: auto;
   object-fit: contain;
   aspect-ratio: 1;
-  margin-block: 16px;
-  border-radius: var(--r-md);
+  animation: scan-artwork-breathe 4.8s ease-in-out infinite;
+}
+.landing-hero-scan > .scan-artwork-beam,
+.landing-hero-scan > .scan-artwork-grid {
+  animation-duration: 4.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-image {
+    animation: none;
+  }
 }
 .landing-art-caption {
   display: flex;
@@ -644,7 +675,7 @@
   }
   .landing-hero h1 {
     font-size: 64px;
-    letter-spacing: -2.6px;
+    letter-spacing: -0.03em;
   }
   .landing-hero-visual {
     padding: 28px;
@@ -750,7 +781,7 @@
   }
   .landing-hero h1 {
     font-size: clamp(59px, 5.7vw, 79px);
-    letter-spacing: -3px;
+    letter-spacing: -0.03em;
     margin: 24px 0;
   }
   .landing-lead {

@@ -32,17 +32,23 @@ export default function ScanArtwork({
   sizes = "(max-width: 639px) 90vw, 480px",
 }) {
   const [small, large, alt] = artwork[type] || artwork.Loose;
+  // The wrapper keeps the old .scan-artwork sizing hooks; the overlay is
+  // decorative motion (sweep beam + glow) and stops under reduced motion.
   return (
-    <img
-      className={"scan-artwork " + className}
-      src={large}
-      srcSet={`${small} 480w, ${large} 900w`}
-      sizes={sizes}
-      width="900"
-      height="900"
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-    />
+    <span className={"scan-artwork " + className} data-type={type}>
+      <img
+        className="scan-artwork-img"
+        src={large}
+        srcSet={`${small} 480w, ${large} 900w`}
+        sizes={sizes}
+        width="900"
+        height="900"
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+      <span className="scan-artwork-beam" aria-hidden="true" />
+      <span className="scan-artwork-grid" aria-hidden="true" />
+    </span>
   );
 }

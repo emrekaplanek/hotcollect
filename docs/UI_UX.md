@@ -54,3 +54,10 @@ Küçük/eğik kartonet model yazıları sparse OCR tarafından hiç bulunamazsa
 
 ### Sade kartonet sonuç ekranı
 Eşleşme geldiğinde `CardedScan` yalnız “Aracını seç” başlığını, kompakt görsel/AI/elle arama rozetini ve en fazla beş adayı gösterir. Tarama düğmesi, ayarlar, izin kutusu ve tekrar eden durum metinleri bu aşamada kaldırılır. Kartta jant/kod ve tek “Bu araç” aksiyonu bulunur; koleksiyona/listeye ekleme ve detaylar seçim dialogunda açılır. Hiçbiri/elle arama görünür kalır; yeniden tarama, fotoğraf değiştirme ve atlama “Diğer seçenekler” altındadır. Tekrar tarama seçimi kendiliğinden OCR/AI başlatmaz; mevcut Gemini izin ve tek çağrı sınırı korunur. Kartonetsiz ekran ve iş akışı değişmez.
+
+## Tipografi ve tarama animasyonu
+
+Gövde metni Inter, başlıklar Plus Jakarta Sans (her ikisi variable, `@fontsource-variable` ile uygulamayla birlikte paketlenir; CSP yalnız aynı kaynağa izin verdiği için dış font servisi kullanılmaz, `latin-ext` Türkçe karakterleri kapsar). Değişkenler `tokens.css` içindeki `--font-sans` ve `--font-display`. En küçük arayüz metni 13px'tir.
+
+`ScanArtwork` görseli bir sarmalayıcı içinde gösterir: üstünde aşağı-yukarı gezen turuncu tarama ışını, hafif X-ray ızgara titreşimi ve parlaklık nefesi vardır; landing hero görseli aynı katmanları kullanır. Katmanlar `aria-hidden`, yalnız CSS'tir ve `prefers-reduced-motion` açıkken durur. Görselin kendisi değiştirilmez.
+
