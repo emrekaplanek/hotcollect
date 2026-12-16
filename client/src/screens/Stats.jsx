@@ -59,16 +59,52 @@ export default function Stats() {
           <>
             <div className="kpi-grid stats-kpis">
               {[
-                ["physical_count", "Fiziksel araç", Car],
-                ["variant_count", "Çeşit sayısı", Layers],
-                ["model_count", "Farklı model etiketi", Tags],
-                ["treasure_hunt", "Treasure Hunt", HuntIcon],
-                ["super_treasure_hunt", "Super Treasure Hunt", SuperHuntIcon],
-                ["completed_series", "Tamamlanan seri", Trophy],
-                ["carded", "Kartonetli", Package],
-                ["loose", "Kartonetsiz", PackageOpen],
-              ].map(([k, label, Icon]) => (
-                <div className="kpi" key={k}>
+                ["physical_count", "Fiziksel araç", Car, "#collection"],
+                ["variant_count", "Çeşit sayısı", Layers, "#collection"],
+                ["model_count", "Farklı model etiketi", Tags, "#collection"],
+                [
+                  "treasure_hunt",
+                  "Treasure Hunt",
+                  HuntIcon,
+                  "#collection?rarity=Treasure%20Hunt",
+                ],
+                [
+                  "super_treasure_hunt",
+                  "Super Treasure Hunt",
+                  SuperHuntIcon,
+                  "#collection?rarity=Super%20Treasure%20Hunt",
+                ],
+                [
+                  "completed_series",
+                  "Tamamlanan seri",
+                  Trophy,
+                  "#stats-series",
+                ],
+                [
+                  "carded",
+                  "Kartonetli",
+                  Package,
+                  "#collection?packaging=Carded",
+                ],
+                [
+                  "loose",
+                  "Kartonetsiz",
+                  PackageOpen,
+                  "#collection?packaging=Loose",
+                ],
+              ].map(([k, label, Icon, href]) => (
+                <a
+                  className="kpi"
+                  key={k}
+                  href={href}
+                  onClick={(e) => {
+                    if (!href.startsWith("#stats-")) return;
+                    e.preventDefault();
+                    document
+                      .getElementById(href.slice(1))
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
                   <div className="metric-icon" aria-hidden="true">
                     <Icon />
                   </div>
@@ -78,7 +114,12 @@ export default function Stats() {
                       ? "—"
                       : Number(d.totals[k]).toLocaleString("tr-TR")}
                   </strong>
-                </div>
+                  <small>
+                    {k === "completed_series"
+                      ? "Serileri gör ↓"
+                      : "Araçları gör ↗"}
+                  </small>
+                </a>
               ))}
             </div>
             <section className="panel">
@@ -117,7 +158,7 @@ export default function Stats() {
               ))}
             </div>
 
-            <section>
+            <section id="stats-series">
               <h2>Seri tamamlama</h2>
               <div className="series-grid">
                 {d.series.map((s, i) => (

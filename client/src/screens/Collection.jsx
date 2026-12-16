@@ -104,10 +104,13 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
 }
 export default function Collection() {
   const { revision, open, wish, act, busy, notify, lists } = useApp();
+  // KPI cards link here with filters, e.g. #collection?rarity=rare.
+  const initial = new URLSearchParams(location.hash.split("?")[1] || "");
   const [q, setQ] = useState(""),
     [term, setTerm] = useState(""),
     [page, setPage] = useState(1),
-    [packaging, setPackaging] = useState(""),
+    [packaging, setPackaging] = useState(initial.get("packaging") || ""),
+    [rarity, setRarity] = useState(initial.get("rarity") || ""),
     [view, setView] = useState("cards"),
     [selected, setSelected] = useState(null),
     [edit, setEdit] = useState(null),
@@ -121,7 +124,8 @@ export default function Collection() {
     return () => clearTimeout(t);
   }, [q]);
   const state = useResource(
-      "/collection?" + new URLSearchParams({ q: term, packaging, page }),
+      "/collection?" +
+        new URLSearchParams({ q: term, packaging, rarity, page }),
       revision,
     ),
     stats = useResource("/statistics", revision);
@@ -164,6 +168,21 @@ export default function Collection() {
             <option value="">Tüm ambalajlar</option>
             <option value="Carded">Kartonetli</option>
             <option value="Loose">Kartonetsiz</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Nadirlik filtresi</span>
+          <select
+            value={rarity}
+            onChange={(e) => {
+              setRarity(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tüm araçlar</option>
+            <option value="rare">Nadir araçlar</option>
+            <option value="Treasure Hunt">Treasure Hunt</option>
+            <option value="Super Treasure Hunt">Super Treasure Hunt</option>
           </select>
         </label>
         <div className="segmented">

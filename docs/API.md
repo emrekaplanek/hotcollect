@@ -20,7 +20,7 @@ Katalog sonucu `{items,total,page,pageSize,source,imageRightsVerified}`. Item `{
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | `/collection?q=&packaging=&page=1` |24'lü sayfa; quantity fiziksel kopya sayısı |
+| GET | `/collection?q=&packaging=&rarity=&page=1` |24'lü sayfa; quantity fiziksel kopya sayısı. `rarity`: `rare` (Treasure Hunt + Super Treasure Hunt), `Treasure Hunt` veya `Super Treasure Hunt`; istatistik kartları bu filtrelerle koleksiyona bağlanır |
 | POST | `/collection` | `{variantId,instance,addCopy}`; duplicate409; addCopy=true açık yeni kopya |
 | GET | `/collection/{itemId}/instances` | Sahip olunan kaydın fiziksel kopyaları |
 | DELETE | `/collection/{itemId}` | Çeşidi tüm fiziksel kopyalarıyla çıkarır; paylaşılan katalog fotoğrafları ayrılır, kişisel kopya fotoğrafları silinir |

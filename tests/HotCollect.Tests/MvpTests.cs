@@ -115,6 +115,16 @@ public class MvpTests
         Assert.Equal(3,(await a.GetFromJsonAsync<JsonArray>("/api/v1/lists"))!.Count);
         var duplicate=await a.PostAsJsonAsync("/api/v1/lists",new ListInput("Porsche Koleksiyonum","Özel seçki"));Assert.Equal(HttpStatusCode.OK,duplicate.StatusCode);
     }
+    [PostgresFact] public async Task CollectionRarityFilterBacksTheRareVehicleCard()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c);
+        (await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()))).EnsureSuccessStatusCode();
+        var all=(await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray();Assert.NotEmpty(all);
+        foreach(var r in new[]{"rare","Treasure Hunt","Super Treasure Hunt"})
+            Assert.All((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection?rarity="+Uri.EscapeDataString(r)))!["items"]!.AsArray(),i=>Assert.Contains((string?)i!["catalog"]!["rarity"],new[]{"Treasure Hunt","Super Treasure Hunt"}));
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?rarity=Common")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?packaging=Box")).StatusCode);
+    }
     [PostgresFact] public async Task CollectionItemsRemoveAndMoveToListsAndBetweenListsAtomically()
     {
         using var f=new MvpFactory();using var c=f.Client();using var o=f.Client(f.UserId+"-other");var v=await Variant(c);var w=await Wishlist(c);

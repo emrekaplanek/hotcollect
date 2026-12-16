@@ -5,12 +5,12 @@ namespace HotCollect.Application;
 
 public sealed class CollectionService(Database database)
 {
-    public async Task<object> Read(string user, string? q, string? packaging, int page, CancellationToken ct)
+    public async Task<object> Read(string user, string? q, string? packaging, int page, CancellationToken ct, string? rarity = null)
     {
-        if (page < 1 || page > 100000 || q?.Length > 160) throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
+        if (page < 1 || page > 100000 || q?.Length > 160 || rarity is not (null or "" or "rare" or "Treasure Hunt" or "Super Treasure Hunt") || packaging is not (null or "" or "Carded" or "Loose" or "Unknown")) throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
         await using var db = await database.Open(ct);
-        const string where = "c.user_id=@u AND (@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%') AND (@p='' OR EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id AND i.packaging=@p))";
-        var args = new (string, object?)[] { ("u", user), ("q", q ?? ""), ("p", packaging ?? ""), ("offset", (page - 1) * 24) };
+        const string where = "c.user_id=@u AND (@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%') AND (@p='' OR EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id AND i.packaging=@p)) AND (@r='' OR (@r='rare' AND v.catalog->>'rarity' IN ('Treasure Hunt','Super Treasure Hunt')) OR v.catalog->>'rarity'=@r)";
+        var args = new (string, object?)[] { ("u", user), ("q", q ?? ""), ("p", packaging ?? ""), ("r", rarity ?? ""), ("offset", (page - 1) * 24) };
         var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args);
         var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT 24 OFFSET @offset", ct, args);
         return new { items, total = count[0]["total"], page, pageSize = 24 };

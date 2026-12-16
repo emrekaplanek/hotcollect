@@ -299,7 +299,7 @@ export default function App() {
               ) : base === "vehicle" ? (
                 <Detail id={page.split("/")[1]} />
               ) : base === "collection" ? (
-                <Collection />
+                <Collection key={page} />
               ) : base === "lists" ? (
                 <Lists key={page} id={page.split("/")[1]} />
               ) : base === "scan" ? (
@@ -422,10 +422,22 @@ function HomePage() {
         </a>
       </div>
       <div className="kpi-grid">
-        <Kpi label="Fiziksel araç" value={t?.physical_count} />
-        <Kpi label="Çeşit sayısı" value={t?.variant_count} />
+        <Kpi
+          label="Fiziksel araç"
+          value={t?.physical_count}
+          href="#collection"
+          hint="Araçları gör ↗"
+        />
+        <Kpi
+          label="Çeşit sayısı"
+          value={t?.variant_count}
+          href="#collection"
+          hint="Araçları gör ↗"
+        />
         <Kpi
           label="Nadir araç"
+          href="#collection?rarity=rare"
+          hint="Nadir araçları gör ↗"
           value={
             t
               ? Number(t.treasure_hunt) + Number(t.super_treasure_hunt)
@@ -503,14 +515,19 @@ function HomePage() {
     </>
   );
 }
-export function Kpi({ label, value }) {
+export function Kpi({
+  label,
+  value,
+  href = "#stats",
+  hint = "Koleksiyonun ↗",
+}) {
   return (
-    <a className="kpi" href="#stats">
+    <a className="kpi" href={href}>
       <span>{label}</span>
       <strong>
         {value === undefined ? "—" : Number(value).toLocaleString("tr-TR")}
       </strong>
-      <small>Koleksiyonun ↗</small>
+      <small>{hint}</small>
     </a>
   );
 }

@@ -35,9 +35,31 @@ async function setup(page) {
       return route.fulfill({ status: 204 });
     }
     let json = {};
-    if (path.endsWith("/session"))
+    if (path === "/api/v1/catalog") json = { items: [], total: 0, page: 1 };
+    else if (path.endsWith("/notifications")) json = [];
+    else if (path.endsWith("/session"))
       json = { authenticated: true, name: "Test", admin: false, mock: false };
     else if (path === "/api/v1/lists") json = lists;
+    else if (
+      path === "/api/v1/collection" &&
+      new URL(req.url()).searchParams.get("rarity")
+    )
+      json = {
+        items: [
+          {
+            id: item,
+            variant_id: variant,
+            catalog: {
+              ...catalog,
+              title: "Rare Camaro",
+              rarity: "Treasure Hunt",
+            },
+            quantity: 1,
+          },
+        ],
+        total: 1,
+        page: 1,
+      };
     else if (path === "/api/v1/collection")
       json = {
         items: [{ id: item, variant_id: variant, catalog, quantity: 2 }],
@@ -106,4 +128,23 @@ test("list item moves to another list, never to the same one", async ({
     path: `/api/v1/lists/${lists[0].id}/items/${variant}/move`,
     body: { targetListId: lists[1].id },
   });
+});
+
+test("rare vehicle card opens the matching vehicles with photos and details", async ({
+  page,
+}) => {
+  await setup(page);
+  const lookups = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/collection?"))
+      lookups.push(new URL(r.url()).searchParams.get("rarity"));
+  });
+  await page.goto("/#home");
+  await page.getByRole("link", { name: /Nadir araç/ }).click();
+  await expect(page).toHaveURL(/#collection\?rarity=rare$/);
+  await expect(
+    page.getByRole("heading", { name: "Rare Camaro" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Nadirlik filtresi")).toHaveValue("rare");
+  expect(lookups).toContain("rare");
 });
