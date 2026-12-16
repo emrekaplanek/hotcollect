@@ -480,7 +480,10 @@ export default function CardedScan({ image, onBusy, replace }) {
           variantId={share.variant_id}
           catalog={share.catalog}
           initialImage={image}
-          close={() => setShare(null)}
+          close={() => {
+            setShare(null);
+            go("collection");
+          }}
         />
       )}
       {add && (
@@ -509,11 +512,14 @@ export default function CardedScan({ image, onBusy, replace }) {
                 setAdd(null);
                 try {
                   const detail = await request("/catalog/" + add.variant_id);
-                  if (detail.variant_id && !detail.contribution_reserved)
+                  if (detail.variant_id && !detail.contribution_reserved) {
                     setShare(detail);
+                    return;
+                  }
                 } catch {
                   // Optional contribution must not turn a successful collection add into an error.
                 }
+                go("collection");
               }
             }}
           />

@@ -5,7 +5,8 @@ import { request } from "../lib";
 export default function PhotoContributions() {
   const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1),
-    [selected, setSelected] = useState(null);
+    [selected, setSelected] = useState(null),
+    [decision, setDecision] = useState("Approved");
   const state = useResource(
     "/admin/photo-contributions?page=" + page,
     revision,
@@ -27,7 +28,12 @@ export default function PhotoContributions() {
                     {p.catalog.sku} · {p.catalog.release_year} ·{" "}
                     {p.catalog.body_color} · {p.catalog.wheel_types}
                   </p>
-                  <button onClick={() => setSelected(p)}>
+                  <button
+                    onClick={() => {
+                      setDecision("Approved");
+                      setSelected(p);
+                    }}
+                  >
                     Fotoğrafı incele
                   </button>
                 </article>
@@ -98,7 +104,11 @@ export default function PhotoContributions() {
           >
             <label>
               Karar
-              <select name="decision">
+              <select
+                name="decision"
+                value={decision}
+                onChange={(e) => setDecision(e.target.value)}
+              >
                 <option value="Approved">Onayla ve yayımla</option>
                 <option value="Rejected">Reddet</option>
               </select>
@@ -109,8 +119,14 @@ export default function PhotoContributions() {
               içermiyor.
             </label>
             <label>
-              Gerekçe
-              <textarea name="reason" required maxLength={1000} />
+              {decision === "Rejected"
+                ? "Reddetme gerekçesi"
+                : "Not (isteğe bağlı)"}
+              <textarea
+                name="reason"
+                required={decision === "Rejected"}
+                maxLength={1000}
+              />
             </label>
             <p className="muted">İlk onayda kullanıcıya 1 Hot Point verilir.</p>
             <button className="primary" disabled={busy}>

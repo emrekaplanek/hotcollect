@@ -47,4 +47,4 @@ public record AiAnalysis(Features Features, bool IsMock, string Model, int? Toke
 public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] Reasons, Guid? PhotoId = null);
 public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }
 
-public record PhotoReviewInput(string Decision, string Reason, bool Confirmed = false);
+public record PhotoReviewInput(string Decision, string? Reason, bool Confirmed = false);

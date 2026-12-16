@@ -158,7 +158,7 @@ public class MvpTests
             Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
             Assert.Equal(HttpStatusCode.OK,(await admin.GetAsync("/api/v1/photos/"+id)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/photo-contributions")).StatusCode);
-            var review=new PhotoReviewInput("Approved","Doğru varyant, uygun fotoğraf",true); var path="/api/v1/admin/photo-contributions/"+id+"/review";
+            var review=new PhotoReviewInput("Approved",null,true); var path="/api/v1/admin/photo-contributions/"+id+"/review";
             Assert.Equal(HttpStatusCode.Forbidden,(await c.PutAsJsonAsync(path,review)).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync(path,review with{Confirmed=false})).StatusCode);
             Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/photo-contributions"))!,p=>(string?)p!["id"]==id);
@@ -171,6 +171,7 @@ public class MvpTests
             id=await Submit();
             var repeat=await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",review);repeat.EnsureSuccessStatusCode();Assert.Equal(0,(int)(await repeat.Content.ReadFromJsonAsync<JsonObject>())!["hotPointsAwarded"]!);Assert.Equal(1,await Points());
             await c.DeleteAsync("/api/v1/photos/"+id); id=await Submit();
+            Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Rejected","  "))).StatusCode);
             var rejected=await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Rejected","Yanlış varyant"));rejected.EnsureSuccessStatusCode();Assert.Equal(1,await Points());Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
             id=await Submit();await c.DeleteAsync("/api/v1/photos/"+id);
             Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",review)).StatusCode);

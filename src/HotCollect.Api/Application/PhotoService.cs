@@ -41,8 +41,10 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
     }
     public async Task<object> Review(string admin, Guid id, PhotoReviewInput input, CancellationToken ct)
     {
-        if (input.Decision is not ("Approved" or "Rejected") || string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length > 1000)
-            throw new AppError(400, "Geçerli karar ve gerekçe gereklidir.");
+        var reason = input.Reason?.Trim() ?? "";
+        if (input.Decision is not ("Approved" or "Rejected") || reason.Length > 1000)
+            throw new AppError(400, "Geçerli bir karar gereklidir.");
+        if (input.Decision == "Rejected" && reason.Length == 0) throw new AppError(400, "Reddetme gerekçesi gereklidir.");
         if (input.Decision == "Approved" && !input.Confirmed) throw new AppError(400, "Fotoğrafın doğru çeşide ait, uygun ve kişisel bilgi içermediğini doğrulayın.");
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         var rows = await Database.Query(db, "SELECT user_id,variant_id,bytes,moderation FROM hotcollect.photos WHERE id=@id AND status='Pending' AND consent FOR UPDATE", ct, ("id", id));
@@ -59,10 +61,10 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
             points = await Database.Execute(db, "INSERT INTO hotcollect.photo_rewards(photo_id,user_id,variant_id,image_hash) VALUES(@id,@u,@v,@hash) ON CONFLICT DO NOTHING", ct, ("id", id), ("u", owner), ("v", variant), ("hash", hash));
         }
         await Database.Execute(db, "UPDATE hotcollect.photos SET status=@s,bytes=CASE WHEN @s='Rejected' THEN @empty ELSE bytes END,moderation=moderation || @review::jsonb WHERE id=@id", ct,
-            ("s", input.Decision), ("empty", Array.Empty<byte>()), ("id", id), ("review", JsonSerializer.Serialize(new { reviewedBy = admin, reviewedAt = DateTimeOffset.UtcNow, decision = input.Decision, reason = input.Reason })));
+            ("s", input.Decision), ("empty", Array.Empty<byte>()), ("id", id), ("review", JsonSerializer.Serialize(new { reviewedBy = admin, reviewedAt = DateTimeOffset.UtcNow, decision = input.Decision, reason })));
         await Database.Execute(db, "INSERT INTO hotcollect.audit(id,admin_id,action,record_id,reason,before_value,after_value) VALUES(@key,@a,'photo.review',@id,@r,@before::jsonb,@after::jsonb)", ct,
-            ("key", Guid.NewGuid()), ("a", admin), ("id", id), ("r", input.Reason), ("before", "{\"status\":\"Pending\"}"), ("after", JsonSerializer.Serialize(new { status = input.Decision, hotPointsAwarded = points })));
-        var message = input.Decision == "Approved" ? "Fotoğrafın onaylandı." + (points == 1 ? " 1 Hot Point kazandın!" : "") : "Fotoğraf katkın reddedildi: " + input.Reason;
+            ("key", Guid.NewGuid()), ("a", admin), ("id", id), ("r", reason), ("before", "{\"status\":\"Pending\"}"), ("after", JsonSerializer.Serialize(new { status = input.Decision, hotPointsAwarded = points })));
+        var message = input.Decision == "Approved" ? "Fotoğrafın onaylandı." + (points == 1 ? " 1 Hot Point kazandın!" : "") : "Fotoğraf katkın reddedildi: " + reason;
         await Database.Execute(db, "INSERT INTO hotcollect.notifications(id,user_id,message,variant_id) VALUES(@id,@u,@m,@v)", ct, ("id", Guid.NewGuid()), ("u", owner), ("m", message), ("v", variant));
         await tx.CommitAsync(ct);
         return new { status = input.Decision, hotPointsAwarded = points };

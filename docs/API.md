@@ -73,7 +73,7 @@ MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar 
 | GET | `/admin/verifications/{id}` | AI gözlemleri/suggestions ile matcher ayrı |
 | PUT | `/admin/verifications/{id}` | `{status,notes,variantId?,version,relatedId?}`; eşleştirmede variantId zorunlu |
 | GET | `/admin/photo-contributions?page=1` | İzinli Pending katkılar,24kayıt; katalog bilgisi; görsel ayrı yetkili endpoint |
-| PUT | `/admin/photo-contributions/{id}/review` | `{decision:Approved/Rejected,reason,confirmed:true}`; onayda doğrulama zorunlu. `{status,hotPointsAwarded}` döner |
+| PUT | `/admin/photo-contributions/{id}/review` | `{decision:Approved/Rejected,reason,confirmed:true}`; onayda doğrulama zorunlu, `reason` yalnız redde zorunlu (onayda isteğe bağlı not). `{status,hotPointsAwarded}` döner |
 | GET | `/admin/photo-reports` | Son100 şikâyet+moderasyon |
 | DELETE | `/admin/photos/{id}` | Body `{reason}`; kaldırma audit kaydı |
 | PUT | `/admin/photos/{id}/variant` | `{variantId,reason}`; hedef reservation+yeniden moderasyon; belirsizlikte yayımlanmaz |
