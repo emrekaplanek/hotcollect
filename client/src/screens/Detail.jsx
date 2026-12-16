@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import VehicleImage from "../VehicleImage";
+import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
@@ -10,7 +10,6 @@ export default function Detail({ id }) {
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
     [report, setReport] = useState(false);
-  const [failedPhoto, setFailedPhoto] = useState(null);
   return (
     <Resource state={state}>
       {(item) => {
@@ -21,14 +20,11 @@ export default function Detail({ id }) {
               ← Kataloğa dön
             </a>
             <div className="detail-layout">
-              <div className="detail-visual">
-                <VehicleImage
-                  item={item}
-                  detail
-                  onPhotoError={setFailedPhoto}
-                />
-                {c.rarity && <span className="rarity gold">{c.rarity}</span>}
-              </div>
+              <VehicleGallery
+                key={item.variant_id}
+                item={item}
+                onReport={() => setReport(true)}
+              />
               <section className="detail-info">
                 <p className="eyebrow">
                   {c.oem || "MARKA BİLİNMİYOR"} ·{" "}
@@ -85,11 +81,6 @@ export default function Detail({ id }) {
                 {!item.contribution_reserved && (
                   <button onClick={() => setContribute(true)}>
                     Kendi Fotoğrafımla Kataloğa Katkıda Bulun
-                  </button>
-                )}
-                {item.photo_id && item.photo_id !== failedPhoto && (
-                  <button onClick={() => setReport(true)}>
-                    Fotoğrafı Şikâyet Et
                   </button>
                 )}
               </section>

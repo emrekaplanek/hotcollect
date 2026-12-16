@@ -7,8 +7,9 @@ namespace HotCollect.Infrastructure;
 // Only read the mounted files. Never open the Windows writer's WAL/SHM with Linux SQLite.
 public sealed class LocalImages(IConfiguration config, ILogger<LocalImages> log) : BackgroundService
 {
-    volatile Dictionary<Guid, string> ready = new();
-    public string? Find(Guid id) => ready.GetValueOrDefault(id);
+    volatile Dictionary<Guid, List<string>> ready = new();
+    public IReadOnlyList<string> Gallery(Guid id) => ready.GetValueOrDefault(id) ?? [];
+    public string? Find(Guid id) => Gallery(id).FirstOrDefault();
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -44,7 +45,7 @@ public sealed class LocalImages(IConfiguration config, ILogger<LocalImages> log)
         await input.CopyToAsync(output, ct);
     }
 
-    public static async Task<Dictionary<Guid, string>> Snapshot(string source, CancellationToken ct)
+    public static async Task<Dictionary<Guid, List<string>>> Snapshot(string source, CancellationToken ct)
     {
         var folder = Directory.CreateTempSubdirectory("hc-images-");
         try
@@ -65,14 +66,18 @@ public sealed class LocalImages(IConfiguration config, ILogger<LocalImages> log)
                 ORDER BY l.variant_id, l.position
                 """;
             using var reader = query.ExecuteReader();
-            var result = new Dictionary<Guid, string>();
+            var result = new Dictionary<Guid, List<string>>();
             while (reader.Read())
             {
                 ct.ThrowIfCancellationRequested();
                 var path = reader.GetString(1);
                 if (Guid.TryParseExact(reader.GetString(0), "D", out var id) &&
                     Regex.IsMatch(path, @"\A/[a-f0-9]{64}\.webp\z", RegexOptions.CultureInvariant))
-                    result.TryAdd(id, path[1..65]);
+                {
+                    if (!result.TryGetValue(id, out var images)) result[id] = images = [];
+                    var hash = path[1..65];
+                    if (!images.Contains(hash)) images.Add(hash);
+                }
             }
             return result;
         }

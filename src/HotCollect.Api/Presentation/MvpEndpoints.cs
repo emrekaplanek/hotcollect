@@ -36,10 +36,11 @@ public static class MvpEndpoints
             if (ids.Length > 100) return Results.BadRequest();
             return Results.Ok(ids.Distinct().ToDictionary(id => id, index.Find));
         });
+        images.MapGet("/gallery/{id:guid}", (Guid id, LocalImages index) => Results.Ok(index.Gallery(id)));
         images.MapGet("/{id:guid}/{hash}", async (Guid id, string hash, LocalImages index,
             IHttpClientFactory clients, HttpContext context, CancellationToken ct) =>
         {
-            if (index.Find(id) != hash) return Results.NotFound();
+            if (!index.Gallery(id).Contains(hash)) return Results.NotFound();
             using var client = clients.CreateClient("local-images");
             var bytes = await LocalImages.Fetch(client, hash, ct);
             if (bytes is null) return Results.NotFound();

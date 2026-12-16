@@ -75,7 +75,7 @@ function LocalImage({ id, title, detail }) {
   );
 }
 
-export default function VehicleImage({ item, detail = false, onPhotoError }) {
+export default function VehicleImage({ item, detail = false }) {
   const [failed, setFailed] = useState(null);
   if (item.photo_id && failed !== item.photo_id)
     return (
@@ -85,7 +85,6 @@ export default function VehicleImage({ item, detail = false, onPhotoError }) {
         alt={item.catalog?.title || "Araç fotoğrafı"}
         onError={() => {
           setFailed(item.photo_id);
-          onPhotoError?.(item.photo_id);
         }}
       />
     );

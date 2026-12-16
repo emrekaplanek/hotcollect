@@ -85,3 +85,5 @@ Kaldırılan yerel garaj ve dışa aktarma uçları HTTP 404 döndürür.
 ## Yerel görseller
 
 Oturum gereklidir. POST /api/v1/local-images/lookup gövdesi en fazla 100 variant_id içeren JSON dizisidir. Yanıt, kimlik başına SHA-256 veya null döndürür. GET /api/v1/local-images/{id}/{hash} yalnız güncel eşleşmede çalışır. CDN yanıtı WebP olmalı ve dosya özeti eşleşmelidir. Eşleşme yoksa veya CDN erişilemezse 404 döner. Tarayıcıya özgün URL, dosya yolu veya CDN adresi verilmez.
+
+GET /api/v1/local-images/gallery/{id} oturum gerektirir. Tek araç çeşidine ait hazır SHA-256 değerlerini links.position sırasıyla, tekrarları kaldırarak döndürür. Eşleme yoksa boş dizi döner. Kartlar yalnız lookup üzerinden kapak ister. Detayda varsa onaylı fotoğraf dizinin önüne eklenir. Görsel uç noktası sadece o kimliğin dizisinde bulunan özetleri kabul eder.

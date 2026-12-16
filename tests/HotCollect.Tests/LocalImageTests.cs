@@ -30,11 +30,11 @@ public sealed class LocalImageTests
                 """;
             sql.ExecuteNonQuery();
             var result = await LocalImages.Snapshot(file, default);
-            Assert.Equal(a, result[id]);
+            Assert.Equal(new[] { a, b }, result[id]);
             Assert.False(result.ContainsKey(absent));
             sql.CommandText = $"UPDATE photos SET path='/{b}.webp' WHERE url='x'";
             sql.ExecuteNonQuery();
-            Assert.Equal(b, (await LocalImages.Snapshot(file, default))[id]);
+            Assert.Equal(new[] { b, a }, (await LocalImages.Snapshot(file, default))[id]);
         }
         finally { temp.Delete(true); }
     }
@@ -69,7 +69,7 @@ public sealed class LocalImageTests
             b.UseSetting("ConnectionStrings:Catalog", "Host=localhost;Database=hotmigrator_test;Port=1");
             b.UseSetting("Database:AutoMigrate", "false");
             b.UseSetting("LocalImages:Directory", root);
-            b.UseSetting("LocalImages:Router", "http://host.docker.internal:8097/");
+            b.UseSetting("LocalImages:Router", Environment.GetEnvironmentVariable("IMAGE_TEST_ROUTER") ?? "http://host.docker.internal:8097/");
         });
         using var client = app.CreateClient();
         client.DefaultRequestHeaders.Add("X-HotCollect", "1");
@@ -83,8 +83,20 @@ public sealed class LocalImageTests
             if (data[ready] == hash) break;
             await Task.Delay(100);
         }
-        var bytes = await client.GetByteArrayAsync($"{url}/{ready}/{hash}");
-        Assert.Equal(hash, Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        var gallery = await client.GetFromJsonAsync<string[]>($"{url}/gallery/{ready}");
+        Assert.NotNull(gallery);
+        Assert.Equal(hash, gallery.First());
+        Assert.Equal(gallery.Length, gallery.Distinct().Count());
+        if (Environment.GetEnvironmentVariable("IMAGE_TEST_ORDER") is string order)
+            Assert.Equal(order.Split(','), gallery);
+        if (Environment.GetEnvironmentVariable("IMAGE_TEST_SINGLE") is string single)
+            Assert.Single((await client.GetFromJsonAsync<string[]>($"{url}/gallery/{single}"))!);
+        Assert.Empty((await client.GetFromJsonAsync<string[]>($"{url}/gallery/{missing}"))!);
+        foreach (var entry in gallery)
+        {
+            var bytes = await client.GetByteArrayAsync($"{url}/{ready}/{entry}");
+            Assert.Equal(entry, Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        }
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{url}/{missing}/{hash}")).StatusCode);
     }
 }
