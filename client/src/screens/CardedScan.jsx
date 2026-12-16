@@ -111,6 +111,29 @@ export default function CardedScan({ image, onBusy, replace }) {
         if (result.items.length) return result.items.slice(0, 5);
       }
     }
+    // Last step: a partly read line around one confident word.
+    // Longer lines carry more of the name, so they go first.
+    const lines = [...(candidates.lines || [])].sort(
+      (a, b) => b.text.length - a.text.length,
+    );
+    for (const line of lines) {
+      const key = "ocrFuzzy=" + line.text;
+      if (searched.has(key)) continue;
+      searched.add(key);
+      setStage("catalog");
+      setMessage("Katalog aranıyor…");
+      const result = await request(
+        "/catalog?ocrFuzzy=" +
+          encodeURIComponent(line.text) +
+          "&ocrAnchor=" +
+          encodeURIComponent(line.anchor) +
+          "&pageSize=5",
+        undefined,
+        undefined,
+        signal,
+      );
+      if (result.items.length) return result.items.slice(0, 5);
+    }
     return [];
   }
   async function gemini(signal) {

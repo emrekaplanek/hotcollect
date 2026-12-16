@@ -33,10 +33,32 @@ function modelWords(line) {
     words.pop();
   return words;
 }
+// Partly read lines for the catalog's fuzzy step: one confidently read word
+// (anchor, 4+ letters) plus the rest of the line as read, even if uncertain.
+function fuzzyLine(line) {
+  const words = (line.words || [])
+    .filter((w) => !/^\d+\+$/.test(w.text || ""))
+    .map((w) => ({
+      text: (w.text || "").split("/")[0].replace(/[^A-Za-z0-9'’‘]/g, ""),
+      confidence: w.confidence || 0,
+    }))
+    .filter((w) => w.text);
+  const text = words.map((w) => w.text).join(" ");
+  if (!text || ignored.test(text) || text.length > 60) return null;
+  const anchor = words
+    .filter((w) => w.confidence >= 80 && /^[A-Za-z]{4,30}$/.test(w.text))
+    .sort((a, b) => b.confidence - a.confidence)[0];
+  return anchor
+    ? { text, anchor: anchor.text, score: anchor.confidence }
+    : null;
+}
 export function candidatesFromBlocks(blocks = []) {
   const codes = new Map(),
-    models = new Map();
+    models = new Map(),
+    lines = [];
   for (const line of textLines(blocks)) {
+    const fuzzy = fuzzyLine(line);
+    if (fuzzy) lines.push(fuzzy);
     for (const word of line.words || []) {
       const code = word.text
         ?.toUpperCase()
@@ -76,7 +98,14 @@ export function candidatesFromBlocks(blocks = []) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, n)
       .map(([value]) => value);
-  return { codes: best(codes, 2), models: best(models, 3) };
+  return {
+    codes: best(codes, 2),
+    models: best(models, 3),
+    lines: lines
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(({ text, anchor }) => ({ text, anchor })),
+  };
 }
 export function focusLines(blocks, width) {
   return textLines(blocks)
@@ -135,6 +164,11 @@ export function mergeCandidates(...results) {
       results.flatMap((r) => r.models),
       normalizeName,
       3,
+    ),
+    lines: unique(
+      results.flatMap((r) => r.lines || []),
+      (l) => normalizeName(l.text),
+      4,
     ),
   };
 }

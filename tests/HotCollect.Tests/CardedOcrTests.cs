@@ -55,6 +55,18 @@ public sealed class CardedOcrTests
         Assert.Equal(0, factory.Analyzer.Calls);
     }
     [PostgresFact]
+    public async Task OcrFuzzyRanksPartlyReadLineAroundConfidentWord()
+    {
+        using var factory = new MvpFactory(); using var client = factory.Client();
+        var data = await client.GetFromJsonAsync<JsonObject>("/api/v1/catalog?ocrFuzzy=" + Uri.EscapeDataString("‘87 CHEVY CO") + "&ocrAnchor=CHEVY");
+        var items = data!["items"]!.AsArray();
+        Assert.InRange(items.Count, 1, 5);
+        Assert.Equal("67chevyc10", CatalogService.NormalizeCardedModel((string)items[0]!["catalog"]!["title"]!));
+        foreach (var query in new[] { "ocrFuzzy=87%20CHEVY%20CO", "ocrFuzzy=87%20CHEVY%20CO&ocrAnchor=CAMARO", "ocrFuzzy=HOT%20WHEELS&ocrAnchor=WHEELS", "ocrFuzzy=CO%20CHEVY&ocrAnchor=CH" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/v1/catalog?" + query)).StatusCode);
+        Assert.Equal(0, factory.Analyzer.Calls);
+    }
+    [PostgresFact]
     public async Task OcrSearchRejectsNumbersAndPartialCodes()
     {
         using var factory = new MvpFactory(); using var client = factory.Client();
