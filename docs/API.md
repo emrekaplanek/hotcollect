@@ -23,6 +23,8 @@ Katalog sonucu `{items,total,page,pageSize,source,imageRightsVerified}`. Item `{
 | GET | `/collection?q=&packaging=&page=1` |24'lü sayfa; quantity fiziksel kopya sayısı |
 | POST | `/collection` | `{variantId,instance,addCopy}`; duplicate409; addCopy=true açık yeni kopya |
 | GET | `/collection/{itemId}/instances` | Sahip olunan kaydın fiziksel kopyaları |
+| DELETE | `/collection/{itemId}` | Çeşidi tüm fiziksel kopyalarıyla çıkarır; paylaşılan katalog fotoğrafları ayrılır, kişisel kopya fotoğrafları silinir |
+| POST | `/collection/{itemId}/move` | `{targetListId}`; tek transaction: listeye ekle, koleksiyondan çıkar, kişisel kopya fotoğraflarını listeye taşı |
 | PUT | `/instances/{instanceId}` | InstanceInput; version gerekir |
 | DELETE | `/instances/{instanceId}?version=1` | Kopyayı sil; son kopyaysa ana kayıt çıkar |
 | GET/POST | `/lists` | Listeleri oku / `{name,description}` oluştur |
@@ -30,6 +32,7 @@ Katalog sonucu `{items,total,page,pageSize,source,imageRightsVerified}`. Item `{
 | GET | `/lists/{id}/items?page=1` |24'lü varyant listesi |
 | POST | `/lists/{id}/items` | `{variantId}`; idempotent üyelik |
 | DELETE | `/lists/{id}/items/{variantId}` | Koleksiyon etkilenmez |
+| POST | `/lists/{id}/items/{variantId}/move` | `{targetListId}`; aracı ve kişisel liste fotoğraflarını tek transaction ile taşır; aynı liste 400 |
 | POST | `/lists/{id}/purchase` | CollectionInput; wishlist→koleksiyon transaction |
 | GET | `/statistics` | totals,spending,currency,charts,series,dateBasis |
 
