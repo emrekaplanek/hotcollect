@@ -103,14 +103,16 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   );
 }
 export default function Collection() {
-  const { revision, open, wish, act, busy, notify } = useApp();
+  const { revision, open, wish, act, busy, notify, lists } = useApp();
   const [q, setQ] = useState(""),
     [term, setTerm] = useState(""),
     [page, setPage] = useState(1),
     [packaging, setPackaging] = useState(""),
     [view, setView] = useState("cards"),
     [selected, setSelected] = useState(null),
-    [edit, setEdit] = useState(null);
+    [edit, setEdit] = useState(null),
+    [drop, setDrop] = useState(null),
+    [moving, setMoving] = useState(null);
   useEffect(() => {
     const t = setTimeout(() => {
       setTerm(q);
@@ -193,9 +195,28 @@ export default function Collection() {
                     open={open}
                     wishlist={wish}
                     extra={
-                      <button onClick={() => setSelected(item)}>
-                        Kopyalar · {item.quantity}
-                      </button>
+                      <div className="list-item-actions">
+                        <button onClick={() => setSelected(item)}>
+                          Kopyalar · {item.quantity}
+                        </button>
+                        <button
+                          disabled={busy}
+                          aria-label={item.catalog.title + " listeye taşı"}
+                          onClick={() => setMoving(item)}
+                        >
+                          Listeye Taşı
+                        </button>
+                        <button
+                          className="danger"
+                          disabled={busy}
+                          aria-label={
+                            item.catalog.title + " koleksiyondan çıkar"
+                          }
+                          onClick={() => setDrop(item)}
+                        >
+                          Çıkar
+                        </button>
+                      </div>
                     }
                   />
                 ))}
@@ -213,6 +234,80 @@ export default function Collection() {
           )
         }
       </Resource>
+      {drop && (
+        <Modal title="Koleksiyondan çıkarılsın mı?" close={() => setDrop(null)}>
+          <p>
+            <strong>{drop.catalog.title}</strong> koleksiyonundan çıkarılacak.
+            {drop.quantity > 1
+              ? ` ${drop.quantity} fiziksel kopyanın`
+              : " Fiziksel kopyanın"}{" "}
+            bilgileri ve kişisel kopya fotoğrafları silinir. Katalog ve
+            onaylanmış katalog fotoğrafları etkilenmez.
+          </p>
+          <div className="stack">
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  await act(
+                    () =>
+                      request("/collection/" + drop.id, undefined, "DELETE"),
+                    "Koleksiyondan çıkarıldı.",
+                  )
+                )
+                  setDrop(null);
+              }}
+            >
+              Koleksiyondan Çıkar
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setMoving(drop);
+                setDrop(null);
+              }}
+            >
+              Bunun yerine bir listeye taşı
+            </button>
+          </div>
+        </Modal>
+      )}
+      {moving && (
+        <Modal title="Listeye Taşı" close={() => setMoving(null)}>
+          <p>
+            <strong>{moving.catalog.title}</strong> seçtiğin listeye taşınır ve
+            koleksiyonundan çıkar. Kopya bilgileri silinir; kişisel kopya
+            fotoğrafları listeye taşınır.
+          </p>
+          <div className="stack">
+            {lists.map((l) => (
+              <button
+                key={l.id}
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    await act(
+                      () =>
+                        request(`/collection/${moving.id}/move`, {
+                          targetListId: l.id,
+                        }),
+                      `${l.name} listesine taşındı.`,
+                    )
+                  )
+                    setMoving(null);
+                }}
+              >
+                {l.name}
+                <span>{l.count} araç</span>
+              </button>
+            ))}
+            <a className="button" href="#lists" onClick={() => setMoving(null)}>
+              + Yeni Liste Oluştur
+            </a>
+          </div>
+        </Modal>
+      )}
       {selected && <Copies item={selected} close={() => setSelected(null)} />}
     </>
   );

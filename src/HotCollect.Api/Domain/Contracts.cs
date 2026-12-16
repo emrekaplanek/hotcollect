@@ -14,6 +14,7 @@ public record InstanceInput(string Condition = "Unknown", string Packaging = "Un
 public record CollectionInput(Guid VariantId, InstanceInput Instance, bool AddCopy = false);
 public record ListInput(string Name, string Description = "");
 public record VariantInput(Guid VariantId);
+public record MoveInput(Guid TargetListId);
 public record RecognitionInput(string ScanType, ScanImage[] Images, bool AiConsent);
 public record VerificationInput(Guid AnalysisId, string Description = "");
 public record SupplementInput(Guid AnalysisId, string Description, int Version);

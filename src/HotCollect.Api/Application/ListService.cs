@@ -41,4 +41,18 @@ public sealed class ListService(Database database)
         await Database.Execute(db, remove ? "DELETE FROM hotcollect.list_items WHERE list_id=@id AND variant_id=@v" : "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@id,@v) ON CONFLICT DO NOTHING", ct, ("id", id), ("v", variant));
         await tx.CommitAsync(ct);
     }
+    // Moves one vehicle between two of the user's lists atomically, with its private
+    // list photos. Lists are locked in a fixed order to avoid deadlocks.
+    public async Task MoveItem(string user, Guid source, Guid variant, Guid target, CancellationToken ct)
+    {
+        if (source == target) throw new AppError(400, "Hedef liste aynı liste olamaz.");
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        var owned = await Database.Query(db, "SELECT id FROM hotcollect.lists WHERE id IN (@s,@t) AND user_id=@u ORDER BY id FOR UPDATE", ct, ("s", source), ("t", target), ("u", user));
+        if (owned.Count != 2) throw new AppError(404, "Liste bulunamadı.");
+        if (await Database.Execute(db, "DELETE FROM hotcollect.list_items WHERE list_id=@s AND variant_id=@v", ct, ("s", source), ("v", variant)) == 0)
+            throw new AppError(404, "Araç bu listede bulunamadı.");
+        await Database.Execute(db, "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@t,@v) ON CONFLICT DO NOTHING", ct, ("t", target), ("v", variant));
+        await Database.Execute(db, "UPDATE hotcollect.photos SET list_id=@t WHERE list_id=@s AND variant_id=@v AND user_id=@u AND status='Private'", ct, ("t", target), ("s", source), ("v", variant), ("u", user));
+        await tx.CommitAsync(ct);
+    }
 }

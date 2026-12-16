@@ -59,4 +59,28 @@ public sealed class CollectionService(Database database)
         await Database.Execute(db, "DELETE FROM hotcollect.collection_items c WHERE c.id=@id AND NOT EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id)", ct, ("id", rows[0]["id"]));
         await tx.CommitAsync(ct);
     }
+    // Removes the whole collection entry (all physical copies). Shared catalog photos
+    // (Pending/Approved/...) are detached first so a removal never unpublishes them;
+    // private copy photos go with the copies, as with single-copy deletion.
+    // With a target list, the variant moves there in the same transaction and the
+    // private copy photos move to that list instead of being deleted.
+    public async Task Remove(string user, Guid id, Guid? targetList, CancellationToken ct)
+    {
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        var rows = await Database.Query(db, "SELECT variant_id FROM hotcollect.collection_items WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user));
+        if (rows.Count == 0) throw new AppError(404, "Koleksiyon kaydı bulunamadı.");
+        var variant = (Guid)rows[0]["variant_id"]!;
+        await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", ct, ("key", user + ":" + variant));
+        if (targetList is not null)
+        {
+            if ((await Database.Query(db, "SELECT id FROM hotcollect.lists WHERE id=@l AND user_id=@u FOR UPDATE", ct, ("l", targetList), ("u", user))).Count == 0)
+                throw new AppError(404, "Liste bulunamadı.");
+            await Database.Execute(db, "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@l,@v) ON CONFLICT DO NOTHING", ct, ("l", targetList), ("v", variant));
+            await Database.Execute(db, "UPDATE hotcollect.photos SET instance_id=NULL,list_id=@l WHERE user_id=@u AND status='Private' AND instance_id IN (SELECT i.id FROM hotcollect.instances i WHERE i.item_id=@id)", ct, ("l", targetList), ("u", user), ("id", id));
+        }
+        await Database.Execute(db, "UPDATE hotcollect.photos SET instance_id=NULL WHERE status<>'Private' AND instance_id IN (SELECT i.id FROM hotcollect.instances i WHERE i.item_id=@id)", ct, ("id", id));
+        if (await Database.Execute(db, "DELETE FROM hotcollect.collection_items WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user)) == 0)
+            throw new AppError(409, "Kayıt değişti. Yenileyin.");
+        await tx.CommitAsync(ct);
+    }
 }
