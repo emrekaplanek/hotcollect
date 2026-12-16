@@ -16,13 +16,20 @@ public sealed class CatalogService(Database database)
         {
             normalizedModel = NormalizeCardedModel(q.OcrModel);
             if (normalizedModel is null) throw new AppError(400, "Geçersiz OCR model adı.");
+            // A prefix needs enough text to stay narrow ("67chevy" → "'67 Chevy C10").
+            if (q.OcrPrefix && normalizedModel.Length < 6) throw new AppError(400, "OCR model adı ön ek araması için çok kısa.");
         }
         if (ocr) q = q with { Page = 1, PageSize = 5 };
         var args = new List<(string, object?)> { ("u", user) }; var clauses = new List<string> { "true" };
         void Filter(string key, string? value, string expression) { if (value is not null && value != "") { args.Add((key, value)); clauses.Add(expression); } }
         // OCR uses exact normalized identifiers, never broad ILIKE or SKU-based merging.
+        // ocrPrefix=true is the opt-in second step when OCR cut off the end of a name;
+        // candidates still need the user's confirmation.
+        var prefix = q.OcrPrefix && normalizedModel is not null;
         Filter("ocrSku", q.OcrSku?.ToUpperInvariant(), "upper(v.catalog->>'sku')=@ocrSku");
-        Filter("ocrModel", normalizedModel, "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g')=@ocrModel");
+        Filter("ocrModel", normalizedModel, prefix
+            ? "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g') LIKE @ocrModel||'%'"
+            : "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g')=@ocrModel");
         Filter("q", q.Q, "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
         Filter("brand", q.Brand, "v.catalog->>'oem'=@brand"); Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
         Filter("year", q.Year?.ToString(), "v.catalog->>'release_year'=@year"); Filter("series", q.Series, "v.catalog->>'series_name'=@series");
@@ -31,7 +38,7 @@ public sealed class CatalogService(Database database)
         if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
         if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");
         var where = string.Join(" AND ", clauses);
-        var order = q.Sort switch { "year" => "v.catalog->>'release_year' DESC NULLS LAST", "brand" => "v.catalog->>'oem' NULLS LAST, v.catalog->>'title'", "name" => "v.catalog->>'title' NULLS LAST", _ => throw new AppError(400, "Geçersiz sıralama.") };
+        var order = prefix ? "length(v.catalog->>'title'), v.catalog->>'release_year' DESC NULLS LAST" : q.Sort switch { "year" => "v.catalog->>'release_year' DESC NULLS LAST", "brand" => "v.catalog->>'oem' NULLS LAST, v.catalog->>'title'", "name" => "v.catalog->>'title' NULLS LAST", _ => throw new AppError(400, "Geçersiz sıralama.") };
         await using var db = await database.Open(ct);
         var count = await Database.Query(db, "SELECT count(*) AS total FROM public.catalog_variants v WHERE " + where, ct, args.ToArray());
         args.Add(("limit", q.PageSize)); args.Add(("offset", (q.Page - 1) * q.PageSize));

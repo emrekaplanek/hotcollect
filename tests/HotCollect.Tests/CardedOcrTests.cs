@@ -43,6 +43,18 @@ public sealed class CardedOcrTests
         Assert.Equal(0, factory.Analyzer.Calls);
     }
     [PostgresFact]
+    public async Task OcrPrefixFindsNamesCutShortByOcr()
+    {
+        using var factory = new MvpFactory(); using var client = factory.Client();
+        var data = await client.GetFromJsonAsync<JsonObject>("/api/v1/catalog?ocrModel=" + Uri.EscapeDataString("'68 COPO") + "&ocrPrefix=true");
+        var items = data!["items"]!.AsArray();
+        Assert.InRange(items.Count, 1, 5);
+        Assert.All(items, i => Assert.StartsWith("68copo", CatalogService.NormalizeCardedModel((string)i!["catalog"]!["title"]!)));
+        Assert.Empty((await client.GetFromJsonAsync<JsonObject>("/api/v1/catalog?ocrModel=" + Uri.EscapeDataString("'68 COPO")))!["items"]!.AsArray());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/v1/catalog?ocrModel=CAMRO&ocrPrefix=true")).StatusCode);
+        Assert.Equal(0, factory.Analyzer.Calls);
+    }
+    [PostgresFact]
     public async Task OcrSearchRejectsNumbersAndPartialCodes()
     {
         using var factory = new MvpFactory(); using var client = factory.Client();

@@ -81,18 +81,29 @@ export default function CardedScan({ image, onBusy, replace }) {
     };
   }, [query, manual]);
   async function lookup(candidates, signal, searched) {
-    for (const [field, values] of [
-      ["ocrSku", candidates.codes],
-      ["ocrModel", candidates.models],
+    // Exact code/name first; then name prefixes, for names OCR cut short
+    // ("'67 CHEVY" for "'67 Chevy C10").
+    const prefixes = candidates.models.filter(
+      (m) => m.toLowerCase().replace(/[^a-z0-9]/g, "").length >= 6,
+    );
+    for (const [field, values, extra] of [
+      ["ocrSku", candidates.codes, ""],
+      ["ocrModel", candidates.models, ""],
+      ["ocrModel", prefixes, "&ocrPrefix=true"],
     ]) {
       for (const value of values) {
-        const key = field + "=" + value;
+        const key = field + "=" + value + extra;
         if (searched.has(key)) continue;
         searched.add(key);
         setStage("catalog");
         setMessage("Katalog aranıyor…");
         const result = await request(
-          "/catalog?" + field + "=" + encodeURIComponent(value) + "&pageSize=5",
+          "/catalog?" +
+            field +
+            "=" +
+            encodeURIComponent(value) +
+            extra +
+            "&pageSize=5",
           undefined,
           undefined,
           signal,
