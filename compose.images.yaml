@@ -1,0 +1,12 @@
+services:
+  app:
+    environment:
+      LocalImages__Directory: /catalog-images
+      LocalImages__Router: http://host.docker.internal:8097/
+    volumes:
+      - type: bind
+        source: ${HOTMIGRATOR_IMAGES:-../hotmigrator/cdn/data}
+        target: /catalog-images
+        read_only: true
+        bind:
+          create_host_path: false

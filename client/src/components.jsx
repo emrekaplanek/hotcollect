@@ -1,18 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { Car, Plus, Check, X, Camera } from "lucide-react";
 
-import vehicle from "./assets/vehicle.png";
+import VehicleImage from "./VehicleImage";
 
-export function VehiclePreview() {
-  return (
-    <img
-      className="model-preview"
-      src={vehicle}
-      alt="Temsili araç görseli"
-      loading="lazy"
-    />
-  );
-}
 export function Modal({ title, children, close, wide = false }) {
   const ref = useRef();
   useEffect(() => {
@@ -105,18 +95,7 @@ export function VehicleCard({ item, open, wishlist, extra }) {
         aria-label={`${c.title || "Bilinmeyen model"} detayları`}
       >
         <div className="vehicle-photo">
-          {item.photo_id ? (
-            <img
-              src={"/api/v1/photos/" + item.photo_id}
-              alt={c.title || "Araç fotoğrafı"}
-              loading="lazy"
-            />
-          ) : (
-            <>
-              <VehiclePreview />
-              <span className="placeholder-label">Temsili görsel</span>
-            </>
-          )}
+          <VehicleImage item={item} />
           {rare && (
             <span
               className={

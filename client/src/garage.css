@@ -1754,3 +1754,12 @@ legend {
     font-size: 14px;
   }
 }
+
+.copy-photo:has(img) {
+  max-height: none;
+}
+.copy-photo > img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+}

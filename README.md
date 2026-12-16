@@ -182,7 +182,7 @@ Invoke-RestMethod http://localhost:3000/api/v1/session | Select-Object authentic
 
 ## 5. Yerel görsel arşivi ve CDN
 
-Bu hizmetler katalogdaki kaynak görsellerini ayrı sunar. **HotCollect şu sürümde bu CDN’den otomatik fotoğraf çekmez.** Uygulamada kişisel veya onaylı fotoğraf yoksa ortak temsili görsel kullanılır. CDN kurulumu bu davranışı ve PostgreSQL kayıtlarını değiştirmez.
+HotCollect yerel arşive isteğe bağlı bağlanır. Yalnızca kullanım izniniz olan görsellerle etkinleştirin. Bu bağlantı indirme başlatmaz ve PostgreSQL’e yazmaz. Arşiv kurulmadan da uygulama ortak temsili görselle çalışır.
 
 ```powershell
 Set-Location $cdn
@@ -228,6 +228,28 @@ node verify.mjs
 - `verify.mjs` hazır dosyaları HTTP üzerinden SHA-256 ile sınar ve önbellek dağılımını raporlar. `/status.json` doğrudan kaynağa gider. `/<64 haneli özet>.webp` isteklerinde router aynı yolu aynı Varnish düğümüne yönlendirir. `X-Edge` ve `X-Cache` başlıkları düğümü ve HIT/MISS durumunu gösterir.
 - İsteğe bağlı `node verify.mjs --export > mapping.jsonl` ile kimlik, sıra, kaynak ve yerel adres eşlemesini dışa aktarabilirsiniz. Dosyayı özel tutun. Eşleme tek başına görsel yedeği değildir.
 
+### HotCollect’i arşive bağlama
+
+Önce CDN’i ve görsel dizinini hazırlayın. HotCollect’in özel `.env` dosyasına Windows için aşağıdaki iki satırı ekleyin. macOS ve Linux üzerinde `COMPOSE_FILE` ayırıcısı olarak noktalı virgül yerine `:` kullanın. Özel veri kökü kullanıyorsanız `HOTMIGRATOR_IMAGES` değerini `photos.sqlite` dosyasını ve `public` klasörünü içeren dizine ayarlayın. Göreli yol HotCollect deposundan başlar.
+
+```dotenv
+COMPOSE_FILE=compose.yaml;compose.images.yaml
+HOTMIGRATOR_IMAGES=../hotmigrator/cdn/data
+```
+
+```powershell
+Set-Location $hc
+docker compose config --quiet
+docker compose up -d --build --no-deps --wait app
+docker compose logs --tail 200 app | Select-String 'Local image index'
+```
+
+`Local image index ready` satırındaki sayı en az bir hazır görseli olan farklı katalog kimlikleridir. Bu sayı toplam dosya sayısından küçük olabilir. Dosyalar salt okunur bağlanır. Uygulama Docker Desktop üzerinden `host.docker.internal:8097` adresindeki NGINX’e erişir. Tarayıcı sadece HotCollect API’sine istek yapar. Başka bir Docker ağında uygulamanın erişebildiği güvenilir router adresini `LocalImages__Router` ortam ayarıyla verin. Adres `/` ile bitmelidir.
+
+Onaylı fotoğraf varsa katalogda, araç detayında ve koleksiyon kartında önceliklidir. Kişisel fotoğraflar ilgili kullanıcıya özel kalır. Kayıtlı fotoğraf yoksa veya yüklenemezse `variant_id` ile eşleşen ilk hazır görsel kullanılır. Geçerli görsel bulunamazsa temsili araç gösterilir. Yeni dosyalar için tekrar derleme gerekmez. Sunucu arşivdeki değişikliği, açık sekme ise bekleyen kartları 30 saniye aralıklarla kontrol eder. Hazır görüntünün görünmesi yaklaşık bir dakika sürebilir.
+
+Sorun olduğunda hem `photos.sqlite` hem `public` dizininin aynı arşivden geldiğini ve kimliklerin korunduğunu kontrol edin. Arşivi devreden çıkarmak için HotCollect’in özel dosyasından bu iki ayarı kaldırıp yalnız `app` servisini yeniden oluşturun. CDN ve arşiv yerinde kalır.
+
 ## 6. Sonraki açılışlar, güncelleme ve sorun giderme
 
 Her terminalde bölüm 2'deki yol değişkenlerini yeniden oluşturun. Normal açılışta import ve restore tekrarlanmaz.
@@ -262,7 +284,7 @@ Güncellemeden önce durumu ve yedeği kontrol edin. Her depoda ayrı `git statu
 Set-Location $hc
 npm --prefix client ci
 npm --prefix client run build
-npm --prefix client run test:e2e -- landing.spec.js profile-access.spec.js
+npm --prefix client run test:e2e -- landing.spec.js profile-access.spec.js images.spec.js
 ```
 
 Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen özel garaj testleri yalnız izole test ortamında, `HOTCOLLECT_TEST_STORAGE` depo dışındaki yetkili test oturumunu işaret ettiğinde çalıştırılmalıdır.

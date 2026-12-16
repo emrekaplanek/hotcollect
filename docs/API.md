@@ -81,3 +81,7 @@ MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar 
 Admin kaynak bağlantısı HTTPS mattel.com veya alt alan adı olmalıdır. URL kaydedilir; otomatik veri toplama/üretici doğrulaması yapılmaz, admin belgeyi inceleyerek onaylar. Gemini önerisi kanıt sayılmaz. Sonuçlanan talep history+audit+notification yazar; kullanıcı koleksiyonuna otomatik kayıt yazmaz. İlişkilendirme yalnız açık admin işlemiyle olur; benzerlikten otomatik birleştirme yoktur.
 
 Kaldırılan yerel garaj ve dışa aktarma uçları HTTP 404 döndürür.
+
+## Yerel görseller
+
+Oturum gereklidir. POST /api/v1/local-images/lookup gövdesi en fazla 100 variant_id içeren JSON dizisidir. Yanıt, kimlik başına SHA-256 veya null döndürür. GET /api/v1/local-images/{id}/{hash} yalnız güncel eşleşmede çalışır. CDN yanıtı WebP olmalı ve dosya özeti eşleşmelidir. Eşleşme yoksa veya CDN erişilemezse 404 döner. Tarayıcıya özgün URL, dosya yolu veya CDN adresi verilmez.

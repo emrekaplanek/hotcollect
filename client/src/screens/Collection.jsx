@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource, Kpi } from "../App";
-import {
-  VehiclePreview,
-  VehicleCard,
-  Empty,
-  Pager,
-  Modal,
-} from "../components";
+import VehicleImage from "../VehicleImage";
+import { VehicleCard, Empty, Pager, Modal } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
 export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   const [i, setI] = useState({ ...defaultInstance, ...initial });
@@ -140,10 +135,7 @@ export default function Collection() {
       </div>
       <div className="kpi-grid">
         <Kpi label="Fiziksel araç" value={stats.data?.totals.physical_count} />
-        <Kpi
-          label="Çeşit sayısı"
-          value={stats.data?.totals.variant_count}
-        />
+        <Kpi label="Çeşit sayısı" value={stats.data?.totals.variant_count} />
         <Kpi
           label="Tamamlanan seri"
           value={stats.data?.totals.completed_series}
@@ -237,15 +229,12 @@ function Copies({ item, close }) {
           <div className="stack">
             {data.map((i) => (
               <article className="panel" key={i.id}>
-                {i.photo_id ? (
-                  <img
-                    className="copy-photo"
-                    src={"/api/v1/photos/" + i.photo_id}
-                    alt="Kişisel araç fotoğrafı"
+                <div className="copy-photo">
+                  <VehicleImage
+                    detail
+                    item={{ ...item, photo_id: i.photo_id }}
                   />
-                ) : (
-                  <VehiclePreview />
-                )}
+                </div>
                 <strong>
                   {
                     {

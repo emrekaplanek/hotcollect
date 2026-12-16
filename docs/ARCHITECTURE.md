@@ -43,3 +43,7 @@ Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, en az yetkili DB rol
 ## Yayın öncesi ek kontroller
 
 Katalog kapsamını ve model kimliklerini üretici belgeleriyle doğrulayın. Gerçek cihazlarda kamera, yön değişimi, klavye, ekran okuyucu ve kontrastı sınayın. İzinli örneklerde tanıma ve moderasyon doğruluğunu ölçüp eşleştirme eşiklerini ayarlayın. Büyük koleksiyonlarda bellek, sayfalama, dağıtık hız sınırı ve maliyetleri izleyin. Kişisel verilerin silinmesi, saklama süreleri, şifreli yedekler ve geri yükleme tatbikatını tamamlayın.
+
+## HotMigrator görsel eşlemesi
+
+LocalImages, bağlanan photos.sqlite ve varsa WAL dosyasını geçici dizine kopyalar. Linux süreci, Windows üzerinde indiricinin açık tuttuğu SQLite veritabanına doğrudan bağlanmaz. Geçici kopya bütünlük kontrolünden geçerse links ve photos tabloları URL ile birleştirilir. Her variant_id için position sırasındaki ilk hatasız, hazır SHA-256 yolu belleğe alınır. Hatalı kopyalarda son geçerli eşleme korunur. Bu okuma kullanıcı kayıtları oluşturmaz. Sabit router üzerinden yönlendirme izlenmeden, en çok 12 MiB ve 5 saniye sınırıyla WebP alınır. Başarılı yanıt tarayıcıda özel olarak bir saat önbelleğe alınabilir.

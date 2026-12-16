@@ -12,6 +12,14 @@ public static class MvpEndpoints
     static string User(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
     public static void AddMvp(this WebApplicationBuilder b)
     {
+        b.Services.AddSingleton<LocalImages>();
+        b.Services.AddHostedService(sp => sp.GetRequiredService<LocalImages>());
+        b.Services.AddHttpClient("local-images", client =>
+        {
+            client.BaseAddress = new Uri(b.Configuration["LocalImages:Router"] ?? "http://localhost:8097/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.MaxResponseContentBufferSize = 12 * 1024 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         b.Services.AddScoped<AdminCatalogService>(); b.Services.AddSingleton<Database>(); b.Services.AddScoped<CatalogService>(); b.Services.AddScoped<CollectionService>(); b.Services.AddScoped<ListService>();
         b.Services.AddScoped<StatisticsService>(); b.Services.AddScoped<CatalogMatcher>(); b.Services.AddScoped<RecognitionService>(); b.Services.AddScoped<VerificationService>(); b.Services.AddScoped<PhotoService>(); b.Services.AddScoped<AiUsage>(); b.Services.AddScoped<IVehicleAnalyzer, GeminiAnalyzer>();
     }
@@ -21,6 +29,23 @@ public static class MvpEndpoints
         app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, HttpContext context) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), admin = u.IsInRole("Admin"), developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c) });
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
             app.MapPost("/api/v1/development-login/{profile}", DevelopmentProfiles.Switch).RequireAuthorization();
+        // No EnsureUser write or PostgreSQL round-trip per thumbnail.
+        var images = app.MapGroup("/api/v1/local-images").RequireAuthorization();
+        images.MapPost("/lookup", (Guid[] ids, LocalImages index) =>
+        {
+            if (ids.Length > 100) return Results.BadRequest();
+            return Results.Ok(ids.Distinct().ToDictionary(id => id, index.Find));
+        });
+        images.MapGet("/{id:guid}/{hash}", async (Guid id, string hash, LocalImages index,
+            IHttpClientFactory clients, HttpContext context, CancellationToken ct) =>
+        {
+            if (index.Find(id) != hash) return Results.NotFound();
+            using var client = clients.CreateClient("local-images");
+            var bytes = await LocalImages.Fetch(client, hash, ct);
+            if (bytes is null) return Results.NotFound();
+            context.Response.Headers.CacheControl = "private, max-age=3600, immutable";
+            return Results.File(bytes, "image/webp");
+        });
         var api = app.MapGroup("/api/v1").RequireAuthorization();
         api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted); return await next(context); });
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import { VehiclePreview, Modal } from "../components";
+import VehicleImage from "../VehicleImage";
+import { Modal } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
 export default function Detail({ id }) {
@@ -9,6 +10,7 @@ export default function Detail({ id }) {
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
     [report, setReport] = useState(false);
+  const [failedPhoto, setFailedPhoto] = useState(null);
   return (
     <Resource state={state}>
       {(item) => {
@@ -20,14 +22,11 @@ export default function Detail({ id }) {
             </a>
             <div className="detail-layout">
               <div className="detail-visual">
-                {item.photo_id ? (
-                  <img src={"/api/v1/photos/" + item.photo_id} alt={c.title} />
-                ) : (
-                  <>
-                    <VehiclePreview />
-                    <p>Temsili görsel</p>
-                  </>
-                )}
+                <VehicleImage
+                  item={item}
+                  detail
+                  onPhotoError={setFailedPhoto}
+                />
                 {c.rarity && <span className="rarity gold">{c.rarity}</span>}
               </div>
               <section className="detail-info">
@@ -88,7 +87,7 @@ export default function Detail({ id }) {
                     Kendi Fotoğrafımla Kataloğa Katkıda Bulun
                   </button>
                 )}
-                {item.photo_id && (
+                {item.photo_id && item.photo_id !== failedPhoto && (
                   <button onClick={() => setReport(true)}>
                     Fotoğrafı Şikâyet Et
                   </button>
