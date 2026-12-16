@@ -8,8 +8,21 @@ public sealed class CatalogService(Database database)
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
     {
         if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 60 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
+        var ocr = q.OcrSku is not null || q.OcrModel is not null;
+        if (q.OcrSku is not null && !System.Text.RegularExpressions.Regex.IsMatch(q.OcrSku, "^[A-Za-z]{3}[0-9]{2}$"))
+            throw new AppError(400, "Geçersiz OCR ürün kodu.");
+        string? normalizedModel = null;
+        if (q.OcrSku is null && q.OcrModel is not null)
+        {
+            normalizedModel = NormalizeCardedModel(q.OcrModel);
+            if (normalizedModel is null) throw new AppError(400, "Geçersiz OCR model adı.");
+        }
+        if (ocr) q = q with { Page = 1, PageSize = 5 };
         var args = new List<(string, object?)> { ("u", user) }; var clauses = new List<string> { "true" };
         void Filter(string key, string? value, string expression) { if (value is not null && value != "") { args.Add((key, value)); clauses.Add(expression); } }
+        // OCR uses exact normalized identifiers, never broad ILIKE or SKU-based merging.
+        Filter("ocrSku", q.OcrSku?.ToUpperInvariant(), "upper(v.catalog->>'sku')=@ocrSku");
+        Filter("ocrModel", normalizedModel, "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g')=@ocrModel");
         Filter("q", q.Q, "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
         Filter("brand", q.Brand, "v.catalog->>'oem'=@brand"); Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
         Filter("year", q.Year?.ToString(), "v.catalog->>'release_year'=@year"); Filter("series", q.Series, "v.catalog->>'series_name'=@series");
@@ -24,6 +37,13 @@ public sealed class CatalogService(Database database)
         args.Add(("limit", q.PageSize)); args.Add(("offset", (q.Page - 1) * q.PageSize));
         var items = await Database.Query(db, $"SELECT v.variant_id, v.catalog - 'images' AS catalog, {owned} AS owned, (SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM public.catalog_variants v WHERE {where} ORDER BY {order},v.variant_id LIMIT @limit OFFSET @offset", ct, args.ToArray());
         return new { items, total = count[0]["total"], page = q.Page, pageSize = q.PageSize, source = "HotMigrator · diecastDb (gayriresmî kaynak)", imageRightsVerified = false };
+    }
+    public static string? NormalizeCardedModel(string value)
+    {
+        if (value.Length > 160 || System.Text.RegularExpressions.Regex.IsMatch(value,
+            @"hot\s*wheels|mattel|copyright|©|all rights|made in|manufactur|warning|assortment|mainline|treasure\s*hunt|\bseries\b|\bhw\b|\d+\s*/\s*\d+|\bages?\b|\bscale\b|\bcollection\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return null;
+        var normalized = System.Text.RegularExpressions.Regex.Replace(value.ToLowerInvariant(), "[^a-z0-9]", "");
+        return normalized.Length is >= 3 and <= 100 && normalized.Count(c => c is >= 'a' and <= 'z') >= 2 ? normalized : null;
     }
     public async Task<Dictionary<string, object?>> Detail(Guid id, string user, CancellationToken ct)
     {

@@ -55,10 +55,11 @@ Recognition cevabı `{id,result:{ai:{features,isMock,model,tokens},matches:[{var
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | POST | `/photos` | `{variantId,image,instanceId? ,listId?}`; kişisel kayıt hedefi zorunlu |
-| POST | `/photo-contributions` | `{variantId,image,consent:true,aiConsent:true}`; reservation+moderasyon |
+| POST | `/photo-contributions` | `{variantId,image,consent:true,variantConfirmed:true}`; reservation+güvenli decode → Pending; Gemini çağrılmaz |
 | GET | `/photos/{id}` | JPEG; yalnız sahibi/admin veya aktif onaylı katalog |
 | DELETE | `/photos/{id}` | Sahibi siler / izni geri çeker; bytes silinir |
 | POST | `/photos/{id}/reports` | `{reason,notes}`; reason: Inappropriate,PersonalData,WrongVehicle,LowQuality,Copyright,Other |
+| GET | `/hot-points` | Yalnız oturum sahibinin `{total}` Hot Point toplamı |
 | GET | `/my-photos` | Son100 fotoğrafın durumu; bytes içermez |
 
 MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar metadata'sız JPEG'e çevrilir. Mock/unknown/servis hatası yayımlama yapmaz. Varyant başına tek aktif veya processing katalog katkısı DB partial unique index ile korunur.
@@ -71,6 +72,8 @@ MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar 
 | GET | `/admin/verifications/options?q=` | İlişkili talep seçimi için25hafif sonuç; yalnız admin |
 | GET | `/admin/verifications/{id}` | AI gözlemleri/suggestions ile matcher ayrı |
 | PUT | `/admin/verifications/{id}` | `{status,notes,variantId?,version,relatedId?}`; eşleştirmede variantId zorunlu |
+| GET | `/admin/photo-contributions?page=1` | İzinli Pending katkılar,24kayıt; katalog bilgisi; görsel ayrı yetkili endpoint |
+| PUT | `/admin/photo-contributions/{id}/review` | `{decision:Approved/Rejected,reason,confirmed:true}`; onayda doğrulama zorunlu. `{status,hotPointsAwarded}` döner |
 | GET | `/admin/photo-reports` | Son100 şikâyet+moderasyon |
 | DELETE | `/admin/photos/{id}` | Body `{reason}`; kaldırma audit kaydı |
 | PUT | `/admin/photos/{id}/variant` | `{variantId,reason}`; hedef reservation+yeniden moderasyon; belirsizlikte yayımlanmaz |
@@ -87,3 +90,12 @@ Kaldırılan yerel garaj ve dışa aktarma uçları HTTP 404 döndürür.
 Oturum gereklidir. POST /api/v1/local-images/lookup gövdesi en fazla 100 variant_id içeren JSON dizisidir. Yanıt, kimlik başına SHA-256 veya null döndürür. GET /api/v1/local-images/{id}/{hash} yalnız güncel eşleşmede çalışır. CDN yanıtı WebP olmalı ve dosya özeti eşleşmelidir. Eşleşme yoksa veya CDN erişilemezse 404 döner. Tarayıcıya özgün URL, dosya yolu veya CDN adresi verilmez.
 
 GET /api/v1/local-images/gallery/{id} oturum gerektirir. Tek araç çeşidine ait hazır SHA-256 değerlerini links.position sırasıyla, tekrarları kaldırarak döndürür. Eşleme yoksa boş dizi döner. Kartlar yalnız lookup üzerinden kapak ister. Detayda varsa onaylı fotoğraf dizinin önüne eklenir. Görsel uç noktası sadece o kimliğin dizisinde bulunan özetleri kabul eder.
+
+### Kartonet OCR katalog sorgusu
+
+Mevcut yetkili `GET /api/v1/catalog` isteğinde isteğe bağlı `ocrSku=CFH97` veya `ocrModel=...` kullanılır. Fotoğraf veya tam OCR çıktısı kabul edilmez/gönderilmez. `ocrSku` üç harf + iki rakam biçiminde tam kodu eşleştirir ve modele önceliklidir. `ocrModel` normalleştirilmiş tam başlığı arar; genel Hot Wheels/seri/telif/sayı girdileri reddedilir. OCR sorguları ilk sayfada en fazla beş çeşidi, kalıcı kimlikleri ayrı olarak döndürür. Gemini çağrısı, analiz kaydı veya koleksiyon kaydı oluşturmaz. Elle arama mevcut `q` parametresini kullanmayı sürdürür. Veritabanı şeması değişmez.
+
+## Fotoğraf katkısı ve Hot Point
+Katkı yüklemek yayına almaz. Kullanıcı araç eşleşmesi ve ekosistemde kullanım iznini ayrı, başlangıçta boş kutularla doğrular. Pending fotoğrafı yalnız sahibi/admin görebilir. Admin uygun içerik, kişisel veri yokluğu, kalite ve doğru varyantı doğrular. Karar, bildirim, audit ve puan tek transaction'dadır. Aynı onayın tekrarı409 verir. Red/geri çekilmiş izin puan kazandırmaz.
+
+Onaylanan katkı 1 Hot Point kazandırır. `photo_rewards` ledger'ında fotoğraf kimliği, kullanıcı+variant ve kullanıcı+temizlenmiş fotoğraf SHA256 özeti unique'dir. Aynı kullanıcının aynı varyantı veya aynı görseli tekrar sunması ikinci puan kazandırmaz. İzin geri çekilmesi görseli kaldırır; önceden kazanılmış puanı silmez. Eski onaylı fotoğraflara geriye dönük puan verilmez. SKU birleşimi yapılmaz.

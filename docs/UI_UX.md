@@ -30,3 +30,25 @@ Analizde tarama çizgisi ve gerçek tek isteğin sürdüğünü anlatan durum va
 
 ## Erişilebilirlik ve performans
 44px minimum hedef, label, dialog, skip link, live status toast, klavye odak halkası ve reduced-motion desteklenir. Rarity metinle ifade edilir. SVG'lerde anlamlı açıklama vardır. Lazy image ve route code splitting uygulanır. Pagination24; katalog belleğe topluca alınmaz. Modal içerikleri ve uzun JSON yatay taşmadan kırılır. WCAG2.2 AA hedeflenir; otomatik kontroller tam uygunluk sertifikası değildir.
+
+## Kartonetli taramada cihaz içi OCR
+
+`Scan.jsx` yalnız `Carded` için `screens/CardedScan.jsx` akışını gösterir; tek kamera/galeri fotoğrafını kullanır. Tesseract.js 7 ve İngilizce LSTM modeli analiz düğmesine basılınca yüklenir. `ocr-assets.js` worker, SIMD/relaxed-SIMD ve standart WASM çekirdeklerini ve dil verisini build çıktısına koyar; runtime üçüncü taraf CDN kullanmaz. Yalnız `/ocr/` yanıtlarında worker için `wasm-unsafe-eval` izni vardır; sayfa script politikası sıkı kalır. Tesseract dil modeli IndexedDB'de önbelleklenir, fotoğraf ve OCR metni saklanmaz/loglanmaz. Varsayılan alt %42 yazı alanıdır; aday bulunmazsa aynı fotoğrafın tamamı yerelde okunur. Farklı kart tasarımları için doğrudan tam fotoğraf seçilebilir.
+
+`ocr/cardText.js` yüksek güvenli tam ürün kodlarını ve kısa model adı adaylarını çıkarır. Logo/seri sıra numarası/telif yılı aday değildir. Mevcut `/catalog` API'si `ocrSku` ile tam kod, yoksa `ocrModel` ile noktalama/büyük-küçük harften arındırılmış tam model eşleşmesi yapar; en fazla beş farklı `variant_id` döner. Renk/jant bilgileriyle son seçim kullanıcıdadır. Aynı SKU çeşitleri birleşmez, otomatik koleksiyon kaydı yapılmaz.
+
+OCR aday vermezse, yalnız Google gönderim izni varsa aynı fotoğraf mevcut Gemini akışına bir kez gider. İzin verilmemişse açık `Gemini ile dene` seçeneği ve izin kutusu sunulur. Hata/kota/boş sonuç tekrar çağrı oluşturmaz; `Elle ara` (debounce ile mevcut katalog API'si) ve `Atla` kullanılabilir. OCR worker'ı işlem sonunda bırakılır. Kartonetsiz prompt, fotoğraf akışı ve alt yüz ek açı davranışı değiştirilmez.
+
+Testler sentetik fotoğraflarla mevcut tarama ekranında çalışır. Gerçek Tesseract, model önbelleği ve ağ istekleri Chrome üzerinde doğrulanır; Gemini çağrıları taklit edilir. Mobil Chrome emülasyonu gerçek iPhone Safari testi değildir; iPhone kamera/galeri, WASM bellek sınırları ve Safari önbellek davranışı gerçek cihazda ayrıca doğrulanmalıdır.
+
+Tarama ekranında `ScanMethod` bilgi kartı işlemin kaynağını açıkça gösterir: cihaz içi görsel tarama (OCR), katalog eşleştirme, AI taraması (Gemini), elle arama. Tamamlanan/önbellekten gelen gerçek AI sonucu ile demo yanıtı ayrıdır. Demo yanıtından aday üretilmez ve gerçek analiz yapılmış gibi gösterilmez; otomatik yeni Gemini denemesi başlatılmaz.
+
+Kartonet tarama ekranı kısa yöntem/durum bilgisi ve tek analiz izni gösterir; teknik açıklamalar ürün akışında yer almaz. Okuma alanı seçimi Tarama ayarları altında açılır. Küçük yazıda önce metin satırları tespit edilir, yalnız bu satırlar büyütülüp iki tek-satır OCR düzeninde yeniden okunur. Çeviri ayıracından sonraki etiketler model adına veya güven ortalamasına katılmaz. Aynı fotoğrafın orijinali korunur. Yerel özel fotoğraf regresyon testi `HOTCOLLECT_OCR_PHOTO` ve `HOTCOLLECT_OCR_EXPECTED_MODEL` ile çalışır; fotoğraf depoya girmez ve bu modda trace/video/otomatik ekran görüntüsü kapalıdır.
+
+## Admin onaylı fotoğraf katkısı
+`PhotoContribution.jsx` detay ekranından veya kartonet taramasında koleksiyona ekleme sonrasında aynı görselle açılır. Araç adı/kod/yıl/renk/jant ve görsel karşılaştırılır; araç doğrulaması ve paylaşım izni önceden işaretli değildir. Gönderim Pending olur, admin onayına kadar katalogda görünmez. `PhotoContributions.jsx` admin panelinde sayfalı kuyruk, görsel ve katalog ayrıntıları, gerekçe, uygunluk doğrulaması ve Onayla/Reddet sağlar. Profil Hot Point toplamını gösterir; onay bildirimi 1 puanı açıklar. Aynı kullanıcı/varyant veya görsel tekrar puan kazandırmaz. Kişisel fotoğraf yükleme ayrı kalır.
+
+Küçük/eğik kartonet model yazıları sparse OCR tarafından hiç bulunamazsa, satır kutusuna bağımlı olmayan alt kartonet bantları yerel olarak büyütülüp tek satır modunda okunur. Geniş ve merkez bantlar sınırlı sayıda denenir; tam kare seçeneği korunur. Güven eşiği ve katalogda normalize tam eşleşme korunur. Bu ön işleme yalnız OCR kopyasında uygulanır; orijinal fotoğraf değişmez ve dışarı gönderilmez.
+
+### Sade kartonet sonuç ekranı
+Eşleşme geldiğinde `CardedScan` yalnız “Aracını seç” başlığını, kompakt görsel/AI/elle arama rozetini ve en fazla beş adayı gösterir. Tarama düğmesi, ayarlar, izin kutusu ve tekrar eden durum metinleri bu aşamada kaldırılır. Kartta jant/kod ve tek “Bu araç” aksiyonu bulunur; koleksiyona/listeye ekleme ve detaylar seçim dialogunda açılır. Hiçbiri/elle arama görünür kalır; yeniden tarama, fotoğraf değiştirme ve atlama “Diğer seçenekler” altındadır. Tekrar tarama seçimi kendiliğinden OCR/AI başlatmaz; mevcut Gemini izin ve tek çağrı sınırı korunur. Kartonetsiz ekran ve iş akışı değişmez.

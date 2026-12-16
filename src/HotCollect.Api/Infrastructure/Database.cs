@@ -34,9 +34,13 @@ public sealed class Database : IAsyncDisposable
         await using var db = await Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         await Execute(db, "SELECT pg_advisory_xact_lock(72915483)", ct);
         // Migration is embedded so publishing and containers use the same reviewed SQL.
-        using var stream = typeof(Database).Assembly.GetManifestResourceStream("HotCollect.Migrations.001.sql")!;
-        using var reader = new StreamReader(stream);
-        await Execute(db, await reader.ReadToEndAsync(ct), ct); await tx.CommitAsync(ct);
+        foreach (var name in typeof(Database).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("HotCollect.Migrations.")).OrderBy(n => n, StringComparer.Ordinal))
+        {
+            using var stream = typeof(Database).Assembly.GetManifestResourceStream(name)!;
+            using var reader = new StreamReader(stream);
+            await Execute(db, await reader.ReadToEndAsync(ct), ct);
+        }
+        await tx.CommitAsync(ct);
     }
     public async Task EnsureUser(string user, CancellationToken ct)
     {

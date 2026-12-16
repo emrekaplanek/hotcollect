@@ -8,7 +8,9 @@
 Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Frontend yeni ekranlar `client/src/screens`; [UI_UX](docs/UI_UX.md), `tokens.css`, `garage.css` korunmalı. Mobile-first,44px hedef, safe area, tema, reduced-motion, erişilebilir dialog; lazy routes/server pagination kullanın.
 - Tarama illüstrasyonları `ScanArtwork.jsx` ve `client/src/assets/scan/` altındadır; `userasset/` orijinallerini koruyun. Bunları katalog fotoğrafı/AI sonucu olarak sunmayın veya kamera pikseline eklemeyin.
+- Kartonetli tarama `CardedScan.jsx` / `ocr/` ile tarayıcıda OCR yapar; mevcut katalog API'sinin `ocrSku`/`ocrModel` aramasında aday yoksa izinle tek Gemini çağrısı kullanır. Kartonetsiz akışı/promptu koruyun. OCR asset paketlemesi `client/ocr-assets.js`; akış ve test sınırları [UI_UX](docs/UI_UX.md).
 - Giriş yapılmamış `/` landing page'dir (`client/src/landing`). Google girişi sağ üstte; ürün tanıtımında mock AI sonuçlarını gerçek gibi sunmayın. Public anchor'ları hash router'dan ayırın; özel API erişimi eklemeyin.
+- Fotoğraf katkısı açık araç doğrulaması+paylaşım izniyle Pending; admin onayında yayın ve tek transaction ile1Hot Point. `photo_rewards` aynı kullanıcı/varyant veya görsele tekrar puanı engeller; [API](docs/API.md).
 - Gemini yalnız backend; mock açıkça etiketli, mock/eksik/belirsiz moderasyon yayımlanamaz. AI katalog kaydı oluşturamaz. Fotoğraf metadata'sını silin; kişisel verileri/key/connection string loglamayın.
 - Google admin rolü `GoogleAdminAuthorization` ile yalnız doğrulanmış provider e-postası veya sabit subject izin listesinden verilir. E-posta listesi private config'de; kişisel hesabı koda gömmeyin. Yerel profil seçimi yalnız doğrulanmış asıl yöneticiye açıktır.
 - Secret/.env/kişisel veri/artifacts commit etmeyin. Göreli yollar/environment kullanın. Normal bağlantıyı test DB'ye yönlendirmeyin; entegrasyon testleri yalnız `hotmigrator_test`.

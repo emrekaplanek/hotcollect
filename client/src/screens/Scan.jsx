@@ -16,6 +16,8 @@ import { Modal, VehicleCard } from "../components";
 import { request, readImage, imageUrl, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
 import ScanArtwork from "../ScanArtwork";
+import CardedScan from "./CardedScan";
+import ScanMethod from "./ScanMethod";
 const angleLabels = {
   Front: "Sağ ön çapraz · 45°",
   Base: "Alt yüz",
@@ -55,7 +57,9 @@ export default function Scan() {
   async function load(file) {
     try {
       const image = await readImage(file);
-      setImages((old) => [...old, image].slice(0, 4));
+      setImages((old) =>
+        type === "Carded" ? [image] : [...old, image].slice(0, 4),
+      );
       setResult(null);
       qualityHint(image).then(setQuality);
     } catch (e) {
@@ -119,7 +123,9 @@ export default function Scan() {
           help={() => setGuide("live")}
           close={() => setCamera(false)}
           capture={(image) => {
-            setImages((old) => [...old, image].slice(0, 4));
+            setImages((old) =>
+              type === "Carded" ? [image] : [...old, image].slice(0, 4),
+            );
             setResult(null);
             qualityHint(image).then(setQuality);
             setCamera(false);
@@ -152,6 +158,7 @@ export default function Scan() {
         </div>
         {type && (
           <button
+            disabled={type === "Carded" && analyzing}
             onClick={() => {
               setType(null);
               setImages([]);
@@ -255,53 +262,72 @@ export default function Scan() {
                   {quality} Bu kontrol yaklaşık bir uyarıdır.
                 </p>
               )}
-              <div className="actions">
-                <button
-                  disabled={analyzing || images.length >= 4}
-                  onClick={() => setCamera(true)}
-                >
-                  <Camera size={18} />
-                  Fotoğraf Çek
-                </button>
-                <button
-                  disabled={analyzing || images.length >= 4}
-                  onClick={() => fileRef.current.click()}
-                >
-                  <ImageIcon size={18} />
-                  Galeriden Ekle
-                </button>
-              </div>
-              <label className="checkbox consent">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
+              {type === "Carded" ? (
+                <CardedScan
+                  image={images[0]}
+                  onBusy={setAnalyzing}
+                  replace={() => fileRef.current.click()}
                 />
-                Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye
-                gönderilmesini onaylıyorum. Kişisel bilgi içermeyen görseller
-                kullanacağım. Genel katalogda yayımlama izni vermiyorum.
-              </label>
-              {session.mock && (
-                <p className="warning">
-                  MOCK MODU · API anahtarı yok. Gerçek görsel tanıma
-                  yapılmayacak ve eşleşme üretilmeyecek.
-                </p>
-              )}
-              <button
-                className="primary full"
-                disabled={analyzing || !images.length || !consent}
-                onClick={analyze}
-              >
-                {analyzing
-                  ? "Fotoğraf ve katalog analizi sürüyor…"
-                  : "Fotoğrafları Analiz Et"}
-              </button>
-              {analyzing && (
-                <p role="status" className="analysis-status">
-                  Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog
-                  adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme
-                  yüzdesi gösterilmez.
-                </p>
+              ) : (
+                <>
+                  <div className="actions">
+                    <button
+                      disabled={analyzing || images.length >= 4}
+                      onClick={() => setCamera(true)}
+                    >
+                      <Camera size={18} />
+                      Fotoğraf Çek
+                    </button>
+                    <button
+                      disabled={analyzing || images.length >= 4}
+                      onClick={() => fileRef.current.click()}
+                    >
+                      <ImageIcon size={18} />
+                      Galeriden Ekle
+                    </button>
+                  </div>
+                  <label className="checkbox consent">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye
+                    gönderilmesini onaylıyorum. Kişisel bilgi içermeyen
+                    görseller kullanacağım. Genel katalogda yayımlama izni
+                    vermiyorum.
+                  </label>
+                  {session.mock && (
+                    <p className="warning">
+                      MOCK MODU · API anahtarı yok. Gerçek görsel tanıma
+                      yapılmayacak ve eşleşme üretilmeyecek.
+                    </p>
+                  )}
+                  <button
+                    className="primary full"
+                    disabled={analyzing || !images.length || !consent}
+                    onClick={analyze}
+                  >
+                    {analyzing
+                      ? "Fotoğraf ve katalog analizi sürüyor…"
+                      : "Fotoğrafları Analiz Et"}
+                  </button>
+                  {analyzing && (
+                    <ScanMethod
+                      method="ai"
+                      title="AI taraması · Gemini"
+                      detail="İzin verdiğin fotoğrafların analiz yanıtı bekleniyor."
+                      working
+                    />
+                  )}
+                  {analyzing && (
+                    <p role="status" className="analysis-status">
+                      Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog
+                      adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme
+                      yüzdesi gösterilmez.
+                    </p>
+                  )}
+                </>
               )}
             </>
           ) : (
@@ -326,6 +352,25 @@ export default function Scan() {
           )}
           {result && (
             <section className="recognition-result">
+              <ScanMethod
+                method="ai"
+                title={
+                  result.result.ai.isMock
+                    ? "AI taraması yapılmadı · Demo sonucu"
+                    : result.cached
+                      ? "AI taraması · Önceki sonuç"
+                      : "AI taraması · Tamamlandı"
+                }
+                detail={
+                  result.result.ai.isMock
+                    ? result.cached
+                      ? "Önceki demo sonucu kullanıldı; fotoğraftan araç özellikleri çıkarılmadı."
+                      : "Örnek yanıt alındı; fotoğraf gerçek Gemini ile analiz edilmedi."
+                    : result.cached
+                      ? "Daha önce alınmış AI sonucu kullanıldı; yeni analiz istenmedi."
+                      : "Fotoğraflar Gemini ile incelendi. Doğru katalog çeşidini sen onaylamalısın."
+                }
+              />
               <div className="section-heading">
                 <h2>Katalog adayları</h2>
                 <span className="status-badge">Kullanıcı onayı gerekiyor</span>
