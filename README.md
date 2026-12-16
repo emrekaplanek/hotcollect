@@ -287,7 +287,7 @@ npm --prefix client run build
 npm --prefix client run test:e2e -- landing.spec.js profile-access.spec.js images.spec.js
 ```
 
-Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen özel garaj testleri yalnız izole test ortamında, `HOTCOLLECT_TEST_STORAGE` depo dışındaki yetkili test oturumunu işaret ettiğinde çalıştırılmalıdır.
+Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen `garage.spec.js` testleri (admin kuyruğu dahil) gerçek veritabanına kayıt yazar. Bu yüzden yalnız `hotmigrator_test` veritabanına bağlı ayrı bir uygulama örneğinde çalışır: `HOTCOLLECT_E2E_ISOLATED=1`, `HOTCOLLECT_TEST_STORAGE` (depo dışındaki yetkili test oturumu) ve 3000 dışındaki bir `HOTCOLLECT_URL` verilmezse atlanır. Günlük kullanılan 3000 portundaki uygulamaya karşı asla çalıştırmayın; bu testlerin eski çalıştırmaları admin kuyruğunda "Admin tarayıcı testi" kayıtları bırakmıştı.
 
 Teknik başvuru belgeleri [mimari ve veri](docs/ARCHITECTURE.md), [API](docs/API.md), [gizlilik](docs/PRIVACY.md) ve [arayüz](docs/UI_UX.md) konularını kapsar. Bu yerel kurulum canlı yayın için hazırlanmadı.
 

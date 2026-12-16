@@ -1,9 +1,17 @@
 import { test, expect } from "@playwright/test";
 test.use({ storageState: process.env.HOTCOLLECT_TEST_STORAGE });
+// These tests create and delete real records. They must never run against the
+// everyday app on port 3000, which uses the real hotmigrator database.
+const isolatedUrl = process.env.HOTCOLLECT_URL || "";
+const isolated =
+  process.env.HOTCOLLECT_TEST_STORAGE &&
+  process.env.HOTCOLLECT_E2E_ISOLATED === "1" &&
+  isolatedUrl &&
+  !/^https?:\/\/(localhost|127\.0\.0\.1):3000\/?$/.test(isolatedUrl);
 test.beforeEach(async ({ page }) => {
   test.skip(
-    !process.env.HOTCOLLECT_TEST_STORAGE,
-    "Requires an isolated authenticated development test session",
+    !isolated,
+    "Requires HOTCOLLECT_E2E_ISOLATED=1, HOTCOLLECT_TEST_STORAGE and a HOTCOLLECT_URL for an app instance on the hotmigrator_test database",
   );
   await page.goto("/#home");
   await expect(page.getByRole("heading", { name: "Garajım" })).toBeVisible();
