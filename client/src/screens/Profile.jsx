@@ -4,6 +4,7 @@ import { request, statuses } from "../lib";
 export default function Profile() {
   const { session, theme, setTheme, act, busy, loadSession, revision } =
     useApp();
+  const points = useResource("/hot-points", revision);
   const photos = useResource("/my-photos", revision);
   return (
     <>
@@ -17,6 +18,13 @@ export default function Profile() {
       </div>
       <div className="profile-grid">
         <section className="panel">
+          <Resource state={points}>
+            {(d) => (
+              <div className="panel">
+                <strong>{d.total}</strong> Hot Point
+              </div>
+            )}
+          </Resource>
           <h2>Görünüm</h2>
           <label>
             Tema tercihi
@@ -48,9 +56,9 @@ export default function Profile() {
         <section className="panel">
           <h2>Hesap ve veri</h2>
           <p>
-            Fotoğrafların varsayılan olarak kişiseldir. Araç tanıma ve katalog
-            fotoğrafı katkısında görseller, onayınla Google Gemini'ye
-            gönderilir.
+            Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller
+            onayınla Google Gemini’ye gönderilir. Katalog katkılarını admin
+            inceler.
           </p>
           <p>
             {session.mock

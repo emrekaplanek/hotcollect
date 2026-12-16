@@ -7,14 +7,13 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
 {
     public async Task<object> Upload(string user, PhotoInput input, bool contribution, CancellationToken ct)
     {
-        if (contribution && (!input.Consent || !input.AiConsent)) throw new AppError(400, "Katalogda paylaşma ve Gemini analiz izinleri açıkça verilmelidir.");
+        if (contribution && (!input.Consent || !input.VariantConfirmed)) throw new AppError(400, "Araç eşleşmesi ve katalogda paylaşma izni açıkça onaylanmalıdır.");
         if (!contribution && input.InstanceId is null && input.ListId is null) throw new AppError(400, "Kişisel fotoğraf için fiziksel kopya veya liste seçin.");
         await using var db = await database.Open(ct); var id = Guid.NewGuid();
-        JsonElement? catalog = null;
         await using (var tx = await db.BeginTransactionAsync(ct))
         {
-            var variants = await Database.Query(db, "SELECT catalog - 'images' AS catalog FROM public.catalog_variants WHERE variant_id=@v", ct, ("v", input.VariantId));
-            if (variants.Count == 0) throw new AppError(404, "Çeşit bulunamadı."); catalog = (JsonElement)variants[0]["catalog"]!;
+            var variants = await Database.Query(db, "SELECT variant_id FROM public.catalog_variants WHERE variant_id=@v", ct, ("v", input.VariantId));
+            if (variants.Count == 0) throw new AppError(404, "Çeşit bulunamadı.");
             if (input.InstanceId is not null && (await Database.Query(db, "SELECT i.id FROM hotcollect.instances i JOIN hotcollect.collection_items c ON c.id=i.item_id WHERE i.id=@id AND c.user_id=@u AND c.variant_id=@v", ct, ("id", input.InstanceId), ("u", user), ("v", input.VariantId))).Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
             if (input.ListId is not null && (await Database.Query(db, "SELECT l.id FROM hotcollect.lists l JOIN hotcollect.list_items li ON li.list_id=l.id WHERE l.id=@id AND l.user_id=@u AND li.variant_id=@v", ct, ("id", input.ListId), ("u", user), ("v", input.VariantId))).Count == 0) throw new AppError(404, "Liste kaydı bulunamadı.");
             if (contribution)
@@ -34,14 +33,41 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
             {
                 await Database.Execute(db, "UPDATE hotcollect.photos SET bytes=@b WHERE id=@id", ct, ("b", bytes), ("id", id)); return new { id, status = "Private" };
             }
-            await usage.Reserve(user, ct);
-            var result = await analyzer.Analyze([new("image/jpeg", Convert.ToBase64String(bytes))], "Loose", catalog, ct);
-            var m = result.Features.ModerationResult;
-            var status = !result.IsMock && m is { Status: "Approved", Safe: true, CorrectVariant: true, SufficientQuality: true } ? "Approved" : m is { Status: "Rejected" } ? "Rejected" : "Inconclusive";
-            var changed = await Database.Execute(db, "UPDATE hotcollect.photos SET bytes=@b,status=@s,moderation=@m::jsonb WHERE id=@id AND status='Processing' AND consent", ct, ("b", status == "Approved" ? bytes : Array.Empty<byte>()), ("s", status), ("m", JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web))), ("id", id));
-            return new { id, status = changed == 0 ? "Removed" : status, isMock = result.IsMock };
+            var confirmation = JsonSerializer.Serialize(new { variantConfirmed = true, sharingGranted = true });
+            var changed = await Database.Execute(db, "UPDATE hotcollect.photos SET bytes=@b,status='Pending',moderation=@m::jsonb WHERE id=@id AND status='Processing' AND consent", ct, ("b", bytes), ("m", confirmation), ("id", id));
+            return new { id, status = changed == 0 ? "Removed" : "Pending" };
         }
         catch { await Database.Execute(db, "UPDATE hotcollect.photos SET status='Failed',bytes=@b WHERE id=@id AND status IN ('Processing','Private')", CancellationToken.None, ("id", id), ("b", Array.Empty<byte>())); throw; }
+    }
+    public async Task<object> Review(string admin, Guid id, PhotoReviewInput input, CancellationToken ct)
+    {
+        var reason = input.Reason?.Trim() ?? "";
+        if (input.Decision is not ("Approved" or "Rejected") || reason.Length > 1000)
+            throw new AppError(400, "Geçerli bir karar gereklidir.");
+        if (input.Decision == "Rejected" && reason.Length == 0) throw new AppError(400, "Reddetme gerekçesi gereklidir.");
+        if (input.Decision == "Approved" && !input.Confirmed) throw new AppError(400, "Fotoğrafın doğru çeşide ait, uygun ve kişisel bilgi içermediğini doğrulayın.");
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        var rows = await Database.Query(db, "SELECT user_id,variant_id,bytes,moderation FROM hotcollect.photos WHERE id=@id AND status='Pending' AND consent FOR UPDATE", ct, ("id", id));
+        if (rows.Count == 0) throw new AppError(409, "Katkı artık onay beklemiyor veya paylaşım izni geri çekilmiş.");
+        var row = rows[0]; var owner = (string)row["user_id"]!; var variant = (Guid)row["variant_id"]!;
+        var confirmation = (JsonElement?)row["moderation"];
+        if (((byte[])row["bytes"]!).Length == 0 || confirmation is null || !confirmation.Value.TryGetProperty("variantConfirmed", out var confirmed) || confirmed.ValueKind != JsonValueKind.True)
+            throw new AppError(409, "Kullanıcı doğrulaması veya fotoğraf eksik.");
+        var points = 0;
+        if (input.Decision == "Approved")
+        {
+            // Ledger is immutable: withdrawal/re-upload cannot award the same contribution twice.
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData((byte[])row["bytes"]!));
+            points = await Database.Execute(db, "INSERT INTO hotcollect.photo_rewards(photo_id,user_id,variant_id,image_hash) VALUES(@id,@u,@v,@hash) ON CONFLICT DO NOTHING", ct, ("id", id), ("u", owner), ("v", variant), ("hash", hash));
+        }
+        await Database.Execute(db, "UPDATE hotcollect.photos SET status=@s,bytes=CASE WHEN @s='Rejected' THEN @empty ELSE bytes END,moderation=moderation || @review::jsonb WHERE id=@id", ct,
+            ("s", input.Decision), ("empty", Array.Empty<byte>()), ("id", id), ("review", JsonSerializer.Serialize(new { reviewedBy = admin, reviewedAt = DateTimeOffset.UtcNow, decision = input.Decision, reason })));
+        await Database.Execute(db, "INSERT INTO hotcollect.audit(id,admin_id,action,record_id,reason,before_value,after_value) VALUES(@key,@a,'photo.review',@id,@r,@before::jsonb,@after::jsonb)", ct,
+            ("key", Guid.NewGuid()), ("a", admin), ("id", id), ("r", reason), ("before", "{\"status\":\"Pending\"}"), ("after", JsonSerializer.Serialize(new { status = input.Decision, hotPointsAwarded = points })));
+        var message = input.Decision == "Approved" ? "Fotoğrafın onaylandı." + (points == 1 ? " 1 Hot Point kazandın!" : "") : "Fotoğraf katkın reddedildi: " + reason;
+        await Database.Execute(db, "INSERT INTO hotcollect.notifications(id,user_id,message,variant_id) VALUES(@id,@u,@m,@v)", ct, ("id", Guid.NewGuid()), ("u", owner), ("m", message), ("v", variant));
+        await tx.CommitAsync(ct);
+        return new { status = input.Decision, hotPointsAwarded = points };
     }
     public async Task<byte[]> Get(string user, bool admin, Guid id, CancellationToken ct)
     {

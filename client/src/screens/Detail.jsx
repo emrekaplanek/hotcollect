@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
-import { request, defaultInstance, readImage } from "../lib";
+import { request, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
+import PhotoContribution from "./PhotoContribution";
 export default function Detail({ id }) {
-  const { revision, chooseList, act, busy, notify } = useApp(),
+  const { revision, chooseList, act, busy } = useApp(),
     state = useResource("/catalog/" + id, revision);
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
@@ -113,7 +114,11 @@ export default function Detail({ id }) {
               </Modal>
             )}
             {contribute && (
-              <Contribution variantId={id} close={() => setContribute(false)} />
+              <PhotoContribution
+                catalog={c}
+                variantId={id}
+                close={() => setContribute(false)}
+              />
             )}
             {report && (
               <Modal
@@ -169,70 +174,5 @@ export default function Detail({ id }) {
         );
       }}
     </Resource>
-  );
-}
-function Contribution({ variantId, close }) {
-  const { act, busy, notify } = useApp();
-  const [image, setImage] = useState(null);
-  return (
-    <Modal title="Katalog Fotoğrafı Katkısı" close={close}>
-      <form
-        className="form"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!image) return notify("Fotoğraf seçin.");
-          const result = await act(() =>
-            request("/photo-contributions", {
-              variantId,
-              image,
-              consent: true,
-              aiConsent: true,
-            }),
-          );
-          if (result) {
-            notify(
-              result.status === "Approved"
-                ? "Fotoğraf katalogda yayımlandı."
-                : `Fotoğraf yayımlanmadı. Sonuç: ${result.status}${result.isMock ? " · Mock analiz" : ""}`,
-            );
-            close();
-          }
-        }}
-      >
-        <p>
-          Yalnızca kendi çektiğin ve paylaşma hakkına sahip olduğun fotoğrafı
-          gönder. İnsan, yansıma ve kişisel bilgi içermeyen sade bir arka plan
-          kullan.
-        </p>
-        <label>
-          Fotoğraf
-          <input
-            required
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={async (e) => {
-              try {
-                setImage(await readImage(e.target.files[0]));
-              } catch (err) {
-                notify(err.message);
-              }
-            }}
-          />
-        </label>
-        <label className="checkbox">
-          <input required type="checkbox" />
-          Fotoğrafın bana ait olduğunu ve genel katalogda yayımlanmasına izin
-          verdiğimi onaylıyorum. İznimi Profil'den geri çekebilirim.
-        </label>
-        <label className="checkbox">
-          <input required type="checkbox" />
-          Fotoğrafın içeriğini ve seçilen çeşitle eşleşip eşleşmediğini kontrol
-          etmek için Google Gemini'ye gönderilmesine izin veriyorum.
-        </label>
-        <button className="primary" disabled={busy}>
-          {busy ? "Kontrol ediliyor…" : "Katkıyı Gönder"}
-        </button>
-      </form>
-    </Modal>
   );
 }

@@ -2,7 +2,7 @@ using System.Text.Json;
 namespace HotCollect.Domain;
 
 public sealed class AppError(int status, string message) : Exception(message) { public int Status { get; } = status; }
-public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24);
+public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false);
 public record InstanceInput(string Condition = "Unknown", string Packaging = "Unknown", decimal? PurchasePrice = null, string Currency = "TRY", DateOnly? PurchaseDate = null, string Notes = "", int Version = 1)
 {
     public void Validate()
@@ -19,7 +19,7 @@ public record VerificationInput(Guid AnalysisId, string Description = "");
 public record SupplementInput(Guid AnalysisId, string Description, int Version);
 public record PhotoCorrectionInput(Guid VariantId, string Reason);
 public record ReviewInput(string Status, string Notes, Guid? VariantId, int Version, Guid? RelatedId = null);
-public record PhotoInput(Guid VariantId, ScanImage Image, bool Consent = false, Guid? InstanceId = null, Guid? ListId = null, bool AiConsent = false);
+public record PhotoInput(Guid VariantId, ScanImage Image, bool Consent = false, Guid? InstanceId = null, Guid? ListId = null, bool AiConsent = false, bool VariantConfirmed = false);
 public record ReportInput(string Reason, string Notes = "");
 public record ReasonInput(string Reason);
 public record Features
@@ -46,3 +46,5 @@ public record Moderation(string Status, bool? Safe, bool? CorrectVariant, bool? 
 public record AiAnalysis(Features Features, bool IsMock, string Model, int? Tokens);
 public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] Reasons, Guid? PhotoId = null);
 public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }
+
+public record PhotoReviewInput(string Decision, string? Reason, bool Confirmed = false);

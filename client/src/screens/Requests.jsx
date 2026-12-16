@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import PhotoContributions from "./PhotoContributions";
 import AdminCatalog from "./AdminCatalog";
 import { useApp, useResource, Resource } from "../App";
 import { Empty, Modal } from "../components";
@@ -122,6 +123,7 @@ export default function Requests({ admin = false }) {
       )}
       {admin && (
         <>
+          <PhotoContributions />
           <AdminCatalog />
           <section>
             <h2>Fotoğraf Şikâyetleri</h2>

@@ -287,6 +287,23 @@ npm --prefix client run build
 npm --prefix client run test:e2e -- landing.spec.js profile-access.spec.js images.spec.js
 ```
 
-Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen özel garaj testleri yalnız izole test ortamında, `HOTCOLLECT_TEST_STORAGE` depo dışındaki yetkili test oturumunu işaret ettiğinde çalıştırılmalıdır.
+Tarayıcı testleri kurulu Chrome ve çalışan yerel uygulama ister. Profil ve detay testlerinde sentetik yanıtlar kullanılır. Kayıt ekleyip silebilen `garage.spec.js` testleri (admin kuyruğu dahil) gerçek veritabanına kayıt yazar. Bu yüzden yalnız `hotmigrator_test` veritabanına bağlı ayrı bir uygulama örneğinde çalışır: `HOTCOLLECT_E2E_ISOLATED=1`, `HOTCOLLECT_TEST_STORAGE` (depo dışındaki yetkili test oturumu) ve 3000 dışındaki bir `HOTCOLLECT_URL` verilmezse atlanır. Günlük kullanılan 3000 portundaki uygulamaya karşı asla çalıştırmayın; bu testlerin eski çalıştırmaları admin kuyruğunda "Admin tarayıcı testi" kayıtları bırakmıştı.
 
 Teknik başvuru belgeleri [mimari ve veri](docs/ARCHITECTURE.md), [API](docs/API.md), [gizlilik](docs/PRIVACY.md) ve [arayüz](docs/UI_UX.md) konularını kapsar. Bu yerel kurulum canlı yayın için hazırlanmadı.
+
+### Kartonet OCR geliştirme kontrolü
+
+Kartonetli tarama Tesseract.js ile önce tarayıcıda çalışır. `npm ci` İngilizce model paketini de kurar; Vite build worker/model/WASM dosyalarını uygulamanın `/ocr/` yoluna ekler. Ayrı model indirme betiği veya dış CDN ayarı gerekmez. Yeni bağımlılıklardan sonra Docker imajını yeniden build edin. Fotoğraf OCR için yüklenmez; Google izni verilmişse ve yerel katalog adayı bulunamamışsa aynı fotoğraf Gemini'ye bir kez gönderilir. Kartonetsiz akış aynı kalır.
+
+```powershell
+node --test client/tests/card-text.test.mjs
+npm --prefix client run test:e2e -- carded-ocr.spec.js
+```
+
+Bu ekran testleri API yanıtlarını taklit eder; gerçek Gemini kotası tüketmez ve gerçek koleksiyona yazmaz. Gerçek OCR testi sentetik kartonet yazısını cihazın tarayıcısında okur. iPhone Safari gerçek cihaz testi henüz yapılmamıştır.
+
+### Admin onaylı fotoğraf katkısı ve Hot Point
+
+Kullanıcı araç eşleşmesini ve fotoğrafının ekosistemde kullanımını onaylar. Fotoğraf admin kuyruğuna gider; bu işlem Gemini kullanmaz. Admin paneli > Fotoğraf Katkıları üzerinden görseli ve varyantı inceleyip gerekçeyle onaylayın/reddedin. İlk uygun onay 1 Hot Point kazandırır; toplam Profil’de görünür. Aynı kullanıcı/varyant veya aynı görsel yeniden puan kazandırmaz. İzin geri çekilmesi fotoğrafı siler, kazanılmış puanı korur. Eski onaylara otomatik puan verilmez.
+
+`migrations/002_photo_rewards.sql` yalnız HotCollect ödül tablosu ve kuyruk indeksini ekler. Katalog kimliklerini/verileri değiştirmez. Mevcut `Database__AutoMigrate=true` ile `docker compose up -d --build --wait app` başlangıcında001ve002 sıralı/idempotent uygulanır. Yeni ortam değişkeni gerekmez. Test: `python scripts/test-postgres.py`; arayüz: `npm --prefix client run test:e2e -- photo-contributions.spec.js`. Ekran testleri sentetik fotoğraf ve API yanıtları kullanır; gerçek Gemini veya üretim koleksiyonuna yazmaz. iPhone Safari gerçek cihaz doğrulaması yapılmamıştır.

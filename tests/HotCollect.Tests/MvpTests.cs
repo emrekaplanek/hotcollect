@@ -144,17 +144,39 @@ public class MvpTests
         using var f=new MvpFactory();using var c=f.Client();Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Carded",[Image()],false))).StatusCode);Assert.Equal(0,f.Analyzer.Calls);
         f.Analyzer.Error=new AppError(504,"Gemini zaman aşımı");Assert.Equal(HttpStatusCode.GatewayTimeout,(await c.PostAsJsonAsync("/api/v1/recognitions",new RecognitionInput("Carded",[Image()],true))).StatusCode);
     }
-    [PostgresFact] public async Task PhotoContributionsFailClosedAndConsentCanBeWithdrawn()
+    [PostgresFact] public async Task PhotoApprovalAwardsExactlyOnePointAndRequiresUserAndAdminConfirmation()
     {
-        using var f=new MvpFactory();using var c=f.Client();var v=await Variant(c,"HWT05");var photo=new PhotoInput(v,Image(),true,AiConsent:true);
-        var result=await c.PostAsJsonAsync("/api/v1/photo-contributions",photo);Assert.Equal(HttpStatusCode.OK,result.StatusCode);Assert.Equal("Inconclusive",(string)(await result.Content.ReadFromJsonAsync<JsonObject>())!["status"]!);
-        Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo with { Consent=false })).StatusCode);
-        f.Analyzer.Result=new(new Features{ModerationResult=new("Approved",true,true,true,[])},false,"fake",1);
-        var approved=await c.PostAsJsonAsync("/api/v1/photo-contributions",photo);var id=(string)(await approved.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
-        var calls=f.Analyzer.Calls;Assert.Equal(HttpStatusCode.Conflict,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo)).StatusCode);Assert.Equal(calls,f.Analyzer.Calls);
-        await c.DeleteAsync("/api/v1/photos/"+id);Assert.Equal(HttpStatusCode.NotFound,(await c.GetAsync("/api/v1/photos/"+id)).StatusCode);Assert.Equal(HttpStatusCode.OK,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo)).StatusCode);
-        // Remove test contribution so the shared test catalog remains open for future runs.
-        var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
+        using var f=new MvpFactory(); using var c=f.Client(); using var other=f.Client(f.UserId+"-other"); using var admin=f.Client(f.UserId+"-admin",true);
+        var v=await Variant(c,"HWT05"); var photo=new PhotoInput(v,Image(),true,VariantConfirmed:true);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo with {Consent=false})).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo with {VariantConfirmed=false})).StatusCode);
+        async Task<string> Submit() { var r=await c.PostAsJsonAsync("/api/v1/photo-contributions",photo);r.EnsureSuccessStatusCode();var data=(await r.Content.ReadFromJsonAsync<JsonObject>())!;Assert.Equal("Pending",(string)data["status"]!);return (string)data["id"]!; }
+        async Task<int> Points() => (int)(await c.GetFromJsonAsync<JsonObject>("/api/v1/hot-points"))!["total"]!;
+        var id=await Submit();
+        try {
+            Assert.Equal(0,await Points()); Assert.Equal(0,f.Analyzer.Calls);
+            Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,(await admin.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/photo-contributions")).StatusCode);
+            var review=new PhotoReviewInput("Approved",null,true); var path="/api/v1/admin/photo-contributions/"+id+"/review";
+            Assert.Equal(HttpStatusCode.Forbidden,(await c.PutAsJsonAsync(path,review)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync(path,review with{Confirmed=false})).StatusCode);
+            Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/photo-contributions"))!,p=>(string?)p!["id"]==id);
+            var results=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>admin.PutAsJsonAsync(path,review)));
+            Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(3,results.Count(r=>r.StatusCode==HttpStatusCode.Conflict));
+            Assert.Equal(1,await Points());Assert.Equal(HttpStatusCode.OK,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);
+            Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!,a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.review");
+            await c.DeleteAsync("/api/v1/photos/"+id);
+            id=await Submit();
+            var repeat=await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",review);repeat.EnsureSuccessStatusCode();Assert.Equal(0,(int)(await repeat.Content.ReadFromJsonAsync<JsonObject>())!["hotPointsAwarded"]!);Assert.Equal(1,await Points());
+            await c.DeleteAsync("/api/v1/photos/"+id); id=await Submit();
+            Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Rejected","  "))).StatusCode);
+            var rejected=await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Rejected","Yanlış varyant"));rejected.EnsureSuccessStatusCode();Assert.Equal(1,await Points());Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            id=await Submit();await c.DeleteAsync("/api/v1/photos/"+id);
+            Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",review)).StatusCode);
+            Assert.Equal(1,await Points());Assert.Equal(0,f.Analyzer.Calls);
+        } finally { var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!); }
     }
     [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()
     {
@@ -172,7 +194,7 @@ public class MvpTests
         var personal=await (await c.PostAsJsonAsync("/api/v1/photos",new PhotoInput(v,Image(),ListId:list))).Content.ReadFromJsonAsync<JsonObject>();var privateId=(string)personal!["id"]!;
         Assert.Equal(HttpStatusCode.OK,(await c.GetAsync("/api/v1/photos/"+privateId)).StatusCode);Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+privateId)).StatusCode);
         f.Analyzer.Result=new(new Features{ModerationResult=new("Approved",true,true,true,[])},false,"fake",10);
-        var contribution=new PhotoInput(v,Image(),true,AiConsent:true);var results=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>c.PostAsJsonAsync("/api/v1/photo-contributions",contribution)));Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(1,f.Analyzer.Calls);
+        var contribution=new PhotoInput(v,Image(),true,VariantConfirmed:true);var results=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>c.PostAsJsonAsync("/api/v1/photo-contributions",contribution)));Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(0,f.Analyzer.Calls);
         var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
     }
     [Fact] public void AdminCatalogRequiresManufacturerSource()

@@ -1,0 +1,96 @@
+.scan-method {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  min-width: 0;
+}
+.scan-method > svg {
+  flex: 0 0 auto;
+  color: var(--accent-text);
+}
+.scan-method > div {
+  flex: 1;
+  min-width: 0;
+}
+.scan-method h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.scan-method p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.scan-method > .status-badge {
+  flex: 0 0 auto;
+}
+@media (max-width: 420px) {
+  .scan-method {
+    flex-wrap: wrap;
+  }
+  .scan-method > div {
+    flex-basis: calc(100% - 36px);
+  }
+  .scan-method > .status-badge {
+    margin-left: 36px;
+  }
+}
+
+/* Successful carded scans prioritise the choice, with only a small method badge. */
+.carded-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.carded-result-heading h2 {
+  margin: 0;
+}
+.scan-method.compact {
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.scan-method.compact > div {
+  flex-basis: auto;
+}
+.scan-method.compact h3 {
+  font-size: 13px;
+  margin: 0;
+}
+.carded-result-options {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+.carded-result-options details {
+  min-width: 0;
+}
+.carded-result-options summary {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.carded-result-options .actions {
+  margin-top: var(--space-sm);
+}
+
+.carded-result-options details[open] summary > svg {
+  transform: rotate(180deg);
+}
