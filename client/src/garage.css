@@ -429,6 +429,17 @@ section {
   border: 0;
   background: transparent;
 }
+.vehicle-card footer .icon-button.danger {
+  display: inline-grid;
+  place-items: center;
+  margin-left: auto;
+  border-radius: var(--r-sm);
+  transition: background var(--motion);
+}
+.vehicle-card footer .icon-button.danger:hover:not(:disabled),
+.vehicle-card footer .icon-button.danger:focus-visible {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+}
 .rarity {
   position: absolute;
   top: 9px;

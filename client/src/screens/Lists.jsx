@@ -100,11 +100,12 @@ export default function Lists({ id }) {
                           Taşı
                         </button>
                         <button
-                          className="danger"
+                          className="icon-button danger"
                           aria-label={i.catalog.title + " listeden çıkar"}
+                          title="Listeden çıkar"
                           onClick={() => setRemove({ item: i })}
                         >
-                          Çıkar
+                          <Trash2 size={18} aria-hidden="true" />
                         </button>
                         <label className="button small">
                           Fotoğraf

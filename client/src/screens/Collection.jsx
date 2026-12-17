@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource, Kpi } from "../App";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal } from "../components";
@@ -328,14 +328,15 @@ export default function Collection() {
                           Listeye Taşı
                         </button>
                         <button
-                          className="danger"
+                          className="icon-button danger"
                           disabled={busy}
                           aria-label={
                             item.catalog.title + " koleksiyondan çıkar"
                           }
+                          title="Koleksiyondan çıkar"
                           onClick={() => setDrop(item)}
                         >
-                          Çıkar
+                          <Trash2 size={18} aria-hidden="true" />
                         </button>
                       </div>
                     }
