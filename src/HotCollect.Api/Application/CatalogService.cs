@@ -7,7 +7,7 @@ public sealed class CatalogService(Database database)
 {
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
     {
-        if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 60 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
+        if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 200 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
         if (q.OcrFuzzy is not null || q.OcrAnchor is not null) return await Fuzzy(q.OcrFuzzy, q.OcrAnchor, user, ct);
         var ocr = q.OcrSku is not null || q.OcrModel is not null;
         if (q.OcrSku is not null && !System.Text.RegularExpressions.Regex.IsMatch(q.OcrSku, "^[A-Za-z]{3}[0-9]{2}$"))

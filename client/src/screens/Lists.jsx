@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Heart, Plus, Pencil, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource, go } from "../App";
-import { Empty, VehicleCard, Modal, Pager } from "../components";
+import { Empty, VehicleCard, Modal, Pager, usePageSize } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
 export default function Lists({ id }) {
@@ -10,9 +10,10 @@ export default function Lists({ id }) {
     [remove, setRemove] = useState(null),
     [purchase, setPurchase] = useState(null),
     [moving, setMoving] = useState(null),
-    [page, setPage] = useState(1);
+    [page, setPage] = useState(1),
+    [pageSize, setPageSize] = usePageSize();
   const state = useResource(
-    id ? `/lists/${id}/items?page=${page}` : "/lists",
+    id ? `/lists/${id}/items?page=${page}&pageSize=${pageSize}` : "/lists",
     revision,
   );
   return (
@@ -138,7 +139,13 @@ export default function Lists({ id }) {
                   />
                 ))}
               </div>
-              <Pager page={page} total={d.total} setPage={setPage} />
+              <Pager
+                page={page}
+                total={d.total}
+                size={pageSize}
+                setPage={setPage}
+                setSize={setPageSize}
+              />
             </>
           ) : (
             <Empty

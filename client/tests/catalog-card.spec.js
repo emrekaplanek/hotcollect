@@ -10,7 +10,7 @@ const item = {
   owned: false,
 };
 
-async function setup(page) {
+async function setup(page, catalogQueries = []) {
   const writes = [];
   await page.route("**/api/v1/**", (route) => {
     const req = route.request(),
@@ -24,8 +24,15 @@ async function setup(page) {
       json = { authenticated: true, name: "Test", admin: false };
     else if (path.endsWith("/notifications")) json = [];
     else if (path === "/api/v1/lists") json = lists;
-    else if (path === "/api/v1/catalog")
-      json = { items: [item], total: 1, page: 1 };
+    else if (path === "/api/v1/catalog") {
+      const p = Object.fromEntries(new URL(req.url()).searchParams);
+      catalogQueries.push(p);
+      json = {
+        items: [item],
+        total: catalogQueries.paged ? 630 : 1,
+        page: Number(p.page || 1),
+      };
+    }
     return route.fulfill({ json });
   });
   return writes;
@@ -58,4 +65,30 @@ test("catalog card adds to collection and to a chosen list", async ({
   expect(writes.find((w) => w.path === "/api/v1/lists/l2/items").body).toEqual({
     variantId: "v1",
   });
+});
+
+test("catalog pages are numbered and the page size can be chosen", async ({
+  page,
+}) => {
+  const queries = [];
+  queries.paged = true;
+  await setup(page, queries);
+  await page.goto("/#catalog");
+  const pager = page.getByRole("navigation", { name: "Sayfalama" });
+  await expect(pager.getByRole("button", { name: "Sayfa 1" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(pager.getByRole("button", { name: "Sayfa 21" })).toBeVisible();
+  expect(queries.at(-1).pageSize).toBe("30");
+  await pager.getByRole("button", { name: "Sayfa 21" }).click();
+  await expect.poll(() => queries.at(-1)?.page).toBe("21");
+  await expect(pager.getByRole("button", { name: "Sayfa 19" })).toBeVisible();
+  await pager.getByLabel("Sayfa başına").selectOption("100");
+  await expect.poll(() => queries.at(-1)?.pageSize).toBe("100");
+  expect(queries.at(-1).page).toBe("1");
+  await expect(pager.getByRole("button", { name: "Sayfa 7" })).toBeVisible();
+  await expect(pager.getByRole("button", { name: "Sayfa 8" })).toHaveCount(0);
+  await page.reload();
+  await expect.poll(() => queries.at(-1)?.pageSize).toBe("100");
 });

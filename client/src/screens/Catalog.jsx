@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
-import { VehicleCard, Empty, Pager, Modal } from "../components";
+import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 export default function Catalog() {
   const { revision, open, collect, chooseList } = useApp();
   const initial = Object.fromEntries(
@@ -11,9 +11,12 @@ export default function Catalog() {
     [term, setTerm] = useState(initial.q || ""),
     [filters, setFilters] = useState(initial),
     [page, setPage] = useState(1),
+    [pageSize, setPageSize] = usePageSize(),
     [drawer, setDrawer] = useState(false),
     [sort, setSort] = useState("name");
   useEffect(() => {
+    // Only a changed search resets paging; otherwise an early page click is undone.
+    if (q === term) return;
     const t = setTimeout(() => {
       setTerm(q);
       setPage(1);
@@ -25,7 +28,7 @@ export default function Catalog() {
     q: term,
     sort,
     page,
-    pageSize: 24,
+    pageSize,
   });
   const state = useResource("/catalog?" + params, revision),
     facets = useResource("/catalog/facets");
@@ -160,7 +163,13 @@ export default function Catalog() {
                   />
                 ))}
               </div>
-              <Pager page={page} total={d.total} setPage={setPage} />
+              <Pager
+                page={page}
+                total={d.total}
+                size={pageSize}
+                setPage={setPage}
+                setSize={setPageSize}
+              />
             </>
           ) : (
             <Empty

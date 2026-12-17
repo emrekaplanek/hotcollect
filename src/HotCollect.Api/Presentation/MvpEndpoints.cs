@@ -64,7 +64,7 @@ public static class MvpEndpoints
         api.MapPost("/lists", async (ListInput i, ClaimsPrincipal u, ListService s, CancellationToken ct) => Results.Ok(new { id = await s.Save(User(u), null, i, ct) }));
         api.MapPut("/lists/{id:guid}", async (Guid id, ListInput i, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.Save(User(u), id, i, ct); return Results.NoContent(); });
         api.MapDelete("/lists/{id:guid}", async (Guid id, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.Delete(User(u), id, ct); return Results.NoContent(); });
-        api.MapGet("/lists/{id:guid}/items", (Guid id, int? page, ClaimsPrincipal u, ListService s, CancellationToken ct) => s.Items(User(u), id, page ?? 1, ct));
+        api.MapGet("/lists/{id:guid}/items", (Guid id, int? page, int? pageSize, ClaimsPrincipal u, ListService s, CancellationToken ct) => s.Items(User(u), id, page ?? 1, ct, pageSize ?? 24));
         api.MapPost("/lists/{id:guid}/items", async (Guid id, VariantInput i, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.ChangeItem(User(u), id, i.VariantId, false, ct); return Results.NoContent(); });
         api.MapDelete("/lists/{id:guid}/items/{variant:guid}", async (Guid id, Guid variant, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.ChangeItem(User(u), id, variant, true, ct); return Results.NoContent(); });
         api.MapPost("/lists/{id:guid}/items/{variant:guid}/move", async (Guid id, Guid variant, MoveInput i, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.MoveItem(User(u), id, variant, i.TargetListId, ct); return Results.NoContent(); });

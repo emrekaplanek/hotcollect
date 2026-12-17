@@ -67,3 +67,6 @@ Gövde metni Inter, başlıklar Plus Jakarta Sans (her ikisi variable, `@fontsou
 
 ## Katalog kartları
 Fotoğraf kartın içinde 8px iç boşlukla ve yuvarlatılmış köşeyle durur. Alt kısımda turuncu "Koleksiyonuma Ekle" (sahip olunan araçta "Kopya Ekle", dar kartlarda "Ekle") düğmesi kondisyon/ambalaj formunu açar; yanındaki kare + düğmesi kullanıcının listelerini gösteren "Listeme Ekle" penceresini açar. Koleksiyon ve liste kartlarında yalnız + düğmesi vardır. Üzerine gelince kenarlık yavaşça parlayan neon turuncuya döner.
+
+## Sayfalama
+Katalog, Koleksiyonum ve liste detayında numaralı sayfalama vardır: ilk ve son sayfa ile seçili sayfanın iki yanındaki sayfalar gösterilir, araya "…" konur. Telefonda Önceki/Sonraki yalnız ok simgesiyle görünür. "Sayfa başına" seçimi (30, 50, 80, 100, 200 araç) üç ekranda ortaktır, tarayıcıda hatırlanır ve değişince ilk sayfaya dönülür.

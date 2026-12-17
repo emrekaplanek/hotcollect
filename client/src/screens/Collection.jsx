@@ -3,7 +3,7 @@ import { useApp, useResource, Resource, Kpi } from "../App";
 import { Trash2, X } from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
-import { VehicleCard, Empty, Pager, Modal } from "../components";
+import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
 export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   const [i, setI] = useState({ ...defaultInstance, ...initial });
@@ -110,6 +110,7 @@ export default function Collection() {
   const [q, setQ] = useState(initial.get("q") || ""),
     [term, setTerm] = useState(initial.get("q") || ""),
     [page, setPage] = useState(1),
+    [pageSize, setPageSize] = usePageSize(),
     [filters, setFilters] = useState(() =>
       Object.fromEntries(
         [...initial].filter(([k]) =>
@@ -131,6 +132,8 @@ export default function Collection() {
     [drop, setDrop] = useState(null),
     [moving, setMoving] = useState(null);
   useEffect(() => {
+    // Only a changed search resets paging; otherwise an early page click is undone.
+    if (q === term) return;
     const t = setTimeout(() => {
       setTerm(q);
       setPage(1);
@@ -203,7 +206,8 @@ export default function Collection() {
       : []),
   ];
   const state = useResource(
-      "/collection?" + new URLSearchParams({ ...filters, q: term, page }),
+      "/collection?" +
+        new URLSearchParams({ ...filters, q: term, page, pageSize }),
       revision,
     ),
     stats = useResource("/statistics", revision);
@@ -343,7 +347,13 @@ export default function Collection() {
                   />
                 ))}
               </div>
-              <Pager page={page} total={d.total} setPage={setPage} />
+              <Pager
+                page={page}
+                total={d.total}
+                size={pageSize}
+                setPage={setPage}
+                setSize={setPageSize}
+              />
             </>
           ) : (
             <Empty

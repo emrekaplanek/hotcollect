@@ -7,14 +7,14 @@ public sealed class CollectionService(Database database)
 {
     public async Task<object> Read(string user, CollectionQuery query, CancellationToken ct)
     {
-        if (query.Page < 1 || query.Page > 100000 || query.Q?.Length > 160 || query.Value?.Length > 160 || query.ScopeYear?.Length > 16 || query.ScopeSegment?.Length > 160 ||
+        if (query.Page < 1 || query.Page > 100000 || query.PageSize is < 1 or > 200 || query.Q?.Length > 160 || query.Value?.Length > 160 || query.ScopeYear?.Length > 16 || query.ScopeSegment?.Length > 160 ||
             query.Rarity is not (null or "" or "rare" or "Treasure Hunt" or "Super Treasure Hunt") || query.Packaging is not (null or "" or "Carded" or "Loose" or "Unknown") ||
             query.Stat is not (null or "" or "brand" or "year" or "series" or "monthly" or "yearly" or "spending" or "unpriced" or "dateFallback" or "completedSeries" or "seriesScope"))
             throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
         if ((query.Stat == "monthly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}-(0[1-9]|1[0-2])\z")) ||
             (query.Stat == "yearly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}\z")))
             throw new AppError(400, "Geçersiz edinim dönemi.");
-        var args = new List<(string, object?)> { ("u", user), ("q", query.Q ?? ""), ("r", query.Rarity ?? ""), ("offset", (query.Page - 1) * 24) };
+        var args = new List<(string, object?)> { ("u", user), ("q", query.Q ?? ""), ("r", query.Rarity ?? ""), ("offset", (query.Page - 1) * query.PageSize), ("limit", query.PageSize) };
         var clauses = new List<string> {
             "c.user_id=@u",
             "(@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%')",
@@ -51,8 +51,8 @@ public sealed class CollectionService(Database database)
         var where = string.Join(" AND ", clauses);
         await using var db = await database.Open(ct);
         var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args.ToArray());
-        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT count(*) FROM hotcollect.instances i WHERE {copyWhere}) AS matching_quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT 24 OFFSET @offset", ct, args.ToArray());
-        return new { items, total = count[0]["total"], page = query.Page, pageSize = 24 };
+        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT count(*) FROM hotcollect.instances i WHERE {copyWhere}) AS matching_quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT @limit OFFSET @offset", ct, args.ToArray());
+        return new { items, total = count[0]["total"], page = query.Page, pageSize = query.PageSize };
     }
     public async Task<Guid> Add(string user, CollectionInput input, Guid? fromList, CancellationToken ct)
     {

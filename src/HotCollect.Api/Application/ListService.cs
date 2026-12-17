@@ -23,15 +23,15 @@ public sealed class ListService(Database database)
         await using var db = await database.Open(ct);
         if (await Database.Execute(db, "DELETE FROM hotcollect.lists WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user)) == 0) throw new AppError(404, "Liste bulunamadı.");
     }
-    public async Task<object> Items(string user, Guid id, int page, CancellationToken ct)
+    public async Task<object> Items(string user, Guid id, int page, CancellationToken ct, int pageSize = 24)
     {
-        if (page < 1 || page > 100000) throw new AppError(400, "Geçersiz sayfa.");
+        if (page < 1 || page > 100000 || pageSize is < 1 or > 200) throw new AppError(400, "Geçersiz sayfa.");
         await using var db = await database.Open(ct);
         var owner = await Database.Query(db, "SELECT id,name,description,kind FROM hotcollect.lists WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user));
         if (owner.Count == 0) throw new AppError(404, "Liste bulunamadı.");
         var count = await Database.Query(db, "SELECT count(*) AS total FROM hotcollect.list_items WHERE list_id=@id", ct, ("id", id));
-        var items = await Database.Query(db, "SELECT v.variant_id,v.catalog - 'images' AS catalog,EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id) AS owned,(SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND ((p.list_id=@id AND p.user_id=@u AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Private') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.list_items li JOIN public.catalog_variants v USING(variant_id) WHERE li.list_id=@id ORDER BY li.created_at DESC,v.variant_id LIMIT 24 OFFSET @offset", ct, ("id", id), ("u", user), ("offset", (page - 1) * 24));
-        return new { list = owner[0], items, total = count[0]["total"], page, pageSize = 24 };
+        var items = await Database.Query(db, "SELECT v.variant_id,v.catalog - 'images' AS catalog,EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id) AS owned,(SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND ((p.list_id=@id AND p.user_id=@u AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Private') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.list_items li JOIN public.catalog_variants v USING(variant_id) WHERE li.list_id=@id ORDER BY li.created_at DESC,v.variant_id LIMIT @limit OFFSET @offset", ct, ("id", id), ("u", user), ("offset", (page - 1) * pageSize), ("limit", pageSize));
+        return new { list = owner[0], items, total = count[0]["total"], page, pageSize };
     }
     public async Task ChangeItem(string user, Guid id, Guid variant, bool remove, CancellationToken ct)
     {

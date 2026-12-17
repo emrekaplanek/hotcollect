@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from "react";
-import { Car, Plus, Check, X, Camera } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Car,
+  Plus,
+  Check,
+  X,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 import VehicleImage from "./VehicleImage";
 
@@ -160,23 +168,109 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
     </article>
   );
 }
-export function Pager({ page, total, size = 24, setPage }) {
+export const PAGE_SIZES = [30, 50, 80, 100, 200];
+const PAGE_SIZE_KEY = "hotcollect-page-size";
+export function usePageSize() {
+  const [size, setSize] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem(PAGE_SIZE_KEY));
+      return PAGE_SIZES.includes(v) ? v : PAGE_SIZES[0];
+    } catch {
+      return PAGE_SIZES[0];
+    }
+  });
+  const change = (v) => {
+    setSize(v);
+    try {
+      localStorage.setItem(PAGE_SIZE_KEY, String(v));
+    } catch {
+      // The choice still applies to this visit.
+    }
+  };
+  return [size, change];
+}
+/* 1 … 4 5 6 … 21: first, last and two pages either side of the current one. */
+export function pageNumbers(page, pages) {
+  const set = new Set([1, pages]);
+  for (let p = page - 2; p <= page + 2; p++)
+    if (p >= 1 && p <= pages) set.add(p);
+  const sorted = [...set].sort((a, b) => a - b),
+    out = [];
+  sorted.forEach((p, i) => {
+    const prev = sorted[i - 1];
+    if (prev && p - prev === 2) out.push(prev + 1);
+    else if (prev && p - prev > 2) out.push("gap-" + p);
+    out.push(p);
+  });
+  return out;
+}
+export function Pager({ page, total, size = 24, setPage, setSize }) {
+  const pages = Math.max(1, Math.ceil(Number(total || 0) / size));
+  if (!total || (pages <= 1 && (!setSize || total <= PAGE_SIZES[0])))
+    return null;
+  const goTo = (p) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   return (
-    total > size && (
-      <nav className="pager" aria-label="Sayfalama">
-        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          Önceki
-        </button>
-        <span>
-          {page} / {Math.ceil(total / size)}
-        </span>
-        <button
-          disabled={page * size >= total}
-          onClick={() => setPage(page + 1)}
-        >
-          Sonraki
-        </button>
-      </nav>
-    )
+    <nav className="pager" aria-label="Sayfalama">
+      {pages > 1 && (
+        <div className="pager-pages">
+          <button
+            className="pager-step"
+            aria-label="Önceki"
+            disabled={page <= 1}
+            onClick={() => goTo(page - 1)}
+          >
+            <ChevronLeft size={17} aria-hidden="true" />
+            <span className="pager-step-text">Önceki</span>
+          </button>
+          {pageNumbers(page, pages).map((p) =>
+            typeof p === "string" ? (
+              <span key={p} className="pager-gap" aria-hidden="true">
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                className={"pager-number" + (p === page ? " active" : "")}
+                aria-current={p === page ? "page" : undefined}
+                aria-label={`Sayfa ${p}`}
+                onClick={() => p !== page && goTo(p)}
+              >
+                {p}
+              </button>
+            ),
+          )}
+          <button
+            className="pager-step"
+            aria-label="Sonraki"
+            disabled={page >= pages}
+            onClick={() => goTo(page + 1)}
+          >
+            <span className="pager-step-text">Sonraki</span>
+            <ChevronRight size={17} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {setSize && (
+        <label className="pager-size">
+          Sayfa başına
+          <select
+            value={size}
+            onChange={(e) => {
+              setSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {PAGE_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {n} araç
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </nav>
   );
 }

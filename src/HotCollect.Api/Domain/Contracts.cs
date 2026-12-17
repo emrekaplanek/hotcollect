@@ -50,4 +50,4 @@ public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images,
 
 public record PhotoReviewInput(string Decision, string? Reason, bool Confirmed = false);
 
-public record CollectionQuery(string? Q = null, string? Packaging = null, string? Rarity = null, int Page = 1, string? Stat = null, string? Value = null, bool Missing = false, string? ScopeYear = null, string? ScopeSegment = null);
+public record CollectionQuery(string? Q = null, string? Packaging = null, string? Rarity = null, int Page = 1, string? Stat = null, string? Value = null, bool Missing = false, string? ScopeYear = null, string? ScopeSegment = null, int PageSize = 24);

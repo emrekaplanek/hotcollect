@@ -125,6 +125,18 @@ public class MvpTests
         Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?rarity=Common")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?packaging=Box")).StatusCode);
     }
+    [PostgresFact] public async Task CatalogCollectionAndListsHonourChosenPageSize()
+    {
+        using var f=new MvpFactory();using var c=f.Client();var w=await Wishlist(c);
+        var cat=(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=3"))!["items"]!.AsArray();Assert.Equal(3,cat.Count);
+        var big=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=200");Assert.Equal(200,(int)big!["pageSize"]!);
+        var vs=cat.Select(i=>Guid.Parse((string)i!["variant_id"]!)).ToArray();
+        foreach(var v in vs){(await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(v,new()))).EnsureSuccessStatusCode();(await c.PostAsJsonAsync($"/api/v1/lists/{w}/items",new VariantInput(v))).EnsureSuccessStatusCode();}
+        var col=await c.GetFromJsonAsync<JsonObject>("/api/v1/collection?pageSize=2&page=2");Assert.Single(col!["items"]!.AsArray());Assert.Equal(2,(int)col["pageSize"]!);Assert.Equal(3,(int)col["total"]!);
+        var list=await c.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{w}/items?pageSize=2");Assert.Equal(2,list!["items"]!.AsArray().Count);Assert.Equal(2,(int)list["pageSize"]!);
+        foreach(var url in new[]{"/api/v1/catalog?pageSize=201","/api/v1/collection?pageSize=0","/api/v1/collection?pageSize=201",$"/api/v1/lists/{w}/items?pageSize=500"})
+            Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync(url)).StatusCode);
+    }
     [PostgresFact] public async Task CollectionItemsRemoveAndMoveToListsAndBetweenListsAtomically()
     {
         using var f=new MvpFactory();using var c=f.Client();using var o=f.Client(f.UserId+"-other");var v=await Variant(c);var w=await Wishlist(c);
