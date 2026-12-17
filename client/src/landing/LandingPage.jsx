@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../App";
 import ScanArtwork from "../ScanArtwork";
+import Logo from "../Logo";
 import heroSmall from "../assets/landing/skyline-orange-480.jpg";
 import heroLarge from "../assets/landing/skyline-orange-960.jpg";
 
@@ -66,7 +67,7 @@ export default function LandingPage({ notice, dismissNotice }) {
           href="#"
           aria-label="HotCollect ana sayfa"
         >
-          <span>HC</span>HOTCOLLECT
+          <Logo alt="" />
         </a>
         <nav className="landing-links" aria-label="Sayfa bölümleri">
           <a href="#ozellikler">Özellikler</a>
@@ -332,8 +333,8 @@ export default function LandingPage({ notice, dismissNotice }) {
         </section>
       </main>
       <footer className="landing-footer">
-        <a className="brand" href="#">
-          <span>HC</span>HOTCOLLECT
+        <a className="brand" href="#" aria-label="HotCollect ana sayfa">
+          <Logo alt="" />
         </a>
         <p>Bağımsız bir koleksiyon uygulaması.</p>
         <div className="landing-footer-actions">

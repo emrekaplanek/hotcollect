@@ -1892,3 +1892,54 @@ legend {
 .collection-filter-chips button > svg {
   flex-shrink: 0;
 }
+
+/* Brand wordmark (Logo.jsx): black lettering on light, white on dark. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+a.brand > span.logo,
+.signin span.logo {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+.logo img {
+  display: block;
+  width: var(--logo-width, 132px);
+  height: auto;
+}
+.logo .logo-dark,
+:root[data-theme="dark"] .logo .logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .logo .logo-dark {
+  display: block;
+}
+.mobile-brand .logo {
+  --logo-width: 104px;
+}
+.sidebar .brand .logo {
+  --logo-width: 150px;
+}
+.logo-footer {
+  --logo-width: 92px;
+  opacity: 0.85;
+}
+.logo-signin {
+  --logo-width: 220px;
+}
+.landing-brand .logo {
+  --logo-width: 120px;
+}
+.landing-footer .brand .logo {
+  --logo-width: 104px;
+}
+@media (min-width: 900px) {
+  .landing-brand .logo {
+    --logo-width: 150px;
+  }
+}

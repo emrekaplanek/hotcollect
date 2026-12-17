@@ -24,6 +24,7 @@ import {
 import { request } from "./lib";
 import { Empty, Modal, Skeleton, VehicleCard } from "./components";
 import "./garage.css";
+import Logo from "./Logo";
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -209,7 +210,9 @@ export default function App() {
   if (error)
     return (
       <main className="signin">
-        <h1>HotCollect</h1>
+        <h1>
+          <Logo className="logo-signin" />
+        </h1>
         <p role="alert">{error}</p>
         <button onClick={() => location.reload()}>Yeniden dene</button>
       </main>
@@ -217,7 +220,9 @@ export default function App() {
   if (!session)
     return (
       <main className="signin">
-        <h1>HotCollect</h1>
+        <h1>
+          <Logo className="logo-signin" />
+        </h1>
         <Skeleton />
       </main>
     );
@@ -243,8 +248,8 @@ export default function App() {
           İçeriğe geç
         </a>
         <aside className="sidebar">
-          <a href="#home" className="brand">
-            <span>HC</span> HOTCOLLECT
+          <a href="#home" className="brand" aria-label="HotCollect ana sayfa">
+            <Logo alt="" />
           </a>
 
           <nav>
@@ -264,8 +269,12 @@ export default function App() {
         </aside>
         <div className="workspace">
           <header className="topbar">
-            <a href="#home" className="mobile-brand brand">
-              <span>HC</span> HOTCOLLECT
+            <a
+              href="#home"
+              className="mobile-brand brand"
+              aria-label="HotCollect ana sayfa"
+            >
+              <Logo alt="" />
             </a>
 
             <div className="top-actions">
@@ -327,7 +336,9 @@ export default function App() {
               )}
             </Suspense>
           </main>
-          <footer className="app-footer">HOTCOLLECT</footer>
+          <footer className="app-footer">
+            <Logo className="logo-footer" />
+          </footer>
         </div>
         <nav className="bottom-nav" aria-label="Mobil navigasyon">
           {[
