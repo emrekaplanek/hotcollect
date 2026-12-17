@@ -48,14 +48,14 @@ export default function Lists({ id }) {
                 <article className="list-card" key={l.id}>
                   <Heart />
                   <h2>
-                    <a href={"#lists/" + l.id}>{l.name}</a>
+                    {/* The link's ::after covers the card, so the whole card opens the list. */}
+                    <a className="list-card-link" href={"#lists/" + l.id}>
+                      {l.name}
+                    </a>
                   </h2>
                   <p>{l.description || "Kendi seçkini oluştur."}</p>
                   <strong>{l.count} çeşit</strong>
                   <div className="actions">
-                    <a className="button" href={"#lists/" + l.id}>
-                      Listeyi Aç ↗
-                    </a>
                     <button
                       className="icon-button"
                       aria-label={l.name + " düzenle"}

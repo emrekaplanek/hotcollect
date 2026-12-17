@@ -26,6 +26,7 @@ import { request } from "./lib";
 import { Empty, Modal, Skeleton, VehicleCard } from "./components";
 import "./garage.css";
 import Logo from "./Logo";
+import ScanArtwork from "./ScanArtwork";
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -514,6 +515,11 @@ function HomePage() {
             <Camera size={18} /> Aracını Tara
           </a>
         </div>
+        <ScanArtwork
+          type="Loose"
+          className="scan-banner-art"
+          sizes="(max-width: 639px) 40vw, 300px"
+        />
       </section>
       <section>
         <div className="section-heading">

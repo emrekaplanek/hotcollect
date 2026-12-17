@@ -1,10 +1,24 @@
 import React, { useEffect, useState } from "react";
-import { useApp, useResource, Resource, Kpi } from "../App";
-import { Trash2, X } from "lucide-react";
+import { useApp, useResource, Resource } from "../App";
+import { Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
+// Catalog-style attribute filters, with choices taken from the user's own collection.
+const ATTRIBUTE_FILTERS = [
+  ["brand", "Marka", "oem"],
+  ["year", "Çıkış yılı", "release_year"],
+  ["series", "Seri", "series_name"],
+  ["color", "Renk", "body_color"],
+  ["type", "Araç kategorisi", "segment"],
+];
+const ATTRIBUTE_KEYS = [...ATTRIBUTE_FILTERS.map(([k]) => k), "model"];
+const ATTRIBUTE_LABELS = {
+  ...Object.fromEntries(ATTRIBUTE_FILTERS.map(([k, l]) => [k, l])),
+  model: "Model",
+};
+
 export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   const [i, setI] = useState({ ...defaultInstance, ...initial });
   const change = (k, v) => setI((old) => ({ ...old, [k]: v }));
@@ -122,6 +136,7 @@ export default function Collection() {
             "missing",
             "scopeYear",
             "scopeSegment",
+            ...ATTRIBUTE_KEYS,
           ].includes(k),
         ),
       ),
@@ -130,7 +145,10 @@ export default function Collection() {
     [selected, setSelected] = useState(null),
     [edit, setEdit] = useState(null),
     [drop, setDrop] = useState(null),
-    [moving, setMoving] = useState(null);
+    [moving, setMoving] = useState(null),
+    [drawer, setDrawer] = useState(false);
+  const facets = useResource("/collection/facets", revision);
+  const activeAttributes = ATTRIBUTE_KEYS.filter((k) => filters[k]).length;
   useEffect(() => {
     // Only a changed search resets paging; otherwise an early page click is undone.
     if (q === term) return;
@@ -189,6 +207,10 @@ export default function Collection() {
           },
         ]
       : []),
+    ...ATTRIBUTE_KEYS.filter((k) => filters[k]).map((k) => ({
+      label: `${ATTRIBUTE_LABELS[k]}: ${filters[k]}`,
+      remove: () => changeFilter(k, ""),
+    })),
     ...(filters.stat
       ? [{ label: collectionStatChip(filters), remove: removeStat }]
       : []),
@@ -206,11 +228,10 @@ export default function Collection() {
       : []),
   ];
   const state = useResource(
-      "/collection?" +
-        new URLSearchParams({ ...filters, q: term, page, pageSize }),
-      revision,
-    ),
-    stats = useResource("/statistics", revision);
+    "/collection?" +
+      new URLSearchParams({ ...filters, q: term, page, pageSize }),
+    revision,
+  );
   return (
     <>
       <div className="page-heading">
@@ -221,16 +242,9 @@ export default function Collection() {
           + Araç Ekle
         </a>
       </div>
-      <div className="kpi-grid">
-        <Kpi label="Fiziksel araç" value={stats.data?.totals.physical_count} />
-        <Kpi label="Çeşit sayısı" value={stats.data?.totals.variant_count} />
-        <Kpi
-          label="Tamamlanan seri"
-          value={stats.data?.totals.completed_series}
-        />
-      </div>
       <div className="catalog-toolbar">
         <label className="search-field">
+          <Search size={20} />
           <input
             aria-label="Koleksiyonumda ara"
             placeholder="Garajında ara…"
@@ -238,6 +252,13 @@ export default function Collection() {
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
+        <button onClick={() => setDrawer(true)}>
+          <SlidersHorizontal size={18} />
+          Filtreler
+          {activeAttributes > 0 && (
+            <span className="filter-count">{activeAttributes}</span>
+          )}
+        </button>
         <label>
           <span className="sr-only">Ambalaj filtresi</span>
           <select
@@ -264,6 +285,14 @@ export default function Collection() {
             <option value="rare">Nadir araçlar</option>
             <option value="Treasure Hunt">Treasure Hunt</option>
             <option value="Super Treasure Hunt">Super Treasure Hunt</option>
+            {facets.data?.rarity
+              ?.map(({ value }) => value)
+              .filter(
+                (v) => !["Treasure Hunt", "Super Treasure Hunt"].includes(v),
+              )
+              .map((v) => (
+                <option key={v}>{v}</option>
+              ))}
           </select>
         </label>
         <div className="segmented">
@@ -380,6 +409,54 @@ export default function Collection() {
           )
         }
       </Resource>
+      {drawer && (
+        <Modal title="Koleksiyonu Filtrele" close={() => setDrawer(false)}>
+          <div className="filter-grid">
+            {ATTRIBUTE_FILTERS.map(([k, label, field]) => (
+              <label key={k}>
+                {label}
+                <select
+                  value={filters[k] || ""}
+                  onChange={(e) => changeFilter(k, e.target.value)}
+                >
+                  <option value="">Tümü</option>
+                  {filters[k] &&
+                    !facets.data?.[field]?.some(
+                      ({ value }) => value === filters[k],
+                    ) && <option>{filters[k]}</option>}
+                  {facets.data?.[field]?.map(({ value }) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <label>
+              Model
+              <input
+                value={filters.model || ""}
+                onChange={(e) => changeFilter("model", e.target.value)}
+                placeholder="Model adı"
+              />
+            </label>
+            <button
+              onClick={() =>
+                setFilters((old) =>
+                  Object.fromEntries(
+                    Object.entries(old).filter(
+                      ([key]) => !ATTRIBUTE_KEYS.includes(key),
+                    ),
+                  ),
+                )
+              }
+            >
+              Filtreleri Temizle
+            </button>
+          </div>
+          <button className="primary full" onClick={() => setDrawer(false)}>
+            Sonuçları Göster
+          </button>
+        </Modal>
+      )}
       {drop && (
         <Modal title="Koleksiyondan çıkarılsın mı?" close={() => setDrop(null)}>
           <p>

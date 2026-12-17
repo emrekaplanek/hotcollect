@@ -5,10 +5,18 @@ namespace HotCollect.Application;
 
 public sealed class CollectionService(Database database)
 {
+    /// <summary>Filter choices drawn only from the user's own collection.</summary>
+    public async Task<object> Facets(string user, CancellationToken ct)
+    {
+        await using var db = await database.Open(ct); var result = new Dictionary<string, object>();
+        foreach (var key in new[] { "oem", "release_year", "series_name", "body_color", "segment", "rarity" })
+            result[key] = await Database.Query(db, $"SELECT DISTINCT v.catalog->>'{key}' AS value FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE c.user_id=@u AND v.catalog->>'{key}' IS NOT NULL AND v.catalog->>'{key}'<>'' ORDER BY value LIMIT 1000", ct, ("u", user));
+        return result;
+    }
     public async Task<object> Read(string user, CollectionQuery query, CancellationToken ct)
     {
         if (query.Page < 1 || query.Page > 100000 || query.PageSize is < 1 or > 200 || query.Q?.Length > 160 || query.Value?.Length > 160 || query.ScopeYear?.Length > 16 || query.ScopeSegment?.Length > 160 ||
-            query.Rarity is not (null or "" or "rare" or "Treasure Hunt" or "Super Treasure Hunt") || query.Packaging is not (null or "" or "Carded" or "Loose" or "Unknown") ||
+            query.Rarity?.Length > 80 || new[] { query.Brand, query.Year, query.Series, query.Color, query.Type, query.Model }.Any(x => x?.Length > 160) || query.Packaging is not (null or "" or "Carded" or "Loose" or "Unknown") ||
             query.Stat is not (null or "" or "brand" or "year" or "series" or "monthly" or "yearly" or "spending" or "unpriced" or "dateFallback" or "completedSeries" or "seriesScope"))
             throw new AppError(400, "Geçersiz koleksiyon sorgusu.");
         if ((query.Stat == "monthly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}-(0[1-9]|1[0-2])\z")) ||
@@ -20,6 +28,11 @@ public sealed class CollectionService(Database database)
             "(@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%')",
             "(@r='' OR (@r='rare' AND v.catalog->>'rarity' IN ('Treasure Hunt','Super Treasure Hunt')) OR v.catalog->>'rarity'=@r)"
         };
+        // Catalog-style attribute filters; each one narrows the collection independently.
+        void Attr(string key, string? value, string expression) { if (!string.IsNullOrEmpty(value)) { args.Add((key, value)); clauses.Add(expression); } }
+        Attr("brand", query.Brand, "v.catalog->>'oem'=@brand"); Attr("year", query.Year, "v.catalog->>'release_year'=@year");
+        Attr("series", query.Series, "v.catalog->>'series_name'=@series"); Attr("color", query.Color, "v.catalog->>'body_color'=@color");
+        Attr("type", query.Type, "v.catalog->>'segment'=@type"); Attr("model", query.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
         var instances = new List<string> { "i.item_id=c.id" };
         if (!string.IsNullOrEmpty(query.Packaging)) { instances.Add("i.packaging=@packaging"); args.Add(("packaging", query.Packaging)); }
         if (!string.IsNullOrEmpty(query.Stat)) args.Add(("value", query.Missing ? null : query.Value ?? ""));

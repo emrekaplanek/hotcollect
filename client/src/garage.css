@@ -343,8 +343,8 @@ section {
   border-radius: var(--r-md);
   overflow: hidden;
   transition:
-    border-color 450ms ease,
-    box-shadow 600ms ease;
+    border-color 200ms ease,
+    box-shadow 260ms ease;
 }
 .vehicle-card:hover,
 .vehicle-card:focus-within {
@@ -2081,8 +2081,8 @@ a.brand > span.logo,
 .stat-panel,
 .series-card {
   transition:
-    border-color 450ms ease,
-    box-shadow 600ms ease;
+    border-color 200ms ease,
+    box-shadow 260ms ease;
 }
 a.kpi:hover,
 a.kpi:focus-visible,
@@ -2097,8 +2097,8 @@ a.kpi:focus-visible,
   .sidebar nav a {
     border: 1px solid transparent;
     transition:
-      border-color 450ms ease,
-      box-shadow 600ms ease,
+      border-color 200ms ease,
+      box-shadow 260ms ease,
       color 300ms ease,
       background 300ms ease;
   }
@@ -2141,4 +2141,140 @@ a.kpi:focus-visible,
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   margin-right: 12px;
+}
+
+/* (i) info buttons on statistic cards; the tooltip shows on hover and keyboard focus. */
+.kpi-wrap {
+  position: relative;
+  min-width: 0;
+  display: grid;
+}
+.stats-kpis .kpi > span {
+  padding-right: 26px;
+}
+.info-tip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+  background: var(--surface);
+  color: var(--muted);
+  font:
+    italic 700 13px/1 Georgia,
+    "Times New Roman",
+    serif;
+  cursor: help;
+  z-index: 2;
+  transition:
+    color var(--motion),
+    border-color var(--motion);
+}
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.info-tip > [role="tooltip"] {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -6px;
+  width: min(270px, 80vw);
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--anthracite);
+  color: var(--off-white);
+  font: 500 13px/1.45 var(--font-sans);
+  text-align: left;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
+  pointer-events: none;
+}
+.info-tip:hover > [role="tooltip"],
+.info-tip:focus-visible > [role="tooltip"],
+.info-tip:focus > [role="tooltip"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+:root[data-theme="dark"] .info-tip > [role="tooltip"] {
+  background: #2a2e35;
+  border: 1px solid var(--line);
+}
+
+/* Animated loose-car X-ray scan filling the right side of the home scan banner. */
+.scan-banner {
+  justify-content: space-between;
+  gap: 20px;
+}
+.scan-banner > .scan-banner-art {
+  position: relative;
+  flex: 0 1 300px;
+  width: auto;
+  max-width: 46%;
+  align-self: stretch;
+  aspect-ratio: auto;
+  min-height: 200px;
+  border-radius: var(--r-md);
+  background: transparent;
+  -webkit-mask-image: radial-gradient(
+    ellipse 75% 75% at 50% 50%,
+    #000 60%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 75% 75% at 50% 50%,
+    #000 60%,
+    transparent 100%
+  );
+}
+@media (max-width: 479px) {
+  .scan-banner > .scan-banner-art {
+    max-width: 40%;
+    min-height: 150px;
+  }
+}
+
+/* List cards: the whole card opens the list; edit/delete sit on the right above the link. */
+.list-card {
+  position: relative;
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    box-shadow 260ms ease;
+}
+.list-card:hover,
+.list-card:focus-within {
+  border-color: var(--neon);
+  box-shadow: var(--neon-glow);
+}
+.list-card .list-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.list-card .list-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.list-card .list-card-link:focus-visible {
+  outline: none;
+}
+.list-card .actions {
+  position: relative;
+  z-index: 1;
+  justify-content: flex-end;
 }

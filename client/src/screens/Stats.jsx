@@ -22,6 +22,26 @@ import {
   Wallet,
 } from "lucide-react";
 
+// What each card counts and what clicking it opens, shown behind the (i) button.
+const KPI_INFO = {
+  physical_count:
+    "Elindeki her fiziksel kopya. Aynı araçtan 3 tane varsa 3 sayılır. Tıklayınca koleksiyonunun tamamı açılır.",
+  variant_count:
+    "Katalogdaki farklı çeşitler (renk, jant veya seri farkı). Aynı çeşidin kopyaları 1 sayılır. Tıklayınca koleksiyonunun tamamı açılır; her çeşit tek kart olarak görünür.",
+  model_count:
+    "Farklı model adları. Kırmızı ve mavi Twin Mill iki çeşittir ama tek model sayılır. Tıklayınca koleksiyonunun tamamı açılır.",
+  treasure_hunt:
+    "Katalogda Treasure Hunt olarak işaretli araçlardaki kopyaların. Tıklayınca yalnız Treasure Hunt araçların listelenir.",
+  super_treasure_hunt:
+    "Katalogda Super Treasure Hunt olarak işaretli araçlardaki kopyaların. Tıklayınca yalnız bu araçlar listelenir.",
+  completed_series:
+    "Tamlığı doğrulanmış ve katalogdaki tüm çeşitlerine sahip olduğun seriler. Tıklayınca bu serilerdeki araçların listelenir.",
+  carded:
+    "Ambalajı Kartonetli olarak kaydettiğin kopyalar. Tıklayınca kartonetli kopyası olan araçlar listelenir.",
+  loose:
+    "Ambalajı Kartonetsiz olarak kaydettiğin kopyalar. Tıklayınca kartonetsiz kopyası olan araçlar listelenir.",
+};
+
 function HuntIcon() {
   return (
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2">
@@ -104,18 +124,34 @@ export default function Stats() {
                   "#collection?packaging=Loose",
                 ],
               ].map(([k, label, Icon, href]) => (
-                <a className="kpi" key={k} href={href}>
-                  <div className="metric-icon" aria-hidden="true">
-                    <Icon />
-                  </div>
-                  <span>{label}</span>
-                  <strong>
-                    {d.totals[k] === undefined
-                      ? "—"
-                      : Number(d.totals[k]).toLocaleString("tr-TR")}
-                  </strong>
-                  <small>Araçları gör ↗</small>
-                </a>
+                <div className="kpi-wrap" key={k}>
+                  <a
+                    className="kpi"
+                    href={href}
+                    aria-describedby={"kpi-info-" + k}
+                  >
+                    <div className="metric-icon" aria-hidden="true">
+                      <Icon />
+                    </div>
+                    <span>{label}</span>
+                    <strong>
+                      {d.totals[k] === undefined
+                        ? "—"
+                        : Number(d.totals[k]).toLocaleString("tr-TR")}
+                    </strong>
+                    <small>Araçları gör ↗</small>
+                  </a>
+                  <button
+                    type="button"
+                    className="info-tip"
+                    aria-label={label + " hakkında bilgi"}
+                  >
+                    i
+                    <span role="tooltip" id={"kpi-info-" + k}>
+                      {KPI_INFO[k]}
+                    </span>
+                  </button>
+                </div>
               ))}
             </div>
             <section className="panel stat-panel">

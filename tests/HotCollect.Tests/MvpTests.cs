@@ -122,7 +122,7 @@ public class MvpTests
         var all=(await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray();Assert.NotEmpty(all);
         foreach(var r in new[]{"rare","Treasure Hunt","Super Treasure Hunt"})
             Assert.All((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection?rarity="+Uri.EscapeDataString(r)))!["items"]!.AsArray(),i=>Assert.Contains((string?)i!["catalog"]!["rarity"],new[]{"Treasure Hunt","Super Treasure Hunt"}));
-        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?rarity=Common")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?rarity="+new string('x',81))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?packaging=Box")).StatusCode);
     }
     [PostgresFact] public async Task CatalogCollectionAndListsHonourChosenPageSize()
@@ -136,6 +136,22 @@ public class MvpTests
         var list=await c.GetFromJsonAsync<JsonObject>($"/api/v1/lists/{w}/items?pageSize=2");Assert.Equal(2,list!["items"]!.AsArray().Count);Assert.Equal(2,(int)list["pageSize"]!);
         foreach(var url in new[]{"/api/v1/catalog?pageSize=201","/api/v1/collection?pageSize=0","/api/v1/collection?pageSize=201",$"/api/v1/lists/{w}/items?pageSize=500"})
             Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync(url)).StatusCode);
+    }
+    [PostgresFact] public async Task CollectionFiltersLikeTheCatalogAndOffersOnlyOwnFacets()
+    {
+        using var f=new MvpFactory();using var c=f.Client();using var o=f.Client(f.UserId+"-other");
+        var cat=(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=40"))!["items"]!.AsArray();
+        var a=cat.First(i=>!string.IsNullOrEmpty((string?)i!["catalog"]!["oem"]))!;var brand=(string)a["catalog"]!["oem"]!;
+        var b=cat.First(i=>(string?)i!["catalog"]!["oem"]!=brand)!;
+        foreach(var i in new[]{a,b})(await c.PostAsJsonAsync("/api/v1/collection",new CollectionInput(Guid.Parse((string)i["variant_id"]!),new()))).EnsureSuccessStatusCode();
+        var items=(await c.GetFromJsonAsync<JsonObject>("/api/v1/collection?brand="+Uri.EscapeDataString(brand)))!["items"]!.AsArray();
+        Assert.NotEmpty(items);Assert.All(items,i=>Assert.Equal(brand,(string?)i!["catalog"]!["oem"]));
+        var year=a["catalog"]!["release_year"]?.ToString();
+        if(year is not null) Assert.All((await c.GetFromJsonAsync<JsonObject>($"/api/v1/collection?brand={Uri.EscapeDataString(brand)}&year={year}"))!["items"]!.AsArray(),i=>Assert.Equal(year,i!["catalog"]!["release_year"]!.ToString()));
+        var facets=await c.GetFromJsonAsync<JsonObject>("/api/v1/collection/facets");
+        Assert.Contains(facets!["oem"]!.AsArray(),x=>(string?)x!["value"]==brand);
+        Assert.Empty((await o.GetFromJsonAsync<JsonObject>("/api/v1/collection/facets"))!["oem"]!.AsArray());
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/collection?series="+new string('x',161))).StatusCode);
     }
     [PostgresFact] public async Task CollectionItemsRemoveAndMoveToListsAndBetweenListsAtomically()
     {
