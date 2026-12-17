@@ -37,6 +37,7 @@ async function setup(
     recognitionGate = null,
     exactModel = null,
     contributionReserved = false,
+    archivePhoto = false,
     labelFallbackText = null,
   } = {},
 ) {
@@ -142,7 +143,9 @@ async function setup(
       observed.writes.push(path);
     return route.fulfill({
       json: path.endsWith("/lookup")
-        ? {}
+        ? archivePhoto
+          ? { [variants[0].variant_id]: "a".repeat(64) }
+          : {}
         : path.endsWith("/statistics")
           ? { totals: {} }
           : [],
@@ -488,13 +491,18 @@ test.describe("local private photo diagnosis", () => {
   });
 });
 
-for (const reserved of [false, true])
-  test(`collection add reuses scan photo only with consent and no existing reservation (${reserved})`, async ({
+for (const [label, options] of [
+  ["no photo yet", {}],
+  ["contribution waiting", { contributionReserved: true }],
+  ["catalog already has a photo", { archivePhoto: true }],
+])
+  test(`collection add asks for the scan photo only when the vehicle has none (${label})`, async ({
     page,
   }) => {
-    const { observed, upload, firstPhoto } = await setup(page, {
-      contributionReserved: reserved,
-    });
+    const reserved = Boolean(
+      options.contributionReserved || options.archivePhoto,
+    );
+    const { observed, upload, firstPhoto } = await setup(page, options);
     await upload();
     await start(page);
     await page

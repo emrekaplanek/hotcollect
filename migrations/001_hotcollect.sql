@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS hotcollect.photos(
  status text NOT NULL DEFAULT 'Private' CHECK(status IN ('Private','Pending','Processing','Approved','Rejected','Inconclusive','Failed','Removed')),
  moderation jsonb, source text NOT NULL DEFAULT 'user', consent_at timestamptz,
  created_at timestamptz NOT NULL DEFAULT now(), processing_at timestamptz);
-CREATE UNIQUE INDEX IF NOT EXISTS one_active_photo ON hotcollect.photos(variant_id) WHERE status IN ('Pending','Processing','Approved');
+-- Active-photo uniqueness lives in 003_photo_replacement.sql (one approved + one waiting per variant).
 CREATE INDEX IF NOT EXISTS photos_owner ON hotcollect.photos(user_id);
 CREATE TABLE IF NOT EXISTS hotcollect.photo_reports(
  id uuid PRIMARY KEY, photo_id uuid NOT NULL REFERENCES hotcollect.photos(id), user_id text NOT NULL REFERENCES hotcollect.users(id),

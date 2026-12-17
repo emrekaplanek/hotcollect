@@ -237,6 +237,28 @@ public class MvpTests
             Assert.Equal(1,await Points());Assert.Equal(0,f.Analyzer.Calls);
         } finally { var own=await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos");foreach(var p in own!)await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!); }
     }
+    [PostgresFact] public async Task ApprovedPhotoCanBeReplacedThroughReviewWithOneWaitingContribution()
+    {
+        using var f=new MvpFactory(); using var c=f.Client(); using var other=f.Client(f.UserId+"-other"); using var admin=f.Client(f.UserId+"-admin",true);
+        var v=await Variant(c,"HWT06"); var photo=new PhotoInput(v,Image(),true,VariantConfirmed:true);
+        async Task<string> Submit(HttpClient who) { var r=await who.PostAsJsonAsync("/api/v1/photo-contributions",photo);r.EnsureSuccessStatusCode();return (string)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!; }
+        var review=new PhotoReviewInput("Approved",null,true);
+        var first=await Submit(c);
+        try {
+            (await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+first+"/review",review)).EnsureSuccessStatusCode();
+            Assert.False((bool)(await other.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["contribution_reserved"]!);
+            var second=await Submit(other);
+            Assert.True((bool)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["contribution_reserved"]!);
+            Assert.Equal(HttpStatusCode.Conflict,(await c.PostAsJsonAsync("/api/v1/photo-contributions",photo)).StatusCode);
+            // The old photo stays public until the new one is approved.
+            Assert.Equal(first,(string)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["photo_id"]!);
+            (await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+second+"/review",review)).EnsureSuccessStatusCode();
+            Assert.Equal(second,(string)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["photo_id"]!);
+            Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+first)).StatusCode);
+        } finally {
+            foreach(var who in new[]{c,other}) foreach(var p in (await who.GetFromJsonAsync<JsonArray>("/api/v1/my-photos"))!) await who.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
+        }
+    }
     [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()
     {
         using var f=new MvpFactory();using var c=f.Client();using var other=f.Client(f.UserId+"-other");

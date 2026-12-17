@@ -20,7 +20,8 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
             {
                 await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", ct, ("key", "photo:" + input.VariantId));
                 await Database.Execute(db, "UPDATE hotcollect.photos SET status='Failed' WHERE variant_id=@v AND status='Processing' AND processing_at<now()-interval '3 minutes'", ct, ("v", input.VariantId));
-                if ((await Database.Query(db, "SELECT id FROM hotcollect.photos WHERE variant_id=@v AND status IN ('Pending','Processing','Approved')", ct, ("v", input.VariantId))).Count > 0) throw new AppError(409, "Bu çeşidin onaylı veya işlenen bir katalog fotoğrafı var.");
+                // An approved photo may be replaced through review; only one contribution waits at a time.
+                if ((await Database.Query(db, "SELECT id FROM hotcollect.photos WHERE variant_id=@v AND status IN ('Pending','Processing')", ct, ("v", input.VariantId))).Count > 0) throw new AppError(409, "Bu çeşit için onay bekleyen bir fotoğraf katkısı zaten var.");
             }
             // Reserve before decoding, persisting a full image or calling Gemini.
             await Database.Execute(db, "INSERT INTO hotcollect.photos(id,user_id,variant_id,instance_id,list_id,bytes,consent,consent_at,status,processing_at) VALUES(@id,@u,@v,@i,@l,@b,@consent,CASE WHEN @consent THEN now() END,@s,now())", ct, ("id", id), ("u", user), ("v", input.VariantId), ("i", input.InstanceId), ("l", input.ListId), ("b", Array.Empty<byte>()), ("consent", contribution), ("s", contribution ? "Processing" : "Private"));
@@ -60,6 +61,8 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData((byte[])row["bytes"]!));
             points = await Database.Execute(db, "INSERT INTO hotcollect.photo_rewards(photo_id,user_id,variant_id,image_hash) VALUES(@id,@u,@v,@hash) ON CONFLICT DO NOTHING", ct, ("id", id), ("u", owner), ("v", variant), ("hash", hash));
         }
+        if (input.Decision == "Approved")
+            await Database.Execute(db, "UPDATE hotcollect.photos SET status='Replaced',moderation=coalesce(moderation,'{}'::jsonb) || jsonb_build_object('replacedBy',@id::text) WHERE variant_id=@v AND status='Approved' AND id<>@id", ct, ("v", variant), ("id", id));
         await Database.Execute(db, "UPDATE hotcollect.photos SET status=@s,bytes=CASE WHEN @s='Rejected' THEN @empty ELSE bytes END,moderation=moderation || @review::jsonb WHERE id=@id", ct,
             ("s", input.Decision), ("empty", Array.Empty<byte>()), ("id", id), ("review", JsonSerializer.Serialize(new { reviewedBy = admin, reviewedAt = DateTimeOffset.UtcNow, decision = input.Decision, reason })));
         await Database.Execute(db, "INSERT INTO hotcollect.audit(id,admin_id,action,record_id,reason,before_value,after_value) VALUES(@key,@a,'photo.review',@id,@r,@before::jsonb,@after::jsonb)", ct,

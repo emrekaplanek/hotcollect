@@ -79,7 +79,11 @@ export default function Detail({ id }) {
                   <button onClick={() => chooseList(item)}>Listeme Ekle</button>
                 </div>
 
-                {!item.contribution_reserved && (
+                {item.contribution_reserved ? (
+                  <p className="muted">
+                    Bu araç için admin onayı bekleyen bir fotoğraf katkısı var.
+                  </p>
+                ) : (
                   <button onClick={() => setContribute(true)}>
                     Kendi Fotoğrafımla Kataloğa Katkıda Bulun
                   </button>

@@ -93,6 +93,52 @@ const nav = [
   ["notifications", "Bildirimler", Bell],
   ["profile", "Profil ve Ayarlar", User],
 ];
+// Earned Hot Points beside the theme button; hidden until the user has at least one.
+function HotPoints({ revision }) {
+  const points = useResource("/hot-points", revision);
+  const total = Number(points.data?.total) || 0;
+  if (!total) return null;
+  const label = `${total.toLocaleString("tr-TR")} Hot Point`;
+  return (
+    <a
+      className="hot-points-badge"
+      href="#profile"
+      aria-label={label + " kazandın"}
+      title={label}
+    >
+      <GoldWheel />
+      <strong>{total.toLocaleString("tr-TR")}</strong>
+    </a>
+  );
+}
+function GoldWheel() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <defs>
+        <linearGradient id="gold-wheel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffe48a" />
+          <stop offset="0.5" stopColor="#f5b70a" />
+          <stop offset="1" stopColor="#b77905" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="11" fill="#2b2f36" />
+      <circle cx="12" cy="12" r="8.2" fill="url(#gold-wheel)" />
+      <g stroke="#7a5203" strokeWidth="1.3" strokeLinecap="round">
+        {[0, 72, 144, 216, 288].map((a) => (
+          <line
+            key={a}
+            x1="12"
+            y1="12"
+            x2="12"
+            y2="4.8"
+            transform={`rotate(${a} 12 12)`}
+          />
+        ))}
+      </g>
+      <circle cx="12" cy="12" r="2.6" fill="#fff3c4" stroke="#7a5203" />
+    </svg>
+  );
+}
 function MoreMenu({ base, admin }) {
   const links = nav.slice(5);
   if (admin) links.push(["admin", "Admin Paneli", Shield]);
@@ -302,6 +348,7 @@ export default function App() {
               >
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
+              <HotPoints revision={revision} />
               <MoreMenu base={base} admin={session.admin} />
               <a
                 className="avatar"

@@ -7,6 +7,16 @@ import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import ScanMethod from "./ScanMethod";
 
+async function hasCatalogPhoto(detail) {
+  if (detail.photo_id) return true;
+  try {
+    const found = await request("/local-images/lookup", [detail.variant_id]);
+    return /^[a-f0-9]{64}$/.test(found?.[detail.variant_id] || "");
+  } catch {
+    return false;
+  }
+}
+
 export default function CardedScan({ image, onBusy, replace }) {
   const { act, busy, open, chooseList, session } = useApp();
   const [region, setRegion] = useState("label"),
@@ -546,7 +556,13 @@ export default function CardedScan({ image, onBusy, replace }) {
                 setAdd(null);
                 try {
                   const detail = await request("/catalog/" + add.variant_id);
-                  if (detail.variant_id && !detail.contribution_reserved) {
+                  // Ask for a photo only when the vehicle has none yet; with a photo the
+                  // user can still contribute later from the vehicle's detail page.
+                  if (
+                    detail.variant_id &&
+                    !detail.contribution_reserved &&
+                    !(await hasCatalogPhoto(detail))
+                  ) {
                     setShare(detail);
                     return;
                   }
