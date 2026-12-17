@@ -84,7 +84,7 @@ export function Skeleton() {
     </div>
   );
 }
-export function VehicleCard({ item, open, wishlist, extra }) {
+export function VehicleCard({ item, open, collect, pickList, extra }) {
   const c = item.catalog || {};
   const rare = c.rarity;
   return (
@@ -129,13 +129,31 @@ export function VehicleCard({ item, open, wishlist, extra }) {
       </button>
       <footer>
         {extra}
-        {wishlist && (
+        {collect && (
           <button
-            className="icon-button"
-            onClick={() => wishlist(item)}
-            aria-label={`${c.title} istek listesine ekle`}
+            className="primary card-collect"
+            onClick={() => collect(item)}
+            aria-label={`${c.title || "Araç"} koleksiyonuma ekle`}
           >
-            <Plus size={18} />
+            <Car size={17} aria-hidden="true" />
+            <span className="label-long">
+              {item.owned || item.quantity
+                ? "Kopya Ekle"
+                : "Koleksiyonuma Ekle"}
+            </span>
+            <span className="label-short" aria-hidden="true">
+              Ekle
+            </span>
+          </button>
+        )}
+        {pickList && (
+          <button
+            className="card-list"
+            onClick={() => pickList(item)}
+            aria-label={`${c.title || "Araç"} listelerime ekle`}
+            title="Listelerime ekle"
+          >
+            <Plus size={19} aria-hidden="true" />
           </button>
         )}
       </footer>

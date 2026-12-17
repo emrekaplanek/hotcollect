@@ -28,6 +28,9 @@ import Logo from "./Logo";
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
+const InstanceForm = lazy(() =>
+  import("./screens/Collection").then((m) => ({ default: m.InstanceForm })),
+);
 const Lists = lazy(() => import("./screens/Lists"));
 const Scan = lazy(() => import("./screens/Scan"));
 const Stats = lazy(() => import("./screens/Stats"));
@@ -122,7 +125,8 @@ export default function App() {
     [toast, setToast] = useState(""),
     [revision, setRevision] = useState(0),
     [busy, setBusy] = useState(false),
-    [listPicker, setListPicker] = useState(null);
+    [listPicker, setListPicker] = useState(null),
+    [collecting, setCollecting] = useState(null);
   const [theme, setTheme] = useState(
     () => localStorage.getItem("hotcollect-theme") || "system",
   );
@@ -204,6 +208,7 @@ export default function App() {
     wish,
     open,
     chooseList: setListPicker,
+    collect: setCollecting,
     theme,
     setTheme,
   };
@@ -376,6 +381,41 @@ export default function App() {
             </button>
           </div>
         )}
+        {collecting && (
+          <Modal
+            title={
+              collecting.owned || collecting.quantity
+                ? "Yeni Fiziksel Kopya"
+                : "Koleksiyonuma Ekle"
+            }
+            close={() => setCollecting(null)}
+          >
+            <p className="modal-subtitle">
+              {collecting.catalog?.title || "Araç"}
+            </p>
+            <Suspense fallback={<Skeleton />}>
+              <InstanceForm
+                busy={busy}
+                submit={async (instance) => {
+                  if (
+                    await act(
+                      () =>
+                        request("/collection", {
+                          variantId: collecting.variant_id,
+                          instance,
+                          addCopy: Boolean(
+                            collecting.owned || collecting.quantity,
+                          ),
+                        }),
+                      "Aracın garajına eklendi.",
+                    )
+                  )
+                    setCollecting(null);
+                }}
+              />
+            </Suspense>
+          </Modal>
+        )}
         {listPicker && (
           <Modal title="Listeme Ekle" close={() => setListPicker(null)}>
             <div className="stack">
@@ -416,7 +456,7 @@ export default function App() {
   );
 }
 function HomePage() {
-  const { revision, open, wish } = useApp();
+  const { revision, open, collect, chooseList } = useApp();
   const stats = useResource("/statistics", revision),
     recent = useResource("/collection?page=1", revision),
     discover = useResource("/catalog?sort=year&pageSize=4", revision);
@@ -479,7 +519,7 @@ function HomePage() {
                     key={i.id}
                     item={i}
                     open={open}
-                    wishlist={wish}
+                    pickList={chooseList}
                   />
                 ))}
               </div>
@@ -516,7 +556,8 @@ function HomePage() {
                   key={i.variant_id}
                   item={i}
                   open={open}
-                  wishlist={wish}
+                  collect={collect}
+                  pickList={chooseList}
                 />
               ))}
             </div>
@@ -591,7 +632,7 @@ function SeriesPreview({ data }) {
   );
 }
 function WishlistPreview() {
-  const { lists, revision, open, wish } = useApp();
+  const { lists, revision, open, collect, chooseList } = useApp();
   const list = lists.find?.((l) => l.kind === "wishlist");
   const state = useResource(
     list ? `/lists/${list.id}/items` : "/lists",
@@ -610,13 +651,14 @@ function WishlistPreview() {
               key={i.variant_id}
               item={i}
               open={open}
-              wishlist={wish}
+              collect={collect}
+              pickList={chooseList}
             />
           ))}
         </div>
       ) : (
         <p className="soft-empty">
-          Katalogdaki + simgesiyle araçları buraya ekle.
+          Katalogdaki + simgesiyle araçları listelerine ekle.
         </p>
       )}
     </section>

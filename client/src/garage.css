@@ -343,11 +343,16 @@ section {
   border-radius: var(--r-md);
   overflow: hidden;
   transition:
-    border-color var(--motion),
-    transform var(--motion);
+    border-color 450ms ease,
+    box-shadow 600ms ease;
 }
-.vehicle-card:hover {
-  border-color: var(--wire);
+.vehicle-card:hover,
+.vehicle-card:focus-within {
+  border-color: #ff7a1a;
+  box-shadow:
+    0 0 0 1px #ff7a1a,
+    0 0 14px color-mix(in srgb, #ff7a1a 55%, transparent),
+    0 0 36px color-mix(in srgb, #ff7a1a 28%, transparent);
 }
 .vehicle-open {
   display: block;
@@ -412,11 +417,69 @@ section {
 }
 .vehicle-card footer {
   display: flex;
-  gap: 5px;
-  padding: 6px 8px 10px;
+  gap: 8px;
+  padding: 4px 10px 12px;
   justify-content: flex-end;
   flex-wrap: wrap;
   align-items: center;
+}
+.vehicle-card .vehicle-photo {
+  margin: 8px 8px 0;
+  border-radius: calc(var(--r-md) - 5px);
+}
+.vehicle-card {
+  container-type: inline-size;
+}
+.vehicle-card footer .card-collect .label-short {
+  display: none;
+}
+@container (max-width: 250px) {
+  .vehicle-card footer .card-collect .label-long {
+    display: none;
+  }
+  .vehicle-card footer .card-collect .label-short {
+    display: inline;
+  }
+}
+.vehicle-card footer .card-collect {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.vehicle-card footer .card-list {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    border-color var(--motion),
+    color var(--motion),
+    background var(--motion);
+}
+.vehicle-card footer .card-list:hover,
+.vehicle-card footer .card-list:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.modal-subtitle {
+  margin: -6px 0 14px;
+  color: var(--muted);
+  font-weight: 600;
 }
 .vehicle-card footer:empty {
   display: none;

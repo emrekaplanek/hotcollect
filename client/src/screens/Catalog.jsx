@@ -3,7 +3,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { VehicleCard, Empty, Pager, Modal } from "../components";
 export default function Catalog() {
-  const { revision, open, wish } = useApp();
+  const { revision, open, collect, chooseList } = useApp();
   const initial = Object.fromEntries(
     new URLSearchParams(location.hash.split("?")[1] || ""),
   );
@@ -155,7 +155,8 @@ export default function Catalog() {
                     key={i.variant_id}
                     item={i}
                     open={open}
-                    wishlist={wish}
+                    collect={collect}
+                    pickList={chooseList}
                   />
                 ))}
               </div>

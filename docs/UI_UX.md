@@ -64,3 +64,6 @@ Gövde metni Inter, başlıklar Plus Jakarta Sans (her ikisi variable, `@fontsou
 
 ## İstatistikten filtrelenmiş koleksiyon
 İstatistik kartları, grafik satırlarının tamamı (etiket/çubuk/adet), para birimiyle harcama, bilinmeyen fiyat/tarih sayıları ve seri ilerlemesi koleksiyonda ilgili filtreyi açar. Tüm koleksiyonu temsil eden toplam kartları filtresiz açılır. Eksik seri araçları katalogda kalır. Aktif ambalaj/nadirlik/istatistik/arama filtreleri Koleksiyonum’da ayrı × düğmeli etiketler ve “Tüm filtreleri temizle” eylemiyle görünür; bir etiketi kaldırmak diğerlerini ve görünüm tercihini korur. Filtreler URL’ye yazılır, yenileme/geri/ileri çalışır; kaldırma/temizleme ilk sayfaya döner. Çok kopyalı araçta gerekiyorsa filtreye uyan/toplam kopya sayısı açıklanır. `collectionFilters.js` link ve etiket sözlüğünü paylaşır; filtre iş kuralları backend `CollectionService` içindedir.
+
+## Katalog kartları
+Fotoğraf kartın içinde 8px iç boşlukla ve yuvarlatılmış köşeyle durur. Alt kısımda turuncu "Koleksiyonuma Ekle" (sahip olunan araçta "Kopya Ekle", dar kartlarda "Ekle") düğmesi kondisyon/ambalaj formunu açar; yanındaki kare + düğmesi kullanıcının listelerini gösteren "Listeme Ekle" penceresini açar. Koleksiyon ve liste kartlarında yalnız + düğmesi vardır. Üzerine gelince kenarlık yavaşça parlayan neon turuncuya döner.

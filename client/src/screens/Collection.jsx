@@ -105,7 +105,7 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
   );
 }
 export default function Collection() {
-  const { revision, open, wish, act, busy, notify, lists } = useApp();
+  const { revision, open, chooseList, act, busy, notify, lists } = useApp();
   const initial = new URLSearchParams(location.hash.split("?")[1] || "");
   const [q, setQ] = useState(initial.get("q") || ""),
     [term, setTerm] = useState(initial.get("q") || ""),
@@ -307,7 +307,7 @@ export default function Collection() {
                     key={item.id}
                     item={item}
                     open={open}
-                    wishlist={wish}
+                    pickList={chooseList}
                     extra={
                       <div className="list-item-actions">
                         {item.matching_quantity != null &&

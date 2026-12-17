@@ -5,7 +5,7 @@ import { Empty, VehicleCard, Modal, Pager } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
 export default function Lists({ id }) {
-  const { revision, lists, open, wish, act, busy, notify } = useApp();
+  const { revision, lists, open, chooseList, act, busy, notify } = useApp();
   const [editor, setEditor] = useState(null),
     [remove, setRemove] = useState(null),
     [purchase, setPurchase] = useState(null),
@@ -81,7 +81,7 @@ export default function Lists({ id }) {
                     key={i.variant_id}
                     item={i}
                     open={open}
-                    wishlist={wish}
+                    pickList={chooseList}
                     extra={
                       <div className="list-item-actions">
                         {d.list.kind === "wishlist" && (
