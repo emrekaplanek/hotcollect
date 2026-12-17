@@ -525,11 +525,18 @@ function HomePage() {
             <Camera size={18} /> Aracını Tara
           </a>
         </div>
-        <ScanArtwork
-          type="Loose"
-          className="scan-banner-art"
-          sizes="(max-width: 639px) 40vw, 300px"
-        />
+        <div className="scan-banner-arts">
+          <ScanArtwork
+            type="Carded"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+          <ScanArtwork
+            type="Loose"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+        </div>
       </section>
       <section>
         <div className="section-heading">

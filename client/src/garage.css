@@ -2226,19 +2226,22 @@ a.kpi:focus-visible,
   border: 1px solid var(--line);
 }
 
-/* Animated loose-car X-ray scan filling the right side of the home scan banner. */
+/* Animated carded and loose X-ray scans side by side on the right of the home scan banner. */
 .scan-banner {
   justify-content: space-between;
   gap: 20px;
 }
-.scan-banner > .scan-banner-art {
-  position: relative;
-  flex: 0 1 300px;
+.scan-banner > .scan-banner-arts {
+  display: flex;
+  gap: 14px;
+  flex: 0 1 540px;
+  max-width: 58%;
+}
+.scan-banner-arts > .scan-banner-art {
+  flex: 1 1 0;
+  min-width: 0;
   width: auto;
-  max-width: 46%;
-  align-self: stretch;
-  aspect-ratio: auto;
-  min-height: 200px;
+  aspect-ratio: 1;
   border-radius: var(--r-md);
   background: transparent;
   -webkit-mask-image: radial-gradient(
@@ -2252,10 +2255,13 @@ a.kpi:focus-visible,
     transparent 100%
   );
 }
-@media (max-width: 479px) {
-  .scan-banner > .scan-banner-art {
-    max-width: 40%;
-    min-height: 150px;
+@media (max-width: 759px) {
+  .scan-banner {
+    flex-wrap: wrap;
+  }
+  .scan-banner > .scan-banner-arts {
+    flex: 1 1 100%;
+    max-width: none;
   }
 }
 
