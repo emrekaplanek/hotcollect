@@ -73,3 +73,9 @@ Katalog, Koleksiyonum ve liste detayında numaralı sayfalama vardır: ilk ve so
 
 ## Neon turuncu hover
 Araç kartları, Koleksiyonum ve İstatistik KPI kartları, istatistik panelleri, seri kartları ve masaüstü sol menü bağlantıları üzerine gelince yavaşça parlayan neon turuncu kenarlık alır (`--neon`, `--neon-glow`). İstatistik dağılım panellerinin başlıklarında sade ikonlar vardır; çubuk sayıları büyütülmüş ve kaydırma çubuğundan uzak tutulmuştur.
+
+## Koleksiyonum filtreleri ve bilgi ipuçları
+- Koleksiyonum'da "Filtreler" paneli katalogdakiyle aynıdır (marka, çıkış yılı, seri, renk, kategori, model); seçenekler yalnız kullanıcının kendi koleksiyonundan gelir (`GET /api/v1/collection/facets`). Özet kartlar burada gösterilmez.
+- İstatistik kartlarının sağ üstündeki (i) düğmesi kartın neyi saydığını ve tıklayınca neyin açıldığını anlatır.
+- Listelerim kartlarının tamamı listeyi açar; düzenle ve sil sağdadır.
+- Google ile girişte sağ üstte Google profil fotoğrafı görünür (yalnız `lh3.googleusercontent.com`); yoksa baş harf gösterilir.

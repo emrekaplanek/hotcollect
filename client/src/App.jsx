@@ -138,6 +138,7 @@ export default function App() {
     [busy, setBusy] = useState(false),
     [listPicker, setListPicker] = useState(null),
     [collecting, setCollecting] = useState(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [theme, setTheme] = useState(
     () => localStorage.getItem("hotcollect-theme") || "system",
   );
@@ -308,7 +309,16 @@ export default function App() {
                 aria-label="Profil ve Ayarlar"
                 title="Profil ve Ayarlar"
               >
-                {session.name?.slice(0, 1).toLocaleUpperCase("tr-TR") || "K"}
+                {session.picture && !avatarFailed ? (
+                  <img
+                    src={session.picture}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                  />
+                ) : (
+                  session.name?.slice(0, 1).toLocaleUpperCase("tr-TR") || "K"
+                )}
               </a>
             </div>
           </header>

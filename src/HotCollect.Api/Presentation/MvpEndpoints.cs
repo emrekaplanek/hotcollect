@@ -26,7 +26,7 @@ public static class MvpEndpoints
     public static void MapMvp(this WebApplication app)
     {
         app.MapGet("/health", async (Database database, CancellationToken ct) => { await using var db = await database.Open(ct); await Database.Query(db, "SELECT 1 FROM public.catalog_variants LIMIT 1", ct); return Results.Ok(new { status = "healthy" }); });
-        app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, HttpContext context) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), admin = u.IsInRole("Admin"), developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c) });
+        app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, HttpContext context) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), picture = GooglePicture(u.FindFirstValue("picture")), admin = u.IsInRole("Admin"), developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c) });
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
             app.MapPost("/api/v1/development-login/{profile}", DevelopmentProfiles.Switch).RequireAuthorization();
         // No EnsureUser write or PostgreSQL round-trip per thumbnail.
@@ -101,4 +101,7 @@ public static class MvpEndpoints
         admin.MapPost("/catalog/variants", async (AdminCatalogInput i, ClaimsPrincipal u, AdminCatalogService s, CancellationToken ct) => Results.Ok(new { id = await s.CreateVariant(User(u), i, ct) }));
         admin.MapGet("/audit", async (Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT * FROM hotcollect.audit ORDER BY created_at DESC LIMIT 100", ct); });
     }
+    // Only Google's own photo host over https reaches the page; the CSP allows only that host.
+    public static string? GooglePicture(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host == "lh3.googleusercontent.com" ? u.ToString() : null;
 }

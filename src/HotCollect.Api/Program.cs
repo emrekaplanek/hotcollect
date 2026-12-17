@@ -38,6 +38,8 @@ if (googleReady) auth.AddGoogle(o =>
 {
     o.ClientId = builder.Configuration["Authentication:Google:ClientId"]!; o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
     o.SaveTokens = false;
+    // Google's profile photo URL, shown as the avatar in the top bar.
+    o.ClaimActions.MapJsonKey("picture", "picture");
     o.Events.OnCreatingTicket = context =>
     {
         if (context.Identity is not null)
@@ -94,7 +96,7 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
     // Only the self-hosted OCR worker needs WebAssembly compilation. Keep page scripts strict.
     var ocrWasm = ctx.Request.Path.StartsWithSegments("/ocr") ? " 'wasm-unsafe-eval'" : "";
-    ctx.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'{ocrWasm}; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    ctx.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'{ocrWasm}; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
     if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
     if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method))
     {
@@ -106,7 +108,7 @@ app.UseAuthentication();
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
     app.Use(DevelopmentProfiles.Apply);
 app.UseAuthorization(); app.UseRateLimiter(); app.UseDefaultFiles(); app.UseStaticFiles();
-app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
+app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
 app.MapGet("/auth/google", () => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
 
@@ -115,3 +117,4 @@ app.Map("/api/{**path}", () => Results.NotFound());
 if (mvpEnabled) app.MapMvp();
 app.MapFallbackToFile("index.html"); app.Run();
 public partial class Program { }
+

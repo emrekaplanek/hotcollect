@@ -212,6 +212,12 @@ section {
   background: var(--text);
   color: var(--bg);
   font-weight: 700;
+  overflow: hidden;
+}
+.avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .desktop-welcome {
   display: none;
@@ -2043,8 +2049,14 @@ a.brand > span.logo,
 .mobile-brand .logo {
   --logo-width: 104px;
 }
+/* The sidebar logo spans the same width as the menu buttons, keeping its aspect ratio. */
+.sidebar .brand {
+  display: block;
+  align-self: stretch;
+}
 .sidebar .brand .logo {
-  --logo-width: 150px;
+  display: block;
+  --logo-width: 100%;
 }
 .logo-footer {
   --logo-width: 92px;
