@@ -354,13 +354,6 @@ export default function Collection() {
                           Kopyalar · {item.quantity}
                         </button>
                         <button
-                          disabled={busy}
-                          aria-label={item.catalog.title + " listeye taşı"}
-                          onClick={() => setMoving(item)}
-                        >
-                          Listeye Taşı
-                        </button>
-                        <button
                           className="icon-button danger"
                           disabled={busy}
                           aria-label={

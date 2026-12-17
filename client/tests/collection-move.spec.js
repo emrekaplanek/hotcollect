@@ -99,7 +99,17 @@ test("collection item is removed or moved to a list after confirmation", async (
     method: "DELETE",
     path: `/api/v1/collection/${item}`,
   });
-  await page.getByRole("button", { name: "Test Camaro listeye taşı" }).click();
+  // Moving is offered from the remove dialog; the card keeps only + and the trash icon.
+  await expect(
+    page.getByRole("button", { name: "Test Camaro listeye taşı" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Test Camaro koleksiyondan çıkar" })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Bunun yerine bir listeye taşı" })
+    .click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: /Favorilerim/ })
