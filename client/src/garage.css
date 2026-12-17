@@ -2323,3 +2323,35 @@ a.kpi:focus-visible,
   border-color: #f5b70a;
   box-shadow: 0 0 12px #f5b70a66;
 }
+
+/* Page-load overlay: dims and blurs the whole site, with the theme's loading animation on top. */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: rgb(15 17 21 / 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: loading-overlay-in 180ms ease-out;
+}
+:root[data-theme="dark"] .loading-overlay {
+  background: rgb(0 0 0 / 0.5);
+}
+.loading-overlay img {
+  width: min(320px, 70vw);
+  height: auto;
+}
+.loading-overlay .loading-dark,
+:root[data-theme="dark"] .loading-overlay .loading-light {
+  display: none;
+}
+:root[data-theme="dark"] .loading-overlay .loading-dark {
+  display: block;
+}
+@keyframes loading-overlay-in {
+  from {
+    opacity: 0;
+  }
+}

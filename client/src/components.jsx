@@ -1,4 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
+import loadingLight from "./assets/loading/loading-light.gif";
+import loadingDark from "./assets/loading/loading-dark.gif";
 import {
   Car,
   Plus,
@@ -83,7 +91,42 @@ export function Empty({
     </div>
   );
 }
+// Every mounted Skeleton counts as one pending load; one shared overlay shows
+// the loading animation over a dimmed, blurred page while any load is pending.
+let pendingLoads = 0;
+const loadListeners = new Set();
+function changeLoads(delta) {
+  pendingLoads += delta;
+  loadListeners.forEach((listener) => listener());
+}
+function subscribeLoads(listener) {
+  loadListeners.add(listener);
+  return () => loadListeners.delete(listener);
+}
+export function LoadingOverlay() {
+  const loading = useSyncExternalStore(subscribeLoads, () => pendingLoads > 0);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!loading) return setVisible(false);
+    // Fast loads finish before the overlay appears, so nothing flashes.
+    const timer = setTimeout(() => setVisible(true), 250);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  if (!visible) return null;
+  return createPortal(
+    <div className="loading-overlay" role="status" aria-live="polite">
+      <img className="loading-light" src={loadingLight} alt="" />
+      <img className="loading-dark" src={loadingDark} alt="" />
+      <span className="sr-only">Yükleniyor…</span>
+    </div>,
+    document.body,
+  );
+}
 export function Skeleton() {
+  useEffect(() => {
+    changeLoads(1);
+    return () => changeLoads(-1);
+  }, []);
   return (
     <div className="vehicle-grid" aria-label="Yükleniyor" aria-busy="true">
       {Array.from({ length: 6 }, (_, i) => (

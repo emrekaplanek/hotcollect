@@ -23,7 +23,13 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { request } from "./lib";
-import { Empty, Modal, Skeleton, VehicleCard } from "./components";
+import {
+  Empty,
+  LoadingOverlay,
+  Modal,
+  Skeleton,
+  VehicleCard,
+} from "./components";
 import "./garage.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
@@ -176,6 +182,14 @@ function MoreMenu({ base, admin }) {
   );
 }
 export default function App() {
+  return (
+    <>
+      <AppScreens />
+      <LoadingOverlay />
+    </>
+  );
+}
+function AppScreens() {
   const [session, setSession] = useState(null),
     [error, setError] = useState(""),
     [page, setPage] = useState(location.hash.slice(1) || "home"),
