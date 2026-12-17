@@ -4,6 +4,7 @@ import React, {
   Suspense,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -45,9 +46,18 @@ export function useResource(path, revision = 0) {
     loading: true,
     error: null,
   });
+  const lastPath = useRef(path);
   useEffect(() => {
     const controller = new AbortController();
-    setState({ data: null, loading: true, error: null });
+    // A refresh of the same view keeps what is on screen, so the page does not
+    // collapse to a skeleton and jump to the top after an add or edit.
+    const samePath = lastPath.current === path;
+    lastPath.current = path;
+    setState((old) =>
+      samePath && old.data
+        ? { ...old, loading: true, error: null }
+        : { data: null, loading: true, error: null },
+    );
     request(path, undefined, undefined, controller.signal)
       .then((data) => setState({ data, loading: false, error: null }))
       .catch((e) => {
@@ -59,7 +69,7 @@ export function useResource(path, revision = 0) {
   return state;
 }
 export function Resource({ state, children }) {
-  if (state.loading) return <Skeleton />;
+  if (state.loading && !state.data) return <Skeleton />;
   if (state.error)
     return (
       <div className="error" role="alert">

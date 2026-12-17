@@ -92,3 +92,53 @@ test("catalog pages are numbered and the page size can be chosen", async ({
   await page.reload();
   await expect.poll(() => queries.at(-1)?.pageSize).toBe("100");
 });
+
+test("adding from the catalog keeps the scroll position", async ({ page }) => {
+  let catalogCalls = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (req.method() !== "GET") return route.fulfill({ json: {} });
+    let json = {};
+    if (path.endsWith("/session"))
+      json = { authenticated: true, name: "Test", admin: false };
+    else if (path.endsWith("/notifications")) json = [];
+    else if (path === "/api/v1/lists") json = lists;
+    else if (path === "/api/v1/catalog") {
+      // A slow refresh is what used to collapse the page to a skeleton.
+      if (catalogCalls++) await new Promise((r) => setTimeout(r, 600));
+      json = {
+        items: Array.from({ length: 30 }, (_, i) => ({
+          variant_id: "v" + i,
+          catalog: { title: "Araç " + i, release_year: 2024 },
+          owned: false,
+        })),
+        total: 30,
+        page: 1,
+      };
+    }
+    return route.fulfill({ json });
+  });
+  await page.goto("/#catalog");
+  const target = page.getByRole("button", {
+    name: "Araç 20 koleksiyonuma ekle",
+  });
+  await target.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(300);
+  await target.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Kaydet" })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  for (const wait of [150, 300, 900]) {
+    await page.waitForTimeout(wait);
+    expect(
+      Math.abs((await page.evaluate(() => scrollY)) - before),
+    ).toBeLessThan(5);
+  }
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(
+    5,
+  );
+});
