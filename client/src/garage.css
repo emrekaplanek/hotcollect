@@ -2355,3 +2355,52 @@ a.kpi:focus-visible,
     opacity: 0;
   }
 }
+
+/* Scan previews fill the row: one photo full width, two 50/50, three 33/33/33. */
+.scan-previews[data-count] {
+  grid-template-columns: repeat(var(--scan-count, 1), minmax(0, 1fr));
+}
+.scan-previews[data-count="2"] {
+  --scan-count: 2;
+}
+.scan-previews[data-count="3"] {
+  --scan-count: 3;
+}
+.scan-previews[data-count="1"] img {
+  height: clamp(240px, 45vh, 420px);
+}
+.scan-previews[data-count="2"] img {
+  height: clamp(180px, 34vh, 300px);
+}
+.scan-previews[data-count="3"] img {
+  height: clamp(130px, 26vh, 230px);
+}
+@media (max-width: 520px) {
+  .scan-previews[data-count] {
+    gap: 8px;
+  }
+  .scan-previews[data-count="3"] figcaption {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+  }
+}
+/* The analyse button sits centred with its icon. */
+.primary.scan-analyze {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px auto 0;
+  min-width: min(320px, 100%);
+  min-height: 48px;
+}
+
+/* Koleksiyonum cards: the trash icon sits at the far left of the footer. */
+.vehicle-card footer .collection-card-actions {
+  flex: 1 1 auto;
+  align-items: center;
+}
+.collection-card-actions > .icon-button.danger {
+  margin-right: auto;
+}

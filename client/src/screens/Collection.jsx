@@ -342,17 +342,7 @@ export default function Collection() {
                     open={open}
                     pickList={chooseList}
                     extra={
-                      <div className="list-item-actions">
-                        {item.matching_quantity != null &&
-                          item.matching_quantity !== item.quantity && (
-                            <small>
-                              Bu filtrede {item.matching_quantity}/
-                              {item.quantity} kopya
-                            </small>
-                          )}
-                        <button onClick={() => setSelected(item)}>
-                          Kopyalar · {item.quantity}
-                        </button>
+                      <div className="list-item-actions collection-card-actions">
                         <button
                           className="icon-button danger"
                           disabled={busy}
@@ -363,6 +353,16 @@ export default function Collection() {
                           onClick={() => setDrop(item)}
                         >
                           <Trash2 size={18} aria-hidden="true" />
+                        </button>
+                        {item.matching_quantity != null &&
+                          item.matching_quantity !== item.quantity && (
+                            <small>
+                              Bu filtrede {item.matching_quantity}/
+                              {item.quantity} kopya
+                            </small>
+                          )}
+                        <button onClick={() => setSelected(item)}>
+                          Kopyalar · {item.quantity}
                         </button>
                       </div>
                     }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ScanSearch } from "lucide-react";
 import { useApp, go } from "../App";
 import { request } from "../lib";
 import { Modal, VehicleCard } from "../components";
@@ -23,7 +23,7 @@ export default function CardedScan({ image, onBusy, replace }) {
     [stage, setStage] = useState("idle"),
     [message, setMessage] = useState(""),
     [matches, setMatches] = useState([]),
-    [consent, setConsent] = useState(false),
+    [consent, setConsent] = useState(true),
     [usedGemini, setUsedGemini] = useState(false),
     [source, setSource] = useState("ocr"),
     [aiState, setAiState] = useState(null),
@@ -45,7 +45,7 @@ export default function CardedScan({ image, onBusy, replace }) {
     setUsedGemini(false);
     setManual(false);
     setQuery("");
-    setConsent(false);
+    setConsent(true);
     attempted.current = false;
     return () => {
       current.current?.abort();
@@ -370,11 +370,12 @@ export default function CardedScan({ image, onBusy, replace }) {
             </label>
           </details>
           <button
-            className="primary full"
+            className="primary scan-analyze"
             onClick={() => run()}
             disabled={working || manual}
           >
-            Görsel Tara
+            <ScanSearch size={20} aria-hidden="true" />
+            Fotoğrafı Analiz Et
           </button>
           <p role="status" aria-live="polite">
             {message}

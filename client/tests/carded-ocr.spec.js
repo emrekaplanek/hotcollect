@@ -187,7 +187,7 @@ async function setup(
   return { observed, upload, firstPhoto };
 }
 const start = (page) =>
-  page.getByRole("button", { name: "Görsel Tara" }).click();
+  page.getByRole("button", { name: "Fotoğrafı Analiz Et" }).click();
 test("OCR keeps same-SKU variants separate, caps five and never uploads the photo", async ({
   page,
 }) => {
@@ -289,7 +289,7 @@ test("unreadable card uses exactly the same photo once with consent, including a
     },
   ]);
   await start(page);
-  await expect(page.getByRole("button", { name: "Görsel Tara" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toBeEnabled();
   expect(observed.analyses).toHaveLength(1);
   expect(observed.writes).toHaveLength(0);
 });
@@ -301,6 +301,9 @@ test("no consent means no upload; explicit Gemini choice reuses the photo", asyn
     ocrMatch: false,
   });
   await upload();
+  // Consent comes pre-ticked; unticking it must keep the photo away from Gemini.
+  await expect(page.getByRole("checkbox")).toBeChecked();
+  await page.getByRole("checkbox").uncheck();
   await start(page);
   await expect(
     page.getByRole("button", { name: "Gemini ile dene", exact: true }),
@@ -347,13 +350,14 @@ test("loose scan keeps the original Gemini flow and Base follow-up without OCR",
 }) => {
   const { observed, upload } = await setup(page);
   await upload("Loose");
-  await expect(page.getByRole("button", { name: "Görsel Tara" })).toHaveCount(
+  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toHaveCount(
     0,
   );
+  // Gemini consent comes pre-ticked, so the analyse button is ready straight away.
+  await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(
     page.getByRole("button", { name: "Fotoğrafları Analiz Et" }),
-  ).toBeDisabled();
-  await page.getByRole("checkbox").check();
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Fotoğrafları Analiz Et" }).click();
   await expect(
     page.getByRole("button", { name: "Alt yüz", exact: true }),
@@ -566,7 +570,7 @@ test("matched carded scan shows a simple choice and reveals actions only after s
     page.getByRole("heading", { name: "Aracını seç", exact: true }),
   ).toBeVisible();
   for (const name of [
-    "Görsel Tara",
+    "Fotoğrafı Analiz Et",
     "Elle ara",
     "Koleksiyonuma Ekle",
     "Listeme Ekle",
@@ -633,7 +637,7 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await page.getByText("Diğer seçenekler", { exact: true }).click();
   await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Görsel Tara", exact: true }),
+    page.getByRole("button", { name: "Fotoğrafı Analiz Et", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Tarama ayarları", { exact: true }),

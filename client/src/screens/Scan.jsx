@@ -10,6 +10,7 @@ import {
   RotateCw,
   Crop,
   Trash2,
+  ScanSearch,
 } from "lucide-react";
 import { useApp } from "../App";
 import { Modal, VehicleCard } from "../components";
@@ -28,6 +29,8 @@ const angleLabels = {
   Wheels: "Jant yakın çekimi",
   BaseText: "Taban yazıları",
 };
+// Up to three photos; the previews share the row equally (100%, 50/50, 33/33/33).
+const MAX_PHOTOS = 3;
 export default function Scan() {
   const { notify, act, busy, open, chooseList, session } = useApp();
   const [type, setType] = useState(null),
@@ -35,7 +38,7 @@ export default function Scan() {
     [camera, setCamera] = useState(false),
     [images, setImages] = useState([]),
     [result, setResult] = useState(null),
-    [consent, setConsent] = useState(false),
+    [consent, setConsent] = useState(true),
     [analyzing, setAnalyzing] = useState(false),
     [description, setDescription] = useState(""),
     [add, setAdd] = useState(null),
@@ -58,7 +61,7 @@ export default function Scan() {
     try {
       const image = await readImage(file);
       setImages((old) =>
-        type === "Carded" ? [image] : [...old, image].slice(0, 4),
+        type === "Carded" ? [image] : [...old, image].slice(0, MAX_PHOTOS),
       );
       setResult(null);
       qualityHint(image).then(setQuality);
@@ -124,7 +127,9 @@ export default function Scan() {
           close={() => setCamera(false)}
           capture={(image) => {
             setImages((old) =>
-              type === "Carded" ? [image] : [...old, image].slice(0, 4),
+              type === "Carded"
+                ? [image]
+                : [...old, image].slice(0, MAX_PHOTOS),
             );
             setResult(null);
             qualityHint(image).then(setQuality);
@@ -220,7 +225,7 @@ export default function Scan() {
           </div>
           {images.length ? (
             <>
-              <div className="scan-previews">
+              <div className="scan-previews" data-count={images.length}>
                 {images.map((image, index) => (
                   <figure key={index} className={analyzing ? "analyzing" : ""}>
                     <img
@@ -272,14 +277,14 @@ export default function Scan() {
                 <>
                   <div className="actions">
                     <button
-                      disabled={analyzing || images.length >= 4}
+                      disabled={analyzing || images.length >= MAX_PHOTOS}
                       onClick={() => setCamera(true)}
                     >
                       <Camera size={18} />
                       Fotoğraf Çek
                     </button>
                     <button
-                      disabled={analyzing || images.length >= 4}
+                      disabled={analyzing || images.length >= MAX_PHOTOS}
                       onClick={() => fileRef.current.click()}
                     >
                       <ImageIcon size={18} />
@@ -304,10 +309,11 @@ export default function Scan() {
                     </p>
                   )}
                   <button
-                    className="primary full"
+                    className="primary scan-analyze"
                     disabled={analyzing || !images.length || !consent}
                     onClick={analyze}
                   >
+                    <ScanSearch size={20} aria-hidden="true" />
                     {analyzing
                       ? "Fotoğraf ve katalog analizi sürüyor…"
                       : "Fotoğrafları Analiz Et"}
