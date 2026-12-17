@@ -22,7 +22,7 @@ public record PhotoCorrectionInput(Guid VariantId, string Reason);
 public record ReviewInput(string Status, string Notes, Guid? VariantId, int Version, Guid? RelatedId = null);
 public record PhotoInput(Guid VariantId, ScanImage Image, bool Consent = false, Guid? InstanceId = null, Guid? ListId = null, bool AiConsent = false, bool VariantConfirmed = false);
 public record ReportInput(string Reason, string Notes = "");
-public record ReasonInput(string Reason);
+public record ReasonInput(string? Reason);
 public record Features
 {
     public string? Brand { get; init; }

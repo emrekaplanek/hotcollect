@@ -2,11 +2,22 @@ import React, { useEffect, useState } from "react";
 import PhotoContributions from "./PhotoContributions";
 import AdminCatalog from "./AdminCatalog";
 import { useApp, useResource, Resource } from "../App";
+import { ExternalLink } from "lucide-react";
 import { Empty, Modal } from "../components";
+import VehicleImage from "../VehicleImage";
 import { request, statuses, imageUrl, readImage } from "../lib";
+const reportReasons = {
+  Inappropriate: "Uygunsuz içerik",
+  PersonalData: "Kişisel veri",
+  WrongVehicle: "Yanlış araç",
+  LowQuality: "Düşük kalite",
+  Copyright: "Telif hakkı",
+  Other: "Diğer",
+};
 export default function Requests({ admin = false }) {
   const { session, revision, act, busy } = useApp();
   const [correction, setCorrection] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const [selected, setSelected] = useState(null),
     [page, setPage] = useState(1),
     [statusFilter, setStatusFilter] = useState("");
@@ -115,6 +126,9 @@ export default function Requests({ admin = false }) {
           )
         }
       </Resource>
+      {removing && (
+        <PhotoRemoval report={removing} close={() => setRemoving(null)} />
+      )}
       {correction && (
         <PhotoCorrection id={correction} close={() => setCorrection(null)} />
       )}
@@ -133,8 +147,24 @@ export default function Requests({ admin = false }) {
                   <div className="stack">
                     {d.map((r) => (
                       <article className="panel" key={r.id}>
-                        <h3>{r.reason}</h3>
+                        <h3>{reportReasons[r.reason] || r.reason}</h3>
                         <p>{r.notes}</p>
+                        {r.variant_id && (
+                          <p className="report-vehicle">
+                            Şikâyet edilen araç:{" "}
+                            <a href={"#vehicle/" + r.variant_id}>
+                              {r.catalog?.title || "Araç detayları"}
+                            </a>
+                            {" · "}
+                            <a
+                              href={"/#vehicle/" + r.variant_id}
+                              target="_blank"
+                              rel="noopener"
+                            >
+                              Yeni sekmede aç ↗
+                            </a>
+                          </p>
+                        )}
                         <p>{statuses[r.status]}</p>
                         {r.status === "Approved" && (
                           <button onClick={() => setCorrection(r.photo_id)}>
@@ -152,21 +182,7 @@ export default function Requests({ admin = false }) {
                         <button
                           className="danger"
                           disabled={busy || r.status === "Removed"}
-                          onClick={() => {
-                            const reason = prompt(
-                              "Fotoğrafı kaldırma gerekçesi",
-                            );
-                            if (reason)
-                              act(
-                                () =>
-                                  request(
-                                    "/admin/photos/" + r.photo_id,
-                                    { reason },
-                                    "DELETE",
-                                  ),
-                                "Fotoğraf yayından kaldırıldı.",
-                              );
-                          }}
+                          onClick={() => setRemoving(r)}
                         >
                           Fotoğrafı Kaldır
                         </button>
@@ -504,6 +520,58 @@ function Supplement({ requestData: r, close }) {
     </details>
   );
 }
+// Removal asks for an optional reason in the site's own dialog.
+function PhotoRemoval({ report, close }) {
+  const { act, busy } = useApp();
+  const [reason, setReason] = useState("");
+  return (
+    <Modal title="Fotoğrafı Kaldır" close={close}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            await act(
+              () =>
+                request(
+                  "/admin/photos/" + report.photo_id,
+                  { reason: reason.trim() || null },
+                  "DELETE",
+                ),
+              "Fotoğraf yayından kaldırıldı.",
+            )
+          )
+            close();
+        }}
+      >
+        <p>
+          {report.catalog?.title ? (
+            <strong>{report.catalog.title}</strong>
+          ) : null}
+          {report.catalog?.title ? " · " : ""}Fotoğraf yayından kaldırılır ve
+          katalogda artık görünmez.
+        </p>
+        <label>
+          Kaldırma gerekçesi (isteğe bağlı)
+          <textarea
+            value={reason}
+            maxLength={1000}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Örneğin: Görsel bu araca ait değil."
+          />
+        </label>
+        <div className="actions modal-actions">
+          <button type="button" onClick={close}>
+            Vazgeç
+          </button>
+          <button className="danger" disabled={busy}>
+            Fotoğrafı Kaldır
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 function PhotoCorrection({ id, close }) {
   const { act, busy } = useApp();
   const [q, setQ] = useState(""),
@@ -515,8 +583,8 @@ function PhotoCorrection({ id, close }) {
   return (
     <Modal title="Fotoğrafı Doğru Çeşide Taşı" close={close}>
       <p>
-        Hedef çeşit için yeniden AI moderasyonu yapılır. Doğrulanamayan
-        fotoğraf yayımlanmaz.
+        Hedef çeşit için yeniden AI moderasyonu yapılır. Doğrulanamayan fotoğraf
+        yayımlanmaz.
       </p>
       <form
         className="actions"
@@ -538,10 +606,41 @@ function PhotoCorrection({ id, close }) {
           {(d) => (
             <div className="stack">
               {d.items.map((i) => (
-                <button key={i.variant_id} onClick={() => setSelected(i)}>
-                  {i.catalog.title} · {i.catalog.release_year} ·{" "}
-                  {i.catalog.body_color} · {i.catalog.wheel_types}
-                </button>
+                <div
+                  className={
+                    "correction-option" +
+                    (selected?.variant_id === i.variant_id ? " selected" : "")
+                  }
+                  key={i.variant_id}
+                >
+                  <button
+                    className="correction-pick"
+                    onClick={() => setSelected(i)}
+                    aria-pressed={selected?.variant_id === i.variant_id}
+                  >
+                    <span className="correction-thumb">
+                      <VehicleImage item={i} />
+                    </span>
+                    <span>
+                      <strong>{i.catalog.title}</strong>
+                      <small>
+                        {i.catalog.release_year ?? "Yıl bilinmiyor"} ·{" "}
+                        {i.catalog.body_color ?? "Renk bilinmiyor"} ·{" "}
+                        {i.catalog.wheel_types ?? "Jant bilinmiyor"}
+                      </small>
+                    </span>
+                  </button>
+                  <a
+                    className="button icon-button"
+                    href={"/#vehicle/" + i.variant_id}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={i.catalog.title + " yeni sekmede aç"}
+                    title="Yeni sekmede aç"
+                  >
+                    <ExternalLink size={17} aria-hidden="true" />
+                  </a>
+                </div>
               ))}
             </div>
           )}

@@ -2404,3 +2404,59 @@ a.kpi:focus-visible,
 .collection-card-actions > .icon-button.danger {
   margin-right: auto;
 }
+
+/* Admin photo reports: vehicle links, and correction results with a thumbnail and a new-tab link. */
+.report-vehicle a {
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.correction-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.correction-option .correction-pick {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.correction-option.selected .correction-pick {
+  border-color: var(--neon);
+  box-shadow: var(--neon-glow-soft);
+}
+.correction-pick > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.correction-pick small {
+  color: var(--muted);
+}
+.correction-thumb {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 54px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--photo-bg);
+}
+.correction-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.correction-thumb {
+  position: relative;
+}
+.correction-thumb .placeholder-label {
+  display: none;
+}
+.modal-actions {
+  justify-content: flex-end;
+}

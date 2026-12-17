@@ -259,6 +259,23 @@ public class MvpTests
             foreach(var who in new[]{c,other}) foreach(var p in (await who.GetFromJsonAsync<JsonArray>("/api/v1/my-photos"))!) await who.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!);
         }
     }
+    [PostgresFact] public async Task AdminReportsShowTheVehicleAndRemovalReasonIsOptional()
+    {
+        using var f=new MvpFactory(); using var c=f.Client(); using var other=f.Client(f.UserId+"-other"); using var admin=f.Client(f.UserId+"-admin",true);
+        var v=await Variant(c,"HWT07");
+        var r=await c.PostAsJsonAsync("/api/v1/photo-contributions",new PhotoInput(v,Image(),true,VariantConfirmed:true));r.EnsureSuccessStatusCode();
+        var id=(string)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
+        try {
+            (await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Approved",null,true))).EnsureSuccessStatusCode();
+            (await other.PostAsJsonAsync("/api/v1/photos/"+id+"/reports",new ReportInput("WrongVehicle","Görsel uyumsuz"))).EnsureSuccessStatusCode();
+            var report=(await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/photo-reports"))!.First(x=>(string?)x!["photo_id"]==id)!;
+            Assert.Equal(v.ToString(),(string)report["variant_id"]!);Assert.False(string.IsNullOrEmpty((string?)report["catalog"]!["title"]));
+            var remove=new HttpRequestMessage(HttpMethod.Delete,"/api/v1/admin/photos/"+id){Content=JsonContent.Create(new{reason=(string?)null})};
+            Assert.Equal(HttpStatusCode.NoContent,(await admin.SendAsync(remove)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!,a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.remove" && !string.IsNullOrWhiteSpace((string?)a["reason"]));
+        } finally { foreach(var p in (await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos"))!) await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!); }
+    }
     [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()
     {
         using var f=new MvpFactory();using var c=f.Client();using var other=f.Client(f.UserId+"-other");
