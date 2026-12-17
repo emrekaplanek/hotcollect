@@ -14,6 +14,12 @@ import {
   Trophy,
   Package,
   PackageOpen,
+  Factory,
+  CalendarDays,
+  ListOrdered,
+  CalendarRange,
+  CalendarClock,
+  Wallet,
 } from "lucide-react";
 
 function HuntIcon() {
@@ -112,8 +118,13 @@ export default function Stats() {
                 </a>
               ))}
             </div>
-            <section className="panel">
-              <h2>Kayıtlı harcama</h2>
+            <section className="panel stat-panel">
+              <h2 className="panel-title">
+                <span className="panel-icon" aria-hidden="true">
+                  <Wallet size={18} />
+                </span>
+                Kayıtlı harcama
+              </h2>
               <div className="spending">
                 {d.spending.length ? (
                   d.spending.map((s) => (
@@ -140,15 +151,20 @@ export default function Stats() {
             </section>
             <div className="chart-grid">
               {[
-                ["brand", "Marka dağılımı"],
-                ["year", "Çıkış yılı dağılımı"],
-                ["series", "Seri dağılımı"],
-                ["packaging", "Ambalaj dağılımı"],
-                ["monthly", "Aylık edinimler"],
-                ["yearly", "Yıllık edinimler"],
-              ].map(([key, title]) => (
-                <section className="panel" key={key}>
-                  <h2>{title}</h2>
+                ["brand", "Marka dağılımı", Factory],
+                ["year", "Çıkış yılı dağılımı", CalendarDays],
+                ["series", "Seri dağılımı", ListOrdered],
+                ["packaging", "Ambalaj dağılımı", Package],
+                ["monthly", "Aylık edinimler", CalendarRange],
+                ["yearly", "Yıllık edinimler", CalendarClock],
+              ].map(([key, title, Icon]) => (
+                <section className="panel stat-panel" key={key}>
+                  <h2 className="panel-title">
+                    <span className="panel-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    {title}
+                  </h2>
                   <Bars data={d.charts[key]} kind={key} />
                   {["monthly", "yearly"].includes(key) && (
                     <p className="muted">

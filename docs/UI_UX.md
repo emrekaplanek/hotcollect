@@ -70,3 +70,6 @@ Fotoğraf kartın içinde 8px iç boşlukla ve yuvarlatılmış köşeyle durur.
 
 ## Sayfalama
 Katalog, Koleksiyonum ve liste detayında numaralı sayfalama vardır: ilk ve son sayfa ile seçili sayfanın iki yanındaki sayfalar gösterilir, araya "…" konur. Telefonda Önceki/Sonraki yalnız ok simgesiyle görünür. "Sayfa başına" seçimi (30, 50, 80, 100, 200 araç) üç ekranda ortaktır, tarayıcıda hatırlanır ve değişince ilk sayfaya dönülür.
+
+## Neon turuncu hover
+Araç kartları, Koleksiyonum ve İstatistik KPI kartları, istatistik panelleri, seri kartları ve masaüstü sol menü bağlantıları üzerine gelince yavaşça parlayan neon turuncu kenarlık alır (`--neon`, `--neon-glow`). İstatistik dağılım panellerinin başlıklarında sade ikonlar vardır; çubuk sayıları büyütülmüş ve kaydırma çubuğundan uzak tutulmuştur.

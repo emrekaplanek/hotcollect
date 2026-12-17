@@ -2064,3 +2064,81 @@ a.brand > span.logo,
     --logo-width: 150px;
   }
 }
+
+/* Neon orange hover shared by vehicle cards, KPI cards, statistic panels and the sidebar. */
+:root {
+  --neon: #ff7a1a;
+  --neon-glow:
+    0 0 0 1px var(--neon),
+    0 0 14px color-mix(in srgb, var(--neon) 55%, transparent),
+    0 0 36px color-mix(in srgb, var(--neon) 28%, transparent);
+  --neon-glow-soft:
+    0 0 0 1px var(--neon),
+    0 0 10px color-mix(in srgb, var(--neon) 45%, transparent),
+    0 0 24px color-mix(in srgb, var(--neon) 20%, transparent);
+}
+.kpi,
+.stat-panel,
+.series-card {
+  transition:
+    border-color 450ms ease,
+    box-shadow 600ms ease;
+}
+a.kpi:hover,
+a.kpi:focus-visible,
+.stat-panel:hover,
+.stat-panel:focus-within,
+.series-card:hover,
+.series-card:focus-within {
+  border-color: var(--neon);
+  box-shadow: var(--neon-glow);
+}
+@media (min-width: 1024px) {
+  .sidebar nav a {
+    border: 1px solid transparent;
+    transition:
+      border-color 450ms ease,
+      box-shadow 600ms ease,
+      color 300ms ease,
+      background 300ms ease;
+  }
+  .sidebar nav a:hover,
+  .sidebar nav a:focus-visible {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--neon);
+    box-shadow: var(--neon-glow-soft);
+  }
+}
+
+/* Statistic panel titles with a small icon */
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.panel-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Bar counts: larger, clear of the scrollbar */
+.bar-chart {
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+}
+.bar-row {
+  grid-template-columns: 95px minmax(0, 1fr) minmax(3ch, auto);
+}
+.bar-row strong {
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  margin-right: 12px;
+}
