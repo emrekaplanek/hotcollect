@@ -2401,8 +2401,13 @@ a.kpi:focus-visible,
   flex: 1 1 auto;
   align-items: center;
 }
-.collection-card-actions > .icon-button.danger {
+.vehicle-card footer .collection-card-actions > .icon-button.danger {
+  margin-left: 0;
   margin-right: auto;
+  /* Glyph flush with the card's left content edge (the photo's edge). */
+  place-items: center start;
+  padding-left: 0;
+  width: 36px;
 }
 
 /* Admin photo reports: vehicle links, and correction results with a thumbnail and a new-tab link. */
