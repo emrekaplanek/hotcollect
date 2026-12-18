@@ -131,3 +131,34 @@
   font-size: 13px;
   padding: 7px 14px;
 }
+
+/* Photo contribution and fix suggestion boxes side by side under the photo. */
+.detail-helpers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.detail-helpers .detail-contribute {
+  height: 100%;
+  margin: 0;
+}
+.detail-helpers .detail-contribute > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+.detail-helpers .detail-contribute button {
+  margin-top: auto;
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .detail-helpers {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 1023px) {
+  .detail-helpers {
+    order: 3;
+  }
+}

@@ -52,49 +52,51 @@ export default function Detail({ id }) {
                   item={item}
                   onReport={() => setReport(true)}
                 />
-                <aside className="detail-contribute">
-                  <Camera size={20} aria-hidden="true" />
-                  <div>
-                    <strong>Bu aracın fotoğrafı sende var mı?</strong>
-                    {item.contribution_reserved ? (
-                      <p>
-                        Bu araç için admin onayı bekleyen bir fotoğraf katkısı
-                        var.
-                      </p>
-                    ) : (
-                      <>
+                <div className="detail-helpers">
+                  <aside className="detail-contribute">
+                    <Camera size={20} aria-hidden="true" />
+                    <div>
+                      <strong>Bu aracın fotoğrafı sende var mı?</strong>
+                      {item.contribution_reserved ? (
                         <p>
-                          Fotoğrafın admin onayından sonra katalogda görünür.
+                          Bu araç için admin onayı bekleyen bir fotoğraf katkısı
+                          var.
                         </p>
-                        <button onClick={() => setContribute(true)}>
-                          Kendi Fotoğrafımla Kataloğa Katkıda Bulun
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </aside>
-                <aside className="detail-contribute">
-                  <PencilLine size={20} aria-hidden="true" />
-                  <div>
-                    <strong>Bilgilerde eksik ya da hata mı var?</strong>
-                    {item.change_pending ? (
-                      <p>
-                        Bu araç için gönderdiğin düzeltme önerisi admin
-                        onayında.
-                      </p>
-                    ) : (
-                      <>
+                      ) : (
+                        <>
+                          <p>
+                            Fotoğrafın admin onayından sonra katalogda görünür.
+                          </p>
+                          <button onClick={() => setContribute(true)}>
+                            Kendi Fotoğrafımla Kataloğa Katkıda Bulun
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </aside>
+                  <aside className="detail-contribute">
+                    <PencilLine size={20} aria-hidden="true" />
+                    <div>
+                      <strong>Bilgilerde eksik ya da hata mı var?</strong>
+                      {item.change_pending ? (
                         <p>
-                          Bilinmeyen ya da yanlış alanlar için düzeltme öner.
-                          Admin onayından sonra katalogda güncellenir.
+                          Bu araç için gönderdiğin düzeltme önerisi admin
+                          onayında.
                         </p>
-                        <button onClick={() => setSuggest(true)}>
-                          Bilgi Düzeltme Öner
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </aside>
+                      ) : (
+                        <>
+                          <p>
+                            Bilinmeyen ya da yanlış alanlar için düzeltme öner.
+                            Admin onayından sonra katalogda güncellenir.
+                          </p>
+                          <button onClick={() => setSuggest(true)}>
+                            Bilgi Düzeltme Öner
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </aside>
+                </div>
               </div>
               <section className="detail-info">
                 <p className="eyebrow">
