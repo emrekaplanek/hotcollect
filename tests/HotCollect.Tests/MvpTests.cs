@@ -49,6 +49,7 @@ public sealed class MvpAuth(Microsoft.Extensions.Options.IOptionsMonitor<Microso
     {
         if (!Request.Headers.TryGetValue("Test-User",out var user)) return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.NoResult());
         var claims = new List<System.Security.Claims.Claim> { new(System.Security.Claims.ClaimTypes.NameIdentifier,user.ToString()) };
+        if (Request.Headers.TryGetValue("Test-Name",out var name)) claims.Add(new(System.Security.Claims.ClaimTypes.Name,name.ToString()));
         if (Request.Headers.ContainsKey("Test-Admin")) claims.Add(new(System.Security.Claims.ClaimTypes.Role,"Admin"));
         return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(new(new(new System.Security.Claims.ClaimsIdentity(claims,"Test")),"Test")));
     }
@@ -270,8 +271,12 @@ public class MvpTests
         try {
             (await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",new PhotoReviewInput("Approved",null,true))).EnsureSuccessStatusCode();
             (await other.PostAsJsonAsync("/api/v1/photos/"+id+"/reports",new ReportInput("WrongVehicle","Görsel uyumsuz"))).EnsureSuccessStatusCode();
+            c.DefaultRequestHeaders.Add("Test-Name","Ayşe Koleksiyoncu");other.DefaultRequestHeaders.Add("Test-Name","Mehmet Şikâyetçi");admin.DefaultRequestHeaders.Add("Test-Name","Yönetici");
+            await c.GetAsync("/api/v1/lists");await other.GetAsync("/api/v1/lists");await admin.GetAsync("/api/v1/lists");
             var report=(await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/photo-reports"))!.First(x=>(string?)x!["photo_id"]==id)!;
             Assert.Equal(v.ToString(),(string)report["variant_id"]!);Assert.False(string.IsNullOrEmpty((string?)report["catalog"]!["title"]));
+            Assert.Equal("Ayşe Koleksiyoncu",(string?)report["photo_owner_name"]);Assert.Equal("Mehmet Şikâyetçi",(string?)report["reporter_name"]);Assert.Equal("Yönetici",(string?)report["reviewer_name"]);
+            Assert.NotNull(report["photo_created_at"]);Assert.NotNull(report["reviewed_at"]);Assert.Null(report["moderation"]);
             var remove=new HttpRequestMessage(HttpMethod.Delete,"/api/v1/admin/photos/"+id){Content=JsonContent.Create(new{reason=(string?)null})};
             Assert.Equal(HttpStatusCode.NoContent,(await admin.SendAsync(remove)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);

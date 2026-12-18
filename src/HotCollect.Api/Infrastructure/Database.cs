@@ -42,12 +42,17 @@ public sealed class Database : IAsyncDisposable
         }
         await tx.CommitAsync(ct);
     }
-    public async Task EnsureUser(string user, CancellationToken ct)
+    public async Task EnsureUser(string user, CancellationToken ct, string? displayName = null)
     {
+        var shown = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
+        if (shown is { Length: > 120 }) shown = shown[..120];
         await using var db = await Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         var created = await Execute(db, "INSERT INTO hotcollect.users(id) VALUES(@u) ON CONFLICT DO NOTHING", ct, ("u", user));
         if (created > 0) foreach (var (kind, name) in new[] { ("wishlist", "Almak İstediklerim"), ("selling", "Satmayı Planladıklarım"), ("favorites", "Favorilerim") })
             await Execute(db, "INSERT INTO hotcollect.lists(id,user_id,name,kind) VALUES(@id,@u,@n,@k) ON CONFLICT(user_id,kind) DO NOTHING", ct, ("id", Guid.NewGuid()), ("u", user), ("n", name), ("k", kind));
+        // Writes only when the Google name is new or changed.
+        if (shown is not null)
+            await Execute(db, "UPDATE hotcollect.users SET display_name=@n WHERE id=@u AND display_name IS DISTINCT FROM @n", ct, ("u", user), ("n", shown));
         await tx.CommitAsync(ct);
     }
     public ValueTask DisposeAsync() => source.DisposeAsync();

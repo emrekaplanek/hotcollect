@@ -27,6 +27,13 @@ async function setup(page) {
           status: "Approved",
           variant_id: variant,
           catalog: { title: "Test Camaro" },
+          created_at: "2026-12-17T09:30:00Z",
+          photo_created_at: "2026-12-10T14:05:00Z",
+          reviewed_at: "2026-12-11T08:00:00Z",
+          photo_owner_name: "Ayşe Koleksiyoncu",
+          reviewer_name: "Yönetici",
+          reporter_name: null,
+          moderation: { reviewedBy: "secret-json" },
         },
       ];
     else if (path === "/api/v1/catalog")
@@ -64,8 +71,18 @@ test("admin opens the reported vehicle, sees thumbnails with new-tab links, and 
   const vehicle = page.getByRole("link", { name: "Test Camaro" });
   await expect(vehicle).toHaveAttribute("href", "#vehicle/" + variant);
   await expect(
-    page.getByRole("link", { name: "Yeni sekmede aç ↗" }),
+    page.getByRole("link", { name: "Aracı yeni sekmede aç" }),
   ).toHaveAttribute("target", "_blank");
+  // Who added, approved and reported the photo, instead of raw JSON.
+  const card = page.locator(".report-card");
+  const meta = (label) =>
+    card.locator(".report-meta > div", { hasText: label }).locator("dd");
+  await expect(meta("Fotoğrafı ekleyen")).toHaveText("Ayşe Koleksiyoncu");
+  await expect(meta("Onaylayan")).toHaveText("Yönetici");
+  await expect(meta("Şikâyet eden")).toHaveText("Adı kayıtlı değil");
+  await expect(meta("Eklenme")).toContainText("2026");
+  await expect(card.locator("pre")).toHaveCount(0);
+  await expect(card).not.toContainText("secret-json");
 
   await page.getByRole("button", { name: "Doğru Çeşide Taşı" }).click();
   const correction = page.getByRole("dialog", {

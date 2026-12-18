@@ -144,49 +144,15 @@ export default function Requests({ admin = false }) {
             <Resource state={reports}>
               {(d) =>
                 d.length ? (
-                  <div className="stack">
+                  <div className="report-grid">
                     {d.map((r) => (
-                      <article className="panel" key={r.id}>
-                        <h3>{reportReasons[r.reason] || r.reason}</h3>
-                        <p>{r.notes}</p>
-                        {r.variant_id && (
-                          <p className="report-vehicle">
-                            Şikâyet edilen araç:{" "}
-                            <a href={"#vehicle/" + r.variant_id}>
-                              {r.catalog?.title || "Araç detayları"}
-                            </a>
-                            {" · "}
-                            <a
-                              href={"/#vehicle/" + r.variant_id}
-                              target="_blank"
-                              rel="noopener"
-                            >
-                              Yeni sekmede aç ↗
-                            </a>
-                          </p>
-                        )}
-                        <p>{statuses[r.status]}</p>
-                        {r.status === "Approved" && (
-                          <button onClick={() => setCorrection(r.photo_id)}>
-                            Doğru Çeşide Taşı
-                          </button>
-                        )}
-                        {r.status === "Approved" && (
-                          <img
-                            className="copy-photo"
-                            src={"/api/v1/photos/" + r.photo_id}
-                            alt="Şikâyet edilen katalog fotoğrafı"
-                          />
-                        )}
-                        <pre>{JSON.stringify(r.moderation, null, 2)}</pre>
-                        <button
-                          className="danger"
-                          disabled={busy || r.status === "Removed"}
-                          onClick={() => setRemoving(r)}
-                        >
-                          Fotoğrafı Kaldır
-                        </button>
-                      </article>
+                      <ReportCard
+                        key={r.id}
+                        report={r}
+                        busy={busy}
+                        onCorrect={() => setCorrection(r.photo_id)}
+                        onRemove={() => setRemoving(r)}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -221,6 +187,92 @@ export default function Requests({ admin = false }) {
         </>
       )}
     </>
+  );
+}
+const when = (value) =>
+  value
+    ? new Date(value).toLocaleString("tr-TR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "Bilinmiyor";
+// Users who have not signed in since names were recorded have no name yet.
+const who = (name) => name || "Adı kayıtlı değil";
+function ReportCard({ report: r, busy, onCorrect, onRemove }) {
+  const live = r.status === "Approved";
+  return (
+    <article className="panel report-card">
+      <div className="report-photo">
+        {live ? (
+          <img
+            src={"/api/v1/photos/" + r.photo_id}
+            alt="Şikâyet edilen katalog fotoğrafı"
+          />
+        ) : (
+          <span>Fotoğraf yayında değil</span>
+        )}
+      </div>
+      <div className="report-body">
+        <div className="report-head">
+          <h3>{reportReasons[r.reason] || r.reason}</h3>
+          <span className="status-badge">{statuses[r.status]}</span>
+        </div>
+        {r.notes && <p className="report-notes">“{r.notes}”</p>}
+        {r.variant_id && (
+          <p className="report-vehicle">
+            <a href={"#vehicle/" + r.variant_id}>
+              {r.catalog?.title || "Araç detayları"}
+            </a>
+            <a
+              className="icon-link"
+              href={"/#vehicle/" + r.variant_id}
+              target="_blank"
+              rel="noopener"
+              aria-label="Aracı yeni sekmede aç"
+              title="Yeni sekmede aç"
+            >
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </p>
+        )}
+        <dl className="report-meta">
+          <div>
+            <dt>Fotoğrafı ekleyen</dt>
+            <dd>{who(r.photo_owner_name)}</dd>
+          </div>
+          <div>
+            <dt>Eklenme</dt>
+            <dd>{when(r.photo_created_at)}</dd>
+          </div>
+          <div>
+            <dt>Onaylayan</dt>
+            <dd>
+              {r.reviewed_at ? who(r.reviewer_name) : "Henüz incelenmedi"}
+            </dd>
+          </div>
+          <div>
+            <dt>Onay</dt>
+            <dd>{r.reviewed_at ? when(r.reviewed_at) : "—"}</dd>
+          </div>
+          <div>
+            <dt>Şikâyet eden</dt>
+            <dd>{who(r.reporter_name)}</dd>
+          </div>
+          <div>
+            <dt>Şikâyet</dt>
+            <dd>{when(r.created_at)}</dd>
+          </div>
+        </dl>
+        <div className="report-actions">
+          {live && <button onClick={onCorrect}>Doğru Çeşide Taşı</button>}
+          {r.status !== "Removed" && (
+            <button className="danger" disabled={busy} onClick={onRemove}>
+              Fotoğrafı Kaldır
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 function Review({ id, admin, close }) {
