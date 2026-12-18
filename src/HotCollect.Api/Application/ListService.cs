@@ -41,6 +41,22 @@ public sealed class ListService(Database database)
         await Database.Execute(db, remove ? "DELETE FROM hotcollect.list_items WHERE list_id=@id AND variant_id=@v" : "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@id,@v) ON CONFLICT DO NOTHING", ct, ("id", id), ("v", variant));
         await tx.CommitAsync(ct);
     }
+    public async Task AddMany(string user, Guid list, BulkListInput input, CancellationToken ct)
+    {
+        if (input.VariantIds is null || input.VariantIds.Length is < 1 or > 200 || input.VariantIds.Any(id => id == Guid.Empty) || input.VariantIds.Distinct().Count() != input.VariantIds.Length)
+            throw new AppError(400, "1–200 farklı çeşit seçin.");
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        if ((await Database.Query(db, "SELECT id FROM hotcollect.lists WHERE id=@id AND user_id=@u FOR UPDATE", ct, ("id", list), ("u", user))).Count == 0)
+            throw new AppError(404, "Liste bulunamadı.");
+        // This action only accepts the user's collection; it never moves or deletes copies.
+        foreach (var variant in input.VariantIds.OrderBy(id => id))
+        {
+            if ((await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@v FOR UPDATE", ct, ("u", user), ("v", variant))).Count == 0)
+                throw new AppError(404, "Seçilen araç koleksiyonunuzda bulunamadı.");
+            await Database.Execute(db, "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@l,@v) ON CONFLICT DO NOTHING", ct, ("l", list), ("v", variant));
+        }
+        await tx.CommitAsync(ct);
+    }
     // Moves one vehicle between two of the user's lists atomically, with its private
     // list photos. Lists are locked in a fixed order to avoid deadlocks.
     public async Task MoveItem(string user, Guid source, Guid variant, Guid target, CancellationToken ct)

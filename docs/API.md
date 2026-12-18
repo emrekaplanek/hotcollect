@@ -110,3 +110,11 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 
 ### Sayfalama
 `GET /catalog`, `GET /collection` ve `GET /lists/{id}/items` `page` ve `pageSize` (1–200) alır; varsayılan `pageSize` 24'tür, aralık dışı değer 400 döner. Arayüz 30/50/80/100/200 seçeneklerini sunar ve seçimi tarayıcıda (`hotcollect-page-size`) hatırlar.
+
+### Toplu koleksiyon işlemleri ve puan geçmişi
+
+Şema/migration değişikliği yoktur. Tüm endpoint'ler mevcut kullanıcı doğrulaması ve yazma CSRF kontrolü altındadır.
+
+- `POST /api/v1/lists/{id}/items/bulk`: `{ "variantIds": ["uuid", "uuid"] }`. 1–200 farklı kimlik, hedef listenin ve seçilen koleksiyon kayıtlarının sahipliği kontrol edilir. Tek transaction; mevcut üyelik tekrar eklenmez. Koleksiyondan çıkarmaz.
+- `PUT /api/v1/instances/bulk`: `{ "instances": [{"id":"uuid","version":1}], "condition": "Good", "packaging": null }`. 1–200 farklı fiziksel kopya; null alan korunur. En az bir alan gerekir. Mevcut kondisyon/ambalaj enumları geçerlidir. Sabit sırada satır kilitleri, ownership ve optimistic version kontrolü; herhangi bir kopya bulunamaz/değişmişse tüm işlem rollback (404/409). Diğer kopya alanlarına dokunulmaz.
+- `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.

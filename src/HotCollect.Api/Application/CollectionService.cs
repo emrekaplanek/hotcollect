@@ -94,6 +94,25 @@ public sealed class CollectionService(Database database)
         if (owner.Count == 0) throw new AppError(404, "Koleksiyon kaydı bulunamadı.");
         return await Database.Query(db, "SELECT i.*,(SELECT id FROM hotcollect.photos p WHERE p.instance_id=i.id AND p.user_id=@u AND p.status='Private' ORDER BY p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.instances i WHERE item_id=@id ORDER BY created_at,id", ct, ("id", id), ("u", user));
     }
+    public async Task BulkUpdate(string user, BulkInstanceInput input, CancellationToken ct)
+    {
+        if (input.Instances is null || input.Instances.Length is < 1 or > 200 ||
+            input.Instances.Any(i => i is null || i.Id == Guid.Empty || i.Version < 1) ||
+            input.Instances.Select(i => i.Id).Distinct().Count() != input.Instances.Length ||
+            (input.Condition is null && input.Packaging is null))
+            throw new AppError(400, "1–200 farklı fiziksel kopya ve en az bir alan seçin.");
+        new InstanceInput(Condition: input.Condition ?? "Unknown", Packaging: input.Packaging ?? "Unknown").Validate();
+        await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
+        // Deterministic locking avoids partial updates and protects concurrent edits.
+        foreach (var item in input.Instances.OrderBy(i => i.Id))
+        {
+            var rows = await Database.Query(db, "SELECT i.version FROM hotcollect.instances i JOIN hotcollect.collection_items c ON c.id=i.item_id WHERE i.id=@id AND c.user_id=@u FOR UPDATE OF i", ct, ("id", item.Id), ("u", user));
+            if (rows.Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
+            if (Convert.ToInt32(rows[0]["version"]) != item.Version) throw new AppError(409, "Bir kopya değişti. Hiçbir değişiklik kaydedilmedi; yeniden seçin.");
+            await Database.Execute(db, "UPDATE hotcollect.instances SET condition=coalesce(@condition::text,condition),packaging=coalesce(@packaging::text,packaging),version=version+1 WHERE id=@id", ct, ("id", item.Id), ("condition", input.Condition), ("packaging", input.Packaging));
+        }
+        await tx.CommitAsync(ct);
+    }
     public async Task UpdateInstance(string user, Guid id, InstanceInput i, CancellationToken ct)
     {
         i.Validate(); await using var db = await database.Open(ct);

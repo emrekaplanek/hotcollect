@@ -9,6 +9,7 @@ import loadingLight from "./assets/loading/loading-light.gif";
 import loadingDark from "./assets/loading/loading-dark.gif";
 import {
   Car,
+  ArrowLeftRight,
   Plus,
   Check,
   X,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 import VehicleImage from "./VehicleImage";
+import { useApp } from "./App";
 
 export function Modal({ title, children, close, wide = false }) {
   const ref = useRef();
@@ -136,6 +138,7 @@ export function Skeleton() {
   );
 }
 export function VehicleCard({ item, open, collect, pickList, extra }) {
+  const { comparisonIds, toggleComparison } = useApp();
   const c = item.catalog || {};
   const rare = c.rarity;
   return (
@@ -197,6 +200,19 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
             </span>
           </button>
         )}
+        <button
+          className="icon-button compare-toggle"
+          aria-pressed={comparisonIds.includes(item.variant_id)}
+          onClick={() => toggleComparison(item.variant_id)}
+          aria-label={`${c.title || "Araç"} karşılaştırma seçimi`}
+          title={
+            comparisonIds.includes(item.variant_id)
+              ? "Karşılaştırmadan çıkar"
+              : "Karşılaştırmaya ekle"
+          }
+        >
+          <ArrowLeftRight size={18} aria-hidden="true" />
+        </button>
         {pickList && (
           <button
             className="card-list"

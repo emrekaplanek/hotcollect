@@ -338,6 +338,7 @@ export default function LandingPage({ notice, dismissNotice }) {
         </a>
         <p>Bağımsız bir koleksiyon uygulaması.</p>
         <div className="landing-footer-actions">
+          <a href="#help">Yardım ve Gizlilik</a>
           <button
             className="icon-button"
             aria-label="Temayı değiştir"

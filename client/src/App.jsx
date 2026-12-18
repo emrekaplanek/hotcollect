@@ -34,6 +34,9 @@ import "./garage.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
+import GettingStarted from "./screens/GettingStarted";
+const Compare = lazy(() => import("./screens/Compare"));
+const Help = lazy(() => import("./screens/Help"));
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -99,6 +102,7 @@ const nav = [
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
   ["profile", "Profil ve Ayarlar", User],
+  ["help", "Yardım ve Gizlilik", Library],
 ];
 // Earned Hot Points beside the theme button; hidden until the user has at least one.
 function HotPoints({ revision }) {
@@ -200,6 +204,31 @@ function AppScreens() {
     [listPicker, setListPicker] = useState(null),
     [collecting, setCollecting] = useState(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [comparisonIds, setComparisonIds] = useState([]),
+    [comparing, setComparing] = useState(false);
+  // Account switches must never carry another account's UI selection.
+  useEffect(() => {
+    setComparisonIds([]);
+    setComparing(false);
+  }, [session?.email, session?.name, session?.developmentProfile]);
+  useEffect(() => {
+    if (!comparisonIds.length) setComparing(false);
+  }, [comparisonIds.length]);
+  const removeComparison = (id) =>
+    setComparisonIds((ids) => ids.filter((value) => value !== id));
+  const toggleComparison = (id) => {
+    if (!comparisonIds.includes(id) && comparisonIds.length >= 4) {
+      setToast("En fazla 4 çeşidi karşılaştırabilirsin. Önce birini çıkar.");
+      return;
+    }
+    setComparisonIds((ids) =>
+      ids.includes(id)
+        ? ids.filter((value) => value !== id)
+        : ids.length < 4
+          ? [...ids, id]
+          : ids,
+    );
+  };
   const [theme, setTheme] = useState(
     () => localStorage.getItem("hotcollect-theme") || "system",
   );
@@ -284,6 +313,9 @@ function AppScreens() {
     collect: setCollecting,
     theme,
     setTheme,
+    comparisonIds,
+    toggleComparison,
+    removeComparison,
   };
   if (error)
     return (
@@ -314,7 +346,14 @@ function AppScreens() {
             </main>
           }
         >
-          <LandingPage notice={toast} dismissNotice={() => setToast("")} />
+          {page.split(/[/?]/)[0] === "help" ? (
+            <main className="public-help">
+              <a href="#home">← HotCollect ana sayfa</a>
+              <Help />
+            </main>
+          ) : (
+            <LandingPage notice={toast} dismissNotice={() => setToast("")} />
+          )}
         </Suspense>
       </Context.Provider>
     );
@@ -409,6 +448,8 @@ function AppScreens() {
                 <Requests admin />
               ) : base === "notifications" ? (
                 <Notifications />
+              ) : base === "help" ? (
+                <Help />
               ) : base === "profile" ? (
                 <Profile />
               ) : (
@@ -426,6 +467,7 @@ function AppScreens() {
           </main>
           <footer className="app-footer">
             <Logo className="logo-footer" />
+            <a href="#help">Yardım ve Gizlilik</a>
           </footer>
         </div>
         <nav className="bottom-nav" aria-label="Mobil navigasyon">
@@ -433,7 +475,7 @@ function AppScreens() {
             ["home", "Ana Sayfa", Home],
             ["catalog", "Katalog", Library],
             ["scan", "Araç Ara", Camera],
-            ["collection", "Garajım", Car],
+            ["collection", "Koleksiyonum", Car],
             ["lists", "Listelerim", Heart],
           ].map(([id, label, Icon]) => (
             <a
@@ -463,6 +505,34 @@ function AppScreens() {
               ×
             </button>
           </div>
+        )}
+        {comparisonIds.length > 0 && (
+          <aside
+            className="comparison-tray"
+            aria-label="Karşılaştırma seçimleri"
+          >
+            <span role="status">{comparisonIds.length}/4 çeşit seçildi</span>
+            <button
+              className="primary"
+              disabled={comparisonIds.length < 2}
+              onClick={() => setComparing(true)}
+            >
+              Karşılaştır
+            </button>
+            <button
+              onClick={() => {
+                setComparisonIds([]);
+                setComparing(false);
+              }}
+            >
+              Seçimi temizle
+            </button>
+          </aside>
+        )}
+        {comparing && comparisonIds.length > 0 && (
+          <Suspense fallback={<Skeleton />}>
+            <Compare ids={comparisonIds} close={() => setComparing(false)} />
+          </Suspense>
         )}
         {collecting && (
           <Modal
@@ -548,13 +618,14 @@ function HomePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Garajım</h1>
+          <h1>Ana Sayfa</h1>
         </div>
         <a className="button primary desktop-only" href="#scan">
           <Camera size={18} />
           Araç Tara
         </a>
       </div>
+      <GettingStarted count={t?.physical_count} />
       <div className="kpi-grid">
         <Kpi
           label="Fiziksel araç"
@@ -825,7 +896,7 @@ function Notifications() {
             </div>
           ) : (
             <Empty
-              title="Henüz araç eklemedin."
+              title="Henüz bildirim yok."
               text="Doğrulama taleplerinle ilgili gelişmeler burada görünecek."
             />
           )

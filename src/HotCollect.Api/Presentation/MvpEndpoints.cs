@@ -60,6 +60,14 @@ public static class MvpEndpoints
         api.MapDelete("/collection/{id:guid}", async (Guid id, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.Remove(User(u), id, null, ct); return Results.NoContent(); });
         api.MapPost("/collection/{id:guid}/move", async (Guid id, MoveInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.Remove(User(u), id, i.TargetListId, ct); return Results.NoContent(); });
         api.MapGet("/collection/{id:guid}/instances", (Guid id, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => s.Instances(User(u), id, ct));
+        api.MapPut("/instances/bulk", async (BulkInstanceInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.BulkUpdate(User(u), i, ct); return Results.NoContent(); });
+        api.MapPost("/lists/{id:guid}/items/bulk", async (Guid id, BulkListInput i, ClaimsPrincipal u, ListService s, CancellationToken ct) => { await s.AddMany(User(u), id, i, ct); return Results.NoContent(); });
+        api.MapGet("/hot-points/history", async (int? page, ClaimsPrincipal u, Database d, CancellationToken ct) => {
+            var p = page ?? 1; if (p is < 1 or > 100000) return Results.BadRequest();
+            await using var db = await d.Open(ct);
+            var rows = await Database.Query(db, "SELECT r.variant_id,r.points,r.created_at,v.catalog->>'title' AS title FROM hotcollect.photo_rewards r JOIN hotcollect.catalog_effective v USING(variant_id) WHERE r.user_id=@u ORDER BY r.created_at DESC,r.photo_id LIMIT 21 OFFSET @offset", ct, ("u", User(u)), ("offset", (p-1)*20));
+            return Results.Ok(new { items = rows.Take(20), hasMore = rows.Count > 20, page = p });
+        });
         api.MapPut("/instances/{id:guid}", async (Guid id, InstanceInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.UpdateInstance(User(u), id, i, ct); return Results.NoContent(); });
         api.MapDelete("/instances/{id:guid}", async (Guid id, int version, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.DeleteInstance(User(u), id, version, ct); return Results.NoContent(); });
         api.MapGet("/lists", (ClaimsPrincipal u, ListService s, CancellationToken ct) => s.Read(User(u), ct));

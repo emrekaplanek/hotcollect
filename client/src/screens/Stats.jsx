@@ -175,13 +175,13 @@ export default function Stats() {
                 ["monthly", "Aylık edinimler", CalendarRange],
                 ["yearly", "Yıllık edinimler", CalendarClock],
               ].map(([key, title, Icon]) => (
-                <section className="panel stat-panel" key={key}>
-                  <h2 className="panel-title">
+                <details className="panel stat-panel stat-disclosure" key={key}>
+                  <summary className="panel-title">
                     <span className="panel-icon" aria-hidden="true">
                       <Icon size={18} />
                     </span>
                     {title}
-                  </h2>
+                  </summary>
                   <Bars data={d.charts[key]} kind={key} />
                   {["monthly", "yearly"].includes(key) && (
                     <p className="muted">
@@ -192,12 +192,12 @@ export default function Stats() {
                       </a>
                     </p>
                   )}
-                </section>
+                </details>
               ))}
             </div>
 
-            <section id="stats-series">
-              <h2>Seri tamamlama</h2>
+            <details id="stats-series" className="panel stat-disclosure">
+              <summary>Seri tamamlama ({d.series.length})</summary>
               <div className="series-grid">
                 {d.series.map((s, i) => (
                   <article className="series-card" key={i}>
@@ -271,7 +271,7 @@ export default function Stats() {
                   Koleksiyonuna araç ekledikçe seri takibi burada görünür.
                 </p>
               )}
-            </section>
+            </details>
           </>
         )}
       </Resource>

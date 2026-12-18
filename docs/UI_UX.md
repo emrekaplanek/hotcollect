@@ -79,3 +79,12 @@ Araç kartları, Koleksiyonum ve İstatistik KPI kartları, istatistik panelleri
 - İstatistik kartlarının sağ üstündeki (i) düğmesi kartın neyi saydığını ve tıklayınca neyin açıldığını anlatır.
 - Listelerim kartlarının tamamı listeyi açar; düzenle ve sil sağdadır.
 - Google ile girişte sağ üstte Google profil fotoğrafı görünür (yalnız `lh3.googleusercontent.com`); yoksa baş harf gösterilir.
+
+## Koleksiyon araçları
+
+- Kartlardaki ve detay ekranındaki “Karşılaştır” seçimi 2–4 permanent varyant kimliğini yan yana gösterir. Fotoğraf, yıl, kod, renk, jant, seri ve ölçek karşılaştırılır; “Yalnız farklı alanlar” kaynakta alan yok/null/boş ayrımını korur. Seçim hesap değişince sıfırlanır; katalog kayıtları birleştirilmez.
+- İlk boş koleksiyonda üç adımlı başlangıç rehberi görünür. Rehberin kapatılması hesap başına yalnız bu tarayıcıda saklanır; Diğer → Yardım ve Gizlilik üzerinden yeniden okunabilir. Mobil ve masaüstü menüde koleksiyonun adı “Koleksiyonum”, özet ekranı “Ana Sayfa”dır.
+- Koleksiyon sayfasında yalnız görünen sayfadan seçim yapılır. Arama, filtre, sayfa veya veri değişince seçim temizlenir. Toplu listeye ekleme koleksiyon kopyalarını korur ve idempotenttir. Toplu düzenleme seçilen çeşitlerin **tüm fiziksel kopyalarını** açıkça listeler; ambalaj/kondisyon için “Değiştirme” varsayılandır. 200 kopya sınırı, ownership, sürüm kontrolü ve transaction uygulanır. Fiyat, tarih, not ve fotoğraflar değiştirilmez.
+- Katalog/Koleksiyonum kayıtlı filtreleri hesap ve ekran başına en fazla 10 adla bu tarayıcıda tutar; buluta senkronize edilmez. İçe/dışa aktarma eklenmemiştir.
+- Mobilde ambalaj/nadirlik diğer filtrelerle tek paneldedir. Uzun istatistik dağılımları ve seri takibi açılır bölümlerdedir. Karşılaştırma tablosu kendi yatay kaydırma alanını kullanır.
+- Profilde Hot Point açıklaması ve 20 kayıtlık sayfalı geçmiş vardır. Yardım ve Gizlilik girişten önce de okunabilir; özel katalog erişimi açılmaz. Hesap silme ve otomatik veri süresi dolumu uygulanmış gibi sunulmaz.

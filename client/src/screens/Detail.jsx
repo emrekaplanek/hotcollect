@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { ArrowLeft, Camera, Car, Check, PencilLine, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Camera,
+  Car,
+  Check,
+  PencilLine,
+  Plus,
+} from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
@@ -30,7 +38,8 @@ function OwnedBadge({ item }) {
   );
 }
 export default function Detail({ id }) {
-  const { revision, chooseList, act, busy } = useApp(),
+  const { revision, chooseList, act, busy, comparisonIds, toggleComparison } =
+      useApp(),
     state = useResource("/catalog/" + id, revision);
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
@@ -123,6 +132,19 @@ export default function Detail({ id }) {
                   <button onClick={() => chooseList(item)}>
                     <Plus size={18} aria-hidden="true" />
                     Listeme Ekle
+                  </button>
+                  <button
+                    className="icon-button compare-toggle"
+                    aria-pressed={comparisonIds.includes(id)}
+                    onClick={() => toggleComparison(id)}
+                    aria-label="Karşılaştırma seçimi"
+                    title={
+                      comparisonIds.includes(id)
+                        ? "Karşılaştırmadan çıkar"
+                        : "Karşılaştırmaya ekle"
+                    }
+                  >
+                    <ArrowLeftRight size={18} aria-hidden="true" />
                   </button>
                 </div>
                 <div className="spec-panel">

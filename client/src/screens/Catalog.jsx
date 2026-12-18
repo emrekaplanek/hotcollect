@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
+import SavedFilters from "./SavedFilters";
+import { cleanCatalogFilters } from "../collectorTools";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 export default function Catalog() {
   const { revision, open, collect, chooseList } = useApp();
@@ -9,11 +11,11 @@ export default function Catalog() {
   );
   const [q, setQ] = useState(initial.q || ""),
     [term, setTerm] = useState(initial.q || ""),
-    [filters, setFilters] = useState(initial),
+    [filters, setFilters] = useState(() => cleanCatalogFilters(initial)),
     [page, setPage] = useState(1),
     [pageSize, setPageSize] = usePageSize(),
     [drawer, setDrawer] = useState(false),
-    [sort, setSort] = useState("name");
+    [sort, setSort] = useState(initial.sort || "name");
   useEffect(() => {
     // Only a changed search resets paging; otherwise an early page click is undone.
     if (q === term) return;
@@ -24,7 +26,7 @@ export default function Catalog() {
     return () => clearTimeout(t);
   }, [q]);
   const params = new URLSearchParams({
-    ...filters,
+    ...cleanCatalogFilters(filters),
     q: term,
     sort,
     page,
@@ -33,7 +35,7 @@ export default function Catalog() {
   const state = useResource("/catalog?" + params, revision),
     facets = useResource("/catalog/facets");
   const change = (k, v) => {
-    setFilters((f) => ({ ...f, [k]: v }));
+    setFilters((f) => cleanCatalogFilters({ ...f, [k]: v }));
     setPage(1);
   };
   const form = (
@@ -148,6 +150,10 @@ export default function Catalog() {
           ))}
       </div>
 
+      <SavedFilters
+        page="catalog"
+        query={new URLSearchParams({ ...filters, q: term, sort }).toString()}
+      />
       <Resource state={state}>
         {(d) =>
           d.items.length ? (

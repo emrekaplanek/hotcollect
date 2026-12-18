@@ -5,6 +5,8 @@ import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
+import BulkCollection from "./BulkCollection";
+import SavedFilters from "./SavedFilters";
 // Catalog-style attribute filters, with choices taken from the user's own collection.
 const ATTRIBUTE_FILTERS = [
   ["brand", "Marka", "oem"],
@@ -147,6 +149,12 @@ export default function Collection() {
     [drop, setDrop] = useState(null),
     [moving, setMoving] = useState(null),
     [drawer, setDrawer] = useState(false);
+  const [selection, setSelection] = useState([]),
+    [bulk, setBulk] = useState(null),
+    [selectionMode, setSelectionMode] = useState(false);
+  useEffect(() => {
+    setSelection([]);
+  }, [term, JSON.stringify(filters), page, pageSize, revision]);
   const facets = useResource("/collection/facets", revision);
   const activeAttributes = ATTRIBUTE_KEYS.filter((k) => filters[k]).length;
   useEffect(() => {
@@ -259,42 +267,16 @@ export default function Collection() {
             <span className="filter-count">{activeAttributes}</span>
           )}
         </button>
-        <label>
-          <span className="sr-only">Ambalaj filtresi</span>
-          <select
-            value={filters.packaging || ""}
-            onChange={(e) => {
-              changeFilter("packaging", e.target.value);
-            }}
-          >
-            <option value="">Tüm ambalajlar</option>
-            <option value="Carded">Kartonetli</option>
-            <option value="Loose">Kartonetsiz</option>
-            <option value="Unknown">Ambalaj bilinmiyor</option>
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Nadirlik filtresi</span>
-          <select
-            value={filters.rarity || ""}
-            onChange={(e) => {
-              changeFilter("rarity", e.target.value);
-            }}
-          >
-            <option value="">Tüm araçlar</option>
-            <option value="rare">Nadir araçlar</option>
-            <option value="Treasure Hunt">Treasure Hunt</option>
-            <option value="Super Treasure Hunt">Super Treasure Hunt</option>
-            {facets.data?.rarity
-              ?.map(({ value }) => value)
-              .filter(
-                (v) => !["Treasure Hunt", "Super Treasure Hunt"].includes(v),
-              )
-              .map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-          </select>
-        </label>
+        <button
+          aria-pressed={selectionMode}
+          onClick={() => {
+            setSelectionMode((value) => !value);
+            setSelection([]);
+          }}
+        >
+          {" "}
+          {selectionMode ? "Seçimi kapat" : "Toplu seçim"}
+        </button>
         <div className="segmented">
           <button
             aria-pressed={view === "cards"}
@@ -310,6 +292,24 @@ export default function Collection() {
           </button>
         </div>
       </div>
+      <SavedFilters
+        page="collection"
+        query={new URLSearchParams({
+          ...filters,
+          ...(term ? { q: term } : {}),
+        }).toString()}
+      />
+      {bulk && (
+        <BulkCollection
+          items={selection}
+          mode={bulk}
+          close={() => setBulk(null)}
+          done={() => {
+            setBulk(null);
+            setSelection([]);
+          }}
+        />
+      )}
       {chips.length > 0 && (
         <nav
           className="filter-chips collection-filter-chips"
@@ -332,6 +332,33 @@ export default function Collection() {
         {(d) =>
           d.items.length ? (
             <>
+              {selectionMode && (
+                <div className="bulk-toolbar">
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selection.length === d.items.length}
+                      onChange={(e) =>
+                        setSelection(e.target.checked ? d.items : [])
+                      }
+                    />{" "}
+                    Bu sayfadaki çeşitleri seç
+                  </label>
+                  <span role="status">{selection.length} çeşit seçildi</span>
+                  <button
+                    disabled={!selection.length || busy}
+                    onClick={() => setBulk("list")}
+                  >
+                    Listeye ekle
+                  </button>
+                  <button
+                    disabled={!selection.length || busy}
+                    onClick={() => setBulk("edit")}
+                  >
+                    Kopyaları düzenle
+                  </button>
+                </div>
+              )}
               <div
                 className={view === "cards" ? "vehicle-grid" : "vehicle-list"}
               >
@@ -343,6 +370,28 @@ export default function Collection() {
                     pickList={chooseList}
                     extra={
                       <div className="list-item-actions collection-card-actions">
+                        {selectionMode && (
+                          <label className="checkbox bulk-check">
+                            <input
+                              type="checkbox"
+                              checked={selection.some(
+                                (value) => value.id === item.id,
+                              )}
+                              onChange={(e) =>
+                                setSelection((old) =>
+                                  e.target.checked
+                                    ? [...old, item]
+                                    : old.filter(
+                                        (value) => value.id !== item.id,
+                                      ),
+                                )
+                              }
+                            />{" "}
+                            <span className="sr-only">
+                              {item.catalog.title} toplu işlem seçimi
+                            </span>
+                          </label>
+                        )}
                         <button
                           className="icon-button danger"
                           disabled={busy}
@@ -405,6 +454,44 @@ export default function Collection() {
       {drawer && (
         <Modal title="Koleksiyonu Filtrele" close={() => setDrawer(false)}>
           <div className="filter-grid">
+            <label>
+              <span className="sr-only">Ambalaj filtresi</span>
+              <select
+                value={filters.packaging || ""}
+                onChange={(e) => {
+                  changeFilter("packaging", e.target.value);
+                }}
+              >
+                <option value="">Tüm ambalajlar</option>
+                <option value="Carded">Kartonetli</option>
+                <option value="Loose">Kartonetsiz</option>
+                <option value="Unknown">Ambalaj bilinmiyor</option>
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Nadirlik filtresi</span>
+              <select
+                value={filters.rarity || ""}
+                onChange={(e) => {
+                  changeFilter("rarity", e.target.value);
+                }}
+              >
+                <option value="">Tüm araçlar</option>
+                <option value="rare">Nadir araçlar</option>
+                <option value="Treasure Hunt">Treasure Hunt</option>
+                <option value="Super Treasure Hunt">Super Treasure Hunt</option>
+                {facets.data?.rarity
+                  ?.map(({ value }) => value)
+                  .filter(
+                    (v) =>
+                      !["Treasure Hunt", "Super Treasure Hunt"].includes(v),
+                  )
+                  .map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+              </select>
+            </label>
+
             {ATTRIBUTE_FILTERS.map(([k, label, field]) => (
               <label key={k}>
                 {label}

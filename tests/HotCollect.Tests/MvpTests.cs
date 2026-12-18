@@ -227,6 +227,9 @@ public class MvpTests
             var results=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>admin.PutAsJsonAsync(path,review)));
             Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(3,results.Count(r=>r.StatusCode==HttpStatusCode.Conflict));
             Assert.Equal(1,await Points());Assert.Equal(HttpStatusCode.OK,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
+            var history=await c.GetFromJsonAsync<JsonObject>("/api/v1/hot-points/history?page=1");
+            var reward=Assert.Single(history!["items"]!.AsArray());Assert.Equal(v.ToString(),(string)reward!["variant_id"]!);Assert.Equal(1,(int)reward["points"]!);Assert.False((bool)history["hasMore"]!);
+            Assert.Empty((await other.GetFromJsonAsync<JsonObject>("/api/v1/hot-points/history"))!["items"]!.AsArray());
             Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);
             Assert.Contains((await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/audit"))!["items"]!.AsArray(),a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.review");
             await c.DeleteAsync("/api/v1/photos/"+id);

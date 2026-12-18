@@ -310,3 +310,11 @@ Kullanıcı araç eşleşmesini ve fotoğrafının ekosistemde kullanımını on
 
 ### İstatistik filtrelerini doğrulama
 İstatistik kartları/grafik çubukları/harcama ve seri ilerlemesi ilgili araçları Koleksiyonum’da açar. Aktif filtreyi × ile veya tümünü “Tüm filtreleri temizle” ile kaldırabilirsiniz. Bu geliştirme yeni migration veya ortam değişkeni gerektirmez. `python scripts/test-postgres.py` içindeki `StatisticsFilterTests` yalnız ayrı test veritabanında sentetik kayıtlarla kapsam/kopya/ownership kontrollerini yapar. Ekran kontrolleri: `npm --prefix client run test:e2e -- statistics-filters.spec.js --reporter=list --output=../artifacts/statistics-frontend`. Paralel geliştirmelerde farklı çıktı klasörleri kullanın.
+
+### Karşılaştırma, başlangıç rehberi ve toplu işlemler
+
+Katalog kartından veya araç detayından 2–4 çeşidi karşılaştırmaya seçin; alt çubuktaki **Karşılaştır** ile fotoğraf ve alanları yan yana açın. Koleksiyonum’da görünen sayfadan seçilen araçlar bir listeye birlikte eklenebilir. **Kopyaları düzenle** seçilen çeşitlerin tüm fiziksel kopyalarını gösterir; yalnız ambalaj ve kondisyonu değiştirir. Sürüm çakışmasında hiçbir kopya kaydedilmez; kapatıp yeniden seçin.
+
+Kayıtlı filtreler ve ilk kullanım rehberinin kapatılması hesap başına bu tarayıcıya özeldir. Diğer → Yardım ve Gizlilik rehberi tekrar açar. Profil → Puan geçmişi yalnız kendi katkı puanlarınızı gösterir. Yardım sayfası giriş öncesi alt bilgiden de açılır. Otomatik hesap silme ve veri aktarımı eklenmemiştir.
+
+Bu geliştirme mevcut katalog/şemayı değiştirmez ve migration eklemez. Testler: `node --test client/tests/*.test.mjs`, `dotnet test HotCollect.slnx`, PostgreSQL için yalnız ayrı `hotmigrator_test` ile `python3 scripts/test-postgres.py`. Toplu işlemleri denemek için gerçek koleksiyonda sentetik kayıt oluşturmayın.

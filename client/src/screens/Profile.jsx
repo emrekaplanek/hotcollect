@@ -1,9 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { useApp, useResource, Resource, go } from "../App";
 import { request, statuses } from "../lib";
 export default function Profile() {
   const { session, theme, setTheme, act, busy, loadSession, revision } =
     useApp();
+  const [pointPage, setPointPage] = useState(1);
+  const history = useResource(
+    `/hot-points/history?page=${pointPage}`,
+    revision,
+  );
   const points = useResource("/hot-points", revision);
   const photos = useResource("/my-photos", revision);
   return (
@@ -25,6 +30,55 @@ export default function Profile() {
               </div>
             )}
           </Resource>
+          <p>
+            İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı
+            araç veya görsel tekrar puan kazandırmaz.
+          </p>
+          <a href="#help">Puanlar nasıl çalışır? →</a>
+          <details className="point-history">
+            <summary>Puan geçmişi</summary>
+            <Resource state={history}>
+              {(data) => (
+                <>
+                  {data.items.length ? (
+                    <ul>
+                      {data.items.map((entry, i) => (
+                        <li key={i}>
+                          <a href={`#vehicle/${entry.variant_id}`}>
+                            {entry.title}
+                          </a>{" "}
+                          · +{entry.points} Hot Point ·{" "}
+                          {new Date(entry.created_at).toLocaleDateString(
+                            "tr-TR",
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>
+                      Henüz puan kazanmadın. Araç detayından fotoğraf katkısı
+                      yapabilirsin.
+                    </p>
+                  )}
+                  <div className="actions">
+                    <button
+                      disabled={pointPage === 1}
+                      onClick={() => setPointPage((p) => p - 1)}
+                    >
+                      Önceki puanlar
+                    </button>
+                    <span>Sayfa {pointPage}</span>
+                    <button
+                      disabled={!data.hasMore}
+                      onClick={() => setPointPage((p) => p + 1)}
+                    >
+                      Sonraki puanlar
+                    </button>
+                  </div>
+                </>
+              )}
+            </Resource>
+          </details>
           <h2>Görünüm</h2>
           <label>
             Tema tercihi
@@ -41,6 +95,7 @@ export default function Profile() {
               ["stats", "İstatistikler"],
               ["requests", "Doğrulama Taleplerim"],
               ["notifications", "Bildirimler"],
+              ["help", "Yardım ve Gizlilik"],
             ].map(([p, t]) => (
               <a className="button" href={"#" + p} key={p}>
                 {t} ↗
