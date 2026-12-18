@@ -2470,3 +2470,214 @@ a.kpi:focus-visible,
 .kpi-wrap > .kpi > span:first-child {
   padding-right: 26px;
 }
+
+/* Vehicle detail page. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  transition: border-color 200ms ease;
+}
+.back-link:hover {
+  border-color: var(--neon);
+}
+.detail-media {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.detail-media .detail-visual {
+  border-radius: var(--r-lg);
+}
+.detail-contribute {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--muted);
+}
+.detail-contribute > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+.detail-contribute strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.detail-contribute p {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.detail-contribute button {
+  font-size: 14px;
+}
+.detail-info {
+  min-width: 0;
+}
+.detail-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.detail-title h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.owned-badge {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.owned-badge > [role="tooltip"] {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  width: min(260px, 75vw);
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--anthracite);
+  color: var(--off-white);
+  font: 500 13px/1.45 var(--font-sans);
+  white-space: normal;
+  text-align: left;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
+  pointer-events: none;
+}
+.owned-badge:hover > [role="tooltip"],
+.owned-badge:focus-visible > [role="tooltip"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+:root[data-theme="dark"] .owned-badge > [role="tooltip"] {
+  background: #2a2e35;
+  border: 1px solid var(--line);
+}
+.detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.detail-chips span {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.detail-chips .chip-gold {
+  background: #f5b70a26;
+  border-color: #f5b70a80;
+}
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 24px;
+}
+.detail-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+}
+.detail-actions .primary {
+  flex: 1 1 220px;
+  justify-content: center;
+}
+.spec-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 16px 18px 6px;
+  margin-bottom: 14px;
+}
+.spec-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.spec-group h2 .panel-icon {
+  width: 28px;
+  height: 28px;
+}
+.spec-group .specs {
+  margin: 0;
+}
+.spec-group .specs > div {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.spec-group .specs > div:nth-child(-n + 2) {
+  border-top: 0;
+}
+.specs dd.unknown {
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (min-width: 1024px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 36px;
+  }
+  .detail-media {
+    position: sticky;
+    top: 25px;
+    align-self: start;
+  }
+  .detail-media .vehicle-gallery {
+    position: static;
+    align-self: stretch;
+  }
+}
+/* Phones and tablets: photo, then the vehicle info, then the contribution box. */
+@media (max-width: 1023px) {
+  .detail-media {
+    display: contents;
+  }
+  .detail-contribute {
+    order: 3;
+  }
+}

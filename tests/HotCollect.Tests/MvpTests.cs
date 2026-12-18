@@ -104,6 +104,8 @@ public class MvpTests
         Assert.Equal(HttpStatusCode.OK,(await c.PostAsJsonAsync("/api/v1/collection",body with{AddCopy=true,Instance=new(Packaging:"Loose",Condition:"Worn")})).StatusCode);
         var collection=await c.GetFromJsonAsync<JsonObject>("/api/v1/collection");Assert.Single(collection!["items"]!.AsArray());Assert.Equal(2,(int)collection["items"]![0]!["quantity"]!);
         var instances=await c.GetFromJsonAsync<JsonArray>("/api/v1/collection/"+(string)collection["items"]![0]!["id"]!+"/instances");Assert.Equal(2,instances!.Count);Assert.Contains(instances,i=>(string)i!["packaging"]! == "Loose");
+        var detail=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v);Assert.True((bool)detail!["owned"]!);Assert.Equal(2,(int)detail["owned_copies"]!);
+        using var other=f.Client(f.UserId+"-other");var foreign=await other.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v);Assert.False((bool)foreign!["owned"]!);Assert.Equal(0,(int)foreign["owned_copies"]!);
     }
     [PostgresFact] public async Task ListsAreIdempotentAndOwnershipIsEnforced()
     {

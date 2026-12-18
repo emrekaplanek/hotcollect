@@ -1,10 +1,79 @@
 import React, { useState } from "react";
+import {
+  ArrowLeft,
+  Camera,
+  Car,
+  Check,
+  Factory,
+  Info,
+  Palette,
+  Plus,
+} from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
 import { request, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
+// Specs grouped into small panels; fields the catalog record lacks are left out.
+const SPEC_GROUPS = [
+  [
+    "Katalog bilgileri",
+    Info,
+    [
+      ["Ürün kodu", "sku"],
+      ["Çıkış yılı", "release_year"],
+      ["Marka", "oem"],
+      ["Araç kategorisi", "segment"],
+      ["Ürün grubu", "assortment"],
+      ["Seri", "series_name"],
+      ["Seri numarası", "series_index"],
+      ["Mainline numarası", "mainline_index"],
+      ["Nadirlik", "rarity"],
+    ],
+  ],
+  [
+    "Görünüm",
+    Palette,
+    [
+      ["Renk", "body_color"],
+      ["Jant", "wheel_types"],
+      ["İç renk", "interior_colors"],
+      ["Taban rengi", "base_color"],
+    ],
+  ],
+  [
+    "Üretim",
+    Factory,
+    [
+      ["Ölçek", "scale"],
+      ["Taban malzemesi", "base_material"],
+      ["Üretim ülkesi", "country_of_origin"],
+      ["Kalıp kodu", "casting_number"],
+    ],
+  ],
+];
+// "In my collection" badge on the title row; the tooltip explains it and links to the copies.
+function OwnedBadge({ item }) {
+  const copies = Number(item.owned_copies) || 0;
+  const text =
+    copies > 0
+      ? `Bu çeşitten koleksiyonunda ${copies} fiziksel kopya var. Kopyalarını görmek için tıkla.`
+      : "Bu çeşit koleksiyonunda. Görmek için tıkla.";
+  return (
+    <a
+      className="owned-badge"
+      href={"#collection?q=" + encodeURIComponent(item.catalog.title || "")}
+      aria-describedby="owned-badge-tip"
+    >
+      <Check size={15} aria-hidden="true" />
+      Koleksiyonumda{copies > 1 ? ` · ${copies}` : ""}
+      <span role="tooltip" id="owned-badge-tip">
+        {text}
+      </span>
+    </a>
+  );
+}
 export default function Detail({ id }) {
   const { revision, chooseList, act, busy } = useApp(),
     state = useResource("/catalog/" + id, revision);
@@ -18,76 +87,94 @@ export default function Detail({ id }) {
         return (
           <>
             <a href="#catalog" className="back-link">
-              ← Kataloğa dön
+              <ArrowLeft size={16} aria-hidden="true" /> Kataloğa dön
             </a>
             <div className="detail-layout">
-              <VehicleGallery
-                key={item.variant_id}
-                item={item}
-                onReport={() => setReport(true)}
-              />
+              <div className="detail-media">
+                <VehicleGallery
+                  key={item.variant_id}
+                  item={item}
+                  onReport={() => setReport(true)}
+                />
+                <aside className="detail-contribute">
+                  <Camera size={20} aria-hidden="true" />
+                  <div>
+                    <strong>Bu aracın fotoğrafı sende var mı?</strong>
+                    {item.contribution_reserved ? (
+                      <p>
+                        Bu araç için admin onayı bekleyen bir fotoğraf katkısı
+                        var.
+                      </p>
+                    ) : (
+                      <>
+                        <p>
+                          Fotoğrafın admin onayından sonra katalogda görünür.
+                        </p>
+                        <button onClick={() => setContribute(true)}>
+                          Kendi Fotoğrafımla Kataloğa Katkıda Bulun
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </aside>
+              </div>
               <section className="detail-info">
                 <p className="eyebrow">
                   {c.oem || "MARKA BİLİNMİYOR"} ·{" "}
                   {c.release_year ?? "YIL BİLİNMİYOR"}
                 </p>
-                <h1>{c.title}</h1>
-                <p>{c.series_name || "Seri belirtilmemiş"}</p>
-                {item.owned && (
-                  <div className="success-note">✓ Bu çeşit koleksiyonunda.</div>
-                )}
-                <dl className="specs">
-                  {[
-                    ["Ürün kodu", "sku"],
-                    ["Çıkış yılı", "release_year"],
-                    ["Marka", "oem"],
-                    ["Araç kategorisi", "segment"],
-                    ["Ürün grubu", "assortment"],
-                    ["Seri", "series_name"],
-                    ["Renk", "body_color"],
-                    ["Jant", "wheel_types"],
-                    ["Ölçek", "scale"],
-                    ["Mainline numarası", "mainline_index"],
-                    ["Seri numarası", "series_index"],
-                    ["Taban malzemesi", "base_material"],
-                    ["Taban rengi", "base_color"],
-                    ["İç renk", "interior_colors"],
-                    ["Üretim ülkesi", "country_of_origin"],
-                    ["Kalıp kodu", "casting_number"],
-                    ["Nadirlik", "rarity"],
-                  ].map(([label, k]) => (
-                    <div key={k}>
-                      <dt>{label}</dt>
-                      <dd>
-                        {!Object.hasOwn(c, k)
-                          ? "Alan yok"
-                          : c[k] === null
-                            ? "Bilinmiyor"
-                            : c[k] === ""
-                              ? "Boş"
-                              : c[k]}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="actions">
+                <div className="detail-title">
+                  <h1>{c.title}</h1>
+                  {item.owned && <OwnedBadge item={item} />}
+                </div>
+                <div className="detail-chips">
+                  {c.series_name && <span>{c.series_name}</span>}
+                  {c.body_color && <span>{c.body_color}</span>}
+                  {c.scale && <span>{c.scale}</span>}
+                  {c.rarity && <span className="chip-gold">{c.rarity}</span>}
+                </div>
+                <div className="detail-actions">
                   <button className="primary" onClick={() => setAdd(true)}>
+                    <Car size={18} aria-hidden="true" />
                     {item.owned
                       ? "Yeni Fiziksel Kopya Ekle"
                       : "Koleksiyonuma Ekle"}
                   </button>
-                  <button onClick={() => chooseList(item)}>Listeme Ekle</button>
-                </div>
-
-                {item.contribution_reserved ? (
-                  <p className="muted">
-                    Bu araç için admin onayı bekleyen bir fotoğraf katkısı var.
-                  </p>
-                ) : (
-                  <button onClick={() => setContribute(true)}>
-                    Kendi Fotoğrafımla Kataloğa Katkıda Bulun
+                  <button onClick={() => chooseList(item)}>
+                    <Plus size={18} aria-hidden="true" />
+                    Listeme Ekle
                   </button>
-                )}
+                </div>
+                {SPEC_GROUPS.map(([title, Icon, fields]) => (
+                  <section className="spec-group" key={title}>
+                    <h2>
+                      <span className="panel-icon" aria-hidden="true">
+                        <Icon size={17} />
+                      </span>
+                      {title}
+                    </h2>
+                    <dl className="specs">
+                      {fields
+                        .filter(([, k]) => Object.hasOwn(c, k))
+                        .map(([label, k]) => (
+                          <div key={k}>
+                            <dt>{label}</dt>
+                            <dd
+                              className={
+                                c[k] == null || c[k] === "" ? "unknown" : ""
+                              }
+                            >
+                              {c[k] === null
+                                ? "Bilinmiyor"
+                                : c[k] === ""
+                                  ? "Boş"
+                                  : c[k]}
+                            </dd>
+                          </div>
+                        ))}
+                    </dl>
+                  </section>
+                ))}
               </section>
             </div>
             {add && (
