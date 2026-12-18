@@ -2594,8 +2594,8 @@ a.kpi:focus-visible,
 .detail-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 0;
+  gap: 6px;
+  margin: 12px 0 0;
 }
 .detail-chips span {
   padding: 5px 11px;
@@ -2613,45 +2613,75 @@ a.kpi:focus-visible,
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 22px 0 24px;
+  margin: 16px 0;
 }
 .detail-actions button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 42px;
 }
 .detail-actions .primary {
   flex: 1 1 220px;
   justify-content: center;
 }
-.spec-group {
+/* All specs in one dense panel: catalog info across, then Görünüm | Üretim. */
+.spec-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  padding: 16px 18px 6px;
-  margin-bottom: 14px;
+  padding: 14px 16px;
+}
+.spec-group {
+  min-width: 0;
+  margin: 0;
+}
+.spec-group.spec-wide {
+  grid-column: 1 / -1;
 }
 .spec-group h2 {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 16px;
+  gap: 7px;
   margin: 0 0 4px;
-}
-.spec-group h2 .panel-icon {
-  width: 28px;
-  height: 28px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--accent-text);
 }
 .spec-group .specs {
   margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+}
+.spec-group.spec-wide .specs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .spec-group .specs > div {
+  padding: 5px 0;
   border-bottom: 0;
   border-top: 1px solid var(--line);
 }
-.spec-group .specs > div:nth-child(-n + 2) {
+.spec-group .specs > div:nth-child(-n + 2),
+.spec-group.spec-wide .specs > div:nth-child(-n + 3) {
   border-top: 0;
+}
+.spec-group h2 {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.spec-group .specs dt {
+  font-size: 12px;
+  line-height: 1.3;
+  margin-bottom: 0;
+}
+.spec-group .specs dd {
+  font-size: 14px;
+  line-height: 1.3;
 }
 .specs dd.unknown {
   color: var(--muted);
@@ -2797,4 +2827,22 @@ a.kpi:focus-visible,
   .report-photo {
     aspect-ratio: 16 / 9;
   }
+}
+
+@media (max-width: 520px) {
+  .spec-panel {
+    grid-template-columns: 1fr;
+  }
+  .spec-group.spec-wide .specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.detail-layout {
+  margin-top: 16px;
+}
+.detail-info > .eyebrow {
+  margin-bottom: 6px;
+}
+.detail-title h1 {
+  font-size: clamp(26px, 2.6vw, 34px);
 }

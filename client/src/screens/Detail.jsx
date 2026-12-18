@@ -145,36 +145,39 @@ export default function Detail({ id }) {
                     Listeme Ekle
                   </button>
                 </div>
-                {SPEC_GROUPS.map(([title, Icon, fields]) => (
-                  <section className="spec-group" key={title}>
-                    <h2>
-                      <span className="panel-icon" aria-hidden="true">
-                        <Icon size={17} />
-                      </span>
-                      {title}
-                    </h2>
-                    <dl className="specs">
-                      {fields
-                        .filter(([, k]) => Object.hasOwn(c, k))
-                        .map(([label, k]) => (
-                          <div key={k}>
-                            <dt>{label}</dt>
-                            <dd
-                              className={
-                                c[k] == null || c[k] === "" ? "unknown" : ""
-                              }
-                            >
-                              {c[k] === null
-                                ? "Bilinmiyor"
-                                : c[k] === ""
-                                  ? "Boş"
-                                  : c[k]}
-                            </dd>
-                          </div>
-                        ))}
-                    </dl>
-                  </section>
-                ))}
+                <div className="spec-panel">
+                  {SPEC_GROUPS.map(([title, Icon, fields], g) => (
+                    <section
+                      className={"spec-group" + (g === 0 ? " spec-wide" : "")}
+                      key={title}
+                    >
+                      <h2>
+                        <Icon size={15} aria-hidden="true" />
+                        {title}
+                      </h2>
+                      <dl className="specs">
+                        {fields
+                          .filter(([, k]) => Object.hasOwn(c, k))
+                          .map(([label, k]) => (
+                            <div key={k}>
+                              <dt>{label}</dt>
+                              <dd
+                                className={
+                                  c[k] == null || c[k] === "" ? "unknown" : ""
+                                }
+                              >
+                                {c[k] === null
+                                  ? "Bilinmiyor"
+                                  : c[k] === ""
+                                    ? "Boş"
+                                    : c[k]}
+                              </dd>
+                            </div>
+                          ))}
+                      </dl>
+                    </section>
+                  ))}
+                </div>
               </section>
             </div>
             {add && (
