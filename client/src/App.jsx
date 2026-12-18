@@ -33,6 +33,7 @@ import {
 import "./garage.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
+import { KPI_INFO } from "./kpiInfo";
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -560,17 +561,20 @@ function HomePage() {
           value={t?.physical_count}
           href="#collection"
           hint="Araçları gör ↗"
+          info="physical_count"
         />
         <Kpi
           label="Çeşit sayısı"
           value={t?.variant_count}
           href="#collection"
           hint="Araçları gör ↗"
+          info="variant_count"
         />
         <Kpi
           label="Nadir araç"
           href="#collection?rarity=rare"
           hint="Nadir araçları gör ↗"
+          info="rare"
           value={
             t
               ? Number(t.treasure_hunt) + Number(t.super_treasure_hunt)
@@ -666,15 +670,36 @@ export function Kpi({
   value,
   href = "#stats",
   hint = "Koleksiyonun ↗",
+  info,
 }) {
-  return (
-    <a className="kpi" href={href}>
+  const card = (
+    <a
+      className="kpi"
+      href={href}
+      aria-describedby={info ? "kpi-info-home-" + info : undefined}
+    >
       <span>{label}</span>
       <strong>
         {value === undefined ? "—" : Number(value).toLocaleString("tr-TR")}
       </strong>
       <small>{hint}</small>
     </a>
+  );
+  if (!info) return card;
+  return (
+    <div className="kpi-wrap">
+      {card}
+      <button
+        type="button"
+        className="info-tip"
+        aria-label={label + " hakkında bilgi"}
+      >
+        i
+        <span role="tooltip" id={"kpi-info-home-" + info}>
+          {KPI_INFO[info]}
+        </span>
+      </button>
+    </div>
   );
 }
 function SeriesPreview({ data }) {

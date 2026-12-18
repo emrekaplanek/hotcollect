@@ -2465,3 +2465,8 @@ a.kpi:focus-visible,
 .modal-actions {
   justify-content: flex-end;
 }
+
+/* Home KPI cards: keep the label clear of the (i) button. */
+.kpi-wrap > .kpi > span:first-child {
+  padding-right: 26px;
+}
