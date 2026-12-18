@@ -199,7 +199,7 @@ public class MvpTests
         var created=await c.PostAsJsonAsync("/api/v1/verifications",new VerificationInput(Guid.Parse((string)analysis["id"]!),"Hiçbiri"));var id=(string)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/verifications")).StatusCode);
         var v=await Variant(c);Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/admin/verifications/"+id,new ReviewInput("Resolved","Katalog çeşidiyle eşleştirildi",v,1))).StatusCode);
-        Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);Assert.Empty((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray());Assert.NotEmpty((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!);
+        Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);Assert.Empty((await c.GetFromJsonAsync<JsonObject>("/api/v1/collection"))!["items"]!.AsArray());var audit=(await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/audit?page=1&pageSize=1"))!;Assert.Single(audit["items"]!.AsArray());Assert.True((long)audit["total"]!>=1);Assert.Equal(1,(int)audit["pageSize"]!);
     }
     [PostgresFact] public async Task AiConsentAndTimeoutFailSafely()
     {
@@ -228,7 +228,7 @@ public class MvpTests
             Assert.Single(results,r=>r.StatusCode==HttpStatusCode.OK);Assert.Equal(3,results.Count(r=>r.StatusCode==HttpStatusCode.Conflict));
             Assert.Equal(1,await Points());Assert.Equal(HttpStatusCode.OK,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
             Assert.Single((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!);
-            Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!,a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.review");
+            Assert.Contains((await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/audit"))!["items"]!.AsArray(),a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.review");
             await c.DeleteAsync("/api/v1/photos/"+id);
             id=await Submit();
             var repeat=await admin.PutAsJsonAsync("/api/v1/admin/photo-contributions/"+id+"/review",review);repeat.EnsureSuccessStatusCode();Assert.Equal(0,(int)(await repeat.Content.ReadFromJsonAsync<JsonObject>())!["hotPointsAwarded"]!);Assert.Equal(1,await Points());
@@ -280,7 +280,7 @@ public class MvpTests
             var remove=new HttpRequestMessage(HttpMethod.Delete,"/api/v1/admin/photos/"+id){Content=JsonContent.Create(new{reason=(string?)null})};
             Assert.Equal(HttpStatusCode.NoContent,(await admin.SendAsync(remove)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/v1/photos/"+id)).StatusCode);
-            Assert.Contains((await admin.GetFromJsonAsync<JsonArray>("/api/v1/admin/audit"))!,a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.remove" && !string.IsNullOrWhiteSpace((string?)a["reason"]));
+            Assert.Contains((await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/audit"))!["items"]!.AsArray(),a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.remove" && !string.IsNullOrWhiteSpace((string?)a["reason"]));
         } finally { foreach(var p in (await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos"))!) await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!); }
     }
     [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()

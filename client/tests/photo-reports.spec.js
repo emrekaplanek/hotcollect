@@ -12,6 +12,11 @@ async function setup(page) {
     const req = route.request(),
       url = new URL(req.url()),
       path = url.pathname;
+    if (path === "/api/v1/photos/" + photo)
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"></svg>',
+      });
     if (req.method() !== "GET")
       writes.push({ path, method: req.method(), body: req.postDataJSON() });
     let json = [];
@@ -53,8 +58,22 @@ async function setup(page) {
         page: 1,
       };
     else if (path.endsWith("/lookup")) json = {};
-    else if (path.endsWith("/photo-contributions") || path.endsWith("/audit"))
-      json = [];
+    else if (path.endsWith("/admin/audit")) {
+      const p = Number(url.searchParams.get("page") || 1),
+        size = Number(url.searchParams.get("pageSize") || 20);
+      json = {
+        items: Array.from({ length: p < 3 ? size : 5 }, (_, i) => ({
+          id: `a${p}-${i}`,
+          action: "photo.review",
+          reason: `Kayıt ${(p - 1) * size + i + 1}`,
+          admin_name: "Yönetici",
+          created_at: "2026-12-17T09:30:00Z",
+        })),
+        total: 2 * size + 5,
+        page: p,
+        pageSize: size,
+      };
+    } else if (path.endsWith("/photo-contributions")) json = [];
     return route.fulfill({ json: req.method() === "DELETE" ? {} : json });
   });
   return writes;
@@ -109,4 +128,32 @@ test("admin opens the reported vehicle, sees thumbnails with new-tab links, and 
     body: { reason: null },
   });
   expect(writes.some((w) => w.path === "browser-dialog")).toBe(false);
+});
+
+test("report photo opens large and the action history is paged", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/#admin");
+  await page.getByRole("button", { name: "Fotoğrafı büyüt" }).click();
+  const zoom = page.getByRole("dialog", { name: "Test Camaro" });
+  await expect(zoom.locator("img.report-zoom")).toHaveAttribute(
+    "src",
+    "/api/v1/photos/" + photo,
+  );
+  await page.keyboard.press("Escape");
+  await expect(zoom).toHaveCount(0);
+
+  const history = page.locator(".audit-list li");
+  await expect(history).toHaveCount(20);
+  await expect(history.first()).toContainText("Fotoğraf katkısı incelendi");
+  await expect(history.first()).toContainText("Kayıt 1");
+  const pager = page.getByRole("navigation", { name: "Sayfalama" });
+  await pager.getByRole("button", { name: "Sayfa 3" }).click();
+  await expect(history).toHaveCount(5);
+  await expect(history.first()).toContainText("Kayıt 41");
+  await expect(pager.getByRole("button", { name: "Sayfa 3" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });

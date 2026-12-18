@@ -247,13 +247,16 @@ export function pageNumbers(page, pages) {
   });
   return out;
 }
-export function Pager({ page, total, size = 24, setPage, setSize }) {
+export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
   const pages = Math.max(1, Math.ceil(Number(total || 0) / size));
   if (!total || (pages <= 1 && (!setSize || total <= PAGE_SIZES[0])))
     return null;
   const goTo = (p) => {
     setPage(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // A list lower on the page scrolls to its own heading instead of the page top.
+    if (anchor?.current)
+      anchor.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
   return (
     <nav className="pager" aria-label="Sayfalama">

@@ -99,7 +99,15 @@ public static class MvpEndpoints
         admin.MapPost("/catalog/models", async (VehicleModelInput i, ClaimsPrincipal u, AdminCatalogService s, CancellationToken ct) => Results.Ok(new { id = await s.CreateModel(User(u), i, ct) }));
         admin.MapGet("/catalog/models", async (Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT * FROM hotcollect.vehicle_models ORDER BY model_name LIMIT 100", ct); });
         admin.MapPost("/catalog/variants", async (AdminCatalogInput i, ClaimsPrincipal u, AdminCatalogService s, CancellationToken ct) => Results.Ok(new { id = await s.CreateVariant(User(u), i, ct) }));
-        admin.MapGet("/audit", async (Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT * FROM hotcollect.audit ORDER BY created_at DESC LIMIT 100", ct); });
+        // Newest first, one page at a time so the history never has to load whole.
+        admin.MapGet("/audit", async (int? page, int? pageSize, Database d, CancellationToken ct) =>
+        {
+            var size = Math.Clamp(pageSize ?? 20, 1, 100); var current = Math.Clamp(page ?? 1, 1, 100000);
+            await using var db = await d.Open(ct);
+            var items = await Database.Query(db, "SELECT a.*,u.display_name AS admin_name FROM hotcollect.audit a LEFT JOIN hotcollect.users u ON u.id=a.admin_id ORDER BY a.created_at DESC,a.id DESC LIMIT @size OFFSET @offset", ct, ("size", size), ("offset", (current - 1) * size));
+            var total = await Database.Query(db, "SELECT count(*) AS total FROM hotcollect.audit", ct);
+            return new { items, total = total[0]["total"], page = current, pageSize = size };
+        });
     }
     // Only Google's own photo host over https reaches the page; the CSP allows only that host.
     public static string? GooglePicture(string? url) =>

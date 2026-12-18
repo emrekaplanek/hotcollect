@@ -1,11 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PhotoContributions from "./PhotoContributions";
 import AdminCatalog from "./AdminCatalog";
 import { useApp, useResource, Resource } from "../App";
-import { ExternalLink } from "lucide-react";
-import { Empty, Modal } from "../components";
+import { ExternalLink, Maximize2 } from "lucide-react";
+import { Empty, Modal, Pager } from "../components";
 import VehicleImage from "../VehicleImage";
 import { request, statuses, imageUrl, readImage } from "../lib";
+const AUDIT_PAGE = 20;
+const auditActions = {
+  "verification.review": "Doğrulama talebi incelendi",
+  "photo.review": "Fotoğraf katkısı incelendi",
+  "photo.remove": "Fotoğraf kaldırıldı",
+  "photo.correct": "Fotoğraf başka çeşide taşındı",
+  "catalog.model.create": "Araç modeli oluşturuldu",
+  "catalog.variant.create": "Kataloğa çeşit eklendi",
+};
 const reportReasons = {
   Inappropriate: "Uygunsuz içerik",
   PersonalData: "Kişisel veri",
@@ -33,7 +42,14 @@ export default function Requests({ admin = false }) {
       admin ? "/admin/photo-reports" : "/notifications",
       revision,
     ),
-    audit = useResource(admin ? "/admin/audit" : "/notifications", revision);
+    [auditPage, setAuditPage] = useState(1),
+    auditTop = useRef(null),
+    audit = useResource(
+      admin
+        ? `/admin/audit?page=${auditPage}&pageSize=${AUDIT_PAGE}`
+        : "/notifications",
+      revision,
+    );
   if (admin && !session.admin)
     return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
   return (
@@ -162,22 +178,32 @@ export default function Requests({ admin = false }) {
             </Resource>
           </section>
           <section>
-            <h2>İşlem Geçmişi</h2>
+            <h2 ref={auditTop}>İşlem Geçmişi</h2>
             <Resource state={audit}>
               {(d) =>
-                d.length ? (
-                  <div className="stack">
-                    {d.map((a) => (
-                      <article className="panel" key={a.id}>
-                        <strong>{a.action}</strong>
-                        <p>{a.reason}</p>
-                        <small>
-                          {a.admin_id} ·{" "}
-                          {new Date(a.created_at).toLocaleString("tr-TR")}
-                        </small>
-                      </article>
-                    ))}
-                  </div>
+                d.items?.length ? (
+                  <>
+                    <ul className="audit-list">
+                      {d.items.map((a) => (
+                        <li key={a.id}>
+                          <strong>{auditActions[a.action] || a.action}</strong>
+                          <span className="audit-reason">
+                            {a.reason || "Gerekçe yok"}
+                          </span>
+                          <small>
+                            {a.admin_name || "Yönetici"} · {when(a.created_at)}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                    <Pager
+                      page={d.page}
+                      total={Number(d.total)}
+                      size={d.pageSize}
+                      setPage={setAuditPage}
+                      anchor={auditTop}
+                    />
+                  </>
                 ) : (
                   <p className="soft-empty">Henüz yönetici işlemi yok.</p>
                 )
@@ -200,14 +226,37 @@ const when = (value) =>
 const who = (name) => name || "Adı kayıtlı değil";
 function ReportCard({ report: r, busy, onCorrect, onRemove }) {
   const live = r.status === "Approved";
+  const [zoom, setZoom] = useState(false);
   return (
     <article className="panel report-card">
+      {zoom && (
+        <Modal
+          wide
+          title={r.catalog?.title || "Şikâyet edilen fotoğraf"}
+          close={() => setZoom(false)}
+        >
+          <img
+            className="report-zoom"
+            src={"/api/v1/photos/" + r.photo_id}
+            alt="Şikâyet edilen katalog fotoğrafı, büyük boy"
+          />
+        </Modal>
+      )}
       <div className="report-photo">
         {live ? (
-          <img
-            src={"/api/v1/photos/" + r.photo_id}
-            alt="Şikâyet edilen katalog fotoğrafı"
-          />
+          <button
+            type="button"
+            className="report-photo-open"
+            onClick={() => setZoom(true)}
+            aria-label="Fotoğrafı büyüt"
+            title="Büyütmek için tıkla"
+          >
+            <img
+              src={"/api/v1/photos/" + r.photo_id}
+              alt="Şikâyet edilen katalog fotoğrafı"
+            />
+            <Maximize2 size={16} aria-hidden="true" />
+          </button>
         ) : (
           <span>Fotoğraf yayında değil</span>
         )}
