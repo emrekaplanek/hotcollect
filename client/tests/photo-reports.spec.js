@@ -73,7 +73,27 @@ async function setup(page) {
         page: p,
         pageSize: size,
       };
-    } else if (path.endsWith("/photo-contributions")) json = [];
+    } else if (path.endsWith("/admin/catalog-changes"))
+      json = {
+        items: [
+          {
+            id: "cc1",
+            variant_id: variant,
+            title: "Test Camaro",
+            requester_name: "Ayşe Koleksiyoncu",
+            created_at: "2026-12-18T10:00:00Z",
+            note: "Kartonette 2015 yazıyor.",
+            changes: {
+              release_year: { from: 2014, to: 2015 },
+              wheel_types: { from: null, to: "PR5" },
+            },
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 12,
+      };
+    else if (path.endsWith("/photo-contributions")) json = [];
     return route.fulfill({ json: req.method() === "DELETE" ? {} : json });
   });
   return writes;
@@ -87,10 +107,14 @@ test("admin opens the reported vehicle, sees thumbnails with new-tab links, and 
   await expect(
     page.getByRole("heading", { name: "Yanlış araç", exact: true }),
   ).toBeVisible();
-  const vehicle = page.getByRole("link", { name: "Test Camaro" });
+  const vehicle = page
+    .locator(".report-card")
+    .getByRole("link", { name: "Test Camaro" });
   await expect(vehicle).toHaveAttribute("href", "#vehicle/" + variant);
   await expect(
-    page.getByRole("link", { name: "Aracı yeni sekmede aç" }),
+    page
+      .locator(".report-card")
+      .getByRole("link", { name: "Aracı yeni sekmede aç" }),
   ).toHaveAttribute("target", "_blank");
   // Who added, approved and reported the photo, instead of raw JSON.
   const card = page.locator(".report-card");
@@ -156,4 +180,37 @@ test("report photo opens large and the action history is paged", async ({
     "aria-current",
     "page",
   );
+});
+
+test("admin reviews catalog fix suggestions", async ({ page }) => {
+  const writes = await setup(page);
+  await page.goto("/#admin");
+  const card = page.locator(".change-card");
+  await expect(card.getByRole("link", { name: "Test Camaro" })).toBeVisible();
+  const row = (label) => card.locator("tbody tr", { hasText: label });
+  await expect(row("Çıkış yılı")).toContainText("2014");
+  await expect(row("Çıkış yılı").locator("td.proposed")).toHaveText("2015");
+  await expect(row("Jant").locator("td.unknown")).toHaveText("Bilinmiyor");
+  await card.getByRole("button", { name: "Reddet" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Düzeltme Önerisini Reddet",
+  });
+  await expect(dialog.getByRole("button", { name: "Reddet" })).toBeDisabled();
+  await dialog.getByLabel("Reddetme gerekçesi").fill("Kaynak yok");
+  await dialog.getByRole("button", { name: "Reddet" }).click();
+  await card.getByRole("button", { name: "Onayla" }).click();
+  await expect
+    .poll(() => writes.filter((w) => w.path.includes("/catalog-changes/")))
+    .toEqual([
+      {
+        path: "/api/v1/admin/catalog-changes/cc1/review",
+        method: "PUT",
+        body: { decision: "Rejected", reason: "Kaynak yok" },
+      },
+      {
+        path: "/api/v1/admin/catalog-changes/cc1/review",
+        method: "PUT",
+        body: { decision: "Approved", reason: null },
+      },
+    ]);
 });

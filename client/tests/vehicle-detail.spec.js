@@ -63,3 +63,51 @@ test("vehicle not in the collection has no badge", async ({ page }) => {
     page.getByRole("button", { name: "Koleksiyonuma Ekle" }),
   ).toBeVisible();
 });
+
+test("user suggests catalog fixes from the detail page", async ({ page }) => {
+  await open(page, { owned: false });
+  const sent = [];
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (req.method() === "POST" && path.endsWith("/change-requests")) {
+      sent.push(req.postDataJSON());
+      return route.fulfill({ json: { id: "c1", status: "Pending" } });
+    }
+    return route.fallback();
+  });
+  const box = page.locator(".detail-contribute", {
+    hasText: "Bilgilerde eksik ya da hata mı var?",
+  });
+  await box.getByRole("button", { name: "Bilgi Düzeltme Öner" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bilgi Düzeltme Öner" });
+  const send = dialog.getByRole("button", { name: "Değişiklik yok" });
+  await expect(send).toBeDisabled();
+  // Unknown fields are marked and empty; known ones are prefilled and editable.
+  await expect(dialog.getByLabel("Kalıp kodu")).toHaveValue("");
+  await expect(
+    dialog.locator(".change-field.unknown", { hasText: "Kalıp kodu" }),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("Çıkış yılı")).toHaveValue("2024");
+  await dialog.getByLabel("Çıkış yılı").fill("2023");
+  await dialog.getByLabel("Kalıp kodu").fill("HW-123");
+  await dialog.getByLabel("Açıklama (isteğe bağlı)").fill("Kartonette yazıyor");
+  await dialog.getByRole("button", { name: "2 değişikliği gönder" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent).toEqual([
+    {
+      changes: { release_year: "2023", casting_number: "HW-123" },
+      note: "Kartonette yazıyor",
+    },
+  ]);
+});
+
+test("pending suggestion replaces the button with a note", async ({ page }) => {
+  await open(page, { owned: false, change_pending: true });
+  await expect(
+    page.getByText("Bu araç için gönderdiğin düzeltme önerisi admin onayında."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Bilgi Düzeltme Öner" }),
+  ).toHaveCount(0);
+});

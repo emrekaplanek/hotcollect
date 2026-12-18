@@ -283,6 +283,39 @@ public class MvpTests
             Assert.Contains((await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/audit"))!["items"]!.AsArray(),a=>(string?)a!["record_id"]==id && (string?)a["action"]=="photo.remove" && !string.IsNullOrWhiteSpace((string?)a["reason"]));
         } finally { foreach(var p in (await c.GetFromJsonAsync<JsonArray>("/api/v1/my-photos"))!) await c.DeleteAsync("/api/v1/photos/"+(string)p!["id"]!); }
     }
+    [PostgresFact] public async Task CatalogChangeRequestsAreReviewedAndApprovedValuesOverlayTheCatalog()
+    {
+        using var f=new MvpFactory(); using var c=f.Client(); using var other=f.Client(f.UserId+"-other"); using var admin=f.Client(f.UserId+"-admin",true);
+        var v=await Variant(c,"BDR64"); var url="/api/v1/catalog/"+v+"/change-requests";
+        try {
+            var before=(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["catalog"]!;
+            Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["photo_id"]="x"}))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["release_year"]="1850"}))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,(await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["release_year"]=before["release_year"]!.ToString(),["oem"]=""}))).StatusCode);
+            (await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["release_year"]="2016",["wheel_types"]="PR5",["oem"]=""},"Kartonette yazıyor"))).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Conflict,(await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["scale"]="1:64"}))).StatusCode);
+            Assert.True((bool)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["change_pending"]!);
+            Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync("/api/v1/admin/catalog-changes")).StatusCode);
+            var pending=(await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/catalog-changes"))!["items"]!.AsArray().First(x=>(string?)x!["variant_id"]==v.ToString())!;
+            var changes=pending["changes"]!.AsObject(); Assert.Equal(2,changes.Count); Assert.Equal(2016,(int)changes["release_year"]!["to"]!); Assert.Equal("Kartonette yazıyor",(string?)pending["note"]);
+            var id=(string)pending["id"]!;
+            Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync("/api/v1/admin/catalog-changes/"+id+"/review",new CatalogChangeReviewInput("Rejected"))).StatusCode);
+            (await admin.PutAsJsonAsync("/api/v1/admin/catalog-changes/"+id+"/review",new CatalogChangeReviewInput("Approved"))).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/admin/catalog-changes/"+id+"/review",new CatalogChangeReviewInput("Approved"))).StatusCode);
+            var after=(await other.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!;
+            Assert.Equal(2016,(int)after["catalog"]!["release_year"]!); Assert.Equal("PR5",(string?)after["catalog"]!["wheel_types"]); Assert.Equal((string?)before["title"],(string?)after["catalog"]!["title"]);
+            Assert.False((bool)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["change_pending"]!);
+            Assert.Contains((await c.GetFromJsonAsync<JsonArray>("/api/v1/notifications"))!,n=>((string?)n!["message"])!.Contains("onaylandı"));
+            Assert.Contains((await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=BDR64&year=2016"))!["items"]!.AsArray(),x=>(string?)x!["variant_id"]==v.ToString());
+            (await c.PostAsJsonAsync(url,new CatalogChangeInput(new(){["scale"]="1:64"}))).EnsureSuccessStatusCode();
+            var second=(string)(await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/catalog-changes"))!["items"]!.AsArray().First(x=>(string?)x!["variant_id"]==v.ToString())!["id"]!;
+            (await admin.PutAsJsonAsync("/api/v1/admin/catalog-changes/"+second+"/review",new CatalogChangeReviewInput("Rejected","Kaynak yok"))).EnsureSuccessStatusCode();
+            Assert.NotEqual("1:64",(string?)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["catalog"]!["scale"]);
+        } finally {
+            await using var db=new NpgsqlConnection(Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION")); await db.OpenAsync();
+            await using var cmd=new NpgsqlCommand("DELETE FROM hotcollect.catalog_corrections WHERE variant_id=@v; DELETE FROM hotcollect.catalog_change_requests WHERE variant_id=@v",db); cmd.Parameters.AddWithValue("v",v); await cmd.ExecuteNonQueryAsync();
+        }
+    }
     [PostgresFact] public async Task SupplementsStayOnSameRequestAndOldAnalysisRemainsAvailable()
     {
         using var f=new MvpFactory();using var c=f.Client();using var other=f.Client(f.UserId+"-other");

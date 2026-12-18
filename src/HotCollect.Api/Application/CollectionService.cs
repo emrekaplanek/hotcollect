@@ -10,7 +10,7 @@ public sealed class CollectionService(Database database)
     {
         await using var db = await database.Open(ct); var result = new Dictionary<string, object>();
         foreach (var key in new[] { "oem", "release_year", "series_name", "body_color", "segment", "rarity" })
-            result[key] = await Database.Query(db, $"SELECT DISTINCT v.catalog->>'{key}' AS value FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE c.user_id=@u AND v.catalog->>'{key}' IS NOT NULL AND v.catalog->>'{key}'<>'' ORDER BY value LIMIT 1000", ct, ("u", user));
+            result[key] = await Database.Query(db, $"SELECT DISTINCT v.catalog->>'{key}' AS value FROM hotcollect.collection_items c JOIN hotcollect.catalog_effective v USING(variant_id) WHERE c.user_id=@u AND v.catalog->>'{key}' IS NOT NULL AND v.catalog->>'{key}'<>'' ORDER BY value LIMIT 1000", ct, ("u", user));
         return result;
     }
     public async Task<object> Read(string user, CollectionQuery query, CancellationToken ct)
@@ -53,7 +53,7 @@ public sealed class CollectionService(Database database)
                 clauses.Add("""
                     EXISTS(SELECT 1 FROM hotcollect.series_scopes s WHERE s.completeness_verified
                     AND s.name=v.catalog->>'series_name' AND s.release_year::text=v.catalog->>'release_year' AND s.segment=v.catalog->>'segment'
-                    AND NOT EXISTS(SELECT 1 FROM public.catalog_variants sv WHERE sv.catalog->>'series_name'=s.name
+                    AND NOT EXISTS(SELECT 1 FROM hotcollect.catalog_effective sv WHERE sv.catalog->>'series_name'=s.name
                     AND sv.catalog->>'release_year'=s.release_year::text AND sv.catalog->>'segment'=s.segment
                     AND NOT EXISTS(SELECT 1 FROM hotcollect.collection_items sc WHERE sc.user_id=@u AND sc.variant_id=sv.variant_id)))
                     """); break;
@@ -63,8 +63,8 @@ public sealed class CollectionService(Database database)
         clauses.Add($"EXISTS(SELECT 1 FROM hotcollect.instances i WHERE {copyWhere})");
         var where = string.Join(" AND ", clauses);
         await using var db = await database.Open(ct);
-        var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where}", ct, args.ToArray());
-        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT count(*) FROM hotcollect.instances i WHERE {copyWhere}) AS matching_quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN public.catalog_variants v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT @limit OFFSET @offset", ct, args.ToArray());
+        var count = await Database.Query(db, $"SELECT count(*) AS total FROM hotcollect.collection_items c JOIN hotcollect.catalog_effective v USING(variant_id) WHERE {where}", ct, args.ToArray());
+        var items = await Database.Query(db, $"SELECT c.id,c.variant_id,c.created_at,v.catalog - 'images' AS catalog,(SELECT count(*) FROM hotcollect.instances i WHERE i.item_id=c.id) AS quantity,(SELECT count(*) FROM hotcollect.instances i WHERE {copyWhere}) AS matching_quantity,(SELECT p.id FROM hotcollect.photos p LEFT JOIN hotcollect.instances i ON i.id=p.instance_id WHERE p.variant_id=c.variant_id AND ((p.user_id=@u AND i.item_id=c.id AND p.status='Private') OR (p.status='Approved' AND p.consent)) ORDER BY (p.status='Approved') DESC,p.created_at DESC LIMIT 1) AS photo_id FROM hotcollect.collection_items c JOIN hotcollect.catalog_effective v USING(variant_id) WHERE {where} ORDER BY c.created_at DESC,c.id LIMIT @limit OFFSET @offset", ct, args.ToArray());
         return new { items, total = count[0]["total"], page = query.Page, pageSize = query.PageSize };
     }
     public async Task<Guid> Add(string user, CollectionInput input, Guid? fromList, CancellationToken ct)

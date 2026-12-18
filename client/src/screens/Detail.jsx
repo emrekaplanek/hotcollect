@@ -1,58 +1,13 @@
 import React, { useState } from "react";
-import {
-  ArrowLeft,
-  Camera,
-  Car,
-  Check,
-  Factory,
-  Info,
-  Palette,
-  Plus,
-} from "lucide-react";
+import { ArrowLeft, Camera, Car, Check, PencilLine, Plus } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
 import { request, defaultInstance } from "../lib";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
-// Specs grouped into small panels; fields the catalog record lacks are left out.
-const SPEC_GROUPS = [
-  [
-    "Katalog bilgileri",
-    Info,
-    [
-      ["Ürün kodu", "sku"],
-      ["Çıkış yılı", "release_year"],
-      ["Marka", "oem"],
-      ["Araç kategorisi", "segment"],
-      ["Ürün grubu", "assortment"],
-      ["Seri", "series_name"],
-      ["Seri numarası", "series_index"],
-      ["Mainline numarası", "mainline_index"],
-      ["Nadirlik", "rarity"],
-    ],
-  ],
-  [
-    "Görünüm",
-    Palette,
-    [
-      ["Renk", "body_color"],
-      ["Jant", "wheel_types"],
-      ["İç renk", "interior_colors"],
-      ["Taban rengi", "base_color"],
-    ],
-  ],
-  [
-    "Üretim",
-    Factory,
-    [
-      ["Ölçek", "scale"],
-      ["Taban malzemesi", "base_material"],
-      ["Üretim ülkesi", "country_of_origin"],
-      ["Kalıp kodu", "casting_number"],
-    ],
-  ],
-];
+import CatalogChangeRequest from "./CatalogChangeRequest";
+import { SPEC_GROUPS } from "../catalogFields";
 // "In my collection" badge on the title row; the tooltip explains it and links to the copies.
 function OwnedBadge({ item }) {
   const copies = Number(item.owned_copies) || 0;
@@ -79,7 +34,8 @@ export default function Detail({ id }) {
     state = useResource("/catalog/" + id, revision);
   const [add, setAdd] = useState(false),
     [contribute, setContribute] = useState(false),
-    [report, setReport] = useState(false);
+    [report, setReport] = useState(false),
+    [suggest, setSuggest] = useState(false);
   return (
     <Resource state={state}>
       {(item) => {
@@ -112,6 +68,28 @@ export default function Detail({ id }) {
                         </p>
                         <button onClick={() => setContribute(true)}>
                           Kendi Fotoğrafımla Kataloğa Katkıda Bulun
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </aside>
+                <aside className="detail-contribute">
+                  <PencilLine size={20} aria-hidden="true" />
+                  <div>
+                    <strong>Bilgilerde eksik ya da hata mı var?</strong>
+                    {item.change_pending ? (
+                      <p>
+                        Bu araç için gönderdiğin düzeltme önerisi admin
+                        onayında.
+                      </p>
+                    ) : (
+                      <>
+                        <p>
+                          Bilinmeyen ya da yanlış alanlar için düzeltme öner.
+                          Admin onayından sonra katalogda güncellenir.
+                        </p>
+                        <button onClick={() => setSuggest(true)}>
+                          Bilgi Düzeltme Öner
                         </button>
                       </>
                     )}
@@ -206,6 +184,13 @@ export default function Detail({ id }) {
                   busy={busy}
                 />
               </Modal>
+            )}
+            {suggest && (
+              <CatalogChangeRequest
+                variantId={id}
+                catalog={c}
+                close={() => setSuggest(false)}
+              />
             )}
             {contribute && (
               <PhotoContribution

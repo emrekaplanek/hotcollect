@@ -4,6 +4,7 @@ import AdminCatalog from "./AdminCatalog";
 import { useApp, useResource, Resource } from "../App";
 import { ExternalLink, Maximize2 } from "lucide-react";
 import { Empty, Modal, Pager } from "../components";
+import AdminCatalogChanges from "./AdminCatalogChanges";
 import VehicleImage from "../VehicleImage";
 import { request, statuses, imageUrl, readImage } from "../lib";
 const AUDIT_PAGE = 20;
@@ -14,6 +15,7 @@ const auditActions = {
   "photo.correct": "Fotoğraf başka çeşide taşındı",
   "catalog.model.create": "Araç modeli oluşturuldu",
   "catalog.variant.create": "Kataloğa çeşit eklendi",
+  "catalog.change.review": "Bilgi düzeltme önerisi incelendi",
 };
 const reportReasons = {
   Inappropriate: "Uygunsuz içerik",
@@ -154,6 +156,7 @@ export default function Requests({ admin = false }) {
       {admin && (
         <>
           <PhotoContributions />
+          <AdminCatalogChanges />
           <AdminCatalog />
           <section>
             <h2>Fotoğraf Şikâyetleri</h2>

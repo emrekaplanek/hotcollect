@@ -12,7 +12,7 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
         await using var db = await database.Open(ct); var id = Guid.NewGuid();
         await using (var tx = await db.BeginTransactionAsync(ct))
         {
-            var variants = await Database.Query(db, "SELECT variant_id FROM public.catalog_variants WHERE variant_id=@v", ct, ("v", input.VariantId));
+            var variants = await Database.Query(db, "SELECT variant_id FROM hotcollect.catalog_effective WHERE variant_id=@v", ct, ("v", input.VariantId));
             if (variants.Count == 0) throw new AppError(404, "Çeşit bulunamadı.");
             if (input.InstanceId is not null && (await Database.Query(db, "SELECT i.id FROM hotcollect.instances i JOIN hotcollect.collection_items c ON c.id=i.item_id WHERE i.id=@id AND c.user_id=@u AND c.variant_id=@v", ct, ("id", input.InstanceId), ("u", user), ("v", input.VariantId))).Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
             if (input.ListId is not null && (await Database.Query(db, "SELECT l.id FROM hotcollect.lists l JOIN hotcollect.list_items li ON li.list_id=l.id WHERE l.id=@id AND l.user_id=@u AND li.variant_id=@v", ct, ("id", input.ListId), ("u", user), ("v", input.VariantId))).Count == 0) throw new AppError(404, "Liste kaydı bulunamadı.");
@@ -106,7 +106,7 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
             if(photo.Count==0)throw new AppError(404,"Aktif ve izinli katalog fotoğrafı bulunamadı.");
             previous=(Guid)photo[0]["variant_id"]!;bytes=(byte[])photo[0]["bytes"]!;
             if(previous==input.VariantId)throw new AppError(400,"Bu çeşit zaten seçili.");
-            var target=await Database.Query(db,"SELECT catalog - 'images' AS catalog FROM public.catalog_variants WHERE variant_id=@v",ct,("v",input.VariantId));
+            var target=await Database.Query(db,"SELECT catalog - 'images' AS catalog FROM hotcollect.catalog_effective WHERE variant_id=@v",ct,("v",input.VariantId));
             if(target.Count==0)throw new AppError(404,"Hedef çeşit bulunamadı.");catalog=(JsonElement)target[0]["catalog"]!;
             if((await Database.Query(db,"SELECT id FROM hotcollect.photos WHERE variant_id=@v AND status IN ('Pending','Processing','Approved')",ct,("v",input.VariantId))).Count>0)throw new AppError(409,"Hedef çeşidin aktif veya işlenen fotoğrafı var.");
             await Database.Execute(db,"UPDATE hotcollect.photos SET variant_id=@v,status='Processing',processing_at=now() WHERE id=@id",ct,("v",input.VariantId),("id",id));

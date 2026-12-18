@@ -1,0 +1,133 @@
+/* Catalog fix suggestions: the user's form and the admin queue. */
+.change-intro {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.change-intro strong {
+  color: var(--text);
+}
+.change-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px 16px;
+}
+.change-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.change-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.change-label em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.change-field.unknown input {
+  border-style: dashed;
+}
+.change-field.edited input {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.change-field small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.change-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.change-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  margin: 0;
+}
+.change-card header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  min-width: 0;
+}
+.change-card header > a:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-card .icon-link {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.change-card .icon-link:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.change-card > small {
+  color: var(--muted);
+}
+.change-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.change-table th,
+.change-table td {
+  text-align: left;
+  padding: 6px 8px 6px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.change-table thead th {
+  border-top: 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.change-table tbody th {
+  font-weight: 600;
+}
+.change-table td.unknown {
+  color: var(--muted);
+}
+.change-table td.proposed {
+  font-weight: 700;
+  color: var(--success);
+}
+.change-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.change-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.change-actions button {
+  font-size: 13px;
+  padding: 7px 14px;
+}
