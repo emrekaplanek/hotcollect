@@ -2628,12 +2628,12 @@ a.kpi:focus-visible,
 /* All specs in one dense panel: catalog info across, then Görünüm | Üretim. */
 .spec-panel {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  padding: 14px 16px;
+  padding: 18px 20px;
 }
 .spec-group {
   min-width: 0;
@@ -2655,32 +2655,35 @@ a.kpi:focus-visible,
 }
 .spec-group .specs {
   margin: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 16px;
 }
 .spec-group.spec-wide .specs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .spec-group .specs > div {
-  padding: 5px 0;
+  padding: 9px 0;
   border-bottom: 0;
   border-top: 1px solid var(--line);
 }
-.spec-group .specs > div:nth-child(-n + 2),
+.spec-group .specs > div:nth-child(-n + 4),
 .spec-group.spec-wide .specs > div:nth-child(-n + 3) {
   border-top: 0;
 }
+.spec-group.spec-wide .specs > div:nth-child(4) {
+  border-top: 1px solid var(--line);
+}
 .spec-group h2 {
-  padding-bottom: 5px;
+  padding-bottom: 7px;
   border-bottom: 1px solid var(--line);
 }
 .spec-group .specs dt {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.3;
-  margin-bottom: 0;
+  margin-bottom: 3px;
 }
 .spec-group .specs dd {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.3;
 }
 .specs dd.unknown {
@@ -2833,8 +2836,13 @@ a.kpi:focus-visible,
   .spec-panel {
     grid-template-columns: 1fr;
   }
+  .spec-group .specs,
   .spec-group.spec-wide .specs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .spec-group .specs > div:nth-child(3),
+  .spec-group .specs > div:nth-child(4) {
+    border-top: 1px solid var(--line);
   }
 }
 .detail-layout {
