@@ -142,3 +142,54 @@ test("adding from the catalog keeps the scroll position", async ({ page }) => {
     5,
   );
 });
+
+test("catalog filters take several values and survive a trip to a vehicle", async ({
+  page,
+}) => {
+  const queries = [];
+  await setup(page, queries);
+  await page.route("**/api/v1/catalog/facets", (route) =>
+    route.fulfill({
+      json: {
+        oem: [{ value: "Nissan" }, { value: "Toyota" }, { value: "Ford" }],
+        release_year: [{ value: 2023 }, { value: 2024 }],
+      },
+    }),
+  );
+  await page.route("**/api/v1/catalog/v1", (route) =>
+    route.fulfill({ json: { ...item, source_url: null } }),
+  );
+  await page.goto("/#catalog");
+  await page.getByRole("button", { name: "Filtreler" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Marka" }).click();
+  await dialog.getByRole("checkbox", { name: "Nissan" }).check();
+  await dialog.getByRole("checkbox", { name: "Toyota" }).check();
+  await expect(dialog.getByRole("button", { name: "Marka" })).toContainText(
+    "2 seçili",
+  );
+  await expect.poll(() => queries.at(-1)?.brand).toBe("Nissan|Toyota");
+  await dialog.getByRole("button", { name: "Sonuçları Göster" }).click();
+  await expect(page).toHaveURL(/#catalog\?brand=Nissan%7CToyota/);
+  const chips = page.locator(".filter-chips button");
+  await expect(chips).toContainText(["Nissan", "Toyota"]);
+
+  await page.locator(".vehicle-card").first().click();
+  await expect(page).toHaveURL(/#vehicle\/v1/);
+  await page.getByRole("link", { name: "Kataloğa dön" }).click();
+  await expect(chips).toContainText(["Nissan", "Toyota"]);
+  expect(queries.at(-1).brand).toBe("Nissan|Toyota");
+
+  await chips.filter({ hasText: "Nissan" }).click();
+  await expect(chips).toContainText(["Toyota"]);
+  await expect.poll(() => queries.at(-1)?.brand).toBe("Toyota");
+
+  await page.goBack();
+  await page.goForward();
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "Katalog" })
+    .first()
+    .click();
+  await expect(chips).toHaveCount(0);
+});

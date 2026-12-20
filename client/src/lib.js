@@ -59,3 +59,6 @@ export const statuses = {
   Failed: "Başarısız",
   Removed: "Kaldırıldı",
 };
+
+// Session key for the last catalog view (search, filters, sort, page) the "Kataloğa dön" link returns to.
+export const LAST_CATALOG = "hotcollect-last-catalog";

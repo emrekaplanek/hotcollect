@@ -32,9 +32,18 @@ public sealed class CatalogService(Database database)
             ? "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g') LIKE @ocrModel||'%'"
             : "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g')=@ocrModel");
         Filter("q", q.Q, "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
-        Filter("brand", q.Brand, "v.catalog->>'oem'=@brand"); Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
-        Filter("year", q.Year?.ToString(), "v.catalog->>'release_year'=@year"); Filter("series", q.Series, "v.catalog->>'series_name'=@series");
-        Filter("color", q.Color, "v.catalog->>'body_color'=@color"); Filter("type", q.Type, "v.catalog->>'segment'=@type"); Filter("rarity", q.Rarity, "v.catalog->>'rarity'=@rarity");
+        Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
+        // Facet filters accept several values joined with "|" (any of them matches).
+        void AnyOf(string key, string? value, string field)
+        {
+            var values = (value ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
+            if (values.Length == 0) return;
+            if (values.Length > 50) throw new AppError(400, "Bir filtrede en fazla 50 seçenek seçilebilir.");
+            args.Add((key, values)); clauses.Add($"v.catalog->>'{field}' = ANY(@{key})");
+        }
+        if ((q.Year ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(y => !int.TryParse(y, out _))) throw new AppError(400, "Geçersiz çıkış yılı.");
+        AnyOf("brand", q.Brand, "oem"); AnyOf("year", q.Year, "release_year"); AnyOf("series", q.Series, "series_name");
+        AnyOf("color", q.Color, "body_color"); AnyOf("type", q.Type, "segment"); AnyOf("rarity", q.Rarity, "rarity");
         const string owned = "EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id)";
         if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
         if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");

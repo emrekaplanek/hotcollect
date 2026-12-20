@@ -11,7 +11,7 @@ import {
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
-import { request, defaultInstance } from "../lib";
+import { request, defaultInstance, LAST_CATALOG } from "../lib";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import CatalogChangeRequest from "./CatalogChangeRequest";
@@ -51,7 +51,10 @@ export default function Detail({ id }) {
         const c = item.catalog;
         return (
           <>
-            <a href="#catalog" className="back-link">
+            <a
+              href={sessionStorage.getItem(LAST_CATALOG) || "#catalog"}
+              className="back-link"
+            >
               <ArrowLeft size={16} aria-hidden="true" /> Kataloğa dön
             </a>
             <div className="detail-layout">

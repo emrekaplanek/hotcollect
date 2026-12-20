@@ -2,7 +2,7 @@ using System.Text.Json;
 namespace HotCollect.Domain;
 
 public sealed class AppError(int status, string message) : Exception(message) { public int Status { get; } = status; }
-public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, int? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false, string? OcrFuzzy = null, string? OcrAnchor = null);
+public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, string? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false, string? OcrFuzzy = null, string? OcrAnchor = null);
 public record InstanceInput(string Condition = "Unknown", string Packaging = "Unknown", decimal? PurchasePrice = null, string Currency = "TRY", DateOnly? PurchaseDate = null, string Notes = "", int Version = 1)
 {
     public void Validate()

@@ -1,9 +1,101 @@
-import React, { useEffect, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import "../catalogFilters.css";
 import { useApp, useResource, Resource } from "../App";
 import SavedFilters from "./SavedFilters";
 import { cleanCatalogFilters } from "../collectorTools";
+import { LAST_CATALOG } from "../lib";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
+// Facet filters hold several values joined with "|"; the API matches any of them.
+const SEP = "|",
+  MULTI = ["brand", "year", "series", "color", "type", "rarity"];
+const splitValues = (v) => (v ? String(v).split(SEP).filter(Boolean) : []);
+
+// Dropdown with a search box and checkboxes, so one facet can take several values.
+function MultiSelect({ label, options, selected, onChange }) {
+  const [open, setOpen] = useState(false),
+    [find, setFind] = useState(""),
+    box = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => !box.current?.contains(e.target) && setOpen(false);
+    addEventListener("pointerdown", away);
+    return () => removeEventListener("pointerdown", away);
+  }, [open]);
+  const toggle = (v) =>
+    onChange(
+      selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v],
+    );
+  const shown = options.filter((o) =>
+    o.toLocaleLowerCase("tr").includes(find.toLocaleLowerCase("tr")),
+  );
+  return (
+    <div className="multi-select" ref={box}>
+      <button
+        type="button"
+        className={
+          selected.length ? "multi-trigger has-value" : "multi-trigger"
+        }
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      >
+        <span>
+          {selected.length === 0
+            ? "Tümü"
+            : selected.length === 1
+              ? selected[0]
+              : `${selected.length} seçili`}
+        </span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          className="multi-menu"
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        >
+          {options.length > 8 && (
+            <input
+              autoFocus
+              placeholder={`${label} ara…`}
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+          )}
+          <div
+            className="multi-options"
+            role="listbox"
+            aria-multiselectable="true"
+          >
+            {shown.map((o) => (
+              <label key={o} className="multi-option">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(o)}
+                  onChange={() => toggle(o)}
+                />
+                <span>{o}</span>
+              </label>
+            ))}
+            {!shown.length && <p className="multi-empty">Sonuç yok</p>}
+          </div>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              className="multi-clear"
+              onClick={() => onChange([])}
+            >
+              Seçimi temizle ({selected.length})
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Catalog() {
   const { revision, open, collect, chooseList } = useApp();
   const initial = Object.fromEntries(
@@ -12,7 +104,7 @@ export default function Catalog() {
   const [q, setQ] = useState(initial.q || ""),
     [term, setTerm] = useState(initial.q || ""),
     [filters, setFilters] = useState(() => cleanCatalogFilters(initial)),
-    [page, setPage] = useState(1),
+    [page, setPage] = useState(() => Math.max(1, Number(initial.page) || 1)),
     [pageSize, setPageSize] = usePageSize(),
     [drawer, setDrawer] = useState(false),
     [sort, setSort] = useState(initial.sort || "name");
@@ -32,6 +124,31 @@ export default function Catalog() {
     page,
     pageSize,
   });
+  // Keep the search, filters, sort and page in the address (without a new history
+  // entry), so going back from a vehicle restores the same catalog view.
+  useEffect(() => {
+    const view = new URLSearchParams(cleanCatalogFilters(filters));
+    if (term) view.set("q", term);
+    if (sort !== "name") view.set("sort", sort);
+    if (page > 1) view.set("page", page);
+    const hash = "#catalog" + (view.size ? "?" + view : "");
+    if (location.hash.startsWith("#catalog") && location.hash !== hash)
+      history.replaceState(history.state, "", hash);
+    sessionStorage.setItem(LAST_CATALOG, hash);
+  }, [filters, term, sort, page]);
+  // The sidebar's plain "Katalog" link opens a clean catalog.
+  useEffect(() => {
+    const reset = () => {
+      if (location.hash !== "#catalog") return;
+      setFilters({});
+      setQ("");
+      setTerm("");
+      setSort("name");
+      setPage(1);
+    };
+    addEventListener("hashchange", reset);
+    return () => removeEventListener("hashchange", reset);
+  }, []);
   const state = useResource("/catalog?" + params, revision),
     facets = useResource("/catalog/facets");
   const change = (k, v) => {
@@ -48,18 +165,17 @@ export default function Catalog() {
         ["type", "Araç kategorisi", "segment"],
         ["rarity", "Nadirlik", "rarity"],
       ].map(([k, label, field]) => (
-        <label key={k}>
-          {label}
-          <select
-            value={filters[k] || ""}
-            onChange={(e) => change(k, e.target.value)}
-          >
-            <option value="">Tümü</option>
-            {facets.data?.[field]?.map(({ value }) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
+        <div className="filter-field" key={k}>
+          <span>{label}</span>
+          <MultiSelect
+            label={label}
+            options={
+              facets.data?.[field]?.map(({ value }) => String(value)) || []
+            }
+            selected={splitValues(filters[k])}
+            onChange={(values) => change(k, values.join(SEP))}
+          />
+        </div>
       ))}
       <label>
         Model
@@ -141,13 +257,33 @@ export default function Catalog() {
       <div className="filter-chips">
         {Object.entries(filters)
           .filter(([k, v]) => v && k !== "q")
-          .map(([k, v]) => (
-            <button key={k} onClick={() => change(k, "")}>
-              {v === "true" ? "İstek listemde" : v}
-              <X size={14} />
-              <span className="sr-only">Filtreyi kaldır</span>
-            </button>
-          ))}
+          .flatMap(([k, v]) =>
+            (MULTI.includes(k) ? splitValues(v) : [v]).map((one) => (
+              <button
+                key={k + one}
+                onClick={() =>
+                  change(
+                    k,
+                    MULTI.includes(k)
+                      ? splitValues(v)
+                          .filter((x) => x !== one)
+                          .join(SEP)
+                      : "",
+                  )
+                }
+              >
+                {one === "true"
+                  ? "İstek listemde"
+                  : one === "yes"
+                    ? "Koleksiyonumda"
+                    : one === "no"
+                      ? "Koleksiyonumda değil"
+                      : one}
+                <X size={14} />
+                <span className="sr-only">Filtreyi kaldır</span>
+              </button>
+            )),
+          )}
       </div>
 
       <SavedFilters

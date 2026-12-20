@@ -97,6 +97,14 @@ public class MvpTests
     {
         using var f=new MvpFactory();using var c=f.Client();var data=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?year=2025&brand=Chevrolet&pageSize=2");Assert.Equal(2,data!["items"]!.AsArray().Count);Assert.All(data["items"]!.AsArray(),i=>{Assert.Equal(2025,(int)i!["catalog"]!["release_year"]!);Assert.Equal("Chevrolet",(string)i["catalog"]!["oem"]!);});
         Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/catalog?pageSize=10000")).StatusCode);
+        // Several values of one facet match any of them.
+        async Task<int> Total(string query)=>(int)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=10&"+query))!["total"]!;
+        var both=await Total("brand=Chevrolet%7CFord&year=2024%7C2025");
+        Assert.Equal(await Total("brand=Chevrolet&year=2024")+await Total("brand=Chevrolet&year=2025")+await Total("brand=Ford&year=2024")+await Total("brand=Ford&year=2025"),both);
+        Assert.True(both>await Total("brand=Chevrolet&year=2025"));
+        var mixed=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=50&brand=Chevrolet%7CFord&year=2025");
+        Assert.All(mixed!["items"]!.AsArray(),i=>Assert.Contains((string)i!["catalog"]!["oem"]!,new[]{"Chevrolet","Ford"}));
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/catalog?year=2025%7Cabc")).StatusCode);
     }
     [PostgresFact] public async Task ConcurrentAddsCreateOneRootAndCopyMustBeExplicit()
     {
