@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource, go } from "../App";
+import { AccountStanding } from "./AccessManagement";
 import { request, statuses } from "../lib";
 export default function Profile() {
   const { session, theme, setTheme, act, busy, loadSession, revision } =
@@ -21,6 +22,7 @@ export default function Profile() {
           {session.admin && <p className="status-badge">Yönetici hesabı</p>}
         </div>
       </div>
+      <AccountStanding />
       <div className="profile-grid">
         <section className="panel">
           <Resource state={points}>
@@ -91,17 +93,27 @@ export default function Profile() {
           <h2>Garajın</h2>
           <div className="stack">
             {[
+              ["garage-settings", "Garajım ve Paylaşım"],
+              ["community", "Topluluk"],
+              ["community-moderation", "Topluluk moderasyonu"],
               ["lists", "Listelerim"],
               ["stats", "İstatistikler"],
               ["requests", "Doğrulama Taleplerim"],
               ["notifications", "Bildirimler"],
               ["help", "Yardım ve Gizlilik"],
-            ].map(([p, t]) => (
-              <a className="button" href={"#" + p} key={p}>
-                {t} ↗
-              </a>
-            ))}
-            {session.admin && (
+            ]
+              .filter(
+                ([p]) =>
+                  p !== "community-moderation" ||
+                  session.owner ||
+                  session.permissions?.includes("ModerationReview"),
+              )
+              .map(([p, t]) => (
+                <a className="button" href={"#" + p} key={p}>
+                  {t} ↗
+                </a>
+              ))}
+            {(session.admin || session.moderator) && (
               <a className="button" href="#admin">
                 Admin Paneli ↗
               </a>

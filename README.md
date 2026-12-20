@@ -318,3 +318,13 @@ Katalog kartından veya araç detayından 2–4 çeşidi karşılaştırmaya se�
 Kayıtlı filtreler ve ilk kullanım rehberinin kapatılması hesap başına bu tarayıcıya özeldir. Diğer → Yardım ve Gizlilik rehberi tekrar açar. Profil → Puan geçmişi yalnız kendi katkı puanlarınızı gösterir. Yardım sayfası giriş öncesi alt bilgiden de açılır. Otomatik hesap silme ve veri aktarımı eklenmemiştir.
 
 Bu geliştirme mevcut katalog/şemayı değiştirmez ve migration eklemez. Testler: `node --test client/tests/*.test.mjs`, `dotnet test HotCollect.slnx`, PostgreSQL için yalnız ayrı `hotmigrator_test` ile `python3 scripts/test-postgres.py`. Toplu işlemleri denemek için gerçek koleksiyonda sentetik kayıt oluşturmayın.
+
+### Garaj paylaşımı, topluluk ve yönetim
+
+Koleksiyonum → **Garajımı Paylaş** veya Profil → **Garajım ve Paylaşım** ile adres ve görünürlük ayarlanır. Garajlar varsayılan özeldir. Topluluk ekranında keşfet, takip akışı ve konular bulunur. Liste detayındaki **Koleksiyonumdan Ekle** arama ve çoklu seçimle mevcut araçları listeye ekler; koleksiyon kayıtları korunur.
+
+Admin Paneli → **Kullanıcılar**, **Adminler**, **Topluluk moderasyonu** ayrı alanlardır. Private `.env` içinde `Authentication__OwnerAdminEmail` kurucunun doğrulanmış Google e-postası olmalı. Değişken frontend'e gönderilmez. İlk kullanımda Google ile yeniden giriş yapın; kurucu kimliği pinlendikten sonra başka admin bunu yönetemez. Yeni admini mevcut doğrulanmış kullanıcıdan seçin. İzin durdurma her API isteğinde DB üzerinden uygulanır.
+
+Docker'da `docker compose up -d --build --no-deps --wait app`; normal uygulama portu ve veritabanı bağlantısı değişmez. Migration 006–009 `Database__AutoMigrate=true` ile yalnız eksik sürümler için uygulanır. Public adresler `/garaj/{slug}` ve `/u/{username}`; uygulama ters proxy arkasındaysa mevcut HTTPS/TrustedProxies ayarlarını koruyun.
+
+Teknik davranışlar, izin matrisi, saklama/silme sınırları ve test kapsamı: [Topluluk implementasyonu](docs/COMMUNITY_IMPLEMENTATION.md). Ürün referansı: [Birleşik Faz 1+2](docs/COMMUNITY_PROMPT.md). [Faz 3](docs/COMMUNITY_TODO.md) yapılacaklar olarak kalır. İnceleme sırasında canlı Gemini kullanılmaz.

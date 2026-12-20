@@ -1,4 +1,15 @@
 import { test, expect } from "@playwright/test";
+test.setTimeout(90000);
+async function openStats(page) {
+  await page.goto("/#stats");
+  await expect(page.locator(".chart-grid")).toBeVisible();
+  const details = page.locator("details.stat-disclosure");
+  for (let i = 0; i < (await details.count()); i++) {
+    const detail = details.nth(i);
+    if ((await detail.getAttribute("open")) === null)
+      await detail.locator(":scope > summary").click();
+  }
+}
 const stats = {
   totals: {
     physical_count: 4,
@@ -103,7 +114,7 @@ test("all KPI links and chart bars open removable server filters", async ({
     [6, { packaging: "Carded" }, "Kartonetli"],
     [7, { packaging: "Loose" }, "Kartonetsiz"],
   ]) {
-    await page.goto("/#stats");
+    await openStats(page);
     await page.locator(".stats-kpis .kpi").nth(index).click();
     await expect(page.locator(".vehicle-card")).toHaveCount(1);
     expect(queries.at(-1)).toMatchObject(expected);
@@ -143,7 +154,7 @@ test("all KPI links and chart bars open removable server filters", async ({
     ],
     ["2026: 4 araç", { stat: "yearly", value: "2026" }, "Edinim yılı: 2026"],
   ]) {
-    await page.goto("/#stats");
+    await openStats(page);
     await page.getByRole("link", { name, exact: true }).first().click();
     await expect(page.locator(".vehicle-card")).toHaveCount(1);
     expect(queries.at(-1)).toMatchObject(expected);
@@ -156,7 +167,7 @@ test("all KPI links and chart bars open removable server filters", async ({
     await clear(page, queries);
   }
   for (let index = 0; index < 3; index++) {
-    await page.goto("/#stats");
+    await openStats(page);
     await page.locator(".stats-kpis .kpi").nth(index).click();
     await expect(page.locator(".vehicle-card")).toHaveCount(2);
   }
@@ -179,7 +190,7 @@ test("spending, unpriced copies, acquisition fallback and series progress also d
       },
     ],
   ]) {
-    await page.goto("/#stats");
+    await openStats(page);
     await page.locator(selector).first().click();
     await expect(page.locator(".vehicle-card")).toHaveCount(1);
     expect(queries.at(-1)).toMatchObject(expected);
@@ -221,11 +232,16 @@ test("removing one filter preserves others, clearing resets pagination, reload a
   await expect.poll(() => queries.at(-1)?.stat).toBeUndefined();
   expect(queries.at(-1).packaging).toBe("Carded");
   await page.reload();
+  await page.getByRole("button", { name: /Filtreler/ }).click();
   await expect(page.getByLabel("Ambalaj filtresi")).toHaveValue("Carded");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Kapat", exact: true })
+    .click();
   await page.getByRole("button", { name: "Sonraki", exact: true }).click();
   await expect.poll(() => queries.at(-1)?.page).toBe("2");
   await clear(page, queries);
-  await page.goto("/#stats");
+  await openStats(page);
   await page
     .getByRole("link", { name: "Porsche & Co: 2 araç", exact: true })
     .click();

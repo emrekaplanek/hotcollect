@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using HotCollect.Application;
 
 namespace HotCollect.Infrastructure;
 
@@ -26,11 +27,15 @@ public static class GoogleAdminAuthorization
         var providerSubject = Field("id") ?? Field("sub");
         if (string.IsNullOrWhiteSpace(subject) || subject != providerSubject) return;
 
+        foreach(var old in identity.FindAll("hc:auth-time").ToArray()) identity.RemoveClaim(old);
+        identity.AddClaim(new Claim("hc:auth-time",DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),ClaimValueTypes.Integer64,"Google"));
         var bySubject = Setting("Authentication:AdminUserIds").Contains(subject, StringComparer.Ordinal);
         var email = Field("email");
-        var byVerifiedEmail = !string.IsNullOrWhiteSpace(email) &&
+        var verifiedEmail = !string.IsNullOrWhiteSpace(email) &&
             string.Equals(identity.FindFirst(ClaimTypes.Email)?.Value, email, StringComparison.OrdinalIgnoreCase) &&
-            (Verified("verified_email") || Verified("email_verified")) &&
+            (Verified("verified_email") || Verified("email_verified"));
+        if (verifiedEmail) identity.AddClaim(new Claim(AccessService.VerifiedEmail, "true", ClaimValueTypes.String, "Google"));
+        var byVerifiedEmail = verifiedEmail &&
             Setting("Authentication:AdminEmails").Contains(email, StringComparer.OrdinalIgnoreCase);
         if (byVerifiedEmail && DevelopmentProfiles.MatchesOwner(email, configuration))
             identity.AddClaim(new Claim(DevelopmentProfiles.VerifiedOwner, subject, ClaimValueTypes.String, "Google"));

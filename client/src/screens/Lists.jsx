@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { Heart, Plus, Pencil, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource, go } from "../App";
 import { Empty, VehicleCard, Modal, Pager, usePageSize } from "../components";
 import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
+const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 export default function Lists({ id }) {
   const { revision, lists, open, chooseList, act, busy, notify } = useApp();
   const [editor, setEditor] = useState(null),
+    [collectionPicker, setCollectionPicker] = useState(false),
     [remove, setRemove] = useState(null),
     [purchase, setPurchase] = useState(null),
     [moving, setMoving] = useState(null),
@@ -35,6 +37,25 @@ export default function Lists({ id }) {
           Yeni Liste Oluştur
         </button>
       </div>
+      {id && (
+        <div className="actions">
+          <button className="primary" onClick={() => setCollectionPicker(true)}>
+            <Plus size={18} />
+            Koleksiyonumdan Ekle
+          </button>
+          <a className="button" href="#catalog">
+            Katalogdan Ekle
+          </a>
+        </div>
+      )}
+      {collectionPicker && (
+        <Suspense fallback={<p role="status">Koleksiyon yükleniyor…</p>}>
+          <CollectionListPicker
+            listId={id}
+            close={() => setCollectionPicker(false)}
+          />
+        </Suspense>
+      )}
       {id && (
         <a href="#lists" className="back-link">
           ← Tüm Listelerim
@@ -150,11 +171,14 @@ export default function Lists({ id }) {
           ) : (
             <Empty
               title="Bu seçki seni bekliyor."
-              text="Katalogdan listene araç ekleyerek başla."
+              text="Koleksiyonundan veya katalogdan araç ekleyerek başla."
               action={
-                <a className="button primary" href="#catalog">
-                  Kataloğu Keşfet
-                </a>
+                <button
+                  className="primary"
+                  onClick={() => setCollectionPicker(true)}
+                >
+                  Koleksiyonumdan Ekle
+                </button>
               }
             />
           )

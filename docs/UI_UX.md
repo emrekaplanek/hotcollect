@@ -88,3 +88,17 @@ Araç kartları, Koleksiyonum ve İstatistik KPI kartları, istatistik panelleri
 - Katalog/Koleksiyonum kayıtlı filtreleri hesap ve ekran başına en fazla 10 adla bu tarayıcıda tutar; buluta senkronize edilmez. İçe/dışa aktarma eklenmemiştir.
 - Mobilde ambalaj/nadirlik diğer filtrelerle tek paneldedir. Uzun istatistik dağılımları ve seri takibi açılır bölümlerdedir. Karşılaştırma tablosu kendi yatay kaydırma alanını kullanır.
 - Profilde Hot Point açıklaması ve 20 kayıtlık sayfalı geçmiş vardır. Yardım ve Gizlilik girişten önce de okunabilir; özel katalog erişimi açılmaz. Hesap silme ve otomatik veri süresi dolumu uygulanmış gibi sunulmaz.
+
+## Topluluk ve hızlı liste ekleme
+
+Topluluk, Garajım ve Paylaşım, public garaj, Adminler, Kullanıcılar ve moderasyon lazy route'ları mevcut token ve panel dilini kullanır. Public rota guest landing'den önce ele alınır. Paylaşım ayarları özel başlar; önizleme ve açık kaydetme gerekir. Kamera/Loose/OCR akışı değişmez.
+
+Liste detayında Koleksiyonumdan Ekle erişilebilir modalı; debounce arama, sunucu pagination, sayfalar arası çoklu seçim (en fazla 200), seçim sayısı ve idempotent toplu ekleme kullanır. Aynı seçici vitrin için en fazla 6 sahip olunan varyant seçer. Modal mevcut focus trap/Escape/odak iadesini kullanır.
+
+Kart sahipliği `--owned-bg` yeşil daire ve `--owned-foreground` beyaz, kalın tikle gösterilir. Metinsel erişilebilir etiketi Koleksiyonumda'dır. Bu durum yalnız renkle anlatılmaz. Üst bar `--topbar-height:64px` ve safe-area üst payı kullanır; mevcut mobil 80/masaüstü 90px yüksekliği azaltılmıştır. Buton hedefi 44px kalır. Açık/koyu temalarda aynı okunabilir tik renkleri korunur.
+
+Koleksiyonum'daki **Serilerim** kartları referans görselin kompakt seri başlığı/sağda oran düzenini izler; mevcut tema ve turuncu vurgu korunur. Mobilde yatay kaydırılır, masaüstünde iki sütundur. `GET /collection/series` altı kapsamı sayfalı döndürür; yıl ve segment ayrıdır. Adet fiziksel kopya değil benzersiz sahip olunan varyanttır. Doğrulanmış kapsamda `1/5` ve backend yüzdesi; eksikliği bilinmeyen kapsamda `1/5 katalog kaydı`, açık belirsizlik etiketi ve yüzdesiz görünüm vardır. Kart mevcut kaldırılabilir `seriesScope` koleksiyon filtresine gider.
+
+Ana sayfadaki üç KPI kutusu kaldırılmıştır; ayrıntılı sayılar İstatistikler'de kalır. `HomeSpotlight` mevcut özel katalog API'sinden yalnız 2027 + STH/TH/Chase için üç sınırlı sorgu yapar (her biri en fazla 8 varyant). Aynı SKU varyantları korunur. Slider oklar, seçki düğmeleri ve yatay kaydırma ile kullanılır; otomatik hareket yoktur. STH altın, diğer seçkiler turuncu vurguludur. Fotoğraf mevcut VehicleImage/CDN yetkileriyle yüklenir. Kısmi 2027 kaydı yeni piyasaya çıkmış veya tam üretici listesi olarak etiketlenmez. Veri yoksa gerçek olmayan bir tanıtım aracı üretilmez.
+
+Seri kartları ana sayfa ve koleksiyonda aynı bileşendir; koyu nötr yüzey, seriden katalog görseli, kısa kapsam etiketi ve büyük varyant oranı kullanılır. Uzun belirsizlik paragrafı yerine Bilinen katalog etiketi ve erişilebilir açıklama vardır.

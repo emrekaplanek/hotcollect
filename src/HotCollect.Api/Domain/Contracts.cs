@@ -55,3 +55,16 @@ public record CollectionQuery(string? Q = null, string? Packaging = null, string
 public record BulkListInput(Guid[] VariantIds);
 public record InstanceVersion(Guid Id, int Version);
 public record BulkInstanceInput(InstanceVersion[] Instances, string? Condition = null, string? Packaging = null);
+
+public record AdminGrantInput(string Role, string[] Permissions, bool Active, string Reason, int Version = 0);
+public record AccountActionInput(string Action, string Reason, int Version, DateTimeOffset? Until = null);
+public record AppealInput(string Message);
+public record AppealReviewInput(string Resolution);
+public record GarageInput(string Username,string Slug,string DisplayName,string Name,string Bio,string Tags,bool Public,bool ShowCounts,bool ShowRarity,bool ShowSpending,bool RankSpending,bool ShareActivity,bool CommentsEnabled,bool SocialNotifications,Guid[] Featured,int Version=0);
+public record SocialInput(bool Active);
+public record CommunityTextInput(string Kind,string Body,string Title="",Guid? Garage=null,Guid? Category=null,Guid? Parent=null,int Version=0);
+public record CommunityDecision(string Decision,string Reason,int Version,bool? Locked=null,bool? Pinned=null,Guid? Category=null);
+public record CategoryInput(string Name,bool AdminOnly,bool Archived,int Position);
+public record ReportTextInput(string Reason);
+public record PublicListInput(bool Public);
+public record DeleteAccountInput(string Confirmation,string Reason,int Version);

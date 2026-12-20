@@ -37,8 +37,8 @@ public sealed class GoogleFactory(bool development = false) : WebApplicationFact
         builder.UseEnvironment(development ? "Development" : "Testing");
         if (development)
         {
-            builder.UseSetting("ConnectionStrings:Catalog", "Host=localhost;Database=hotmigrator_test;Port=1");
-            builder.UseSetting("Database:AutoMigrate", "false");
+            builder.UseSetting("ConnectionStrings:Catalog", Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION") ?? "Host=localhost;Database=hotmigrator_test;Port=1");
+            builder.UseSetting("Database:AutoMigrate", "true");
             builder.UseSetting("Development:LoginEnabled", "true");
             builder.UseSetting("Development:ProfileOwnerEmail", "admin@example.test");
         }
@@ -56,11 +56,12 @@ public sealed class GoogleFlowTests
 {
     sealed class FakeGoogle(bool verified, string emailAddress = "admin@example.test") : HttpMessageHandler
     {
+        readonly string subject="synthetic-google-"+Guid.NewGuid();
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             object body=request.Method==HttpMethod.Post
                 ? new {access_token="synthetic-access-token",token_type="Bearer",expires_in=3600}
-                : new {id="synthetic-google-subject",name="Synthetic User",email=emailAddress,verified_email=verified};
+                : new {id=subject,name="Synthetic User",email=emailAddress,verified_email=verified};
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=JsonContent.Create(body)});
         }
     }
@@ -86,7 +87,7 @@ public sealed class GoogleFlowTests
         Assert.Equal("select_account", nextQuery["prompt"]);
         Assert.False(nextQuery.ContainsKey("login_hint"));
     }
-    [Theory]
+    [PostgresTheory]
     [InlineData("admin@example.test", true, true)]
     [InlineData("admin@example.test", false, false)]
     [InlineData("other@example.test", true, false)]

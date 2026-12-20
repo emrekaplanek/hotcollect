@@ -19,7 +19,7 @@ test("only the owner sees switching and can return", async ({ page }) => {
             developmentProfile: profile,
             name: "Test",
           }
-        : [],
+        : path.endsWith("/hot-points/history") ? {items:[],page:1,hasMore:false} : path.endsWith("/hot-points") ? {total:0} : [],
     });
   });
   await page.goto("/#profile");

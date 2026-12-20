@@ -12,11 +12,15 @@ public sealed class ListService(Database database)
     public async Task<Guid> Save(string user, Guid? id, ListInput input, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 80 || input.Description is null || input.Description.Length > 1000 || input.Name.Trim().Equals("Koleksiyonum", StringComparison.OrdinalIgnoreCase)) throw new AppError(400, "Liste adı veya açıklaması geçersiz.");
-        await using var db = await database.Open(ct); var key = id ?? Guid.NewGuid();
+        await using var db = await database.Open(ct); await using var tx=await db.BeginTransactionAsync(ct); var key = id ?? Guid.NewGuid();
+        if(id is not null) {
+            await Database.Query(db,"SELECT id FROM hotcollect.lists WHERE id=@id AND user_id=@u FOR UPDATE",ct,("id",key),("u",user));
+            if((await Database.Query(db,"SELECT 1 FROM hotcollect.public_lists WHERE list_id=@id AND public",ct,("id",key))).Count>0){CommunityRules.Text(input.Name,1,80);CommunityRules.Text(input.Description,0,1000);}
+        }
         var n = id is null
             ? await Database.Execute(db, "INSERT INTO hotcollect.lists(id,user_id,name,description) VALUES(@id,@u,@n,@d)", ct, ("id", key), ("u", user), ("n", input.Name.Trim()), ("d", input.Description))
             : await Database.Execute(db, "UPDATE hotcollect.lists SET name=@n,description=@d WHERE id=@id AND user_id=@u", ct, ("id", key), ("u", user), ("n", input.Name.Trim()), ("d", input.Description));
-        if (n == 0) throw new AppError(404, "Liste bulunamadı."); return key;
+        if (n == 0) throw new AppError(404, "Liste bulunamadı."); await tx.CommitAsync(ct); return key;
     }
     public async Task Delete(string user, Guid id, CancellationToken ct)
     {

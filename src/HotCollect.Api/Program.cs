@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Threading.RateLimiting;
 using HotCollect;
 using HotCollect.Domain;
+using HotCollect.Application;
 using HotCollect.Infrastructure;
 using HotCollect.Presentation;
 using Npgsql;
@@ -45,7 +46,7 @@ if (googleReady) auth.AddGoogle(o =>
         if (context.Identity is not null)
         {
             GoogleAdminAuthorization.Apply(context.Identity, context.User, builder.Configuration);
-            if (context.Identity.HasClaim(context.Identity.RoleClaimType, "Admin"))
+            if (context.Properties.RedirectUri == "/" && context.Identity.HasClaim(context.Identity.RoleClaimType, "Admin"))
                 context.Properties.RedirectUri = "/#admin";
         }
         return Task.CompletedTask;
@@ -55,10 +56,11 @@ if (googleReady) auth.AddGoogle(o =>
 builder.Services.AddAuthorization();
 
 builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(50));
-builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
+builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 14_000_000);
 var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
 if (mvpEnabled) builder.AddMvp();
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
 var app = builder.Build();
 if (mvpEnabled && builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
@@ -78,7 +80,7 @@ app.Use(async (context, next) =>
             OperationCanceledException => (408, "İstek iptal edildi veya zaman aşımına uğradı."),
             _ => (500, "İşlem tamamlanamadı. Tekrar deneyin.")
         };
-        if (status >= 500) app.Logger.LogError("Request failed type={Type} trace={Trace}", ex.GetType().Name, context.TraceIdentifier);
+        if (status >= 500) app.Logger.LogError("Request failed type={Type} sqlState={SqlState} trace={Trace}", ex.GetType().Name, (ex as PostgresException)?.SqlState, context.TraceIdentifier);
         context.Response.StatusCode = status;
         await context.Response.WriteAsJsonAsync(new { error = message, traceId = context.TraceIdentifier });
     }
@@ -107,14 +109,15 @@ app.Use(async (ctx, next) =>
 app.UseAuthentication();
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
     app.Use(DevelopmentProfiles.Apply);
+if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestServices.GetRequiredService<AccessService>().Guard(ctx, next));
 app.UseAuthorization(); app.UseRateLimiter(); app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
-app.MapGet("/auth/google", () => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
+app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
 
 api.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
 app.Map("/api/{**path}", () => Results.NotFound());
-if (mvpEnabled) app.MapMvp();
+if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); }
 app.MapFallbackToFile("index.html"); app.Run();
 public partial class Program { }
 

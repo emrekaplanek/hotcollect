@@ -7,6 +7,7 @@ import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
 import BulkCollection from "./BulkCollection";
 import SavedFilters from "./SavedFilters";
+import CollectionSeries from "./CollectionSeries";
 // Catalog-style attribute filters, with choices taken from the user's own collection.
 const ATTRIBUTE_FILTERS = [
   ["brand", "Marka", "oem"],
@@ -245,11 +246,13 @@ export default function Collection() {
       <div className="page-heading">
         <div>
           <h1>Koleksiyonum</h1>
+          <a className="button" href="#garage-settings">Garajımı Paylaş</a>
         </div>
         <a className="button primary" href="#catalog">
           + Araç Ekle
         </a>
       </div>
+      <CollectionSeries/>
       <div className="catalog-toolbar">
         <label className="search-field">
           <Search size={20} />

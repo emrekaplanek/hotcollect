@@ -5,6 +5,13 @@ namespace HotCollect.Application;
 
 public sealed class CollectionService(Database database)
 {
+    public async Task<object> Series(string user,int page,CancellationToken ct)
+    {
+        if(page<1||page>100000)throw new AppError(400,"Geçersiz sayfa.");
+        await using var db=await database.Open(ct);
+        var rows=await Database.Query(db,"WITH scopes AS (SELECT DISTINCT v.catalog->>'series_name' AS name,v.catalog->>'release_year' AS year,v.catalog->>'segment' AS segment FROM hotcollect.collection_items c JOIN hotcollect.catalog_effective v USING(variant_id) WHERE c.user_id=@u AND nullif(v.catalog->>'series_name','') IS NOT NULL) SELECT o.name,o.year,o.segment,count(*) AS total,count(c.id) AS owned,(array_agg(v.variant_id ORDER BY (c.id IS NOT NULL) DESC,v.variant_id))[1] AS preview_id,coalesce(s.completeness_verified,false) AS verified,CASE WHEN s.completeness_verified THEN round(100.0*count(c.id)/count(*),1) END AS progress FROM scopes o JOIN hotcollect.catalog_effective v ON v.catalog->>'series_name'=o.name AND v.catalog->>'release_year' IS NOT DISTINCT FROM o.year AND v.catalog->>'segment' IS NOT DISTINCT FROM o.segment LEFT JOIN hotcollect.collection_items c ON c.variant_id=v.variant_id AND c.user_id=@u LEFT JOIN hotcollect.series_scopes s ON s.name=o.name AND s.release_year::text=o.year AND s.segment=o.segment GROUP BY o.name,o.year,o.segment,s.completeness_verified ORDER BY count(c.id) DESC,o.name,o.year NULLS LAST,o.segment NULLS LAST LIMIT 7 OFFSET @offset",ct,("u",user),("offset",(page-1)*6));
+        return new{items=rows.Take(6),hasMore=rows.Count>6,page};
+    }
     /// <summary>Filter choices drawn only from the user's own collection.</summary>
     public async Task<object> Facets(string user, CancellationToken ct)
     {
@@ -85,6 +92,7 @@ public sealed class CollectionService(Database database)
         var i = input.Instance;
         await Database.Execute(db, "INSERT INTO hotcollect.instances(id,item_id,condition,packaging,purchase_price,currency,purchase_date,notes) VALUES(@id,@item,@c,@p,@price,@currency,@date,@notes)", ct, ("id", Guid.NewGuid()), ("item", id), ("c", i.Condition), ("p", i.Packaging), ("price", i.PurchasePrice), ("currency", i.Currency), ("date", i.PurchaseDate), ("notes", i.Notes));
         if (fromList is not null) await Database.Execute(db, "DELETE FROM hotcollect.list_items WHERE list_id=@id AND variant_id=@v", ct, ("id", fromList.Value), ("v", input.VariantId));
+        if(existing.Count==0) await Database.Execute(db,"INSERT INTO hotcollect.community_events(id,user_id,kind,variant_id) SELECT @id,@u,'NewVariant',@v WHERE EXISTS(SELECT 1 FROM hotcollect.garages WHERE user_id=@u AND public AND share_activity)",ct,("id",Guid.NewGuid()),("u",user),("v",input.VariantId));
         await tx.CommitAsync(ct); return id;
     }
     public async Task<object> Instances(string user, Guid id, CancellationToken ct)

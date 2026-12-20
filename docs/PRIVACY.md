@@ -12,3 +12,11 @@ Bu belge production gizlilik bildiriminin hukuki onaylı sürümü değildir. Ü
 - PostgreSQL yedekleri kişisel veri içerir. Şifreleme, erişim sınırı, yedek saklama/silme ve geri yükleme denemesi production sorumluluğudur.
 
 Referanslar: [Gemini veri işleme şartları](https://ai.google.dev/gemini-api/terms), [görsel işleme](https://ai.google.dev/gemini-api/docs/image-understanding), [structured output](https://ai.google.dev/gemini-api/docs/structured-output). Entegrasyon geliştirilirken14Aralık2026 tarihinde incelendi; yayından önce yeniden doğrulayın.
+
+## Topluluk görünürlüğü ve hesap kapatma
+
+Garaj ve listeler otomatik paylaşılmaz. Public DTO e-posta/provider kimliği, not, tekil fiyat/tarih, kopya ID'si veya kişisel fotoğraf içermez. Fiziksel adet/alış toplamı/harcama sıralaması/hareket/yorum ayrı opt-in'dir. Public katalog fotoğrafı için mevcut katkı onayı ve güncel paylaşım izni gerekir; kaynak CDN görseli bu izin sayılmaz. Public cevaplarda paylaşımlı cache kullanılmaz.
+
+Engelleme anonim public sayfayı gizlemez. Metin moderasyonunda üçüncü taraf AI kullanılmaz; ücretli API çağrısı yoktur. İnsan incelemesi bitmeden metin yayımlanmaz. Şikâyetçi kimliği public gösterilmez. Admin/Moderator özel koleksiyon maliyetlerini moderasyon DTO'suyla göremez.
+
+Hesap silmede özel veriler temizlenir, genel tartışmadaki diğer kullanıcı yanıtları korunur. Yeniden girişle hesabı açmamak için minimum kimlik tombstone'u ve gerekli audit ilişkisi tutulur; yedeklerin anında temizlendiği iddia edilmez. Harici storage/CDN temizlik ve üretim retention süreleri işletmeye alınmadan ayrıca doğrulanmalıdır. Ayrıntılar: [COMMUNITY_IMPLEMENTATION](COMMUNITY_IMPLEMENTATION.md).

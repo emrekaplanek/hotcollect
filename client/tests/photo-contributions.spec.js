@@ -15,7 +15,13 @@ async function setup(page, admin = false) {
     if (req.method() !== "GET") writes.push({ path, body: req.postDataJSON() });
     let json = [];
     if (path.endsWith("/session"))
-      json = { authenticated: true, name: "Test", admin, mock: false };
+      json = {
+        authenticated: true,
+        name: "Test",
+        admin,
+        permissions: admin ? ["ModerationReview"] : [],
+        mock: false,
+      };
     else if (path === "/api/v1/catalog/" + id)
       json = {
         variant_id: id,
@@ -30,6 +36,8 @@ async function setup(page, admin = false) {
       json = [{ id, variant_id: id, catalog }];
     else if (path.endsWith("/review"))
       json = { status: "Approved", hotPointsAwarded: 1 };
+    else if (path.endsWith("/hot-points/history"))
+      json = { items: [], hasMore: false, page: 1 };
     else if (path.endsWith("/hot-points")) json = { total: 1 };
     else if (path.endsWith("/lookup")) json = {};
     return route.fulfill({ json });
@@ -83,6 +91,7 @@ test("admin reviews photo and profile displays Hot Point total", async ({
 }) => {
   const writes = await setup(page, true);
   await page.goto("/#admin");
+  await page.getByRole("link", { name: "Araç ve fotoğraf doğrulama" }).click();
   await page.getByRole("button", { name: "Fotoğrafı incele" }).click();
   const modal = page.getByRole("dialog");
   await expect(

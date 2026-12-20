@@ -33,9 +33,13 @@ public sealed class Database : IAsyncDisposable
     {
         await using var db = await Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         await Execute(db, "SELECT pg_advisory_xact_lock(72915483)", ct);
+        var schema=await Query(db,"SELECT to_regclass('hotcollect.schema_versions') IS NOT NULL AS ready",ct);
+        var applied=schema[0]["ready"] is true?(await Query(db,"SELECT version FROM hotcollect.schema_versions",ct)).Select(x=>(int)x["version"]!).ToHashSet():new HashSet<int>();
         // Migration is embedded so publishing and containers use the same reviewed SQL.
         foreach (var name in typeof(Database).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("HotCollect.Migrations.")).OrderBy(n => n, StringComparer.Ordinal))
         {
+            var version=int.Parse(name.Split('.')[^2]);
+            if(applied.Contains(version))continue;
             using var stream = typeof(Database).Assembly.GetManifestResourceStream(name)!;
             using var reader = new StreamReader(stream);
             await Execute(db, await reader.ReadToEndAsync(ct), ct);
@@ -52,7 +56,7 @@ public sealed class Database : IAsyncDisposable
             await Execute(db, "INSERT INTO hotcollect.lists(id,user_id,name,kind) VALUES(@id,@u,@n,@k) ON CONFLICT(user_id,kind) DO NOTHING", ct, ("id", Guid.NewGuid()), ("u", user), ("n", name), ("k", kind));
         // Writes only when the Google name is new or changed.
         if (shown is not null)
-            await Execute(db, "UPDATE hotcollect.users SET display_name=@n WHERE id=@u AND display_name IS DISTINCT FROM @n", ct, ("u", user), ("n", shown));
+            await Execute(db, "UPDATE hotcollect.users SET display_name=@n WHERE id=@u AND account_status<>'Deleted' AND display_name IS DISTINCT FROM @n", ct, ("u", user), ("n", shown));
         await tx.CommitAsync(ct);
     }
     public ValueTask DisposeAsync() => source.DisposeAsync();

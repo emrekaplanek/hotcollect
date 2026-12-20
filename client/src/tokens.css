@@ -17,8 +17,15 @@
   --on-accent: #25170e;
   --gold: #d4af37;
   --success: #197b3c;
+  --owned-bg: #15803d;
+  --owned-foreground: #fff;
   --error: #bd2323;
   --focus: #ae4205;
+  --topbar-height: 64px;
+  --series-surface: #1c1f24;
+  --series-text: #f7f6f2;
+  --series-muted: #c3c6ce;
+  --series-border: #373b43;
   --space-sm: 8px;
   --space-md: 20px;
   --space-lg: 28px;

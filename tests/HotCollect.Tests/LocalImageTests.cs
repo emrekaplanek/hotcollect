@@ -39,13 +39,13 @@ public sealed class LocalImageTests
         finally { temp.Delete(true); }
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task LookupIsPrivateAndRejectsUnmappedFiles()
     {
         using var factory = new Factory();
         using var app = factory.WithWebHostBuilder(b => {
-            b.UseSetting("ConnectionStrings:Catalog", "Host=localhost;Database=hotmigrator_test;Port=1");
-            b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("ConnectionStrings:Catalog", Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION")!);
+            b.UseSetting("Database:AutoMigrate", "true");
         });
         using var client = app.CreateClient();
         client.DefaultRequestHeaders.Add("X-HotCollect", "1");
@@ -57,7 +57,7 @@ public sealed class LocalImageTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{url}/{id}/unknown")).StatusCode);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task OptionalMountedArchiveMatchesExpectedCdnContent()
     {
         if (Environment.GetEnvironmentVariable("IMAGE_TEST_ROOT") is not string root) return;
@@ -66,8 +66,8 @@ public sealed class LocalImageTests
         var hash = Environment.GetEnvironmentVariable("IMAGE_TEST_HASH")!;
         using var factory = new Factory();
         using var app = factory.WithWebHostBuilder(b => {
-            b.UseSetting("ConnectionStrings:Catalog", "Host=localhost;Database=hotmigrator_test;Port=1");
-            b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("ConnectionStrings:Catalog", Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION")!);
+            b.UseSetting("Database:AutoMigrate", "true");
             b.UseSetting("LocalImages:Directory", root);
             b.UseSetting("LocalImages:Router", Environment.GetEnvironmentVariable("IMAGE_TEST_ROUTER") ?? "http://host.docker.internal:8097/");
         });

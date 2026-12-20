@@ -142,7 +142,7 @@ test("list item moves to another list, never to the same one", async ({
   });
 });
 
-test("rare vehicle card opens the matching vehicles with photos and details", async ({
+test("rare collection filter opens matching vehicles with photos and details", async ({
   page,
 }) => {
   await setup(page);
@@ -151,12 +151,13 @@ test("rare vehicle card opens the matching vehicles with photos and details", as
     if (r.url().includes("/api/v1/collection?"))
       lookups.push(new URL(r.url()).searchParams.get("rarity"));
   });
-  await page.goto("/#home");
-  await page.getByRole("link", { name: /Nadir araç/ }).click();
+  await page.goto("/#collection?rarity=rare");
   await expect(page).toHaveURL(/#collection\?rarity=rare$/);
   await expect(
     page.getByRole("heading", { name: "Rare Camaro" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Nadirlik filtresi")).toHaveValue("rare");
+  await expect(
+    page.getByRole("navigation", { name: "Aktif koleksiyon filtreleri" }),
+  ).toContainText("Nadir");
   expect(lookups).toContain("rare");
 });

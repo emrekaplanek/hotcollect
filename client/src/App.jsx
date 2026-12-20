@@ -35,6 +35,32 @@ import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
 import GettingStarted from "./screens/GettingStarted";
+const Community = lazy(() => import("./screens/Community"));
+const PublicGarage = lazy(() =>
+  import("./screens/Community").then((m) => ({ default: m.PublicGarage })),
+);
+const GarageSettings = lazy(() =>
+  import("./screens/Community").then((m) => ({ default: m.GarageSettings })),
+);
+const CommunityModeration = lazy(() =>
+  import("./screens/Community").then((m) => ({
+    default: m.CommunityModeration,
+  })),
+);
+const CommunityNotices = lazy(() =>
+  import("./screens/Community").then((m) => ({ default: m.CommunityNotices })),
+);
+const AccessManagement = lazy(() => import("./screens/AccessManagement"));
+const AdminHome = lazy(() =>
+  import("./screens/AccessManagement").then((m) => ({ default: m.AdminHome })),
+);
+const RestrictedAccount = lazy(() =>
+  import("./screens/AccessManagement").then((m) => ({
+    default: m.RestrictedAccount,
+  })),
+);
+const CollectionSeries = lazy(() => import("./screens/CollectionSeries"));
+const HomeSpotlight = lazy(() => import("./screens/HomeSpotlight"));
 const Compare = lazy(() => import("./screens/Compare"));
 const Help = lazy(() => import("./screens/Help"));
 const LandingPage = lazy(() => import("./landing/LandingPage"));
@@ -102,6 +128,7 @@ const nav = [
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
   ["profile", "Profil ve Ayarlar", User],
+  ["community", "Topluluk", Heart],
   ["help", "Yardım ve Gizlilik", Library],
 ];
 // Earned Hot Points beside the theme button; hidden until the user has at least one.
@@ -336,6 +363,50 @@ function AppScreens() {
         <Skeleton />
       </main>
     );
+  const publicMatch = location.pathname.match(/^\/(garaj|u)\/([^/]+)\/?$/);
+  if (
+    publicMatch ||
+    (!session.authenticated && page.split(/[/?]/)[0] === "community")
+  )
+    return (
+      <Context.Provider value={value}>
+        <Suspense fallback={<Skeleton />}>
+          {publicMatch ? (
+            <PublicGarage
+              kind={publicMatch[1]}
+              address={decodeURIComponent(publicMatch[2])}
+            />
+          ) : (
+            <main className="public-garage">
+              <a href="/">← HotCollect</a>
+              <Community />
+            </main>
+          )}
+        </Suspense>
+        {toast && (
+          <div role="status" className="toast">
+            {toast}
+          </div>
+        )}
+      </Context.Provider>
+    );
+  if (
+    session.authenticated &&
+    session.accountStatus &&
+    session.accountStatus !== "Active"
+  )
+    return (
+      <Context.Provider value={value}>
+        <Suspense fallback={<Skeleton />}>
+          <RestrictedAccount />
+        </Suspense>
+        {toast && (
+          <div role="status" className="toast">
+            {toast}
+          </div>
+        )}
+      </Context.Provider>
+    );
   if (!session.authenticated)
     return (
       <Context.Provider value={value}>
@@ -381,7 +452,7 @@ function AppScreens() {
                 {label}
               </a>
             ))}
-            <MoreMenu base={base} admin={session.admin} />
+            <MoreMenu base={base} admin={session.admin || session.moderator} />
           </nav>
         </aside>
         <div className="workspace">
@@ -403,7 +474,10 @@ function AppScreens() {
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
               <HotPoints revision={revision} />
-              <MoreMenu base={base} admin={session.admin} />
+              <MoreMenu
+                base={base}
+                admin={session.admin || session.moderator}
+              />
               <a
                 className="avatar"
                 href="#profile"
@@ -445,7 +519,19 @@ function AppScreens() {
               ) : base === "requests" ? (
                 <Requests />
               ) : base === "admin" ? (
+                <AdminHome />
+              ) : base === "admin-review" ? (
                 <Requests admin />
+              ) : base === "admin-users" ? (
+                <AccessManagement />
+              ) : base === "admin-admins" ? (
+                <AccessManagement admins />
+              ) : base === "community" ? (
+                <Community />
+              ) : base === "garage-settings" ? (
+                <GarageSettings />
+              ) : base === "community-moderation" ? (
+                <CommunityModeration />
               ) : base === "notifications" ? (
                 <Notifications />
               ) : base === "help" ? (
@@ -631,33 +717,7 @@ function HomePage() {
         </a>
       </div>
       <GettingStarted count={t?.physical_count} />
-      <div className="kpi-grid">
-        <Kpi
-          label="Fiziksel araç"
-          value={t?.physical_count}
-          href="#collection"
-          hint="Araçları gör ↗"
-          info="physical_count"
-        />
-        <Kpi
-          label="Çeşit sayısı"
-          value={t?.variant_count}
-          href="#collection"
-          hint="Araçları gör ↗"
-          info="variant_count"
-        />
-        <Kpi
-          label="Nadir araç"
-          href="#collection?rarity=rare"
-          hint="Nadir araçları gör ↗"
-          info="rare"
-          value={
-            t
-              ? Number(t.treasure_hunt) + Number(t.super_treasure_hunt)
-              : undefined
-          }
-        />
-      </div>
+      <HomeSpotlight />
       <section className="scan-banner">
         <div>
           <h2>Fotoğrafla araç ara</h2>
@@ -709,7 +769,7 @@ function HomePage() {
           }
         </Resource>
       </section>
-      <SeriesPreview data={stats.data?.series} />
+      <CollectionSeries title="Seri vitrinin" />
       <WishlistPreview />
       <section>
         <div className="section-heading">
@@ -868,6 +928,7 @@ function Notifications() {
           <h1>Bildirimler</h1>
         </div>
       </div>
+      <CommunityNotices />
       <Resource state={state}>
         {(d) =>
           d.length ? (

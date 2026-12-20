@@ -1,0 +1,123 @@
+using System.Security.Claims;
+using System.Text.Json;
+using HotCollect.Domain;
+using HotCollect.Infrastructure;
+namespace HotCollect.Application;
+public sealed class CommunityContentService(Database database,IConfiguration configuration)
+{
+    static bool Moderator(ClaimsPrincipal p)=>p.IsInRole("Owner")||p.HasClaim("hc:permission","ModerationReview");
+    public async Task<object> Categories(CancellationToken ct){await using var db=await database.Open(ct);return await Database.Query(db,"SELECT id,name,admin_only,archived,position FROM hotcollect.community_categories ORDER BY position,id",ct);}
+    public async Task SaveCategory(ClaimsPrincipal actor,Guid id,CategoryInput i,CancellationToken ct)
+    {
+        AccessService.Require(actor,"CommunityManage");var name=CommunityRules.Text(i.Name,1,80);await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
+        await Database.Execute(db,"INSERT INTO hotcollect.community_categories(id,name,admin_only,archived,position) VALUES(@id,@n,@a,@r,@p) ON CONFLICT(id) DO UPDATE SET name=@n,admin_only=@a,archived=@r,position=@p",ct,("id",id),("n",name),("a",i.AdminOnly),("r",i.Archived),("p",i.Position));
+        await AccessService.Audit(db,AccessService.User(actor),"category:"+id,"category.save","Kategori yönetimi",new{},i,ct);await tx.CommitAsync(ct);
+    }
+    public async Task<object> Read(Guid? garage,Guid? parent,Guid? category,string? viewer,int page,CancellationToken ct)
+    {
+        if(page<1||page>100000)throw new AppError(400,"Geçersiz sayfa.");await using var db=await database.Open(ct);string target="";
+        if(garage is not null)target=await GarageService.Resolve(db,garage.Value,viewer,ct);
+        // A removed parent hides replies; private/closed garages hide their comments everywhere.
+        var rows=await Database.Query(db,"SELECT c.id,c.kind,c.title,c.body,c.version,c.locked,c.pinned,c.created_at,c.parent_id,c.category_id,u.public_id,g.display_name AS author_name FROM hotcollect.community_content c JOIN hotcollect.users u ON u.id=c.author JOIN hotcollect.garages g ON g.user_id=c.author WHERE c.status='Published' AND NOT c.hidden AND u.account_status='Active' AND (@garage='' OR c.garage_user=@garage) AND (@parent=@empty OR c.parent_id=@parent OR c.id=@parent) AND (@category=@empty OR c.category_id=@category) AND (@garage<>'' OR @parent<>@empty OR c.kind='Topic') AND (c.garage_user IS NULL OR EXISTS(SELECT 1 FROM hotcollect.garages gg JOIN hotcollect.users gu ON gu.id=gg.user_id WHERE gg.user_id=c.garage_user AND gg.public AND gg.comments_enabled AND gu.account_status='Active')) AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM hotcollect.community_content p WHERE p.id=c.parent_id AND p.status='Published' AND NOT p.hidden)) AND NOT EXISTS(SELECT 1 FROM hotcollect.community_blocks b WHERE (b.actor=@viewer AND b.target=c.author) OR(b.target=@viewer AND b.actor=c.author)) ORDER BY c.pinned DESC,c.created_at DESC,c.id LIMIT 25 OFFSET @offset",ct,("garage",target),("parent",parent??Guid.Empty),("category",category??Guid.Empty),("empty",Guid.Empty),("viewer",viewer??""),("offset",(page-1)*24));return new{items=rows.Take(24),hasMore=rows.Count>24,page};
+    }
+    public async Task<Guid> Submit(ClaimsPrincipal actor,Guid? edit,CommunityTextInput i,CancellationToken ct)
+    {
+        var user=AccessService.User(actor);if(actor.HasClaim("hc:community-restricted","true"))throw new AppError(403,"Topluluk paylaşımınız kısıtlanmış.");
+        if(i.Kind is not("Topic" or "Comment" or "Reply"))throw new AppError(400,"Geçersiz içerik türü.");var body=CommunityRules.Text(i.Body,1,3000);var title=CommunityRules.Text(i.Title,i.Kind=="Topic"?1:0,120);
+        await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
+        await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@u,0))",ct,("u","content:"+user));
+        if((await Database.Query(db,"SELECT 1 FROM hotcollect.garages WHERE user_id=@u",ct,("u",user))).Count==0)throw new AppError(400,"Önce profilinizde kullanacağınız takma adı belirleyin.");
+        await CommunityRules.Limit(db,user,"community_content",configuration.GetValue("Community:PostsPerHour",12),ct);
+        if((await Database.Query(db,"SELECT 1 FROM hotcollect.community_content WHERE author=@u AND body=@b AND created_at>now()-interval '1 day' AND (@id=@empty OR id<>@id)",ct,("u",user),("b",body),("id",edit??Guid.Empty),("empty",Guid.Empty))).Count>0)throw new AppError(409,"Aynı metni tekrar göndermeyin.");
+        string? garage=null;
+        if(i.Kind=="Topic")
+        {
+            var category=await Database.Query(db,"SELECT admin_only,archived FROM hotcollect.community_categories WHERE id=@id FOR SHARE",ct,("id",i.Category??Guid.Empty));
+            if(category.Count==0||category[0]["archived"] is true)throw new AppError(400,"Bu kategori yeni konuya kapalı.");
+            if(category[0]["admin_only"] is true&&!actor.IsInRole("Admin"))throw new AppError(403,"Bu alanda yalnız admin konu açabilir.");
+            if(i.Parent is not null||i.Garage is not null)throw new AppError(400,"Geçersiz konu.");
+        }
+        if(i.Kind=="Comment")
+        {
+            if(i.Garage is null||i.Parent is not null)throw new AppError(400,"Garaj seçin.");garage=await GarageService.Resolve(db,i.Garage.Value,user,ct);
+        }
+        if(i.Kind=="Reply")
+        {
+            var parent=await Database.Query(db,"SELECT garage_user,locked,kind,author FROM hotcollect.community_content WHERE id=@id AND status='Published' AND NOT hidden FOR SHARE",ct,("id",i.Parent??Guid.Empty));
+            if(parent.Count==0||parent[0]["locked"] is true||parent[0]["kind"] is "Reply")throw new AppError(400,"Bu içeriğe yanıt verilemiyor.");garage=(string?)parent[0]["garage_user"];
+            var blocked=await Database.Query(db,"SELECT 1 FROM hotcollect.community_blocks WHERE (actor=@u AND target=@a) OR(actor=@a AND target=@u)",ct,("u",user),("a",parent[0]["author"]));if(blocked.Count>0)throw new AppError(403,"Bu hesapla etkileşim kurulamıyor.");
+            if(i.Garage is not null||i.Category is not null)throw new AppError(400,"Geçersiz yanıt.");
+        }
+        if(garage is not null)
+        {
+            var allowed=await Database.Query(db,"SELECT 1 FROM hotcollect.garages g JOIN hotcollect.users u ON u.id=g.user_id WHERE g.user_id=@t AND g.public AND g.comments_enabled AND u.account_status='Active' AND NOT EXISTS(SELECT 1 FROM hotcollect.community_blocks b WHERE (b.actor=@u AND b.target=@t)OR(b.actor=@t AND b.target=@u)) FOR SHARE OF g",ct,("u",user),("t",garage));
+            if(allowed.Count==0)throw new AppError(403,"Bu garaja yorum yapılamıyor.");
+        }
+        var id=edit??Guid.NewGuid();
+        if(edit is null)await Database.Execute(db,"INSERT INTO hotcollect.community_content(id,author,kind,garage_user,category_id,parent_id,title,body) VALUES(@id,@u,@k,@g,@c,@p,@t,@b)",ct,("id",id),("u",user),("k",i.Kind),("g",garage),("c",i.Category),("p",i.Parent),("t",title),("b",body));
+        else
+        {
+            var previous=await Database.Query(db,"SELECT id,kind,title,body,status,version,garage_user,parent_id,category_id FROM hotcollect.community_content WHERE id=@id AND author=@u AND version=@v FOR UPDATE",ct,("id",id),("u",user),("v",i.Version));
+            if(previous.Count==0||previous[0]["kind"] as string!=i.Kind||previous[0]["garage_user"] as string!=garage||(Guid?)previous[0]["parent_id"]!=i.Parent||(Guid?)previous[0]["category_id"]!=i.Category)throw new AppError(409,"İçerik değişti veya size ait değil.");
+            await Database.Execute(db,"INSERT INTO hotcollect.community_history(id,content_id,actor,version,action,reason,previous) VALUES(@h,@id,@u,@v,'edit','Yazar düzenlemesi',@old::jsonb)",ct,("h",Guid.NewGuid()),("id",id),("u",user),("v",i.Version),("old",JsonSerializer.Serialize(previous[0])));
+            // Edits temporarily hide the old version until the new version is reviewed.
+            await Database.Execute(db,"UPDATE hotcollect.community_content SET title=@t,body=@b,status='PendingReview',reason='',version=version+1,updated_at=now() WHERE id=@id",ct,("t",title),("b",body),("id",id));
+        }
+        await tx.CommitAsync(ct);return id;
+    }
+    public async Task<object> Mine(string user,int page,CancellationToken ct)
+    {
+        if(page<1||page>100000)throw new AppError(400,"Geçersiz sayfa.");await using var db=await database.Open(ct);return await Database.Query(db,"SELECT c.id,c.kind,c.title,c.body,c.status,c.reason,c.version,c.created_at,c.category_id,c.parent_id,(SELECT public_id FROM hotcollect.users WHERE id=c.garage_user) AS garage,(SELECT jsonb_agg(jsonb_build_object('id',a.id,'status',a.status,'resolution',a.resolution) ORDER BY a.created_at DESC) FROM hotcollect.content_appeals a WHERE a.content_id=c.id) AS appeals FROM hotcollect.community_content c WHERE author=@u ORDER BY updated_at DESC,id LIMIT 24 OFFSET @offset",ct,("u",user),("offset",(page-1)*24));
+    }
+    public async Task Report(string user,Guid id,string reason,CancellationToken ct)
+    {
+        reason=CommunityRules.Text(reason,1,1000);await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@u,0))",ct,("u","report:"+user));await CommunityRules.Limit(db,user,"community_reports",configuration.GetValue("Community:ReportsPerHour",10),ct);
+        // Reports never automatically hide content or ban its author.
+        var n=await Database.Execute(db,"INSERT INTO hotcollect.community_reports(id,content_id,actor,reason) SELECT @new,c.id,@u,@r FROM hotcollect.community_content c WHERE c.id=@id AND c.status='Published' AND NOT c.hidden AND (c.garage_user IS NULL OR EXISTS(SELECT 1 FROM hotcollect.garages WHERE user_id=c.garage_user AND public)) ON CONFLICT DO NOTHING",ct,("new",Guid.NewGuid()),("u",user),("r",reason),("id",id));if(n==0)throw new AppError(409,"İçerik bulunamadı veya daha önce şikâyet ettiniz.");await tx.CommitAsync(ct);
+    }
+    public async Task<object> Queue(ClaimsPrincipal actor,string? status,int page,CancellationToken ct)
+    {
+        AccessService.Require(actor,"ModerationReview");if(page<1||page>100000||status is not(null or "PendingReview" or "Published" or "Rejected" or "Removed" or "Reported"))throw new AppError(400,"Geçersiz filtre.");await using var db=await database.Open(ct);
+        return await Database.Query(db,"SELECT c.id,c.kind,c.title,c.body,c.status,c.reason,c.version,c.locked,c.pinned,c.category_id,c.created_at,u.public_id,g.display_name,(SELECT count(*) FROM hotcollect.community_reports r WHERE r.content_id=c.id AND NOT r.resolved) AS reports FROM hotcollect.community_content c JOIN hotcollect.users u ON u.id=c.author LEFT JOIN hotcollect.garages g ON g.user_id=c.author WHERE (@s='Reported' AND EXISTS(SELECT 1 FROM hotcollect.community_reports r WHERE r.content_id=c.id AND NOT r.resolved)) OR (@s<>'Reported' AND c.status=@s) ORDER BY c.created_at,c.id LIMIT 24 OFFSET @offset",ct,("s",status??"PendingReview"),("offset",(page-1)*24));
+    }
+    public async Task Decide(ClaimsPrincipal actor,Guid id,CommunityDecision i,CancellationToken ct)
+    {
+        AccessService.Require(actor,"ModerationReview");var reason=AccessService.Reason(i.Reason);if(i.Decision is not("Published" or "Rejected" or "Removed" or "Manage" or "PendingReview"))throw new AppError(400,"Geçersiz karar.");
+        await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);var rows=await Database.Query(db,"SELECT * FROM hotcollect.community_content WHERE id=@id AND version=@v FOR UPDATE",ct,("id",id),("v",i.Version));if(rows.Count==0)throw new AppError(409,"İçerik sürümü değişti; yenileyin.");var before=rows[0];
+        if(i.Decision is "Published" or "Rejected" && before["status"] as string!="PendingReview")throw new AppError(409,"Bu sürüm inceleme beklemiyor.");
+        if(i.Decision=="PendingReview" && before["status"] as string is not("Rejected" or "Removed"))throw new AppError(409,"Yalnız reddedilmiş veya kaldırılmış içerik yeniden incelemeye alınabilir.");
+        if(i.Decision=="Published"){CommunityRules.Text((string)before["body"]!,1,3000);CommunityRules.Text((string)before["title"]!,0,120);}
+        var n=await Database.Execute(db,"UPDATE hotcollect.community_content SET status=CASE WHEN @decision='Manage' THEN status ELSE @decision END,reason=@r,locked=coalesce(@locked,locked),pinned=coalesce(@pinned,pinned),category_id=coalesce(@category,category_id),version=version+1,updated_at=now() WHERE id=@id AND version=@v",ct,("decision",i.Decision),("r",reason),("locked",i.Locked),("pinned",i.Pinned),("category",i.Category),("id",id),("v",i.Version));if(n==0)throw new AppError(409,"İçerik değişti.");
+        await Database.Execute(db,"INSERT INTO hotcollect.community_history(id,content_id,actor,version,action,reason,previous) VALUES(@h,@id,@u,@v,@a,@r,@before::jsonb)",ct,("h",Guid.NewGuid()),("id",id),("u",AccessService.User(actor)),("v",i.Version),("a",i.Decision),("r",reason),("before",JsonSerializer.Serialize(before)));
+        await Database.Execute(db,"UPDATE hotcollect.community_reports SET resolved=true WHERE content_id=@id",ct,("id",id));
+        await CommunityRules.Notice(db,(string)before["author"]!,"moderation:"+(i.Version+1),id,"Paylaşımınız için moderasyon kararı verildi.",ct);await tx.CommitAsync(ct);
+    }
+    public async Task Remove(string user,Guid id,int version,bool hide,CancellationToken ct)
+    {
+        await using var db=await database.Open(ct);var n=await Database.Execute(db,hide?"UPDATE hotcollect.community_content SET hidden=true,version=version+1 WHERE id=@id AND garage_user=@u AND status='Published' AND version=@v":"UPDATE hotcollect.community_content SET status='Removed',body='[Silindi]',title='',version=version+1 WHERE id=@id AND author=@u AND version=@v",ct,("id",id),("u",user),("v",version));if(n==0)throw new AppError(409,"İçerik değişti veya yetkiniz yok.");
+    }
+    public async Task<object> ReviewDetail(ClaimsPrincipal actor,Guid id,CancellationToken ct)
+    {
+        AccessService.Require(actor,"ModerationReview");await using var db=await database.Open(ct);
+        var history=await Database.Query(db,"SELECT version,action,reason,created_at FROM hotcollect.community_history WHERE content_id=@id ORDER BY created_at DESC LIMIT 50",ct,("id",id));
+        var reports=await Database.Query(db,"SELECT id,reason,resolved,created_at FROM hotcollect.community_reports WHERE content_id=@id ORDER BY created_at DESC LIMIT 50",ct,("id",id));return new{history,reports};
+    }
+    public async Task Appeal(string user,Guid content,string message,CancellationToken ct)
+    {
+        message=CommunityRules.Text(message,1,2000);await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
+        await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@u,0))",ct,("u","content-appeal:"+user));
+        var recent=await Database.Query(db,"SELECT count(*) AS n FROM hotcollect.content_appeals WHERE user_id=@u AND created_at>now()-interval '1 day'",ct,("u",user));if((long)recent[0]["n"]!>=5)throw new AppError(429,"Günlük itiraz sınırına ulaştınız.");
+        var n=await Database.Execute(db,"INSERT INTO hotcollect.content_appeals(id,content_id,user_id,message) SELECT @new,id,@u,@m FROM hotcollect.community_content WHERE id=@id AND author=@u AND status IN ('Rejected','Removed') AND reason<>'' ON CONFLICT DO NOTHING",ct,("new",Guid.NewGuid()),("u",user),("m",message),("id",content));if(n==0)throw new AppError(409,"İtiraz edilebilir karar yok veya itirazınız bekliyor.");await tx.CommitAsync(ct);
+    }
+    public async Task<object> Appeals(ClaimsPrincipal actor,int page,CancellationToken ct)
+    {
+        AccessService.Require(actor,"ModerationReview");if(page<1||page>100000)throw new AppError(400,"Geçersiz sayfa.");await using var db=await database.Open(ct);return await Database.Query(db,"SELECT a.id,a.content_id,a.message,a.created_at,c.title,c.body,c.reason,c.version FROM hotcollect.content_appeals a JOIN hotcollect.community_content c ON c.id=a.content_id WHERE a.status='Pending' ORDER BY a.created_at,a.id LIMIT 24 OFFSET @offset",ct,("offset",(page-1)*24));
+    }
+    public async Task ResolveAppeal(ClaimsPrincipal actor,Guid id,string resolution,CancellationToken ct)
+    {
+        AccessService.Require(actor,"ModerationReview");resolution=AccessService.Reason(resolution);await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
+        var rows=await Database.Query(db,"UPDATE hotcollect.content_appeals SET status='Resolved',resolution=@r,reviewed_by=@a,reviewed_at=now() WHERE id=@id AND status='Pending' RETURNING user_id,content_id",ct,("r",resolution),("a",AccessService.User(actor)),("id",id));if(rows.Count==0)throw new AppError(409,"İtiraz zaten sonuçlandı.");
+        await CommunityRules.Notice(db,(string)rows[0]["user_id"]!,"appeal",id,"Paylaşım itirazınız sonuçlandı.",ct);await AccessService.Audit(db,AccessService.User(actor),(string)rows[0]["user_id"]!,"content.appeal",resolution,new{id},new{status="Resolved"},ct);await tx.CommitAsync(ct);
+    }
+
+}

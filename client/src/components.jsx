@@ -160,8 +160,13 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
             </span>
           )}
           {(item.owned || item.quantity) && (
-            <span className="ownership">
-              <Check size={14} />
+            <span
+              className="ownership"
+              role="img"
+              aria-label="Koleksiyonumda"
+              title="Koleksiyonumda"
+            >
+              <Check size={18} strokeWidth={3} aria-hidden="true" />
               <span>
                 Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}
               </span>
