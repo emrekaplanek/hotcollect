@@ -612,7 +612,12 @@ function HomePage() {
   const { revision, open, collect, chooseList } = useApp();
   const stats = useResource("/statistics", revision),
     recent = useResource("/collection?page=1", revision),
-    discover = useResource("/catalog?sort=year&pageSize=4", revision);
+    // Random picks from the whole catalog, new on every visit to the home page.
+    [seed] = useState(() => Math.random().toString(36).slice(2, 10)),
+    discover = useResource(
+      "/catalog?sort=random&pageSize=4&seed=" + seed,
+      revision,
+    );
   const t = stats.data?.totals;
   return (
     <>
@@ -714,8 +719,7 @@ function HomePage() {
           <a href="#catalog">Tüm katalog ↗</a>
         </div>
         <p className="muted">
-          Katalogdaki yayın yılına göre sıralanır; yeni piyasaya çıktığı
-          anlamına gelmez. 2027 verileri kısmidir.
+          Tüm katalogdan rastgele seçilir; sayfayı her açtığında değişir.
         </p>
         <Resource state={discover}>
           {(d) => (

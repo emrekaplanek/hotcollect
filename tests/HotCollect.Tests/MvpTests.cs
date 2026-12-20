@@ -105,6 +105,12 @@ public class MvpTests
         var mixed=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?pageSize=50&brand=Chevrolet%7CFord&year=2025");
         Assert.All(mixed!["items"]!.AsArray(),i=>Assert.Contains((string)i!["catalog"]!["oem"]!,new[]{"Chevrolet","Ford"}));
         Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/catalog?year=2025%7Cabc")).StatusCode);
+        // Random order: the same seed repeats the shuffle across pages, another seed changes it.
+        async Task<string> Ids(string query)=>string.Join(",",(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?sort=random&pageSize=20&"+query))!["items"]!.AsArray().Select(i=>(string)i!["variant_id"]!));
+        Assert.Equal(await Ids("seed=abc"),await Ids("seed=abc"));
+        Assert.NotEqual(await Ids("seed=abc"),await Ids("seed=xyz"));
+        Assert.NotEqual(await Ids("seed=abc&page=1"),await Ids("seed=abc&page=2"));
+        Assert.Equal(HttpStatusCode.BadRequest,(await c.GetAsync("/api/v1/catalog?sort=random")).StatusCode);
     }
     [PostgresFact] public async Task ConcurrentAddsCreateOneRootAndCopyMustBeExplicit()
     {

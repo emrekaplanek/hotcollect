@@ -9,6 +9,7 @@ import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 // Facet filters hold several values joined with "|"; the API matches any of them.
 const SEP = "|",
   MULTI = ["brand", "year", "series", "color", "type", "rarity"];
+const newSeed = () => Math.random().toString(36).slice(2, 10);
 const splitValues = (v) => (v ? String(v).split(SEP).filter(Boolean) : []);
 
 // Dropdown with a search box and checkboxes, so one facet can take several values.
@@ -107,7 +108,10 @@ export default function Catalog() {
     [page, setPage] = useState(() => Math.max(1, Number(initial.page) || 1)),
     [pageSize, setPageSize] = usePageSize(),
     [drawer, setDrawer] = useState(false),
-    [sort, setSort] = useState(initial.sort || "name");
+    [sort, setSort] = useState(initial.sort || "random"),
+    // A new shuffle each time the catalog opens; kept in the address so paging and
+    // coming back from a vehicle show the same order.
+    [seed, setSeed] = useState(() => initial.seed || newSeed());
   useEffect(() => {
     // Only a changed search resets paging; otherwise an early page click is undone.
     if (q === term) return;
@@ -121,6 +125,7 @@ export default function Catalog() {
     ...cleanCatalogFilters(filters),
     q: term,
     sort,
+    ...(sort === "random" ? { seed } : {}),
     page,
     pageSize,
   });
@@ -129,13 +134,14 @@ export default function Catalog() {
   useEffect(() => {
     const view = new URLSearchParams(cleanCatalogFilters(filters));
     if (term) view.set("q", term);
-    if (sort !== "name") view.set("sort", sort);
+    if (sort !== "random") view.set("sort", sort);
+    else view.set("seed", seed);
     if (page > 1) view.set("page", page);
     const hash = "#catalog" + (view.size ? "?" + view : "");
     if (location.hash.startsWith("#catalog") && location.hash !== hash)
       history.replaceState(history.state, "", hash);
     sessionStorage.setItem(LAST_CATALOG, hash);
-  }, [filters, term, sort, page]);
+  }, [filters, term, sort, seed, page]);
   // The sidebar's plain "Katalog" link opens a clean catalog.
   useEffect(() => {
     const reset = () => {
@@ -143,7 +149,8 @@ export default function Catalog() {
       setFilters({});
       setQ("");
       setTerm("");
-      setSort("name");
+      setSort("random");
+      setSeed(newSeed());
       setPage(1);
     };
     addEventListener("hashchange", reset);
@@ -248,6 +255,7 @@ export default function Catalog() {
               setPage(1);
             }}
           >
+            <option value="random">Karışık</option>
             <option value="name">Model adına göre</option>
             <option value="year">Çıkış yılına göre</option>
             <option value="brand">Markaya göre</option>

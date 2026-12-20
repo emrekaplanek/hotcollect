@@ -48,7 +48,13 @@ public sealed class CatalogService(Database database)
         if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
         if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");
         var where = string.Join(" AND ", clauses);
-        var order = prefix ? "length(v.catalog->>'title'), v.catalog->>'release_year' DESC NULLS LAST" : q.Sort switch { "year" => "v.catalog->>'release_year' DESC NULLS LAST", "brand" => "v.catalog->>'oem' NULLS LAST, v.catalog->>'title'", "name" => "v.catalog->>'title' NULLS LAST", _ => throw new AppError(400, "Geçersiz sıralama.") };
+        // "random" shuffles the whole catalog; the seed keeps one shuffle stable across pages.
+        if (q.Sort == "random")
+        {
+            if (string.IsNullOrWhiteSpace(q.Seed) || q.Seed.Length > 40) throw new AppError(400, "Rastgele sıralama için geçerli bir seed gerekli.");
+            args.Add(("seed", q.Seed));
+        }
+        var order = prefix ? "length(v.catalog->>'title'), v.catalog->>'release_year' DESC NULLS LAST" : q.Sort switch { "random" => "md5(v.variant_id::text||@seed)", "year" => "v.catalog->>'release_year' DESC NULLS LAST", "brand" => "v.catalog->>'oem' NULLS LAST, v.catalog->>'title'", "name" => "v.catalog->>'title' NULLS LAST", _ => throw new AppError(400, "Geçersiz sıralama.") };
         await using var db = await database.Open(ct);
         var count = await Database.Query(db, "SELECT count(*) AS total FROM hotcollect.catalog_effective v WHERE " + where, ct, args.ToArray());
         args.Add(("limit", q.PageSize)); args.Add(("offset", (q.Page - 1) * q.PageSize));

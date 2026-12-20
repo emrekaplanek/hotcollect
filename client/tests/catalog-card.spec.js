@@ -160,6 +160,11 @@ test("catalog filters take several values and survive a trip to a vehicle", asyn
     route.fulfill({ json: { ...item, source_url: null } }),
   );
   await page.goto("/#catalog");
+  // With no filters the catalog opens shuffled, with a seed kept in the address.
+  await expect.poll(() => queries.at(-1)?.sort).toBe("random");
+  const seed = queries.at(-1).seed;
+  expect(seed).toBeTruthy();
+  await expect(page).toHaveURL(new RegExp("seed=" + seed));
   await page.getByRole("button", { name: "Filtreler" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Marka" }).click();
@@ -179,6 +184,7 @@ test("catalog filters take several values and survive a trip to a vehicle", asyn
   await page.getByRole("link", { name: "Kataloğa dön" }).click();
   await expect(chips).toContainText(["Nissan", "Toyota"]);
   expect(queries.at(-1).brand).toBe("Nissan|Toyota");
+  expect(queries.at(-1).seed).toBe(seed);
 
   await chips.filter({ hasText: "Nissan" }).click();
   await expect(chips).toContainText(["Toyota"]);
