@@ -358,6 +358,17 @@ test("garage lists section shows only when a list is linked", async ({
     page.getByRole("heading", { name: "Garajın listeleri" }),
   ).toBeVisible();
 });
+async function openCoverPicker(page) {
+  const button = page.locator(".cover-change");
+  if (await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches)) {
+    await page.mouse.move(0, 0);
+    await expect(button).toHaveCSS("opacity", "0");
+    await page.locator(".profile-cover").hover();
+  }
+  await expect(button).toHaveCSS("opacity", "1");
+  await button.click();
+}
+
 test("profile shows its cover and the owner can pick another one", async ({
   page,
 }) => {
@@ -372,9 +383,7 @@ test("profile shows its cover and the owner can pick another one", async ({
       page.locator(".profile-cover img").evaluate((img) => img.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await page
-    .getByRole("button", { name: "Kapak fotoğrafını değiştir" })
-    .click();
+  await openCoverPicker(page);
   const dialog = page.getByRole("dialog", { name: "Kapak fotoğrafı seç" });
   await expect(dialog.getByRole("button")).toHaveCount(10);
   await dialog.getByRole("button", { name: "Le Mans" }).click();
@@ -448,7 +457,7 @@ test("profile identity sits on cover above stats and owner actions", async ({
       await hero.evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBeTruthy();
   }
-  await hero.locator(".cover-change").click();
+  await openCoverPicker(page);
   await expect(
     page.getByRole("dialog", { name: "Kapak fotoğrafı seç" }),
   ).toBeVisible();

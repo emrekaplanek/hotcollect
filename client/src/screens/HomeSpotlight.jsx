@@ -79,12 +79,12 @@ export default function HomeSpotlight() {
     return () => m.removeEventListener("change", changed);
   }, []);
   useEffect(() => {
-    if (slides.length < 2 || paused || focused) return;
+    if (slides.length < 2 || reduced || paused || focused) return;
     const timer = setInterval(() => {
       if (!document.hidden) setIndex((i) => (i + 1) % slides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [slides.length, paused, focused]);
+  }, [slides.length, reduced, paused, focused]);
   const current = slides[index % Math.max(1, slides.length)];
   useEffect(() => {
     if (index >= slides.length) setIndex(0);
@@ -220,18 +220,20 @@ export default function HomeSpotlight() {
           })}
         </div>
         <div className="spotlight-controls">
-          <button
-            className="icon-button"
-            aria-label={
-              paused ? "Otomatik geçişi başlat" : "Otomatik geçişi durdur"
-            }
-            onClick={() => {
-              setPaused(!paused);
-              if (paused) setFocused(false);
-            }}
-          >
-            {paused ? <Play size={18} /> : <Pause size={18} />}
-          </button>
+          {!reduced && (
+            <button
+              className="icon-button"
+              aria-label={
+                paused ? "Otomatik geçişi başlat" : "Otomatik geçişi durdur"
+              }
+              onClick={() => {
+                setPaused(!paused);
+                if (paused) setFocused(false);
+              }}
+            >
+              {paused ? <Play size={18} /> : <Pause size={18} />}
+            </button>
+          )}
           <button
             className="icon-button"
             disabled={slides.length < 2}

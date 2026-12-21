@@ -155,7 +155,7 @@ test("series tab shows all variants with owned marker, settings are next to add"
   await expect(
     page
       .locator(".collection-heading-actions")
-      .getByRole("link", { name: "Garaj paylaşım ayarları" }),
+      .getByRole("link", { name: "Garaj ayarları" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Serilerim", exact: true }).click();
   await page.getByRole("link", { name: /Test Series.*1\/2/ }).click();
@@ -204,12 +204,12 @@ test("settings hide slug input and admin filters can be cleared with back link",
   page,
 }) => {
   const queries = await mock(page);
-  await page.goto("/#garage-settings");
+  await page.goto("/#profile");
   await expect(
     page.getByRole("button", { name: /Herkese açık.*Diğer koleksiyoncular/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Garaj adresi", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("switch")).toHaveCount(6);
+  await expect(page.getByRole("group", { name: "Paylaşım tercihleri" }).getByRole("switch")).toHaveCount(6);
   await page.goto("/#admin-users");
   await page.getByLabel("Kayıt başlangıcı").fill("2026-01-01");
   await page.getByLabel("Garaj görünürlüğü").selectOption("public");
