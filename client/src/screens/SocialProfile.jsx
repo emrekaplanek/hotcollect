@@ -76,8 +76,29 @@ function ProfilePage({ kind, address }) {
         <a href="/#community">← Topluluk</a>
         <a href="/#collection">Koleksiyonum</a>
       </header>
-      <Resource state={legacy}>{(p) => <ProfileBody profile={p} />}</Resource>
+      <Resource state={legacy}>
+        {(p) =>
+          p.private ? (
+            <PrivateProfile profile={p} />
+          ) : (
+            <ProfileBody profile={p} />
+          )
+        }
+      </Resource>
     </main>
+  );
+}
+function PrivateProfile({ profile: p }) {
+  return (
+    <section className="panel private-profile">
+      <PersonAvatar name={p.display_name} className="social-avatar" />
+      <h1>{p.display_name}</h1>
+      <p>@{p.username}</p>
+      <p>
+        Bu koleksiyoncu profilini gizli tutuyor. Garajları ve listeleri
+        görünmüyor.
+      </p>
+    </section>
   );
 }
 function ProfileBody({ profile: p }) {

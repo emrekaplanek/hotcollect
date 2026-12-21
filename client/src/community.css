@@ -1056,3 +1056,15 @@
 .community-author small {
   color: var(--muted);
 }
+.private-profile {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  max-width: 520px;
+  margin: 32px auto;
+}
+.private-profile h1,
+.private-profile p {
+  margin: 0;
+}

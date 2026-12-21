@@ -129,11 +129,8 @@ export function TopicCard({ post, open }) {
           <Avatar name={post.author_name} picture={post.author_picture} />
         )}
         <div>
-          {post.author_slug ? (
-            <a
-              className="social-author"
-              href={"/u/" + (post.author_username || post.author_slug)}
-            >
+          {post.author_username ? (
+            <a className="social-author" href={"/u/" + post.author_username}>
               {post.author_name}
             </a>
           ) : (

@@ -83,4 +83,15 @@ public class SocialProfileTests
         Assert.Equal(HttpStatusCode.Conflict,(await second.PutAsJsonAsync("/api/v1/community/mine/username",new UsernameInput(name))).StatusCode);
         Assert.True((bool)(await Mine(second))["generated"]!);
     }
+    [PostgresFact] public async Task PrivateProfileShowsOnlyThePostingIdentityAndPostsLinkToIt()
+    {
+        using var f=new MvpFactory();using var owner=f.Client("test-private-"+Guid.NewGuid());using var guest=f.CreateClient();
+        var mine=await Mine(owner);var name="gizli-"+Guid.NewGuid().ToString("N")[..10];
+        (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Gizli Kişi","Garaj","Özel bio","",false,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
+        var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);
+        Assert.True((bool)profile!["private"]!);Assert.Equal(name,(string)profile["username"]!);Assert.Null(profile["public_id"]);Assert.Null(profile["bio"]);
+        (await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic","Merhaba topluluk.","Selam",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update"))).EnsureSuccessStatusCode();
+        var feed=(await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?latest=true&pageSize=24"))!["items"]!.AsArray();
+        Assert.Contains(feed,x=>(string?)x!["author_username"]==name);
+    }
 }
