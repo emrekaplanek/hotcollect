@@ -9,6 +9,11 @@ async function mock(
   own = true,
   { approved = false, local = false, broken = false, lists = [] } = {},
 ) {
+  // Serve the SPA shell for fixture profiles even when the server has no matching user.
+  await page.route("**/u/emre94", async (route) => {
+    if (!route.request().isNavigationRequest()) return route.fallback();
+    return route.fulfill({ response: await page.request.get("/") });
+  });
   const writes = [];
   const vehicle = {
     variant_id: variant,
@@ -389,4 +394,62 @@ test("visitors do not get the cover change button", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Kapak fotoğrafını değiştir" }),
   ).toHaveCount(0);
+});
+
+test("one garage stays compact at every screen width", async ({ page }) => {
+  await mock(page);
+  await page.goto("/#garage-settings");
+  const row = page.locator(".garage-manager-item").first();
+  await expect(row).toBeVisible();
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const bounds = await row.boundingBox();
+    expect(bounds.height).toBeLessThan(260);
+    expect(
+      await row.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBeTruthy();
+    await expect(row.getByRole("button", { name: "Düzenle" })).toBeVisible();
+  }
+});
+
+test("profile identity sits on cover above stats and owner actions", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/u/emre94");
+  const header = page.locator(".public-garage > header");
+  await expect(
+    header.getByRole("link", { name: "Topluluğa dön" }),
+  ).toHaveAttribute("href", "/#community");
+  await expect(header.getByRole("link", { name: "Koleksiyonum" })).toHaveCount(
+    0,
+  );
+  const hero = page.locator(".profile-hero");
+  await expect(hero.locator(".profile-cover h1")).toHaveText("Emre");
+  await expect(hero.locator(".profile-cover p")).toHaveText("@emre94");
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 840 });
+    const box = (selector) => hero.locator(selector).boundingBox();
+    const cover = await box(".profile-cover");
+    const avatar = await box(".profile-identity .social-avatar");
+    const change = await box(".cover-change");
+    const counts = await box(".profile-toolbar .profile-counters");
+    const actions = await box(".profile-toolbar .actions");
+    expect(avatar.x - cover.x).toBeLessThan(36);
+    expect(cover.y + cover.height - avatar.y - avatar.height).toBeCloseTo(
+      20,
+      0,
+    );
+    expect(change.y + change.height).toBeLessThanOrEqual(avatar.y);
+    expect(counts.y).toBeGreaterThanOrEqual(cover.y + cover.height);
+    expect(cover.x + cover.width - actions.x - actions.width).toBeLessThan(24);
+    if (width >= 1024) expect(Math.abs(counts.y - actions.y)).toBeLessThan(8);
+    expect(
+      await hero.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBeTruthy();
+  }
+  await hero.locator(".cover-change").click();
+  await expect(
+    page.getByRole("dialog", { name: "Kapak fotoğrafı seç" }),
+  ).toBeVisible();
 });

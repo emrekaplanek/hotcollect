@@ -129,3 +129,35 @@ test("landing retains authentication error feedback without public development a
     expect([401, 403, 404]).toContain(response.status());
   }
 });
+
+test("brand scan moves across the car in both themes and respects reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const logo = page.locator(".landing-brand .logo");
+  const bar = logo.locator(".scan-bar");
+  await expect(bar).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (t) => (document.documentElement.dataset.theme = t),
+      theme,
+    );
+    await expect(logo.locator("img.logo-" + theme)).toBeVisible();
+    const positions = await bar.evaluate((el) => {
+      const animation = el.getAnimations()[0];
+      animation.pause();
+      const width = el.closest(".logo").getBoundingClientRect();
+      return [0, 2200, 4400].map((time) => {
+        animation.currentTime = time;
+        const rect = el.getBoundingClientRect();
+        return (rect.x - width.x) / width.width;
+      });
+    });
+    expect(positions[0]).toBeGreaterThan(0.43);
+    expect(positions[1]).toBeGreaterThan(0.93);
+    expect(positions[2]).toBeCloseTo(positions[0]);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(bar).toHaveCSS("animation-name", "none");
+});

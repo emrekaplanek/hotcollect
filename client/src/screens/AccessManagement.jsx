@@ -67,9 +67,9 @@ export default function AccessManagement({ admins = false }) {
   );
   return (
     <>
+      <AdminBack />
       <div className="page-heading">
         <h1>{admins ? "Adminler" : "Kullanıcılar"}</h1>
-        <AdminBack />
       </div>
       {admins && (
         <p>

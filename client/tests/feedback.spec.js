@@ -220,6 +220,7 @@ test("settings hide slug input and admin filters can be cleared with back link",
   await expect(
     page.getByRole("link", { name: "Admin Paneline Dön" }),
   ).toBeVisible();
+
 });
 
 test('spotlight photo stays entirely within its frame instead of growing to intrinsic grid size',async({page})=>{
@@ -234,4 +235,18 @@ test('spotlight photo stays entirely within its frame instead of growing to intr
  expect(photo.x+photo.width).toBeLessThanOrEqual(bounds.x+bounds.width-8);
  expect(photo.y+photo.height).toBeLessThanOrEqual(bounds.y+bounds.height-8);
  expect(await image.evaluate(el=>getComputedStyle(el).objectFit)).toBe('contain');
+});
+
+test("admin return links stay left above headings", async ({ page }) => {
+  await mock(page);
+  for (const screen of ["admin-users", "admin-admins"]) {
+    await page.goto("/#" + screen);
+    const back = page.getByRole("link", { name: "Admin Paneline Dön" });
+    await expect(back).toBeVisible();
+    const heading = page.getByRole("heading", { name: screen === "admin-users" ? "Kullanıcılar" : "Adminler", exact: true });
+    const linkBox = await back.boundingBox();
+    const headingBox = await heading.boundingBox();
+    expect(Math.abs(linkBox.x - headingBox.x)).toBeLessThan(2);
+    expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(headingBox.y);
+  }
 });

@@ -28,6 +28,33 @@ export default function Logo({ className = "", alt = "HotCollect" }) {
         height="108"
         decoding="async"
       />
+      {/* Restore the car contours behind the static stripe clipped out of each PNG. */}
+      <svg
+        className="logo-scanner"
+        viewBox="0 0 480 218"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          className="logo-light"
+          fill="black"
+          d="M346 23h30v7h-30z M346 49l30-1v4l-30 1z M346 67h30v4h-30z M346 95h30v6h-30z"
+        />
+        <path
+          className="logo-dark"
+          fill="white"
+          d="M346 27h30v7h-30z M346 53l30-1v6.5l-30 .5z M346 94.5h30v6.5h-30z"
+        />
+        <rect
+          className="scan-bar"
+          x="355"
+          y="1"
+          width="13"
+          height="111"
+          rx="2"
+          fill="#ff6800"
+        />
+      </svg>
     </span>
   );
 }

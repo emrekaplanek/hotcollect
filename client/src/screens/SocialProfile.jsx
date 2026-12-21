@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { PersonAvatar } from "./AccountMenu";
 import {
+  ArrowLeft,
   Car,
   Plus,
   Settings,
@@ -84,8 +85,10 @@ function ProfilePage({ kind, address }) {
   return (
     <main className="public-garage">
       <header className="page-heading">
-        <a href="/#community">← Topluluk</a>
-        <a href="/#collection">Koleksiyonum</a>
+        <a className="button profile-back" href="/#community">
+          <ArrowLeft size={19} aria-hidden="true" />
+          Topluluğa dön
+        </a>
       </header>
       <Resource state={legacy}>
         {(p) =>
@@ -112,7 +115,7 @@ export const COVERS = [
   ["lowrider", "Lowrider"],
 ];
 const coverUrl = (key) => "/covers/" + key + ".jpg";
-function ProfileCover({ cover, owned }) {
+function ProfileCover({ cover, owned, children }) {
   const { act, busy } = useApp();
   const [current, setCurrent] = useState(cover);
   const [picking, setPicking] = useState(false);
@@ -120,14 +123,8 @@ function ProfileCover({ cover, owned }) {
   const known = COVERS.some(([key]) => key === current);
   return (
     <div className={"profile-cover" + (known ? " has-image" : "")}>
-      {known ? (
-        <img src={coverUrl(current)} alt="" />
-      ) : (
-        <>
-          <Car size={160} strokeWidth={0.7} />
-          <span>HOTCOLLECT • KOLEKSİYONCU PROFİLİ</span>
-        </>
-      )}
+      {known && <img src={coverUrl(current)} alt="" />}
+      {children}
       {owned && (
         <button
           className="cover-change"
@@ -238,16 +235,30 @@ function ProfileBody({ profile: p }) {
   return (
     <>
       <section className="profile-hero">
-        <ProfileCover cover={p.cover} owned={owned} />
-        <div className="profile-identity">
-          <PersonAvatar
-            name={p.display_name}
-            picture={p.picture}
-            className="social-avatar"
-          />
-          <div>
-            <h1>{p.display_name}</h1>
-            <p>@{p.username}</p>
+        <ProfileCover cover={p.cover} owned={owned}>
+          <div className="profile-identity">
+            <PersonAvatar
+              name={p.display_name}
+              picture={p.picture}
+              className="social-avatar"
+            />
+            <div>
+              <h1>{p.display_name}</h1>
+              <p>@{p.username}</p>
+            </div>
+          </div>
+        </ProfileCover>
+        <div className="profile-toolbar">
+          <div className="profile-counters">
+            <button onClick={() => change("followers")}>
+              <strong>{p.followers ?? 0}</strong> takipçi
+            </button>
+            <button onClick={() => change("following")}>
+              <strong>{p.following_count ?? 0}</strong> takip edilen
+            </button>
+            <button onClick={() => change("spaces")}>
+              <strong>{p.vehicles ?? 0}</strong> paylaşılan araç
+            </button>
           </div>
           <div className="actions">
             {owned ? (
@@ -286,18 +297,7 @@ function ProfileBody({ profile: p }) {
             </button>
           </div>
         )}
-        <p className="profile-bio">{p.bio}</p>
-        <div className="profile-counters">
-          <button onClick={() => change("followers")}>
-            <strong>{p.followers ?? 0}</strong> takipçi
-          </button>
-          <button onClick={() => change("following")}>
-            <strong>{p.following_count ?? 0}</strong> takip edilen
-          </button>
-          <button onClick={() => change("spaces")}>
-            <strong>{p.vehicles ?? 0}</strong> paylaşılan araç
-          </button>
-        </div>
+        {p.bio && <p className="profile-bio">{p.bio}</p>}
       </section>
       <nav className="social-tabs" aria-label="Profil bölümleri">
         {[
