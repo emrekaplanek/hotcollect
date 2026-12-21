@@ -49,7 +49,11 @@ async function mock(page, own = true) {
         name: "Private Google Name",
         publicId: own ? user : "other",
       };
-    else if (p === "/api/v1/lists" || p === "/api/v1/community/blocks")
+    else if (
+      p === "/api/v1/lists" ||
+      p === "/api/v1/community/blocks" ||
+      p === "/api/v1/community/my-content"
+    )
       json = [];
     else if (p.endsWith("/hot-points")) json = { total: 0 };
     else if (p.endsWith("/mine") || p === "/api/v1/community/profiles/emre94")

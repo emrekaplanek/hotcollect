@@ -31,7 +31,12 @@ const sorts = [
 ];
 function navigation() {
   const p = new URLSearchParams(location.hash.split("?")[1] || "");
-  return { tab: p.get("tab") || "feed", topic: p.get("topic") || "" };
+  // "mine" moved to the profile's Paylaşımlar tab.
+  const tab = p.get("tab");
+  return {
+    tab: !tab || tab === "mine" ? "feed" : tab,
+    topic: p.get("topic") || "",
+  };
 }
 function Avatar({ name, picture, small = false }) {
   return (
@@ -67,7 +72,6 @@ export function GarageCard({ garage: g, currency }) {
         <Avatar name={g.display_name} picture={g.picture} />
         <h3>{g.display_name}</h3>
         <small className="social-handle">@{g.username}</small>
-        <p className="social-garage-name">{g.name}</p>
         {g.bio && <p className="social-card-bio">{g.bio}</p>}
         {g.featured?.length > 0 && (
           <div className="social-preview-strip">
@@ -185,7 +189,7 @@ export function TopicCard({ post, open }) {
                       { active: !post.liked },
                       "PUT",
                     ),
-                  "Kaydedildi.",
+                  post.liked ? "Beğeni geri alındı." : "Beğenildi.",
                 )
               : location.assign(
                   "/auth/google?returnUrl=" +
@@ -287,10 +291,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
     ["following", "Takip Ettiklerin", Heart],
     ["explore", "Keşfet", Compass],
     ["topics", "Konular", MessageCircle],
-    ["mine", "Paylaşımlarım", Bookmark],
-  ].filter(
-    ([id]) => session.authenticated || !["following", "mine"].includes(id),
-  );
+  ].filter(([id]) => session.authenticated || id !== "following");
   return (
     <div className="social-community">
       {compose && <PostComposer close={() => setCompose(false)} />}
@@ -300,6 +301,26 @@ export default function SocialCommunity({ Forum, MyContent }) {
           <h1>Topluluk</h1>
           <p>Koleksiyonlarını keşfet, hikâyelere katıl.</p>
         </div>
+      </header>
+      <div className="social-tabbar">
+        <nav className="social-tabs" aria-label="Topluluk bölümleri">
+          {tabs.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              aria-pressed={tab === id}
+              onClick={() => {
+                if (id !== "explore") {
+                  setQ("");
+                  setTerm("");
+                }
+                change(id);
+              }}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          ))}
+        </nav>
         <label className="social-search">
           <Search size={20} aria-hidden="true" />
           <span className="sr-only">Toplulukta ara</span>
@@ -313,25 +334,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
             placeholder="@kullanıcı, koleksiyoncu veya garaj ara"
           />
         </label>
-      </header>
-      <nav className="social-tabs" aria-label="Topluluk bölümleri">
-        {tabs.map(([id, label, Icon]) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            onClick={() => {
-              if (id !== "explore") {
-                setQ("");
-                setTerm("");
-              }
-              change(id);
-            }}
-          >
-            <Icon size={18} />
-            {label}
-          </button>
-        ))}
-      </nav>
+      </div>
       <div className="social-layout">
         <div className="social-timeline">
           {session.authenticated && (
@@ -344,14 +347,13 @@ export default function SocialCommunity({ Forum, MyContent }) {
                 Koleksiyon dünyasında neler var?
               </button>
               <div>
-                <button onClick={() => setCompose(true)}>
+                <button
+                  className="share-primary"
+                  onClick={() => setCompose(true)}
+                >
                   <MessageCircle size={17} />
                   Paylaşım oluştur
                 </button>
-                <a href="#garage-settings">
-                  <Car size={17} />
-                  Garajım
-                </a>
               </div>
             </section>
           )}
@@ -580,7 +582,6 @@ export default function SocialCommunity({ Forum, MyContent }) {
             </>
           )}
           {tab === "topics" && <Forum key={topic || "all-topics"} />}
-          {tab === "mine" && <MyContent />}
         </div>
         <aside className="social-rail">
           <section className="social-rail-card social-profile-card">

@@ -146,7 +146,7 @@ test("explicit private preference is preserved and financial details stay privat
     page.getByLabel("Fiziksel araç adedimi göster"),
   ).not.toBeChecked();
   await page.getByRole("button", { name: "Önizle", exact: true }).click();
-  await expect(page.getByRole("dialog")).toContainText("Test Garajı");
+  await expect(page.getByRole("dialog")).toContainText("Koleksiyoncu");
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
 });
 test("guest can open garage directly on narrow and wide screens", async ({

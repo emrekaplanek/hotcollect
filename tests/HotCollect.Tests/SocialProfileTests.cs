@@ -89,9 +89,21 @@ public class SocialProfileTests
         var mine=await Mine(owner);var name="gizli-"+Guid.NewGuid().ToString("N")[..10];
         (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Gizli Kişi","Garaj","Özel bio","",false,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
         var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);
-        Assert.True((bool)profile!["private"]!);Assert.Equal(name,(string)profile["username"]!);Assert.Null(profile["public_id"]);Assert.Null(profile["bio"]);
+        Assert.NotEqual(HttpStatusCode.InternalServerError,(await guest.GetAsync("/u/"+name)).StatusCode);Assert.True((bool)profile!["private"]!);Assert.Equal(name,(string)profile["username"]!);Assert.Null(profile["public_id"]);Assert.Null(profile["bio"]);
         (await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic","Merhaba topluluk.","Selam",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update"))).EnsureSuccessStatusCode();
         var feed=(await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?latest=true&pageSize=24"))!["items"]!.AsArray();
         Assert.Contains(feed,x=>(string?)x!["author_username"]==name);
+    }
+    [PostgresFact] public async Task CollectionTabIsOptInAndListsTabCanBeHidden()
+    {
+        using var f=new MvpFactory();using var owner=f.Client("test-sections-"+Guid.NewGuid());using var guest=f.CreateClient();
+        var mine=await Mine(owner);var id=(Guid)mine["public_id"]!;var name="bolum-"+Guid.NewGuid().ToString("N")[..10];
+        var input=new GarageInput(name,name,"Bölüm","Garaj","","",true,false,false,false,false,false,false,true,[],(int)mine["version"]!);
+        (await owner.PutAsJsonAsync("/api/v1/community/mine",input)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound,(await guest.GetAsync($"/api/v1/community/profiles/{id}/collection")).StatusCode);
+        (await owner.PutAsJsonAsync("/api/v1/community/mine",input with{Version=(int)mine["version"]!+1,ShowCollection=true,ShowLists=false})).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK,(await guest.GetAsync($"/api/v1/community/profiles/{id}/collection")).StatusCode);
+        var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);Assert.True((bool)profile!["show_collection"]!);Assert.False((bool)profile["show_lists"]!);
+        Assert.Empty((await guest.GetFromJsonAsync<JsonObject>($"/api/v1/community/profiles/{id}/lists"))!["items"]!.AsArray());
     }
 }

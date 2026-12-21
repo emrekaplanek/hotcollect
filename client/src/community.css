@@ -1068,3 +1068,96 @@
 .private-profile p {
   margin: 0;
 }
+
+/* Community tab bar with a prominent search */
+.social-tabbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.social-tabbar .social-tabs {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.social-tabbar .social-search {
+  flex: 1 1 380px;
+  max-width: 560px;
+  min-height: 54px;
+  margin-bottom: 8px;
+  border: 2px solid color-mix(in srgb, var(--accent), transparent 55%);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent), transparent 88%);
+  color: var(--accent-text);
+  font-size: 16px;
+}
+.social-tabbar .social-search input {
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .social-tabbar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .social-tabbar .social-search {
+    flex-basis: auto;
+    max-width: none;
+  }
+}
+/* Primary share action: orange with white text and icon */
+.social-composer .share-primary,
+.social-composer > div .share-primary {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  padding-inline: 18px;
+}
+.social-composer .share-primary svg,
+.social-composer > div .share-primary svg {
+  color: #fff;
+}
+.social-composer .share-primary:hover,
+.social-composer > div .share-primary:hover {
+  background: color-mix(in srgb, var(--accent), #000 12%);
+  border-radius: 999px;
+}
+.profile-composer > .share-primary {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  justify-content: center;
+}
+/* Profile photo is always a circle */
+.profile-identity .social-avatar {
+  flex: 0 0 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+/* Garage settings: card, its actions and the pager never overlap */
+.garage-manager .community-grid {
+  grid-auto-rows: auto;
+  align-items: start;
+}
+.garage-manager-item {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.garage-manager-item .profile-space-card {
+  height: auto;
+}
+.garage-manager-item > .actions {
+  margin: 0;
+}
+.garage-manager .social-pagination {
+  margin-top: 24px;
+  position: static;
+}

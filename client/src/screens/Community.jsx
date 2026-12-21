@@ -92,7 +92,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
     username: data.username || "",
     slug: data.slug || "",
     displayName: data.display_name || "",
-    name: data.name || "",
+    name: data.name || "Garajım",
     bio: data.bio || "",
     tags: data.tags || "",
     public: data.public ?? true,
@@ -105,6 +105,8 @@ function GarageForm({ data, act, busy, notify, lists }) {
     socialNotifications: data.social_notifications ?? true,
     notificationPreferences: data.notification_preferences || {},
     featured: data.featured || [],
+    showCollection: data.show_collection ?? false,
+    showLists: data.show_lists ?? true,
     version: data.version || 0,
   });
   const [preview, setPreview] = useState(false);
@@ -144,7 +146,6 @@ function GarageForm({ data, act, busy, notify, lists }) {
         </p>
         {Object.entries({
           displayName: "Görünen ad",
-          name: "Profil başlığı",
           bio: "Kısa açıklama",
           tags: "Temalar / etiketler",
         }).map(([k, label]) => (
@@ -199,6 +200,30 @@ function GarageForm({ data, act, busy, notify, lists }) {
               </button>
             ))}
           </div>
+        </fieldset>
+        <fieldset className="privacy-preferences">
+          <legend>Profilde görünen bölümler</legend>
+          <div className="privacy-option-grid">
+            {Object.entries({
+              showCollection: "Koleksiyonumu profilimde göster",
+              showLists: "Paylaştığım listeleri profilimde göster",
+            }).map(([key, label]) => (
+              <label className="privacy-option" key={key}>
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={label}
+                  checked={form[key]}
+                  onChange={(e) => set({ ...form, [key]: e.target.checked })}
+                />
+              </label>
+            ))}
+          </div>
+          <small>
+            Koleksiyon bölümünde yalnız araçların katalog bilgileri görünür;
+            fiyat, not ve tarih paylaşılmaz.
+          </small>
         </fieldset>
         <fieldset className="privacy-preferences">
           <legend>Paylaşım tercihleri</legend>
@@ -422,7 +447,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
           title="Ziyaretçinin göreceği bilgiler"
           close={() => setPreview(false)}
         >
-          <h2>{form.name}</h2>
+          <h2>{form.displayName}</h2>
           <strong>
             {form.displayName} · @{form.username}
           </strong>
@@ -969,7 +994,7 @@ export function Forum({ garage = null, owned = false }) {
     </section>
   );
 }
-function MyContent() {
+export function MyContent() {
   const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);

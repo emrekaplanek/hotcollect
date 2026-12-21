@@ -15,6 +15,7 @@ public static class CommunityEndpoints
         read.MapGet("/discover",(string? kind,string? q,int? page,ProfileService s,CancellationToken ct)=>s.Discover(kind??"spaces",q,page??1,ct));
         read.MapGet("/profiles/{username}",(string username,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Profile(username,Viewer(u),ct));
         read.MapGet("/profiles/{id:guid}/spaces",(Guid id,int? page,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Spaces(Viewer(u),id,page??1,ct));
+        read.MapGet("/profiles/{id:guid}/collection",(Guid id,string? q,int? page,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Collection(id,Viewer(u),q,page??1,ct));
         read.MapGet("/profiles/{id:guid}/lists",(Guid id,Guid? space,int? page,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Lists(id,Viewer(u),page??1,ct,space));
         read.MapGet("/profiles/{id:guid}/connections",(Guid id,bool? followers,int? page,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Connections(id,Viewer(u),followers??false,page??1,ct));
         read.MapGet("/spaces/{id:guid}",(Guid id,ClaimsPrincipal u,ProfileService s,CancellationToken ct)=>s.Detail(id,Viewer(u),ct));
@@ -75,7 +76,7 @@ public static class CommunityEndpoints
         var html=await File.ReadAllTextAsync(file,ct);
         static string E(string? s)=>System.Net.WebUtility.HtmlEncode(s??"");
         var title=E((string)profile["display_name"]!+" · HotCollect");
-        var description=E((string)profile["bio"]!);
+        var description=E(profile.GetValueOrDefault("bio") as string);
         var url=E($"{context.Request.Scheme}://{context.Request.Host}{canonical}");
         html=html.Replace("<head>",$"<head><meta property=\"og:title\" content=\"{title}\"><meta property=\"og:description\" content=\"{description}\"><meta property=\"og:url\" content=\"{url}\"><meta property=\"og:type\" content=\"profile\"><link rel=\"canonical\" href=\"{url}\">");
         return Results.Content(html,"text/html; charset=utf-8");

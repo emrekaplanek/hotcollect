@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect } from "react";
 import { PersonAvatar } from "./AccountMenu";
 import { Car, Plus, Settings, Layers, Share2, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
-import { Modal } from "../components";
+import { Modal, Skeleton } from "../components";
+const MyContent = lazy(() =>
+  import("./Community").then((m) => ({ default: m.MyContent })),
+);
 import PostComposer from "./PostComposer";
 import CollectionListPicker from "./CollectionListPicker";
 import { TopicCard } from "./SocialCommunity";
@@ -120,9 +123,11 @@ function ProfileBody({ profile: p }) {
       ? `/profiles/${id}/spaces`
       : tab === "lists"
         ? `/profiles/${id}/lists`
-        : tab === "followers" || tab === "following"
-          ? `/profiles/${id}/connections?followers=${tab === "followers"}`
-          : `/content?author=${id}${tab === "topics" ? "&topicsOnly=true" : ""}`;
+        : tab === "collection"
+          ? `/profiles/${id}/collection`
+          : tab === "followers" || tab === "following"
+            ? `/profiles/${id}/connections?followers=${tab === "followers"}`
+            : `/content?author=${id}`;
   const state = useResource(
     api + endpoint + (endpoint.includes("?") ? "&" : "?") + "page=" + page,
     revision,
@@ -135,7 +140,17 @@ function ProfileBody({ profile: p }) {
     session.authenticated
       ? act(
           () => request(api + `/garages/${id}/${kind}`, { active }, "PUT"),
-          "Kaydedildi.",
+          kind === "follow"
+            ? active
+              ? "Takip ediliyor."
+              : "Takip bırakıldı."
+            : kind === "vote"
+              ? active
+                ? "Beğenildi."
+                : "Beğeni geri alındı."
+              : active
+                ? "Engellendi."
+                : "Engel kaldırıldı.",
         )
       : location.assign(
           "/auth/google?returnUrl=" + encodeURIComponent(location.pathname),
@@ -211,8 +226,8 @@ function ProfileBody({ profile: p }) {
         {[
           ["posts", "Paylaşımlar"],
           ["spaces", "Garajlar"],
-          ["lists", "Listeler"],
-          ["topics", "Konular"],
+          ...(p.show_collection ? [["collection", "Koleksiyon"]] : []),
+          ...(p.show_lists !== false ? [["lists", "Listeler"]] : []),
         ].map(([t, label]) => (
           <button key={t} aria-pressed={tab === t} onClick={() => change(t)}>
             {label}
@@ -220,78 +235,90 @@ function ProfileBody({ profile: p }) {
         ))}
       </nav>
       {owned && (
-        <div className="social-composer">
+        <div className="social-composer profile-composer">
           <button onClick={() => setCompose(true)}>
             Koleksiyonundan bir hikâye paylaş…
           </button>
-          <a href="/#garage-settings">Garajları yönet</a>
-          <a href="/#community?tab=mine">Paylaşımlarımı yönet</a>
+          <button className="share-primary" onClick={() => setCompose(true)}>
+            <Share2 size={17} />
+            Paylaş
+          </button>
         </div>
       )}
-      <Resource state={state}>
-        {(d) => (
-          <>
-            {["posts", "topics"].includes(tab) ? (
-              d.items.map((post) => (
-                <TopicCard
-                  key={post.id}
-                  post={post}
-                  open={(i) =>
-                    location.assign("/#community?tab=topics&topic=" + i)
-                  }
-                />
-              ))
-            ) : (
-              <div className="community-grid">
-                {d.items.map((x) =>
-                  tab === "spaces" ? (
-                    <SpaceCard key={x.id} space={x} />
-                  ) : tab === "lists" ? (
-                    <a
-                      key={x.id}
-                      className="profile-list-card panel"
-                      href={"/u/" + p.username + "?list=" + x.id}
-                    >
-                      <Layers size={28} />
-                      <h3>{x.name}</h3>
-                      <p>{x.description}</p>
-                      <small>{x.vehicles} araç</small>
+      {owned && tab === "posts" ? (
+        <Suspense fallback={<Skeleton />}>
+          <MyContent />
+        </Suspense>
+      ) : (
+        <Resource state={state}>
+          {(d) => (
+            <>
+              {tab === "posts" ? (
+                d.items.map((post) => (
+                  <TopicCard
+                    key={post.id}
+                    post={post}
+                    open={(i) =>
+                      location.assign("/#community?tab=topics&topic=" + i)
+                    }
+                  />
+                ))
+              ) : tab === "collection" ? (
+                <PublicCars items={d.items} />
+              ) : (
+                <div className="community-grid">
+                  {d.items.map((x) =>
+                    tab === "spaces" ? (
+                      <SpaceCard key={x.id} space={x} />
+                    ) : tab === "lists" ? (
+                      <a
+                        key={x.id}
+                        className="profile-list-card panel"
+                        href={"/u/" + p.username + "?list=" + x.id}
+                      >
+                        <Layers size={28} />
+                        <h3>{x.name}</h3>
+                        <p>{x.description}</p>
+                        <small>{x.vehicles} araç</small>
+                      </a>
+                    ) : (
+                      <a
+                        key={x.public_id}
+                        className="panel profile-connection"
+                        href={"/u/" + x.username}
+                      >
+                        <PersonAvatar
+                          name={x.display_name}
+                          picture={x.picture}
+                          className="social-avatar"
+                        />
+                        <h3>{x.display_name}</h3>
+                        <p>@{x.username}</p>
+                      </a>
+                    ),
+                  )}
+                </div>
+              )}
+              {!d.items.length && (
+                <section className="social-empty">
+                  <Car size={40} />
+                  <h2>
+                    {tab === "spaces"
+                      ? "Henüz paylaşılan bir garaj yok"
+                      : "Burada henüz içerik yok"}
+                  </h2>
+                  {owned && tab === "spaces" && (
+                    <a className="button" href="/#garage-settings">
+                      Garajına araç seç
                     </a>
-                  ) : (
-                    <a
-                      key={x.public_id}
-                      className="panel profile-connection"
-                      href={"/u/" + x.username}
-                    >
-                      <span className="social-avatar">
-                        {x.display_name?.slice(0, 2)}
-                      </span>
-                      <h3>{x.display_name}</h3>
-                      <p>@{x.username}</p>
-                    </a>
-                  ),
-                )}
-              </div>
-            )}
-            {!d.items.length && (
-              <section className="social-empty">
-                <Car size={40} />
-                <h2>
-                  {tab === "spaces"
-                    ? "Henüz paylaşılan bir garaj yok"
-                    : "Burada henüz içerik yok"}
-                </h2>
-                {owned && tab === "spaces" && (
-                  <a className="button" href="/#garage-settings">
-                    Garajına araç seç
-                  </a>
-                )}
-              </section>
-            )}
-            <Pager page={page} set={setPage} more={d.hasMore} />
-          </>
-        )}
-      </Resource>
+                  )}
+                </section>
+              )}
+              <Pager page={page} set={setPage} more={d.hasMore} />
+            </>
+          )}
+        </Resource>
+      )}
       <PublicList profile={p} />
       {compose && <PostComposer close={() => setCompose(false)} />}
     </>
@@ -540,7 +567,7 @@ export function GarageManager() {
           <>
             <div className="community-grid">
               {d.items.map((s) => (
-                <div key={s.id}>
+                <div className="garage-manager-item" key={s.id}>
                   <SpaceCard space={s} />
                   <div className="actions">
                     <button onClick={() => setEdit(s)}>

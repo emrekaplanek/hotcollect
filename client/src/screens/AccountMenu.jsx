@@ -55,17 +55,16 @@ export function AccountMenu({ session, mine, signOut, busy }) {
         }
       }}
     >
-      <summary
-        className="avatar"
-        aria-label="Hesap menüsü"
-        title="Hesap menüsü"
-      >
-        <PersonAvatar
-          name={session.name}
-          picture={session.picture}
-          className="avatar-face"
-          fallback="K"
-        />
+      <summary className="account-pill" aria-label="Hesap menüsü">
+        <span className="avatar">
+          <PersonAvatar
+            name={mine?.display_name || session.name}
+            picture={session.picture}
+            className="avatar-face"
+            fallback="K"
+          />
+        </span>
+        {username && <span className="account-pill-name">@{username}</span>}
       </summary>
       <div role="menu">
         <header>

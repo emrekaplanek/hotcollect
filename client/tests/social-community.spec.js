@@ -139,7 +139,6 @@ test("member search distinguishes handle, name and garage and opens the public p
     cards.getByRole("heading", { name: "Emre", exact: true }),
   ).toBeVisible();
   await expect(cards).toContainText("@emre94");
-  await expect(cards).toContainText("JDM Garajım");
   await expect(cards.locator("a.social-garage-card")).toHaveAttribute(
     "href",
     "/u/emre94",
