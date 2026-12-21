@@ -13,6 +13,7 @@ import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
 import { request, defaultInstance, LAST_CATALOG } from "../lib";
 import { InstanceForm } from "./Collection";
+import { GarageQuickPick } from "./AccountMenu";
 import PhotoContribution from "./PhotoContribution";
 import CatalogChangeRequest from "./CatalogChangeRequest";
 import { SPEC_GROUPS } from "../catalogFields";
@@ -38,13 +39,30 @@ function OwnedBadge({ item }) {
   );
 }
 export default function Detail({ id }) {
-  const { revision, chooseList, act, busy, comparisonIds, toggleComparison } =
-      useApp(),
+  const {
+      session,
+      revision,
+      chooseList,
+      act,
+      busy,
+      comparisonIds,
+      toggleComparison,
+    } = useApp(),
     state = useResource("/catalog/" + id, revision);
   const [add, setAdd] = useState(false),
+    [addSpaces, setAddSpaces] = useState([]),
     [contribute, setContribute] = useState(false),
     [report, setReport] = useState(false),
     [suggest, setSuggest] = useState(false);
+  // Own garages, loaded only while the "Koleksiyonuma Ekle" modal is open.
+  const spaces = useResource(
+    add && session?.authenticated ? "/community/spaces?page=1" : "/session",
+    revision,
+  );
+  function openAdd() {
+    setAddSpaces([]);
+    setAdd(true);
+  }
   return (
     <Resource state={state}>
       {(item) => {
@@ -126,7 +144,7 @@ export default function Detail({ id }) {
                   {c.rarity && <span className="chip-gold">{c.rarity}</span>}
                 </div>
                 <div className="detail-actions">
-                  <button className="primary" onClick={() => setAdd(true)}>
+                  <button className="primary" onClick={openAdd}>
                     <Car size={18} aria-hidden="true" />
                     {item.owned
                       ? "Yeni Fiziksel Kopya Ekle"
@@ -195,21 +213,36 @@ export default function Detail({ id }) {
                 <InstanceForm
                   initial={defaultInstance}
                   submit={async (instance) => {
+                    const chosen = addSpaces;
                     if (
                       await act(
-                        () =>
-                          request("/collection", {
+                        async () => {
+                          await request("/collection", {
                             variantId: id,
                             instance,
                             addCopy: item.owned,
-                          }),
-                        "Aracın garajına eklendi.",
+                          });
+                          for (const space of chosen)
+                            await request(
+                              `/community/spaces/${space}/members`,
+                              { variantIds: [id] },
+                            );
+                        },
+                        chosen.length
+                          ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
+                          : "Araç koleksiyonuna eklendi.",
                       )
                     )
                       setAdd(false);
                   }}
                   busy={busy}
-                />
+                >
+                  <GarageQuickPick
+                    spaces={spaces.data?.items}
+                    selected={addSpaces}
+                    setSelected={setAddSpaces}
+                  />
+                </InstanceForm>
               </Modal>
             )}
             {suggest && (

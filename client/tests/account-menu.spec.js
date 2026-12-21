@@ -36,7 +36,16 @@ async function mock(page, { generated = false } = {}) {
         generated: !named,
         version: 1,
         featured: [],
-        public_lists: [],
+        public_lists: [{ id: "list-1", public: false, space_id: null }],
+      };
+    else if (p === "/api/v1/lists")
+      json = [{ id: "list-1", name: "Favorilerim", count: 3 }];
+    else if (p === "/api/v1/catalog/" + variant)
+      json = {
+        variant_id: variant,
+        owned: false,
+        catalog: { title: "Test Skyline" },
+        images: [],
       };
     else if (p === "/api/v1/community/spaces")
       json = {
@@ -159,4 +168,57 @@ test("adding to the collection can also add to chosen garages", async ({
     method: "POST",
     body: { variantIds: [variant] },
   });
+});
+test("vehicle detail add-to-collection also offers garages", async ({
+  page,
+}) => {
+  const writes = await mock(page);
+  await page.goto("/#catalog/" + variant);
+  await page.getByRole("button", { name: "Koleksiyonuma Ekle" }).click();
+  const dialog = page.getByRole("dialog");
+  const box = dialog.getByRole("checkbox", { name: /JDM Rafı/ });
+  expect((await box.boundingBox()).width).toBeLessThan(24);
+  await box.check();
+  await dialog
+    .getByRole("button", { name: /Ekle|Kaydet/ })
+    .last()
+    .click();
+  const saved = () => writes.filter((w) => !w.path.includes("local-images"));
+  await expect.poll(() => saved().length).toBe(2);
+  expect(saved()[1]).toEqual({
+    path: `/api/v1/community/spaces/${space}/members`,
+    method: "POST",
+    body: { variantIds: [variant] },
+  });
+});
+test("composer shows only on Akış and Konular", async ({ page }) => {
+  await mock(page);
+  await page.goto("/#community");
+  await expect(
+    page.getByRole("button", { name: "Akış", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".social-composer")).toBeVisible();
+  for (const tab of ["following", "explore"]) {
+    await page.goto("/#community?tab=" + tab);
+    await expect(page.locator(".social-tabbar")).toBeVisible();
+    await expect(page.locator(".social-composer")).toHaveCount(0);
+  }
+  await page.goto("/#community?tab=topics");
+  await expect(page.locator(".social-composer")).toBeVisible();
+});
+test("list sharing uses a switch per list", async ({ page }) => {
+  const writes = await mock(page);
+  await page.goto("/#profile");
+  const toggle = page.getByRole("switch", { name: "Favorilerim herkese açık" });
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Özel yap" })).toHaveCount(0);
+  await toggle.click();
+  await expect
+    .poll(() => writes.find((w) => w.path === "/api/v1/community/lists/list-1"))
+    .toEqual({
+      path: "/api/v1/community/lists/list-1",
+      method: "PUT",
+      body: { public: true },
+    });
+  await expect(toggle).toBeChecked();
 });

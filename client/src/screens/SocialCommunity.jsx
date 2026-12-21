@@ -287,7 +287,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
     (g) => g.public_id === session.publicId,
   );
   const tabs = [
-    ["feed", "Senin İçin", Rss],
+    ["feed", "Akış", Rss],
     ["following", "Takip Ettiklerin", Heart],
     ["explore", "Keşfet", Compass],
     ["topics", "Konular", MessageCircle],
@@ -337,7 +337,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
       </div>
       <div className="social-layout">
         <div className="social-timeline">
-          {session.authenticated && (
+          {session.authenticated && (tab === "feed" || tab === "topics") && (
             <section className="social-composer">
               <Avatar
                 name={mine?.display_name || session.name}

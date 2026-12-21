@@ -112,8 +112,8 @@ function GarageForm({ data, act, busy, notify, lists }) {
   const [preview, setPreview] = useState(false);
   const [ids, setIds] = useState(form.featured.join(", "));
   const [picking, setPicking] = useState(false);
-  const [listPreview, setListPreview] = useState(null);
   const [listSpace, setListSpace] = useState({});
+  const [listPublic, setListPublic] = useState({});
   const spaces = useResource(path + "/spaces?page=1");
   const url = location.origin + "/u/" + form.username;
   return (
@@ -318,65 +318,72 @@ function GarageForm({ data, act, busy, notify, lists }) {
       <section className="panel">
         <h2>Liste paylaşımı</h2>
         <p>
-          Profilin açık olduğunda paylaştığın liste görünür. İstersen listeyi
-          bir garajına bağlayabilirsin; bağlamak listeyi yayımlamaz.
+          Açtığın listeler profilinde görünür. İstersen bir garajına da
+          bağlayabilirsin.
         </p>
-        {lists.map((l) => (
-          <div className="community-list-row" key={l.id}>
-            <span>
-              {l.name} ·{" "}
-              {data.public_lists?.find((p) => p.id === l.id)?.public
-                ? "Açık"
-                : "Özel"}
-            </span>
-            <select
-              aria-label={l.name + " garajı"}
-              disabled={busy}
-              value={
-                listSpace[l.id] ??
-                data.public_lists?.find((x) => x.id === l.id)?.space_id ??
-                ""
-              }
-              onChange={async (e) => {
-                const value = e.target.value;
-                if (
-                  await act(
-                    () =>
-                      request(
-                        path + `/lists/${l.id}/space`,
-                        { space: value || null },
-                        "PUT",
-                      ),
-                    "Liste bağlantısı kaydedildi.",
-                  )
-                )
-                  setListSpace({ ...listSpace, [l.id]: value });
-              }}
-            >
-              <option value="">Yalnız profilde</option>
-              {spaces.data?.items?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <button disabled={busy} onClick={() => setListPreview(l)}>
-              Paylaş
-            </button>
-            <button
-              disabled={busy}
-              onClick={() =>
-                act(
-                  () =>
-                    request(path + "/lists/" + l.id, { public: false }, "PUT"),
-                  "Liste özel yapıldı.",
-                )
-              }
-            >
-              Özel yap
-            </button>
-          </div>
-        ))}
+        <div className="list-share-rows">
+          {lists.map((l) => {
+            const shared = data.public_lists?.find((x) => x.id === l.id);
+            const isPublic = listPublic[l.id] ?? Boolean(shared?.public);
+            return (
+              <div className="list-share-row" key={l.id}>
+                <span className="list-share-name">
+                  <strong>{l.name}</strong>
+                  <small>{isPublic ? "Herkese açık" : "Özel"}</small>
+                </span>
+                <select
+                  aria-label={l.name + " garajı"}
+                  disabled={busy}
+                  value={listSpace[l.id] ?? shared?.space_id ?? ""}
+                  onChange={async (e) => {
+                    const value = e.target.value;
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            path + `/lists/${l.id}/space`,
+                            { space: value || null },
+                            "PUT",
+                          ),
+                        "Liste bağlantısı kaydedildi.",
+                      )
+                    )
+                      setListSpace({ ...listSpace, [l.id]: value });
+                  }}
+                >
+                  <option value="">Garaja bağlama</option>
+                  {spaces.data?.items?.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={l.name + " herkese açık"}
+                  disabled={busy}
+                  checked={isPublic}
+                  onChange={async (e) => {
+                    const value = e.target.checked;
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            path + "/lists/" + l.id,
+                            { public: value },
+                            "PUT",
+                          ),
+                        value ? "Liste herkese açıldı." : "Liste özel yapıldı.",
+                      )
+                    )
+                      setListPublic({ ...listPublic, [l.id]: value });
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
       </section>
       {picking && (
         <Suspense fallback={<Skeleton />}>
@@ -390,57 +397,6 @@ function GarageForm({ data, act, busy, notify, lists }) {
             maxSelection={6}
           />
         </Suspense>
-      )}
-      {listPreview && (
-        <Modal
-          title="Liste paylaşımı önizlemesi"
-          close={() => setListPreview(null)}
-        >
-          <h2>{listPreview.name}</h2>
-          <p>{listPreview.description}</p>
-          <p>
-            Ziyaretçiler yalnız katalog araçlarını görür. Garajın da herkese
-            açık olmalı.
-          </p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={async () => {
-                if (
-                  await act(
-                    () =>
-                      request(
-                        path + "/lists/" + listPreview.id,
-                        { public: true },
-                        "PUT",
-                      ),
-                    "Liste paylaşıma açıldı.",
-                  )
-                )
-                  setListPreview(null);
-              }}
-            >
-              Bu listeyi herkese aç
-            </button>
-            {data.public && (
-              <button
-                onClick={() =>
-                  shareGarage(
-                    location.origin +
-                      "/garaj/" +
-                      data.slug +
-                      "?list=" +
-                      listPreview.id,
-                    notify,
-                  )
-                }
-              >
-                Bağlantıyı kopyala
-              </button>
-            )}
-          </div>
-        </Modal>
       )}
       {preview && (
         <Modal

@@ -83,7 +83,7 @@ test("home previews three approved posts and opens the full social feed", async 
   ).toHaveAttribute("href", "#community?tab=topics&topic=post-1");
   await section.getByRole("link", { name: "Tümünü gör" }).click();
   await expect(
-    page.getByRole("button", { name: "Senin İçin", exact: true }),
+    page.getByRole("button", { name: "Akış", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("button", { name: "Takip Ettiklerin", exact: true })

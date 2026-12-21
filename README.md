@@ -331,7 +331,7 @@ Teknik davranışlar, izin matrisi, saklama/silme sınırları ve test kapsamı:
 
 Koleksiyonum'da Kart / Tablo / Serilerim görünümü seçilir. Seri kartı tüm seri varyantlarını açar; sahip olunanlar ilk sırada ve tiklidir. Ana sayfa slider'ı 5 saniyede ilerler; odak/hover, duraklatma, sekmenin gizlenmesi ve reduced-motion tercihini dikkate alır. Beyaz ve koyu tema aynı token sistemini kullanır. Katalog ilk girişte indirilen veya onaylı görseli olan kayıtları gösterir; aramada görselsiz kayıtlar da gelir.
 
-Topluluk doğrudan ana menüde (mobilde alt menüde) bulunur. Senin İçin, Takip Ettiklerin, Keşfet ve Konular bölümleri vardır. Arama @kullanıcı adı, görünen ad ve garaj adıyla çalışır. Kullanıcı adı `/u/{username}` sosyal profili açar. Profilde paylaşımlar, garajlar, listeler, konular ve takip listeleri vardır. Koleksiyon özel envanterdir; garajlara araçlar açıkça seçilerek eklenir.
+Topluluk doğrudan ana menüde (mobilde alt menüde) bulunur. Akış, Takip Ettiklerin, Keşfet ve Konular bölümleri vardır; paylaşım oluşturma alanı Akış ve Konular sekmelerindedir. Arama @kullanıcı adı, görünen ad ve garaj adıyla çalışır. Kullanıcı adı `/u/{username}` sosyal profili açar. Profilde paylaşımlar, garajlar, listeler, konular ve takip listeleri vardır. Koleksiyon özel envanterdir; garajlara araçlar açıkça seçilerek eklenir.
 
 
 ### Sosyal profil, garajlar ve paylaşımlar
@@ -345,7 +345,7 @@ Migration 012 additive'dir; yeni uygulama tabloları ve public araç görünüm�
 Doğrulama: `python scripts/test-postgres.py` yalnız test DB; `npm --prefix client run test:e2e -- social-profile.spec.js social-community.spec.js community.spec.js`. Ekran testleri sentetik API yanıtlarıyla çalışır; gerçek cihaz/Safari veya canlı AI testi sayılmaz.
 
 
-Ana sayfanın altındaki **Topluluktan** alanı en yeni üç onaylı paylaşımı gösterir; **Tümünü gör** sosyal akışı açar. **Senin İçin** başlangıçta kronolojik onaylı içeriktir, kişiselleştirme algoritması değildir. **Takip Ettiklerin** sadece takip edilenlerin onaylı paylaşımlarını gösterir. **Keşfet** içinde Koleksiyoncular / Garajlar / Listeler ayrı gezilir; özel profil/garaj/liste yayımlanmaz. Bu ekleme migration veya yeni ortam değişkeni gerektirmez. Test: `npm --prefix client run test:e2e -- home-community.spec.js social-community.spec.js`.
+Ana sayfanın altındaki **Topluluktan** alanı en yeni üç onaylı paylaşımı gösterir; **Tümünü gör** sosyal akışı açar. **Akış** başlangıçta kronolojik onaylı içeriktir, kişiselleştirme algoritması değildir. **Takip Ettiklerin** sadece takip edilenlerin onaylı paylaşımlarını gösterir. **Keşfet** içinde Koleksiyoncular / Garajlar / Listeler ayrı gezilir; özel profil/garaj/liste yayımlanmaz. Bu ekleme migration veya yeni ortam değişkeni gerektirmez. Test: `npm --prefix client run test:e2e -- home-community.spec.js social-community.spec.js`.
 
 Hesap itirazında açıklama yazdıktan sonra **İtiraz gönder** açılır; bekleyen itiraz gibi engeller formda açıklanır. Silinmiş hesap da kendi silme kararına itiraz gönderebilir; başvuru hesabı veya silinen verileri otomatik geri açmaz. **Hesap durumunu kontrol et** oturumu ve itiraz sonucunu birlikte yeniler; yeni başvuru göndermez. Test: `npm --prefix client run test:e2e -- account-appeal.spec.js`; backend doğrulaması `python scripts/test-postgres.py` ile ayrı test DB'dedir. Yeni migration veya yapılandırma yoktur.
 

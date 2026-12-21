@@ -126,7 +126,7 @@ Garaj araç seçimi mevcut erişilebilir CollectionListPicker modalını kullan�
 ## Ana sayfadan sosyal akışa geçiş
 HomeCommunity.jsx ana sayfanın altında en çok üç onaylı paylaşımı, kısa metin ve varsa lazy görselle gösterir. Yazar bağlantısı profili, hikâye bağlantısı ilgili konuşmayı, Tümünü gör ise #community?tab=feed rotasını açar. Boş/hata/loading durumları gerçek veriye dayanır. Landing sayfasına sosyal/özel API erişimi eklenmez. Mobilde tek kolon, 720px üzerinde üç kolon ve tema token'ları kullanılır.
 
-Topluluk sekmeleri Senin İçin / Takip Ettiklerin / Keşfet adlarını kullanır; eski feed/following/explore URL değerleri korunur. Senin İçin en yeni onaylı paylaşımlardır; kişiselleştirme iddiası yoktur. Keşfet alt türleri Koleksiyoncular / Garajlar / Listeler; arama debounce ve her tür server pagination kullanır. Konular ve Paylaşımlarım erişimi korunur.
+Topluluk sekmeleri Akış / Takip Ettiklerin / Keşfet / Konular adlarını kullanır; eski feed/following/explore URL değerleri korunur. Akış en yeni onaylı paylaşımlardır; kişiselleştirme iddiası yoktur. Keşfet alt türleri Koleksiyoncular / Garajlar / Listeler; arama debounce ve her tür server pagination kullanır. Paylaşım oluştur alanı yalnız Akış ve Konular sekmelerinde görünür.
 
 Slider fotoğraf düzeltmesi: görsele uygulanan 1.3×/1.2× zoom ve fade maskeleri kaldırıldı. Desktop sağdaki %55 alanda, mobil tam genişlikte contain ve iç boşlukla gösterilir; araç/kartonet kırpılmaz, metin görselin üzerine binmez.
 
