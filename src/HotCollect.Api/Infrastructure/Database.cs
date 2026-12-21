@@ -46,7 +46,7 @@ public sealed class Database : IAsyncDisposable
         }
         await tx.CommitAsync(ct);
     }
-    public async Task EnsureUser(string user, CancellationToken ct, string? displayName = null)
+    public async Task EnsureUser(string user, CancellationToken ct, string? displayName = null, string? picture = null)
     {
         var shown = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
         if (shown is { Length: > 120 }) shown = shown[..120];
@@ -58,6 +58,9 @@ public sealed class Database : IAsyncDisposable
         // Writes only when the Google name is new or changed.
         if (shown is not null)
             await Execute(db, "UPDATE hotcollect.users SET display_name=@n WHERE id=@u AND account_status<>'Deleted' AND display_name IS DISTINCT FROM @n", ct, ("u", user), ("n", shown));
+        // Google avatar URL (already restricted to Google's image host) shown on community cards.
+        if (picture is not null)
+            await Execute(db, "UPDATE hotcollect.users SET picture_url=@p WHERE id=@u AND account_status<>'Deleted' AND picture_url IS DISTINCT FROM @p", ct, ("u", user), ("p", picture));
         await tx.CommitAsync(ct);
     }
     public static async Task EnsureGarage(NpgsqlConnection db,string user,CancellationToken ct)

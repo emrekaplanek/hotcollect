@@ -32,7 +32,7 @@ test("notification categories save separately from garage visibility", async ({
     else if (path.endsWith("/hot-points")) json = { total: 0 };
     return route.fulfill({ json });
   });
-  await page.goto("/#garage-settings");
+  await page.goto("/#profile");
   await page.getByText("Bildirim türleri", { exact: true }).click();
   await page
     .getByRole("switch", { name: "Beğeni ve takip", exact: true })

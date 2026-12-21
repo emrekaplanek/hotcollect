@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import PostComposer from "./PostComposer";
+import { PersonAvatar } from "./AccountMenu";
 import { request } from "../lib";
 import "../community.css";
 const sorts = [
@@ -32,20 +33,14 @@ function navigation() {
   const p = new URLSearchParams(location.hash.split("?")[1] || "");
   return { tab: p.get("tab") || "feed", topic: p.get("topic") || "" };
 }
-function Avatar({ name, small = false }) {
+function Avatar({ name, picture, small = false }) {
   return (
-    <span
+    <PersonAvatar
+      name={name}
+      picture={picture}
       className={"social-avatar" + (small ? " small" : "")}
-      aria-hidden="true"
-    >
-      {name
-        ?.trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((s) => s[0])
-        .join("")
-        .toLocaleUpperCase("tr-TR") || <Car size={20} />}
-    </span>
+      fallback={<Car size={20} />}
+    />
   );
 }
 function PageControls({ page, setPage, more }) {
@@ -69,7 +64,7 @@ export function GarageCard({ garage: g, currency }) {
         <span>HOTCOLLECT GARAJI</span>
       </div>
       <div className="social-garage-content">
-        <Avatar name={g.display_name} />
+        <Avatar name={g.display_name} picture={g.picture} />
         <h3>{g.display_name}</h3>
         <small className="social-handle">@{g.username}</small>
         <p className="social-garage-name">{g.name}</p>
@@ -122,7 +117,17 @@ export function TopicCard({ post, open }) {
   return (
     <article className="social-post">
       <header>
-        <Avatar name={post.author_name} />
+        {post.author_username ? (
+          <a
+            className="social-avatar-link"
+            href={"/u/" + post.author_username}
+            aria-label={(post.author_name || "Koleksiyoncu") + " profili"}
+          >
+            <Avatar name={post.author_name} picture={post.author_picture} />
+          </a>
+        ) : (
+          <Avatar name={post.author_name} picture={post.author_picture} />
+        )}
         <div>
           {post.author_slug ? (
             <a
@@ -207,7 +212,7 @@ export function TopicCard({ post, open }) {
   );
 }
 export default function SocialCommunity({ Forum, MyContent }) {
-  const { session, revision } = useApp();
+  const { session, revision, mine } = useApp();
   const initial = navigation();
   const [tab, setTab] = useState(initial.tab);
   const [compose, setCompose] = useState(false);
@@ -334,7 +339,10 @@ export default function SocialCommunity({ Forum, MyContent }) {
         <div className="social-timeline">
           {session.authenticated && (
             <section className="social-composer">
-              <Avatar name={own?.display_name || "Koleksiyoncu"} />
+              <Avatar
+                name={mine?.display_name || session.name}
+                picture={session.picture}
+              />
               <button onClick={() => setCompose(true)}>
                 Koleksiyon dünyasında neler var?
               </button>
@@ -354,7 +362,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
             <>
               <div className="social-section-heading">
                 <h2>Koleksiyoncuların gündemi</h2>
-                <span>En yeni onaylı paylaşımlar</span>
+                <span>En yeni paylaşımlar</span>
               </div>
               <Resource state={posts}>
                 {(d) => (
@@ -377,13 +385,15 @@ export default function SocialCommunity({ Forum, MyContent }) {
                           Yeni bulduğun bir aracı, tamamladığın bir seriyi veya
                           koleksiyon hikâyeni konuşalım.
                         </p>
-                        <button
-                          className="primary"
-                          onClick={() => change("topics")}
-                        >
-                          <Plus size={18} />
-                          İlk konuyu aç
-                        </button>
+                        {session.authenticated && (
+                          <button
+                            className="primary"
+                            onClick={() => setCompose(true)}
+                          >
+                            <Plus size={18} />
+                            İlk paylaşımı oluştur
+                          </button>
+                        )}
                       </section>
                     )}
                     <PageControls
@@ -578,7 +588,10 @@ export default function SocialCommunity({ Forum, MyContent }) {
         <aside className="social-rail">
           <section className="social-rail-card social-profile-card">
             <div className="social-profile-top">
-              <Avatar name={own?.display_name || "Koleksiyoncu"} />
+              <Avatar
+                name={mine?.display_name || own?.display_name || "Koleksiyoncu"}
+                picture={session.authenticated ? session.picture : null}
+              />
               <div>
                 <h2>Senin profilin</h2>
                 <small>Koleksiyonunun sosyal yüzü</small>
@@ -590,7 +603,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
             </p>
             <a
               className="button"
-              href={session.authenticated ? "#garage-settings" : "/auth/google"}
+              href={session.authenticated ? "#profile" : "/auth/google"}
             >
               <Settings size={16} />
               {session.authenticated ? "Profilimi düzenle" : "Topluluğa katıl"}
@@ -613,7 +626,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
                   href={"/u/" + g.username}
                   key={g.public_id}
                 >
-                  <Avatar small name={g.display_name} />
+                  <Avatar small name={g.display_name} picture={g.picture} />
                   <span>
                     <strong>{g.display_name}</strong>
                     <small>@{g.username}</small>
@@ -632,8 +645,9 @@ export default function SocialCommunity({ Forum, MyContent }) {
             <ShieldCheck size={22} />
             <h2>Ortak tutkuya saygı.</h2>
             <p>
-              Hikâyeni paylaş, kişisel bilgileri koru. Konu ve yorumlar
-              yayımlanmadan önce incelenir.
+              Hikâyeni paylaş, kişisel bilgileri koru. Paylaşım ve yorumlar
+              hemen yayımlanır; uygunsuz içerik otomatik engellenir, şikâyet
+              edilenleri moderatörler inceler.
             </p>
             <a href="#help">
               Topluluk ve gizlilik rehberi <ArrowUpRight size={14} />

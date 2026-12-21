@@ -1,7 +1,11 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
+import { Skeleton } from "../components";
 import { useApp, useResource, Resource, go } from "../App";
 import { AccountStanding } from "./AccessManagement";
 import { request, statuses } from "../lib";
+const ProfileSettings = lazy(() =>
+  import("./Community").then((m) => ({ default: m.ProfileSettings })),
+);
 export default function Profile() {
   const { session, theme, setTheme, act, busy, loadSession, revision } =
     useApp();
@@ -16,7 +20,7 @@ export default function Profile() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Profil</h1>
+          <h1>Ayarlarım</h1>
           <p>{session.name}</p>
           {session.email && <small>{session.email}</small>}
           {session.admin && <p className="status-badge">Yönetici hesabı</p>}
@@ -42,7 +46,7 @@ export default function Profile() {
             <Resource state={history}>
               {(data) => (
                 <>
-                  {data.items.length ? (
+                  {data.items?.length ? (
                     <ul>
                       {data.items.map((entry, i) => (
                         <li key={i}>
@@ -93,7 +97,7 @@ export default function Profile() {
           <h2>Garajın</h2>
           <div className="stack">
             {[
-              ["garage-settings", "Garajım ve Paylaşım"],
+              ["garage-settings", "Garaj ayarları"],
               ["community", "Topluluk"],
               ["community-moderation", "Topluluk moderasyonu"],
               ["lists", "Listelerim"],
@@ -178,6 +182,11 @@ export default function Profile() {
           )}
         </section>
       </div>
+      <section className="profile-settings">
+        <Suspense fallback={<Skeleton />}>
+          <ProfileSettings />
+        </Suspense>
+      </section>
       <section>
         <h2>Fotoğraflarım ve paylaşım izinlerim</h2>
         <Resource state={photos}>

@@ -31,16 +31,26 @@ public class CommunityTests
         await owner.PutAsJsonAsync("/api/v1/community/mine",p with{Slug="changed-"+suffix,Version=3});Assert.Equal(HttpStatusCode.NotFound,(await guest.GetAsync("/api/v1/community/garages/"+id)).StatusCode);
         Assert.Equal(0,f.Analyzer.Calls);
     }
-    [PostgresFact] public async Task ContentNeedsReviewAndEditsInvalidateApproval()
+    [PostgresFact] public async Task TextPublishesAtOnceProfanityIsBlockedAndRemovedEditsNeedReview()
     {
         using var f=new MvpFactory();using var author=f.Client();using var admin=f.Client("test-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();var p=Profile(Guid.NewGuid().ToString("N"),true);await author.PutAsJsonAsync("/api/v1/community/mine",p);var garage=await PublicId(author);
         var created=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Çok güzel bir koleksiyon.",Garage:garage));Assert.Equal(HttpStatusCode.OK,created.StatusCode);var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
-        async Task<JsonArray> Comments()=> (await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?garage="+garage))!["items"]!.AsArray();Assert.Empty(await Comments());
-        Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Published","İncelendi",1))).StatusCode);Assert.Single(await Comments());
-        Assert.Equal(HttpStatusCode.OK,(await author.PutAsJsonAsync("/api/v1/community/content/"+id,new CommunityTextInput("Comment","Yeni düzenleme.",Garage:garage,Version:2))).StatusCode);Assert.Empty(await Comments());
-        Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Published","Eski karar",1))).StatusCode);
+        async Task<JsonArray> Comments()=> (await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?garage="+garage))!["items"]!.AsArray();Assert.Single(await Comments());
+        Assert.Equal(HttpStatusCode.BadRequest,(await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Siiiktir git buradan.",Garage:garage))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,(await author.PutAsJsonAsync("/api/v1/community/content/"+id,new CommunityTextInput("Comment","Yeni düzenleme.",Garage:garage,Version:1))).StatusCode);
+        var comments=await Comments();Assert.Single(comments);Assert.Equal("Yeni düzenleme.",(string)comments[0]!["body"]!);
+        Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Removed","Kural ihlali",2))).StatusCode);Assert.Empty(await Comments());
+        Assert.Equal(HttpStatusCode.OK,(await author.PutAsJsonAsync("/api/v1/community/content/"+id,new CommunityTextInput("Comment","Düzelttim.",Garage:garage,Version:3))).StatusCode);Assert.Empty(await Comments());
         Assert.Equal(HttpStatusCode.Forbidden,(await author.GetAsync("/api/v1/community/moderation")).StatusCode);
     }
+    [Theory]
+    [InlineData("Bu araç sıkıştırılmış kutuda geldi.",false)]
+    [InlineData("I got a pic of the Mk2 Golf.",false)]
+    [InlineData("Sık sık pazara gidiyorum.",false)]
+    [InlineData("s.i.k.t.i.r",true)]
+    [InlineData("AMK ne güzel",true)]
+    [InlineData("orospu çocuğu",true)]
+    public void ProfanityFilterAvoidsCommonWords(string text,bool blocked)=>Assert.Equal(blocked,CommunityRules.Profane(text));
     [PostgresFact] public async Task AuthoritativeAccessRevokesOldAdminAndProtectedOwnerCannotBeTargeted()
     {
         using var f=new MvpFactory();using var admin=f.Client("test-access-admin-"+Guid.NewGuid(),true);using var user=f.Client();await user.GetAsync("/api/v1/session");await admin.GetAsync("/api/v1/session");

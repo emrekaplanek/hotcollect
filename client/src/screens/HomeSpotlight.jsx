@@ -69,7 +69,9 @@ export default function HomeSpotlight() {
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [hovered, setHovered] = useState(false);
+  // Only keyboard focus inside the carousel holds it; a resting mouse pointer does not,
+  // so the slides start turning as soon as the home page opens.
+  const [focused, setFocused] = useState(false);
   useEffect(() => {
     const m = matchMedia("(prefers-reduced-motion: reduce)");
     const changed = () => setReduced(m.matches);
@@ -77,12 +79,12 @@ export default function HomeSpotlight() {
     return () => m.removeEventListener("change", changed);
   }, []);
   useEffect(() => {
-    if (slides.length < 2 || paused || reduced || hovered) return;
+    if (slides.length < 2 || paused || focused) return;
     const timer = setInterval(() => {
       if (!document.hidden) setIndex((i) => (i + 1) % slides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [slides.length, paused, reduced, hovered]);
+  }, [slides.length, paused, focused]);
   const current = slides[index % Math.max(1, slides.length)];
   useEffect(() => {
     if (index >= slides.length) setIndex(0);
@@ -116,11 +118,11 @@ export default function HomeSpotlight() {
       className={"home-spotlight " + selection.tone}
       aria-roledescription="karusel"
       aria-label="2027 nadir araç vitrini"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setHovered(true)}
+      onFocusCapture={(e) => {
+        if (e.target.matches?.(":focus-visible")) setFocused(true);
+      }}
       onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setHovered(false);
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
       <div className="spotlight-topline">
@@ -151,7 +153,7 @@ export default function HomeSpotlight() {
       >
         <div
           className="spotlight-copy"
-          aria-live={paused || reduced ? "polite" : "off"}
+          aria-live={paused ? "polite" : "off"}
           aria-atomic="true"
         >
           <span className="spotlight-rarity">{selection.label}</span>
@@ -218,20 +220,18 @@ export default function HomeSpotlight() {
           })}
         </div>
         <div className="spotlight-controls">
-          {!reduced && (
-            <button
-              className="icon-button"
-              aria-label={
-                paused ? "Otomatik geçişi başlat" : "Otomatik geçişi durdur"
-              }
-              onClick={() => {
-                setPaused(!paused);
-                if (paused) setHovered(false);
-              }}
-            >
-              {paused ? <Play size={18} /> : <Pause size={18} />}
-            </button>
-          )}
+          <button
+            className="icon-button"
+            aria-label={
+              paused ? "Otomatik geçişi başlat" : "Otomatik geçişi durdur"
+            }
+            onClick={() => {
+              setPaused(!paused);
+              if (paused) setFocused(false);
+            }}
+          >
+            {paused ? <Play size={18} /> : <Pause size={18} />}
+          </button>
           <button
             className="icon-button"
             disabled={slides.length < 2}
@@ -240,7 +240,7 @@ export default function HomeSpotlight() {
           >
             <ChevronLeft size={22} />
           </button>
-          <span aria-live={paused || reduced ? "polite" : "off"}>
+          <span aria-live={paused ? "polite" : "off"}>
             {String(index + 1).padStart(2, "0")} /{" "}
             {String(slides.length).padStart(2, "0")}
           </span>

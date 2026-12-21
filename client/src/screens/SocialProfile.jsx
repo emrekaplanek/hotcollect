@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { PersonAvatar } from "./AccountMenu";
 import { Car, Plus, Settings, Layers, Share2, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
@@ -126,19 +127,26 @@ function ProfileBody({ profile: p }) {
           <span>HOTCOLLECT • KOLEKSİYONCU PROFİLİ</span>
         </div>
         <div className="profile-identity">
-          <div className="social-avatar">
-            {p.display_name?.slice(0, 2).toLocaleUpperCase("tr")}
-          </div>
+          <PersonAvatar
+            name={p.display_name}
+            picture={p.picture}
+            className="social-avatar"
+          />
           <div>
             <h1>{p.display_name}</h1>
             <p>@{p.username}</p>
           </div>
           <div className="actions">
             {owned ? (
-              <a className="button" href="/#garage-settings">
-                <Settings size={18} />
-                Profil ve garajlar
-              </a>
+              <>
+                <a className="button" href="/#profile">
+                  <Settings size={18} />
+                  Profili düzenle
+                </a>
+                <a className="button" href="/#garage-settings">
+                  Garaj ayarları
+                </a>
+              </>
             ) : (
               <button
                 disabled={busy}
@@ -479,12 +487,11 @@ function SpaceLists({ g }) {
   );
 }
 export function GarageManager() {
-  const { revision, act, busy, lists } = useApp();
+  const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource(api + "/spaces?page=" + page, revision);
   const mine = useResource(api + "/mine", revision);
-  const [edit, setEdit] = useState(null),
-    [listSpace, setListSpace] = useState({});
+  const [edit, setEdit] = useState(null);
   return (
     <section className="panel garage-manager">
       <div className="page-heading">
@@ -548,47 +555,6 @@ export function GarageManager() {
               ))}
             </div>
             <Pager page={page} set={setPage} more={d.hasMore} />
-            <h3>Listeleri garajlara bağla</h3>
-            {lists.map((l) => (
-              <label key={l.id}>
-                {l.name}
-                <select
-                  aria-label={l.name + " garajı"}
-                  value={
-                    listSpace[l.id] ??
-                    mine.data?.public_lists?.find((x) => x.id === l.id)
-                      ?.space_id ??
-                    ""
-                  }
-                  onChange={async (e) => {
-                    const value = e.target.value;
-                    if (
-                      await act(
-                        () =>
-                          request(
-                            api + `/lists/${l.id}/space`,
-                            { space: value || null },
-                            "PUT",
-                          ),
-                        "Liste bağlantısı kaydedildi.",
-                      )
-                    )
-                      setListSpace({ ...listSpace, [l.id]: value });
-                  }}
-                >
-                  <option value="">Yalnız profilde</option>
-                  {d.items.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <small>
-              Bağlamak listeyi yayımlamaz. Aşağıdaki liste görünürlüğünden
-              ayrıca izin ver.
-            </small>
           </>
         )}
       </Resource>

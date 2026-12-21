@@ -137,7 +137,8 @@ test("explicit private preference is preserved and financial details stay privat
   page,
 }) => {
   await mock(page);
-  await page.goto("/#garage-settings");
+  // Profile visibility and sharing moved from garage settings to "Ayarlarım".
+  await page.goto("/#profile");
   await expect(
     page.getByRole("button", { name: /Özel.*Profilin keşifte/ }),
   ).toHaveAttribute("aria-pressed", "true");

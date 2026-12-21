@@ -2,6 +2,7 @@ import React from "react";
 import { MessageCircle, ArrowUpRight, Users } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import "../community.css";
+import { PersonAvatar } from "./AccountMenu";
 export default function HomeCommunity() {
   const { revision } = useApp();
   const state = useResource(
@@ -26,6 +27,27 @@ export default function HomeCommunity() {
               {d.items.map((p) => (
                 <article className="home-community-card" key={p.id}>
                   <header>
+                    {p.author_username ? (
+                      <a
+                        className="social-avatar-link"
+                        href={"/u/" + p.author_username}
+                        aria-label={
+                          (p.author_name || "Koleksiyoncu") + " profili"
+                        }
+                      >
+                        <PersonAvatar
+                          name={p.author_name}
+                          picture={p.author_picture}
+                          className="social-avatar small"
+                        />
+                      </a>
+                    ) : (
+                      <PersonAvatar
+                        name={p.author_name}
+                        picture={p.author_picture}
+                        className="social-avatar small"
+                      />
+                    )}
                     {p.author_username ? (
                       <a href={"/u/" + p.author_username}>{p.author_name}</a>
                     ) : (

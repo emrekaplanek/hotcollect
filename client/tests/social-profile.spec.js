@@ -138,11 +138,11 @@ test("photo publication requires explicit consent and sends one moderation submi
     ),
   });
   await expect(
-    dialog.getByRole("button", { name: "İncelemeye gönder" }),
+    dialog.getByRole("button", { name: "Gönder", exact: true }),
   ).toBeDisabled();
   expect(writes).toHaveLength(0);
   await dialog.getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "İncelemeye gönder" }).click();
+  await dialog.getByRole("button", { name: "Gönder", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({

@@ -48,7 +48,7 @@ public static class MvpEndpoints
             return Results.File(bytes, "image/webp");
         });
         var api = app.MapGroup("/api/v1").RequireAuthorization();
-        api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted, context.HttpContext.User.FindFirstValue(ClaimTypes.Name)); return await next(context); });
+        api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted, context.HttpContext.User.FindFirstValue(ClaimTypes.Name), GooglePicture(context.HttpContext.User.FindFirstValue("picture"))); return await next(context); });
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });
         api.MapGet("/access/founder",(ClaimsPrincipal u,AccessService s,CancellationToken ct)=>s.Founder(u,ct));
         api.MapGet("/access/users", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,false,ct,from,to,visibility));

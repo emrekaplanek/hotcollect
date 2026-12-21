@@ -23,7 +23,9 @@ test("only the owner sees switching and can return", async ({ page }) => {
     });
   });
   await page.goto("/#profile");
-  await expect(page.getByText("Oturumu Kapat")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Oturumu Kapat", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Yerel geliştirme profilleri")).toHaveCount(0);
   owner = true;
   await page.reload();

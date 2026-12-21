@@ -36,6 +36,11 @@ import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
 import GettingStarted from "./screens/GettingStarted";
+import {
+  AccountMenu,
+  GarageQuickPick,
+  UsernameSetup,
+} from "./screens/AccountMenu";
 const Community = lazy(() => import("./screens/Community"));
 const PublicGarage = lazy(() => import("./screens/SocialProfile"));
 const GarageSettings = lazy(() =>
@@ -129,7 +134,7 @@ const nav = [
   ["stats", "İstatistikler", ChartNoAxesCombined],
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
-  ["profile", "Profil ve Ayarlar", User],
+  ["profile", "Ayarlarım", User],
   ["help", "Yardım ve Gizlilik", Library],
 ];
 // Earned Hot Points beside the theme button; hidden until the user has at least one.
@@ -232,8 +237,8 @@ function AppScreens() {
     [revision, setRevision] = useState(0),
     [busy, setBusy] = useState(false),
     [listPicker, setListPicker] = useState(null),
-    [collecting, setCollecting] = useState(null);
-  const [avatarFailed, setAvatarFailed] = useState(false);
+    [collecting, setCollecting] = useState(null),
+    [collectSpaces, setCollectSpaces] = useState([]);
   const [comparisonIds, setComparisonIds] = useState([]),
     [comparing, setComparing] = useState(false);
   // Account switches must never carry another account's UI selection.
@@ -297,10 +302,24 @@ function AppScreens() {
     const t = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(t);
   }, [toast]);
-  const lists = useResource(
-    session?.authenticated ? "/lists" : "/session",
+  const signedIn =
+    session?.authenticated &&
+    (!session.accountStatus || session.accountStatus === "Active");
+  const lists = useResource(signedIn ? "/lists" : "/session", revision);
+  // Own profile: @username for the account menu and the first-sign-in step.
+  const mine = useResource(signedIn ? "/community/mine" : "/session", revision);
+  const spaces = useResource(
+    signedIn && collecting ? "/community/spaces?page=1" : "/session",
     revision,
   );
+  useEffect(() => setCollectSpaces([]), [collecting]);
+  async function signOut() {
+    await act(async () => {
+      await request("/logout", {});
+      await loadSession();
+      go("home");
+    });
+  }
   async function act(fn, message) {
     if (busy) return;
     setBusy(true);
@@ -337,6 +356,7 @@ function AppScreens() {
     act,
     busy,
     lists: lists.data || [],
+    mine: signedIn ? mine.data : null,
     wish,
     open,
     chooseList: setListPicker,
@@ -408,6 +428,27 @@ function AppScreens() {
             {toast}
           </div>
         )}
+      </Context.Provider>
+    );
+  if (signedIn && !mine.data && mine.loading)
+    return (
+      <main className="signin">
+        <h1>
+          <Logo className="logo-signin" />
+        </h1>
+        <Skeleton />
+      </main>
+    );
+  if (signedIn && mine.data && !mine.loading && mine.data.generated === true)
+    return (
+      <Context.Provider value={value}>
+        <UsernameSetup
+          signOut={signOut}
+          done={async () => {
+            refresh();
+            go("home");
+          }}
+        />
       </Context.Provider>
     );
   if (!session.authenticated)
@@ -482,23 +523,12 @@ function AppScreens() {
                 admin={session.admin || session.moderator}
                 mobile
               />
-              <a
-                className="avatar"
-                href="#profile"
-                aria-label="Profil ve Ayarlar"
-                title="Profil ve Ayarlar"
-              >
-                {session.picture && !avatarFailed ? (
-                  <img
-                    src={session.picture}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarFailed(true)}
-                  />
-                ) : (
-                  session.name?.slice(0, 1).toLocaleUpperCase("tr-TR") || "K"
-                )}
-              </a>
+              <AccountMenu
+                session={session}
+                mine={mine.data}
+                signOut={signOut}
+                busy={busy}
+              />
             </div>
           </header>
           <main
@@ -642,22 +672,36 @@ function AppScreens() {
               <InstanceForm
                 busy={busy}
                 submit={async (instance) => {
+                  const chosen = collectSpaces;
                   if (
                     await act(
-                      () =>
-                        request("/collection", {
+                      async () => {
+                        await request("/collection", {
                           variantId: collecting.variant_id,
                           instance,
                           addCopy: Boolean(
                             collecting.owned || collecting.quantity,
                           ),
-                        }),
-                      "Aracın garajına eklendi.",
+                        });
+                        for (const id of chosen)
+                          await request(`/community/spaces/${id}/members`, {
+                            variantIds: [collecting.variant_id],
+                          });
+                      },
+                      chosen.length
+                        ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
+                        : "Araç koleksiyonuna eklendi.",
                     )
                   )
                     setCollecting(null);
                 }}
-              />
+              >
+                <GarageQuickPick
+                  spaces={spaces.data?.items}
+                  selected={collectSpaces}
+                  setSelected={setCollectSpaces}
+                />
+              </InstanceForm>
             </Suspense>
           </Modal>
         )}

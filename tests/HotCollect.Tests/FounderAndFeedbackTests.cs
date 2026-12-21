@@ -51,15 +51,15 @@ public class FounderAndFeedbackTests
         var search=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=CFH97&withImage=true");Assert.Equal(2,search!["items"]!.AsArray().Count);
         var facets=await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/facets");var years=facets!["release_year"]!.AsArray().Select(v=>int.Parse((string)v!["value"]!)).ToArray();Assert.Equal(years.OrderDescending(),years);
     }
-    [PostgresFact]public async Task ApprovedResponsesNotifyOnceAndPrivateOrRemovedContentDisappears()
+    [PostgresFact]public async Task PublishedResponsesNotifyOnceAndPrivateOrRemovedContentDisappears()
     {
         using var f=new MvpFactory();using var owner=f.Client();using var author=f.Client("reply-"+Guid.NewGuid());using var admin=f.Client("mod-"+Guid.NewGuid(),true);
         var profile=await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/mine");var id=(Guid)profile!["public_id"]!;
         var input=new GarageInput((string)profile["username"]!,(string)profile["slug"]!,"Collector","Garage","","",true,false,false,false,false,false,true,true,[],0);
         (await owner.PutAsJsonAsync("/api/v1/community/mine",input)).EnsureSuccessStatusCode();
         var post=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Harika koleksiyon",Garage:id));post.EnsureSuccessStatusCode();var content=(Guid)(await post.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
-        async Task<JsonArray> Notices()=>(await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/notices"))!["items"]!.AsArray();Assert.Empty(await Notices());
-        (await admin.PutAsJsonAsync("/api/v1/community/moderation/"+content,new CommunityDecision("Published","Kontrol edildi",1))).EnsureSuccessStatusCode();Assert.Single(await Notices());
+        // Comments publish at once and notify the garage owner exactly once.
+        async Task<JsonArray> Notices()=>(await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/notices"))!["items"]!.AsArray();Assert.Single(await Notices());
         Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+content,new CommunityDecision("Published","Tekrar",1))).StatusCode);Assert.Single(await Notices());
         (await owner.PutAsJsonAsync("/api/v1/community/mine",input with{Public=false,Version=1})).EnsureSuccessStatusCode();Assert.Empty(await Notices());
         Assert.Equal(0,f.Analyzer.Calls);

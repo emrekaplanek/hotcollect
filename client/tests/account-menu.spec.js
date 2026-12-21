@@ -1,0 +1,162 @@
+import { test, expect } from "@playwright/test";
+const variant = "00000000-0000-0000-0000-000000000312",
+  space = "00000000-0000-0000-0000-000000000313",
+  post = "00000000-0000-0000-0000-000000000314";
+async function mock(page, { generated = false } = {}) {
+  const writes = [];
+  let named = !generated;
+  await page.route("**/api/v1/**", (route) => {
+    const r = route.request(),
+      url = new URL(r.url()),
+      p = url.pathname;
+    if (r.method() !== "GET") {
+      writes.push({ path: p, method: r.method(), body: r.postDataJSON() });
+      if (p.endsWith("/mine/username")) named = true;
+      return route.fulfill(
+        p === "/api/v1/collection"
+          ? { json: { id: variant } }
+          : { status: 204 },
+      );
+    }
+    let json = [];
+    if (p.endsWith("/session"))
+      json = {
+        authenticated: true,
+        name: "Sema Test",
+        accountStatus: "Active",
+        publicId: "00000000-0000-0000-0000-000000000399",
+      };
+    else if (p === "/api/v1/community/mine")
+      json = {
+        username: named ? "sema-garaj" : "hc-123",
+        slug: named ? "sema-garaj" : "hc-123",
+        display_name: "Sema",
+        name: "Mini Garajım",
+        public: true,
+        generated: !named,
+        version: 1,
+        featured: [],
+        public_lists: [],
+      };
+    else if (p === "/api/v1/community/spaces")
+      json = {
+        items: [{ id: space, name: "JDM Rafı", public: true, vehicles: 2 }],
+        hasMore: false,
+        page: 1,
+      };
+    else if (p === "/api/v1/community/content")
+      json = {
+        items: [
+          {
+            id: post,
+            kind: "Topic",
+            title: "Yeni rafım",
+            body: "Japon klasikleri.",
+            author_name: "Emre",
+            author_username: "emre94",
+            author_slug: "emre94",
+            created_at: "2026-12-20T10:00:00Z",
+            likes: 0,
+          },
+        ],
+        hasMore: false,
+        page: 1,
+      };
+    else if (p === "/api/v1/catalog")
+      json = {
+        items: [{ variant_id: variant, catalog: { title: "Test Skyline" } }],
+        total: 1,
+      };
+    else if (p.endsWith("/hot-points")) json = { total: 0 };
+    else if (p.includes("/collection") || p.includes("/explore"))
+      json = { items: [], hasMore: false, page: 1, total: 0 };
+    return route.fulfill({ json });
+  });
+  return writes;
+}
+test("first sign-in asks for a username before anything else", async ({
+  page,
+}) => {
+  const writes = await mock(page, { generated: true });
+  await page.goto("/#collection");
+  await expect(
+    page.getByRole("heading", { name: "Kullanıcı adını belirle" }),
+  ).toBeVisible();
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await page.getByLabel("Kullanıcı adı").fill("@sema-garaj");
+  await page.getByRole("button", { name: "Devam et" }).click();
+  await expect(page.getByRole("heading", { name: "Ana Sayfa" })).toBeVisible();
+  expect(writes).toEqual([
+    {
+      path: "/api/v1/community/mine/username",
+      method: "PUT",
+      body: { username: "sema-garaj" },
+    },
+  ]);
+});
+test("avatar menu links profile, settings, garage settings and sign-out", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/#collection");
+  await page.getByLabel("Hesap menüsü").click();
+  const menu = page.locator(".account-menu [role=menu]");
+  await expect(menu.getByRole("menuitem", { name: "Profil" })).toHaveAttribute(
+    "href",
+    "/u/sema-garaj",
+  );
+  await expect(
+    menu.getByRole("menuitem", { name: "Ayarlarım" }),
+  ).toHaveAttribute("href", "#profile");
+  await expect(
+    menu.getByRole("menuitem", { name: "Garaj ayarları" }),
+  ).toHaveAttribute("href", "#garage-settings");
+  await expect(
+    menu.getByRole("menuitem", { name: "Oturumu kapat" }),
+  ).toBeVisible();
+  await page.goto("/#garage-settings");
+  await expect(
+    page.getByRole("heading", { name: "Garaj ayarları", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("Profil görünürlüğü")).toHaveCount(0);
+  await expect(page.getByText("Liste paylaşımı")).toHaveCount(0);
+});
+test("topics have no inline new-topic form and authors open their profile", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/#community?tab=topics");
+  await expect(page.getByText("Yeni rafım").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Konu aç" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: /Emre/ }).first(),
+  ).toHaveAttribute("href", "/u/emre94");
+  const search = page.getByRole("searchbox", { name: "Toplulukta ara" });
+  const icon = page.locator(".social-search svg");
+  const [a, b] = [await search.boundingBox(), await icon.boundingBox()];
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(8);
+});
+test("adding to the collection can also add to chosen garages", async ({
+  page,
+}) => {
+  const writes = await mock(page);
+  await page.goto("/#catalog");
+  await page
+    .getByRole("button", { name: /Koleksiyon|ekle/i })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: /JDM Rafı/ }).check();
+  await dialog
+    .getByRole("button", { name: /Ekle|Kaydet/ })
+    .last()
+    .click();
+  const saved = () => writes.filter((w) => !w.path.includes("local-images"));
+  await expect.poll(() => saved().length).toBe(2);
+  expect(saved()[0].path).toBe("/api/v1/collection");
+  expect(saved()[1]).toEqual({
+    path: `/api/v1/community/spaces/${space}/members`,
+    method: "POST",
+    body: { variantIds: [variant] },
+  });
+});

@@ -6,6 +6,7 @@ import { Modal, Skeleton } from "../components";
 import "../community.css";
 import SocialCommunity from "./SocialCommunity";
 import { GarageManager } from "./SocialProfile";
+import { PersonAvatar } from "./AccountMenu";
 const path = "/community";
 const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 function Pages({ page, setPage, more }) {
@@ -43,8 +44,6 @@ export async function shareGarage(url, notify) {
   }
 }
 export function GarageSettings() {
-  const { revision, act, busy, notify, lists } = useApp();
-  const state = useResource(path + "/mine", revision);
   return (
     <>
       <div className="page-heading">
@@ -52,24 +51,31 @@ export function GarageSettings() {
           <a className="back-link" href="#collection">
             ← Koleksiyonum
           </a>
-          <h1>Profil ve garaj ayarları</h1>
+          <h1>Garaj ayarları</h1>
         </div>
-        <a href="#community">Topluluk →</a>
+        <a href="#profile">Profil ve paylaşım ayarları →</a>
       </div>
       <GarageManager />
-      <Resource state={state}>
-        {(d) => (
-          <GarageForm
-            key={d.version || 0}
-            data={d}
-            act={act}
-            busy={busy}
-            notify={notify}
-            lists={lists}
-          />
-        )}
-      </Resource>
     </>
+  );
+}
+// Profile, visibility, sharing, notifications and list sharing: shown on "Ayarlarım".
+export function ProfileSettings() {
+  const { revision, act, busy, notify, lists } = useApp();
+  const state = useResource(path + "/mine", revision);
+  return (
+    <Resource state={state}>
+      {(d) => (
+        <GarageForm
+          key={d.version || 0}
+          data={d}
+          act={act}
+          busy={busy}
+          notify={notify}
+          lists={lists}
+        />
+      )}
+    </Resource>
   );
 }
 const fields = {
@@ -105,6 +111,8 @@ function GarageForm({ data, act, busy, notify, lists }) {
   const [ids, setIds] = useState(form.featured.join(", "));
   const [picking, setPicking] = useState(false);
   const [listPreview, setListPreview] = useState(null);
+  const [listSpace, setListSpace] = useState({});
+  const spaces = useResource(path + "/spaces?page=1");
   const url = location.origin + "/u/" + form.username;
   return (
     <>
@@ -125,10 +133,11 @@ function GarageForm({ data, act, busy, notify, lists }) {
                 },
                 "PUT",
               ),
-            "Garaj ayarların kaydedildi.",
+            "Profil ayarların kaydedildi.",
           );
         }}
       >
+        <h2>Profil ve paylaşım</h2>
         <p>
           Profilini kimlerin göreceğini seç. Koleksiyonun özel, garajların
           seçtiğin araçlardan oluşur.
@@ -149,7 +158,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
             />
           </label>
         ))}
-        <details>
+        <details open>
           <summary>Profil ayrıntıları</summary>
           <label>
             Kullanıcı adı
@@ -283,7 +292,10 @@ function GarageForm({ data, act, busy, notify, lists }) {
       <BlockedAccounts />
       <section className="panel">
         <h2>Liste paylaşımı</h2>
-        <p>Garajın da açık olduğunda seçtiğin liste görünür olur.</p>
+        <p>
+          Profilin açık olduğunda paylaştığın liste görünür. İstersen listeyi
+          bir garajına bağlayabilirsin; bağlamak listeyi yayımlamaz.
+        </p>
         {lists.map((l) => (
           <div className="community-list-row" key={l.id}>
             <span>
@@ -292,6 +304,37 @@ function GarageForm({ data, act, busy, notify, lists }) {
                 ? "Açık"
                 : "Özel"}
             </span>
+            <select
+              aria-label={l.name + " garajı"}
+              disabled={busy}
+              value={
+                listSpace[l.id] ??
+                data.public_lists?.find((x) => x.id === l.id)?.space_id ??
+                ""
+              }
+              onChange={async (e) => {
+                const value = e.target.value;
+                if (
+                  await act(
+                    () =>
+                      request(
+                        path + `/lists/${l.id}/space`,
+                        { space: value || null },
+                        "PUT",
+                      ),
+                    "Liste bağlantısı kaydedildi.",
+                  )
+                )
+                  setListSpace({ ...listSpace, [l.id]: value });
+              }}
+            >
+              <option value="">Yalnız profilde</option>
+              {spaces.data?.items?.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
             <button disabled={busy} onClick={() => setListPreview(l)}>
               Paylaş
             </button>
@@ -780,10 +823,31 @@ export function Forum({ garage = null, owned = false }) {
             {d.items.length === 0 && <p>Henüz yayımlanmış paylaşım yok.</p>}
             {d.items.map((c) => (
               <article className="panel community-text" key={c.id}>
-                <small>
-                  {c.author_name} ·{" "}
-                  {new Date(c.created_at).toLocaleDateString("tr-TR")}
-                </small>
+                <div className="community-author">
+                  {c.author_username ? (
+                    <a href={"/u/" + c.author_username}>
+                      <PersonAvatar
+                        name={c.author_name}
+                        picture={c.author_picture}
+                        className="social-avatar small"
+                      />
+                      <strong>{c.author_name}</strong>
+                      <small>@{c.author_username}</small>
+                    </a>
+                  ) : (
+                    <span>
+                      <PersonAvatar
+                        name={c.author_name}
+                        picture={c.author_picture}
+                        className="social-avatar small"
+                      />
+                      <strong>{c.author_name || "Koleksiyoncu"}</strong>
+                    </span>
+                  )}
+                  <small>
+                    {new Date(c.created_at).toLocaleDateString("tr-TR")}
+                  </small>
+                </div>
                 <h3>{c.title}</h3>
                 <p>{c.body}</p>
                 {c.has_image && (
@@ -816,7 +880,7 @@ export function Forum({ garage = null, owned = false }) {
           </>
         )}
       </Resource>
-      {session.authenticated ? (
+      {!parent && !garage ? null : session.authenticated ? (
         <form
           className="panel community-form"
           onSubmit={async (e) => {
@@ -829,7 +893,7 @@ export function Forum({ garage = null, owned = false }) {
                   title: parent || garage ? "" : title,
                   ...(parent ? { parent } : garage ? { garage } : { category }),
                 }),
-              "İnceleme bekliyor. Onaylandığında yayımlanacak.",
+              parent ? "Yanıtın yayımlandı." : "Yorumun yayımlandı.",
             );
             if (ok) {
               setBody("");
@@ -866,9 +930,8 @@ export function Forum({ garage = null, owned = false }) {
             disabled={busy || (!parent && !garage && !category)}
             className="primary"
           >
-            İncelemeye gönder
+            Gönder
           </button>
-          <a href="/#garage-settings">Takma adımı düzenle</a>
         </form>
       ) : (
         <p>Paylaşım yapmak için giriş yap.</p>
@@ -1017,7 +1080,9 @@ function MyContent() {
                       },
                       "PUT",
                     ),
-                  "Düzenleme incelemeye gönderildi.",
+                  edit.status === "Rejected" || edit.status === "Removed"
+                    ? "Düzenleme incelemeye gönderildi."
+                    : "Düzenleme kaydedildi.",
                 )
               )
                 setEdit(null);
@@ -1055,8 +1120,13 @@ function MyContent() {
                 Fotoğrafı kaldır ve paylaşım iznini geri çek
               </label>
             )}
-            <p>Yeniden onaylanana kadar paylaşım gizlenir.</p>
-            <button disabled={busy}>İncelemeye gönder</button>
+            {(edit.status === "Rejected" || edit.status === "Removed") && (
+              <p>
+                Moderatörün kaldırdığı içerik yeniden onaylanana kadar gizli
+                kalır.
+              </p>
+            )}
+            <button disabled={busy}>Kaydet</button>
           </form>
         </Modal>
       )}

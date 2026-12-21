@@ -38,7 +38,9 @@ export default function PostComposer({
                     form.category || "00000000-0000-0000-0000-000000000102",
                   image,
                 }),
-              "Paylaşımın incelemeye gönderildi.",
+              image
+                ? "Paylaşımın gönderildi; fotoğraf incelendikten sonra yayımlanacak."
+                : "Paylaşımın yayımlandı.",
             )
           )
             close();
@@ -152,7 +154,10 @@ export default function PostComposer({
         )}
         {error && <p role="alert">{error}</p>}
         <small>
-          İnsan incelemesinden sonra yayımlanır. Özel notların ve alış
+          {image
+            ? "Fotoğraflı paylaşımlar fotoğraf incelendikten sonra yayımlanır."
+            : "Paylaşımın hemen yayımlanır."}{" "}
+          Uygunsuz ifadeler otomatik engellenir. Özel notların ve alış
           bilgilerin eklenmez.
         </small>
         <div className="actions">
@@ -163,7 +168,7 @@ export default function PostComposer({
             className="primary"
             disabled={busy || (!!image && !form.photoConsent)}
           >
-            İncelemeye gönder
+            {image ? "Gönder" : "Paylaş"}
           </button>
         </div>
       </form>

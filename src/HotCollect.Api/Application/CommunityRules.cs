@@ -18,9 +18,23 @@ public static partial class CommunityRules
         if(value is null||value.Trim().Length<min||value.Length>max)throw new AppError(400,$"Metin {min}–{max} karakter olmalı.");
         var s=value.Trim().Normalize(NormalizationForm.FormKC);
         if(s.Any(c=>char.IsControl(c)&&c!='\n'&&c!='\t')||Regex.IsMatch(s,@"https?://|www\.|<[^>]+>|\b[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()-]*){10,}",RegexOptions.IgnoreCase))throw new AppError(400,"Bağlantı, HTML veya kişisel iletişim bilgisi paylaşmayın.");
-        // Whole tokens, Unicode normalization and human review; never substring-only verdicts.
-        var tokens=Regex.Matches(Normalize(s),"[a-z]+").Select(x=>x.Value).ToHashSet();
-        if(tokens.Overlaps(new[]{"orospu","siktir","sikeyim","amk","pic","fuck","nigger"}))throw new AppError(400,"Bu metin topluluk kurallarına uygun değil.");return s;
+        // Whole tokens after Unicode normalization; reports and moderators still handle what slips through.
+        if(Profane(s))throw new AppError(400,"Bu metin topluluk kurallarına uygun değil.");return s;
+    }
+    // Whole words plus stems that do not start ordinary Turkish/English words (no "sik"/"got"/"pic": they collide with "sık", "sıkıştır", English "got"/"pic").
+    static readonly HashSet<string> Words=["amk","aq","amq","ibne","gotu","yarak","sikik","sikim","kahpe","gavat","fuck","shit","bitch","cunt","nigger","nigga"];
+    static readonly string[] Stems=["orospu","siktir","sikey","sikerim","sikiyim","sikicem","sikeceg","amina","amcik","yarrak","yarag","pezeven","serefsiz","kaltak","gotver","gotlek","ibneli","fuck","motherfuck","bullshit","bitches"];
+    public static bool Profane(string text)
+    {
+        // Letters repeated for emphasis ("siiiktir") and separators inside a word ("s.i.k.t.i.r") are folded.
+        var folded=Regex.Replace(Normalize(text),@"(?<=[a-z])[._*\-]+(?=[a-z])","");
+        folded=Regex.Replace(folded,@"([a-z])\1{2,}","$1");
+        foreach(System.Text.RegularExpressions.Match m in Regex.Matches(folded,"[a-z]+"))
+        {
+            var w=m.Value;
+            if(Words.Contains(w)||Stems.Any(x=>w.StartsWith(x,StringComparison.Ordinal)))return true;
+        }
+        return false;
     }
     public static async Task Limit(NpgsqlConnection db,string user,string table,int limit,CancellationToken ct)
     {

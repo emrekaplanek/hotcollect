@@ -10,8 +10,9 @@ public class CommunityFeedTests
         using var f=new MvpFactory();using var owner=f.Client();using var admin=f.Client("test-feed-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();
         var profile=await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/mine");var author=(Guid)profile!["public_id"]!;var category=Guid.Parse("00000000-0000-0000-0000-000000000102");
         async Task<Guid> Create(string title){var r=await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic",title+" için paylaşım.",title,Category:category,PostType:"Update"));r.EnsureSuccessStatusCode();return (Guid)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;}
-        var older=await Create("İlk paylaşım");(await admin.PutAsJsonAsync($"/api/v1/community/moderation/{older}",new CommunityDecision("Published","İncelendi",1,Pinned:true))).EnsureSuccessStatusCode();
-        var newer=await Create("Yeni paylaşım");(await admin.PutAsJsonAsync($"/api/v1/community/moderation/{newer}",new CommunityDecision("Published","İncelendi",1))).EnsureSuccessStatusCode();await Create("Henüz onaylanmadı");
+        // Text posts publish at once; the moderator only pins the older one.
+        var older=await Create("İlk paylaşım");(await admin.PutAsJsonAsync($"/api/v1/community/moderation/{older}",new CommunityDecision("Manage","Sabitlendi",1,Pinned:true))).EnsureSuccessStatusCode();
+        var newer=await Create("Yeni paylaşım");
         var url=$"/api/v1/community/content?author={author}&pageSize=1";
         var latest=await guest.GetFromJsonAsync<JsonObject>(url+"&latest=true");Assert.Single(latest!["items"]!.AsArray());Assert.Equal(newer,(Guid)latest["items"]![0]!["id"]!);Assert.True((bool)latest["hasMore"]!);
         var second=await guest.GetFromJsonAsync<JsonObject>(url+"&latest=true&page=2");Assert.Equal(older,(Guid)second!["items"]![0]!["id"]!);Assert.False((bool)second["hasMore"]!);

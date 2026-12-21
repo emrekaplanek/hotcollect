@@ -23,7 +23,12 @@ const ATTRIBUTE_LABELS = {
   model: "Model",
 };
 
-export function InstanceForm({ initial = defaultInstance, submit, busy }) {
+export function InstanceForm({
+  initial = defaultInstance,
+  submit,
+  busy,
+  children,
+}) {
   const [i, setI] = useState({ ...defaultInstance, ...initial });
   const change = (k, v) => setI((old) => ({ ...old, [k]: v }));
   return (
@@ -116,6 +121,7 @@ export function InstanceForm({ initial = defaultInstance, submit, busy }) {
           onChange={(e) => change("notes", e.target.value)}
         />
       </label>
+      {children}
       <button className="primary" disabled={busy}>
         {busy ? "Kaydediliyor…" : "Kaydet"}
       </button>
@@ -255,7 +261,7 @@ export default function Collection() {
         <div className="collection-heading-actions">
           <a className="button" href="#garage-settings">
             <Settings size={18} />
-            Garaj paylaşım ayarları
+            Garaj ayarları
           </a>
           <a className="button primary" href="#catalog">
             + Araç Ekle
