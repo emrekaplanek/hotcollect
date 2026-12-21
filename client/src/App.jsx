@@ -21,6 +21,7 @@ import {
   Sun,
   Moon,
   ArrowUpRight,
+  Users,
 } from "lucide-react";
 import { request } from "./lib";
 import {
@@ -36,9 +37,7 @@ import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
 import GettingStarted from "./screens/GettingStarted";
 const Community = lazy(() => import("./screens/Community"));
-const PublicGarage = lazy(() =>
-  import("./screens/Community").then((m) => ({ default: m.PublicGarage })),
-);
+const PublicGarage = lazy(() => import("./screens/SocialProfile"));
 const GarageSettings = lazy(() =>
   import("./screens/Community").then((m) => ({ default: m.GarageSettings })),
 );
@@ -59,8 +58,10 @@ const RestrictedAccount = lazy(() =>
     default: m.RestrictedAccount,
   })),
 );
+const SeriesDetail = lazy(() => import("./screens/SeriesDetail"));
 const CollectionSeries = lazy(() => import("./screens/CollectionSeries"));
 const HomeSpotlight = lazy(() => import("./screens/HomeSpotlight"));
+const HomeCommunity = lazy(() => import("./screens/HomeCommunity"));
 const Compare = lazy(() => import("./screens/Compare"));
 const Help = lazy(() => import("./screens/Help"));
 const LandingPage = lazy(() => import("./landing/LandingPage"));
@@ -123,12 +124,12 @@ const nav = [
   ["catalog", "Katalog", Library],
   ["scan", "Araç Ara", Camera],
   ["collection", "Koleksiyonum", Car],
+  ["community", "Topluluk", Users],
   ["lists", "Listelerim", Heart],
   ["stats", "İstatistikler", ChartNoAxesCombined],
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
   ["profile", "Profil ve Ayarlar", User],
-  ["community", "Topluluk", Heart],
   ["help", "Yardım ve Gizlilik", Library],
 ];
 // Earned Hot Points beside the theme button; hidden until the user has at least one.
@@ -177,8 +178,10 @@ function GoldWheel() {
     </svg>
   );
 }
-function MoreMenu({ base, admin }) {
-  const links = nav.slice(5);
+function MoreMenu({ base, admin, mobile = false }) {
+  const links = mobile
+    ? [nav.find(([id]) => id === "lists"), ...nav.slice(6)]
+    : nav.slice(6);
   if (admin) links.push(["admin", "Admin Paneli", Shield]);
   return (
     <details
@@ -441,7 +444,7 @@ function AppScreens() {
           </a>
 
           <nav>
-            {nav.slice(0, 5).map(([id, label, Icon]) => (
+            {nav.slice(0, 6).map(([id, label, Icon]) => (
               <a
                 key={id}
                 href={"#" + id}
@@ -477,6 +480,7 @@ function AppScreens() {
               <MoreMenu
                 base={base}
                 admin={session.admin || session.moderator}
+                mobile
               />
               <a
                 className="avatar"
@@ -510,6 +514,8 @@ function AppScreens() {
                 <Detail id={page.split("/")[1]} />
               ) : base === "collection" ? (
                 <Collection key={page} />
+              ) : base === "series" ? (
+                <SeriesDetail key={page} />
               ) : base === "lists" ? (
                 <Lists key={page} id={page.split("/")[1]} />
               ) : base === "scan" ? (
@@ -562,7 +568,7 @@ function AppScreens() {
             ["catalog", "Katalog", Library],
             ["scan", "Araç Ara", Camera],
             ["collection", "Koleksiyonum", Car],
-            ["lists", "Listelerim", Heart],
+            ["community", "Topluluk", Users],
           ].map(([id, label, Icon]) => (
             <a
               href={"#" + id}
@@ -797,6 +803,7 @@ function HomePage() {
           )}
         </Resource>
       </section>
+      <HomeCommunity />
     </>
   );
 }

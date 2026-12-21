@@ -132,3 +132,44 @@ Erişim yönetimi: `GET /access/users` veya `/access/admins?q=&status=&role=&pag
 Mevcut `POST /lists/{id}/items/bulk` `{variantIds:[uuid,...]}` koleksiyondan liste seçicide kullanılır. DB unique üyeliği korur; liste sahipliği backend'de kontrol edilir, koleksiyon silinmez.
 
 `GET /collection/series?page=1` authenticated, kullanıcıya özel seri kartlarıdır: `{items:[{name,year,segment,total,owned,verified,progress}],hasMore,page}`. Altı kapsam/sayfa. `owned` benzersiz varyant sayısıdır; `progress` yalnız doğrulanmış seri kapsamı için hesaplanır, diğerlerinde null.
+
+Devam güncellemesi: `/access/users` ve `/access/admins` için `from=YYYY-MM-DD`, `to=YYYY-MM-DD` (son gün dahil), `visibility=public|private|none`; q ayrıca kullanıcı adı/garaj adını arar. Varsayılan Deleted kayıtları hariç tutar. Owner `GET /access/founder` ile pin zamanını, doğrulanmış ve mevcut kimlik durumunu görür; e-posta/subject dönmez.
+
+`GET /collection/series/vehicles?name=...&year=...&segment=...&page=1` aynı kapsamdaki tüm katalog varyantlarını sahip olunanlar önce olacak şekilde sayfalar. `GET /catalog?withImage=true` indirilen/onaylı fotoğrafı olan kayıtları seçer; q/OCR araması fotoğrafsızları dışlamaz. Facet release_year azalandır.
+
+`GET /community/notices?page=1` artık `{items,hasMore,page}` döner; kayıtlar güvenli `destination` taşır, kaynağın güncel görünürlüğü denetlenir. GarageInput `notificationPreferences` sözlüğünde social/responses/moderation/account boolean değerlerini kabul eder; missing türler açık, socialNotifications ana anahtardır. Yeni/ayarlanmamış profiller otomatik public takma ad/adresle başlar; mevcut private seçimler korunur.
+
+## Sosyal profil ve seçilmiş garajlar (migration 012)
+
+- `/u/{username}` sosyal profildir; eski `/garaj/{slug}` adresleri profile yönlenir. `/garaj/{space UUID}` bağımsız garaj ekranıdır. Eski alias adresler tutulur.
+- `GET /community/profiles/{username}` public kimlik ve sayaçlar; özel profil yalnız sahibine görünür.
+- `GET /community/profiles/{publicId}/spaces|lists|connections` server pagination. Connections `followers=true`; lists `space={uuid}` alabilir. Yalnız paylaşılan listeler, açık ilişkilendirilmiş garajlar görünür.
+- `GET/POST /community/spaces`, `PUT/DELETE /community/spaces/{id}` sahibi için; güncelleme/silme version ister. Ana garaj silinemez. En fazla 30 garaj.
+- `GET /community/spaces/{id}/vehicles?q=&page=`, `PUT .../members {variantId,active}`, `POST .../members {variantIds}` (1–200, tek transaction, ownership, unique). Silinen koleksiyon kaydının vitrin referansı FK cascade ile kalkar. Koleksiyon hiçbir garaj silme işleminde silinmez.
+- `PUT /community/lists/{id}/space {space:null|uuid}` listeyi bir garajla ilişkilendirir; yayımlamaz. Yayın izni mevcut ayrı endpoint'tedir.
+- `GET /community/content` ek filtreler: `author={publicId}`, `following=true`, `topicsOnly=true`. Aynı içerik sistemi kullanılır; türler Discussion/Update/Vehicle/Showcase/Question/Guide.
+- Mevcut `POST/PUT /community/content` isteğine `postType`, isteğe bağlı `variant`, `space`, `list`, `image:{mimeType,data}`, `photoConsent` ve düzenlemede `removePhoto` eklenmiştir. Image izin olmadan reddedilir, metadata temizlenir; PendingReview olur, Gemini çağrılmaz. Gizli/silinmiş hedeflerin bağlantıları public DTO'dan çıkarılır.
+- `GET /community/content/{id}/image` yayımlanmış görsele veya sahibi/yetkili moderatöre erişim verir. Düzenleme eski yayını gizler. `PUT /community/moderation/{id}` fotoğraflı yayında ayrıca `photoReviewed:true` gerektirir.
+- `PUT /community/content/{id}/like {active}` kullanıcı/içerik unique, idempotent, engelleme/kısıtlama ve rate limit uygulanır. Hot Point üretmez.
+- Koleksiyon ekleme, profil kaydetme, liste yayımlama otomatik akış olayı üretmez. Eski feed endpoint'i yalnız takip edilenlerin onaylı açık paylaşımlarını döndürür.
+
+`hotcollect.garages` geriye uyumluluk için profil kimliği tablosu olarak kalır. `garage_spaces`, `garage_space_items`, `content_media`, `content_likes` yenidir. `public_collection_items` görünümü eski public araç/karşılaştırma/istatistik endpoint'lerini seçilmiş açık garaj üyeliğine sınırlar. Katalog tablosu değiştirilmez.
+
+
+### Ana sayfa akışı ve keşif
+`GET /community/content?latest=true&pageSize=3&page=1` ana sayfa için kullanılır. pageSize 1–24; latest=true pinned önceliği yerine created_at DESC,id sırası kullanır. Varsayılan konu sıralamasında sabitlenmiş içerik davranışı korunur. Mevcut moderasyon/engelleme/görünürlük filtreleri değişmez. `following=true` aynı filtreleri takip edilen yazarlarla sınırlar.
+
+`GET /community/discover?kind=spaces|lists&q=&page=1` en fazla 24 kayıt + hasMore döndürür. Kullanıcı kimliği public UUID/@username ile sınırlıdır; yalnız Active ve public profil, public garaj veya açıkça yayımlanmış liste görünür. Özel garaja bağlı liste elenir. Sorgular parametrik ve server pagination kullanır; yeni tablo/migration yoktur.
+
+### Hesap itirazı uygunluğu
+`GET /access/status` mevcut account/appeals/warnings yanında `appeal:{canSubmit,pending,reason}` döndürür. Askı/süresiz kapatma/silinmiş hesap/topluluk kısıtlamasında, bekleyen itiraz yoksa gönderim açılır. Silinmiş hesap için community_restricted bayrağından bağımsız başvuru hakkı vardır; yalnız kendi status/appeal uçlarına erişir, hesap otomatik açılmaz. Aktif/kısıtsız hesapta sebep açıkça döner. `POST /access/appeals` aynı kuralları DB transaction/user row lock ile tekrar uygular; eşzamanlı isteklerde tek pending kayıt oluşur. Bekleyen/kısıtsız durum 409, boş metin 400. Frontend hata metnini formda tutar, açıklama kaybolmaz.
+
+İtiraz inceleme DTO'su (`GET /access/appeals`): `display_name`, `username`, `profile_name`, `account_status`, `status_reason`, `restricted_until`, `community_restricted`, `community_reason`, `community_until`, `account_created_at`, `public_id`, itiraz metni/tarihi. `verified_email` yalnız Owner/UsersRead için döner (`identity_visible`); endpoint ayrıca UsersRestrict gerektirir. Deleted için ad anonim, username/profile/email null'dır; silinmiş bilgiler yeniden oluşturulmaz. Provider kimliği ve koleksiyon ayrıntıları dönmez.
+
+
+## Güncel hesap yaşam döngüsü (migration 013)
+`Inactive` veri koruyan pasif hesaptır. `PUT /access/users/{publicId}/status` action=Inactive erişimi durdurur, admin grant'ini durdurur; kişisel veriyi silmez. Active yeniden açar. Eski DELETE endpoint'i uyumluluk için yalnız Inactive işlemine yönlenir ve UsersRestrict ister; kalıcı silmez. Kurucu korunur. Directory status=Inactive destekler; ad/e-posta ve eski kayıtlar korunur.
+
+`PUT /access/appeals/{id}` artık `{decision:"Approved"|"Rejected",resolution,version,accountVersion}` ister. Eksik karar/sürüm 400, eşzamanlı/eski karar 409. UsersRestrict + hedef admin/kurucu koruması uygulanır. Karar ve hesap güncellemesi access advisory lock + row lock + transaction ile atomiktir. Kabul Active yapar, hesap/topluluk kısıtlarını temizler; admin grant'ini geri açmaz. Ret durumu değiştirmez. Audit ve kullanıcı bildirimi yazılır.
+
+Queue Pending kayıtlar ve eski Resolved/decision=null metin yanıtlarını içerir; DTO status/decision/version/account_version taşır. Own status appeal geçmişinde decision/version vardır. Eski silinmiş hesabın kabulü boş hazır listeler, özel takma profil ve ana garajı idempotent kurar; geçmiş veriyi geri getirmez. Otomatik toplu geri açma/e-posta atama yoktur. Önceki yalnız resolution gövdesiyle sonuçlandırma davranışı artık geçerli değildir.

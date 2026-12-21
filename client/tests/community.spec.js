@@ -38,6 +38,10 @@ async function mock(page, guest = false) {
           count: 0,
         },
       ];
+    else if (p === "/api/v1/community/spaces")
+      json = { items: [], page: 1, hasMore: false };
+    else if (p.endsWith("/spaces") || p.endsWith("/content"))
+      json = { items: [], page: 1, hasMore: false };
     else if (p.endsWith("/hot-points")) json = { total: 0 };
     else if (p.endsWith("/lookup")) json = {};
     else if (p === `/api/v1/lists/${list}/items`)
@@ -45,6 +49,15 @@ async function mock(page, guest = false) {
         list: { id: list, name: "Favorilerim", kind: "favorites" },
         items: [],
         total: 0,
+        page: 1,
+        pageSize: 24,
+      };
+    else if (p === "/api/v1/collection/series/vehicles")
+      json = {
+        items: [],
+        total: 0,
+        owned: 0,
+        verified: false,
         page: 1,
         pageSize: 24,
       };
@@ -120,12 +133,14 @@ test("list detail adds selected owned variants without moving collection", async
   await expect(dialog).not.toBeVisible();
   expect(writes).toEqual([{ variantIds: [variant] }]);
 });
-test("sharing starts private and public collection has no private details", async ({
+test("explicit private preference is preserved and financial details stay private", async ({
   page,
 }) => {
   await mock(page);
   await page.goto("/#garage-settings");
-  await expect(page.getByLabel("Görünürlük")).toHaveValue("false");
+  await expect(
+    page.getByRole("button", { name: /Özel.*Profilin keşifte/ }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByLabel("Fiziksel araç adedimi göster"),
   ).not.toBeChecked();
@@ -139,13 +154,13 @@ test("guest can open garage directly on narrow and wide screens", async ({
   await mock(page, true);
   await page.goto("/garaj/test-garaji");
   await expect(
-    page.getByRole("heading", { name: "Test Garajı" }),
+    page.getByRole("heading", { name: "Koleksiyoncu", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Test Porsche" }),
+    page.getByRole("button", { name: "Garajlar", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Giriş yap", exact: true }),
+    page.getByRole("button", { name: "Takip et", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -228,6 +243,10 @@ test("series cards show owned variants and mark incomplete catalog scopes", asyn
     }),
   );
   await page.goto("/#collection");
+  await expect(
+    page.getByRole("region", { name: "Koleksiyonumdaki seriler" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Serilerim", exact: true }).click();
   const section = page.getByRole("region", {
     name: "Koleksiyonumdaki seriler",
   });
@@ -244,10 +263,10 @@ test("series cards show owned variants and mark incomplete catalog scopes", asyn
   await section
     .getByRole("link", { name: /Street Beasts.*1\/5 seri varyantı/ })
     .click();
-  await expect(page).toHaveURL(/stat=seriesScope/);
+  await expect(page).toHaveURL(/#series\?name=Street/);
   await expect(
-    page.getByRole("navigation", { name: "Aktif koleksiyon filtreleri" }),
-  ).toContainText("Street Beasts");
+    page.getByRole("link", { name: "Serilerime dön" }),
+  ).toBeVisible();
 });
 test("home replaces KPI boxes with 2027 rarity carousel and preserves variants", async ({
   page,

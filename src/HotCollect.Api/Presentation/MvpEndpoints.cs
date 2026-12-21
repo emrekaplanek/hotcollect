@@ -20,7 +20,7 @@ public static class MvpEndpoints
             client.Timeout = TimeSpan.FromSeconds(5);
             client.MaxResponseContentBufferSize = 12 * 1024 * 1024;
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
-        b.Services.AddScoped<GarageService>(); b.Services.AddScoped<CommunityContentService>(); b.Services.AddScoped<AccessService>(); b.Services.AddScoped<AdminCatalogService>(); b.Services.AddScoped<CatalogChangeService>(); b.Services.AddSingleton<Database>(); b.Services.AddScoped<CatalogService>(); b.Services.AddScoped<CollectionService>(); b.Services.AddScoped<ListService>();
+        b.Services.AddScoped<NotificationService>(); b.Services.AddScoped<GarageService>(); b.Services.AddScoped<ProfileService>(); b.Services.AddScoped<CommunityContentService>(); b.Services.AddScoped<AccessService>(); b.Services.AddScoped<AdminCatalogService>(); b.Services.AddScoped<CatalogChangeService>(); b.Services.AddSingleton<Database>(); b.Services.AddScoped<CatalogService>(); b.Services.AddScoped<CollectionService>(); b.Services.AddScoped<ListService>();
         b.Services.AddScoped<StatisticsService>(); b.Services.AddScoped<CatalogMatcher>(); b.Services.AddScoped<RecognitionService>(); b.Services.AddScoped<VerificationService>(); b.Services.AddScoped<PhotoService>(); b.Services.AddScoped<AiUsage>(); b.Services.AddScoped<IVehicleAnalyzer, GeminiAnalyzer>();
     }
     public static void MapMvp(this WebApplication app)
@@ -50,8 +50,9 @@ public static class MvpEndpoints
         var api = app.MapGroup("/api/v1").RequireAuthorization();
         api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted, context.HttpContext.User.FindFirstValue(ClaimTypes.Name)); return await next(context); });
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });
-        api.MapGet("/access/users", (string? q, string? status, string? role, int? page, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,false,ct));
-        api.MapGet("/access/admins", (string? q, string? status, string? role, int? page, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,true,ct));
+        api.MapGet("/access/founder",(ClaimsPrincipal u,AccessService s,CancellationToken ct)=>s.Founder(u,ct));
+        api.MapGet("/access/users", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,false,ct,from,to,visibility));
+        api.MapGet("/access/admins", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,true,ct,from,to,visibility));
         api.MapPut("/access/admins/{id:guid}", async (Guid id,AdminGrantInput i,ClaimsPrincipal u,AccessService s,CancellationToken ct) => { await s.Grant(u,id,i,ct);return Results.NoContent(); });
         api.MapPut("/access/users/{id:guid}/status", async(Guid id,AccountActionInput i,ClaimsPrincipal u,AccessService s,CancellationToken ct) => {await s.Restrict(u,id,i,ct);return Results.NoContent();});
         api.MapGet("/access/users/{id:guid}/history", (Guid id,ClaimsPrincipal u,AccessService s,CancellationToken ct)=>s.History(u,id,ct));
@@ -61,6 +62,7 @@ public static class MvpEndpoints
         api.MapGet("/catalog/facets", (CatalogService s, CancellationToken ct) => s.Facets(ct));
         api.MapGet("/catalog/{id:guid}", (Guid id, ClaimsPrincipal u, CatalogService s, CancellationToken ct) => s.Detail(id, User(u), ct));
         api.MapPost("/catalog/{id:guid}/change-requests", (Guid id, CatalogChangeInput i, ClaimsPrincipal u, CatalogChangeService s, CancellationToken ct) => s.Submit(User(u), id, i, ct));
+        api.MapGet("/collection/series/vehicles",(string name,string? year,string? segment,int? page,ClaimsPrincipal u,CollectionService s,CancellationToken ct)=>s.SeriesVehicles(User(u),name,year,segment,page??1,ct));
         api.MapGet("/collection/series",(int? page,ClaimsPrincipal u,CollectionService s,CancellationToken ct)=>s.Series(User(u),page??1,ct));
         api.MapGet("/collection/facets", (ClaimsPrincipal u, CollectionService s, CancellationToken ct) => s.Facets(User(u), ct));
         api.MapGet("/collection", ([AsParameters] CollectionQuery query, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => s.Read(User(u), query, ct));

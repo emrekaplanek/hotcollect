@@ -7,7 +7,7 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, useResource } from "../App";
-import { collectionHref } from "../collectionFilters";
+
 import VehicleImage from "../VehicleImage";
 export default function CollectionSeries({ title = "Serilerim" }) {
   const { revision } = useApp();
@@ -53,10 +53,14 @@ export default function CollectionSeries({ title = "Serilerim" }) {
                 (s.verified && s.owned === s.total ? " complete" : "")
               }
               key={JSON.stringify([s.name, s.year, s.segment])}
-              href={collectionHref("seriesScope", s.name, {
-                scopeYear: s.year,
-                scopeSegment: s.segment,
-              })}
+              href={
+                "#series?" +
+                new URLSearchParams({
+                  name: s.name,
+                  ...(s.year != null ? { year: s.year } : {}),
+                  ...(s.segment != null ? { segment: s.segment } : {}),
+                })
+              }
               aria-label={`${s.name} · ${s.year || "Yıl bilinmiyor"} · ${s.segment || "Kategori bilinmiyor"}: ${s.owned}/${s.total} ${s.verified ? "seri varyantı" : "katalog kaydı"}`}
             >
               {s.preview_id && (

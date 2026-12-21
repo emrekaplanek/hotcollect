@@ -1,3 +1,4 @@
+import PostComposer from "./PostComposer";
 import React, { lazy, Suspense, useState } from "react";
 import { Heart, Plus, Pencil, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource, go } from "../App";
@@ -7,6 +8,7 @@ import { InstanceForm } from "./Collection";
 const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 export default function Lists({ id }) {
   const { revision, lists, open, chooseList, act, busy, notify } = useApp();
+  const [sharing, setSharing] = useState(false);
   const [editor, setEditor] = useState(null),
     [collectionPicker, setCollectionPicker] = useState(false),
     [remove, setRemove] = useState(null),
@@ -43,11 +45,13 @@ export default function Lists({ id }) {
             <Plus size={18} />
             Koleksiyonumdan Ekle
           </button>
+          <button onClick={() => setSharing(true)}>Toplulukta paylaş</button>
           <a className="button" href="#catalog">
             Katalogdan Ekle
           </a>
         </div>
       )}
+      {sharing && <PostComposer list={id} close={() => setSharing(false)} />}
       {collectionPicker && (
         <Suspense fallback={<p role="status">Koleksiyon yükleniyor…</p>}>
           <CollectionListPicker

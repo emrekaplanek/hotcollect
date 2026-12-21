@@ -1,3 +1,4 @@
+import AdminBack from "./AdminBack";
 import React, { useEffect, useRef, useState } from "react";
 import PhotoContributions from "./PhotoContributions";
 import AdminCatalog from "./AdminCatalog";
@@ -56,6 +57,7 @@ export default function Requests({ admin = false }) {
     return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
   return (
     <>
+      {admin && <AdminBack />}
       <div className="page-heading">
         <div>
           <h1>{admin ? "Admin Paneli" : "Doğrulama Taleplerim"}</h1>

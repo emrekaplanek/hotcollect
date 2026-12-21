@@ -124,6 +124,10 @@ export default function Catalog() {
   const params = new URLSearchParams({
     ...cleanCatalogFilters(filters),
     q: term,
+    ...(!term.trim() &&
+    !Object.values(cleanCatalogFilters(filters)).some(Boolean)
+      ? { withImage: true }
+      : {}),
     sort,
     ...(sort === "random" ? { seed } : {}),
     page,
@@ -176,9 +180,11 @@ export default function Catalog() {
           <span>{label}</span>
           <MultiSelect
             label={label}
-            options={
+            options={(
               facets.data?.[field]?.map(({ value }) => String(value)) || []
-            }
+            ).sort((a, b) =>
+              field === "release_year" ? Number(b) - Number(a) : 0,
+            )}
             selected={splitValues(filters[k])}
             onChange={(values) => change(k, values.join(SEP))}
           />

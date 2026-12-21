@@ -9,6 +9,8 @@ export default function CollectionListPicker({
   done,
   initialSelected = [],
   maxSelection = 200,
+  title,
+  hint,
 }) {
   const { revision, act, busy } = useApp();
   const [q, setQ] = useState(""),
@@ -34,14 +36,18 @@ export default function CollectionListPicker({
     });
   return (
     <Modal
-      title={done ? "Vitrin araçlarını seç" : "Koleksiyonumdan listeye ekle"}
+      title={
+        title ||
+        (done ? "Vitrin araçlarını seç" : "Koleksiyonumdan listeye ekle")
+      }
       close={close}
       wide
     >
       <p>
-        {done
-          ? "Vitrine en fazla 6 araç seçebilirsin."
-          : "Araçlar koleksiyonunda kalır. Listede bulunanlar tekrar eklenmez."}
+        {hint ||
+          (done
+            ? "Vitrine en fazla 6 araç seçebilirsin."
+            : "Araçlar koleksiyonunda kalır. Listede bulunanlar tekrar eklenmez.")}
       </p>
       <label>
         Koleksiyonumda ara
@@ -141,8 +147,8 @@ export default function CollectionListPicker({
           disabled={(!selected.size && !done) || busy}
           onClick={async () => {
             if (done) {
-              done([...selected]);
-              close();
+              const result = await done([...selected]);
+              if (result !== false) close();
               return;
             }
             if (

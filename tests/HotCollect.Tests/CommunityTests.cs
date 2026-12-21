@@ -54,7 +54,7 @@ public class CommunityTests
         var identity=new ClaimsIdentity([new(ClaimTypes.NameIdentifier,f.UserId),new(ClaimTypes.Role,"Owner")],"Test");var actor=new ClaimsPrincipal(identity);
         var service=f.Services.GetRequiredService<AccessService>();await Assert.ThrowsAsync<AppError>(()=>service.Restrict(actor,id,new("Banned","Test",1),default));
     }
-    [PostgresFact] public async Task OwnerProtectionAndAccountDeletionEraseOnlyTargetPrivateData()
+    [PostgresFact] public async Task OwnerProtectionAndAccountDeactivationPreservesPrivateData()
     {
         using var f=new MvpFactory();using var target=f.Client();using var staff=f.Client("test-owner-"+Guid.NewGuid(),true);await target.GetAsync("/api/v1/session");await staff.GetAsync("/api/v1/session");var id=await PublicId(target);
         var database=f.Services.GetRequiredService<Database>();await using var db=await database.Open(default);
@@ -73,8 +73,8 @@ public class CommunityTests
         Assert.Equal(HttpStatusCode.Forbidden,(await target.GetAsync("/api/v1/collection")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,(await f.CreateClient().GetAsync("/api/v1/community/garages/"+id)).StatusCode);
         var remaining=await Database.Query(db,"SELECT (SELECT count(*) FROM hotcollect.collection_items WHERE user_id=@u) AS items,(SELECT count(*) FROM hotcollect.lists WHERE user_id=@u) AS lists,(SELECT count(*) FROM public.catalog_variants WHERE variant_id=@v) AS catalog",default,("u",f.UserId),("v",variant));
-        Assert.Equal(0L,remaining[0]["items"]);Assert.Equal(0L,remaining[0]["lists"]);Assert.Equal(1L,remaining[0]["catalog"]);
-        await service.Delete(actor,id,new(id.ToString(),"Repeated deletion test",1),default);
+        Assert.Equal(1L,remaining[0]["items"]);Assert.Equal(3L,remaining[0]["lists"]);Assert.Equal(1L,remaining[0]["catalog"]);
+        await Assert.ThrowsAsync<AppError>(()=>service.Delete(actor,id,new(id.ToString(),"Stale deactivation",1),default));
     }
 
     [PostgresFact] public async Task SeriesCardsCountVariantsRatherThanPhysicalCopiesAndStayPrivate()

@@ -15,6 +15,8 @@ public static class GoogleAdminAuthorization
         foreach (var claim in identity.FindAll(DevelopmentProfiles.VerifiedOwner).ToArray())
             identity.RemoveClaim(claim);
 
+        foreach(var claim in identity.FindAll(AccessService.VerifiedEmail).Concat(identity.FindAll("hc:auth-time")).ToArray()) identity.RemoveClaim(claim);
+
         string? Field(string name) => providerUser.ValueKind == JsonValueKind.Object &&
             providerUser.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
                 ? value.GetString() : null;

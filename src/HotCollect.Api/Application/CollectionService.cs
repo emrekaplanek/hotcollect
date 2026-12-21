@@ -12,6 +12,17 @@ public sealed class CollectionService(Database database)
         var rows=await Database.Query(db,"WITH scopes AS (SELECT DISTINCT v.catalog->>'series_name' AS name,v.catalog->>'release_year' AS year,v.catalog->>'segment' AS segment FROM hotcollect.collection_items c JOIN hotcollect.catalog_effective v USING(variant_id) WHERE c.user_id=@u AND nullif(v.catalog->>'series_name','') IS NOT NULL) SELECT o.name,o.year,o.segment,count(*) AS total,count(c.id) AS owned,(array_agg(v.variant_id ORDER BY (c.id IS NOT NULL) DESC,v.variant_id))[1] AS preview_id,coalesce(s.completeness_verified,false) AS verified,CASE WHEN s.completeness_verified THEN round(100.0*count(c.id)/count(*),1) END AS progress FROM scopes o JOIN hotcollect.catalog_effective v ON v.catalog->>'series_name'=o.name AND v.catalog->>'release_year' IS NOT DISTINCT FROM o.year AND v.catalog->>'segment' IS NOT DISTINCT FROM o.segment LEFT JOIN hotcollect.collection_items c ON c.variant_id=v.variant_id AND c.user_id=@u LEFT JOIN hotcollect.series_scopes s ON s.name=o.name AND s.release_year::text=o.year AND s.segment=o.segment GROUP BY o.name,o.year,o.segment,s.completeness_verified ORDER BY count(c.id) DESC,o.name,o.year NULLS LAST,o.segment NULLS LAST LIMIT 7 OFFSET @offset",ct,("u",user),("offset",(page-1)*6));
         return new{items=rows.Take(6),hasMore=rows.Count>6,page};
     }
+    public async Task<object> SeriesVehicles(string user,string name,string? year,string? segment,int page,CancellationToken ct)
+    {
+        if(string.IsNullOrWhiteSpace(name)||name.Length>160||year?.Length>16||segment?.Length>160||page<1||page>100000)throw new AppError(400,"Geçersiz seri sorgusu.");
+        await using var db=await database.Open(ct);
+        const string source="FROM hotcollect.catalog_effective v LEFT JOIN hotcollect.collection_items c ON c.variant_id=v.variant_id AND c.user_id=@u WHERE v.catalog->>'series_name'=@name AND v.catalog->>'release_year' IS NOT DISTINCT FROM @year::text AND v.catalog->>'segment' IS NOT DISTINCT FROM @segment::text";
+        var args=new (string,object?)[]{("u",user),("name",name),("year",year),("segment",segment),("offset",(page-1)*24)};
+        var counts=(await Database.Query(db,"SELECT count(*) AS total,count(c.id) AS owned "+source,ct,args))[0];
+        var scope=await Database.Query(db,"SELECT completeness_verified FROM hotcollect.series_scopes WHERE name=@name AND release_year::text IS NOT DISTINCT FROM @year::text AND segment IS NOT DISTINCT FROM @segment::text",ct,args);
+        var items=await Database.Query(db,"SELECT v.variant_id,v.catalog-'images' AS catalog,c.id IS NOT NULL AS owned,(SELECT p.id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id "+source+" ORDER BY (c.id IS NOT NULL) DESC,v.catalog->>'title',v.variant_id LIMIT 24 OFFSET @offset",ct,args);
+        return new{items,total=counts["total"],owned=counts["owned"],verified=scope.Count==1&&scope[0]["completeness_verified"] is true,page,pageSize=24};
+    }
     /// <summary>Filter choices drawn only from the user's own collection.</summary>
     public async Task<object> Facets(string user, CancellationToken ct)
     {
@@ -92,7 +103,6 @@ public sealed class CollectionService(Database database)
         var i = input.Instance;
         await Database.Execute(db, "INSERT INTO hotcollect.instances(id,item_id,condition,packaging,purchase_price,currency,purchase_date,notes) VALUES(@id,@item,@c,@p,@price,@currency,@date,@notes)", ct, ("id", Guid.NewGuid()), ("item", id), ("c", i.Condition), ("p", i.Packaging), ("price", i.PurchasePrice), ("currency", i.Currency), ("date", i.PurchaseDate), ("notes", i.Notes));
         if (fromList is not null) await Database.Execute(db, "DELETE FROM hotcollect.list_items WHERE list_id=@id AND variant_id=@v", ct, ("id", fromList.Value), ("v", input.VariantId));
-        if(existing.Count==0) await Database.Execute(db,"INSERT INTO hotcollect.community_events(id,user_id,kind,variant_id) SELECT @id,@u,'NewVariant',@v WHERE EXISTS(SELECT 1 FROM hotcollect.garages WHERE user_id=@u AND public AND share_activity)",ct,("id",Guid.NewGuid()),("u",user),("v",input.VariantId));
         await tx.CommitAsync(ct); return id;
     }
     public async Task<object> Instances(string user, Guid id, CancellationToken ct)

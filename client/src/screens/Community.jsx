@@ -1,8 +1,11 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
+import AdminBack from "./AdminBack";
 import { request } from "../lib";
 import { Modal, Skeleton } from "../components";
 import "../community.css";
+import SocialCommunity from "./SocialCommunity";
+import { GarageManager } from "./SocialProfile";
 const path = "/community";
 const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 function Pages({ page, setPage, more }) {
@@ -45,9 +48,15 @@ export function GarageSettings() {
   return (
     <>
       <div className="page-heading">
-        <h1>Garajını paylaş</h1>
+        <div>
+          <a className="back-link" href="#collection">
+            ← Koleksiyonum
+          </a>
+          <h1>Profil ve garaj ayarları</h1>
+        </div>
         <a href="#community">Topluluk →</a>
       </div>
+      <GarageManager />
       <Resource state={state}>
         {(d) => (
           <GarageForm
@@ -68,7 +77,7 @@ const fields = {
   showRarity: "Nadir araç özetimi göster",
   showSpending: "Para birimine göre kayıtlı alış toplamımı göster",
   rankSpending: "Kayıtlı alış toplamı sıralamasına katıl",
-  shareActivity: "Yeni garaj hareketlerimi paylaş",
+
   commentsEnabled: "Garaj yorumlarını aç",
   socialNotifications: "Topluluk bildirimlerini al",
 };
@@ -80,7 +89,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
     name: data.name || "",
     bio: data.bio || "",
     tags: data.tags || "",
-    public: data.public || false,
+    public: data.public ?? true,
     showCounts: data.show_counts || false,
     showRarity: data.show_rarity || false,
     showSpending: data.show_spending || false,
@@ -88,6 +97,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
     shareActivity: data.share_activity || false,
     commentsEnabled: data.comments_enabled || false,
     socialNotifications: data.social_notifications ?? true,
+    notificationPreferences: data.notification_preferences || {},
     featured: data.featured || [],
     version: data.version || 0,
   });
@@ -95,7 +105,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
   const [ids, setIds] = useState(form.featured.join(", "));
   const [picking, setPicking] = useState(false);
   const [listPreview, setListPreview] = useState(null);
-  const url = location.origin + "/garaj/" + form.slug;
+  const url = location.origin + "/u/" + form.username;
   return (
     <>
       <form
@@ -119,12 +129,13 @@ function GarageForm({ data, act, busy, notify, lists }) {
           );
         }}
       >
-        <p>Garajın başlangıçta özeldir. Yalnız seçtiğin bilgiler paylaşılır.</p>
+        <p>
+          Profilini kimlerin göreceğini seç. Koleksiyonun özel, garajların
+          seçtiğin araçlardan oluşur.
+        </p>
         {Object.entries({
-          displayName: "Görünen takma ad",
-          username: "Kullanıcı adı",
-          name: "Garaj adı",
-          slug: "Garaj adresi",
+          displayName: "Görünen ad",
+          name: "Profil başlığı",
           bio: "Kısa açıklama",
           tags: "Temalar / etiketler",
         }).map(([k, label]) => (
@@ -138,36 +149,104 @@ function GarageForm({ data, act, busy, notify, lists }) {
             />
           </label>
         ))}
-        <label>
-          Görünürlük
-          <select
-            value={String(form.public)}
-            onChange={(e) =>
-              set({ ...form, public: e.target.value === "true" })
-            }
-          >
-            <option value="false">Özel</option>
-            <option value="true">Herkese Açık</option>
-          </select>
-        </label>
-        {Object.entries(fields).map(([key, label]) => (
-          <label className="community-check" key={key}>
+        <details>
+          <summary>Profil ayrıntıları</summary>
+          <label>
+            Kullanıcı adı
             <input
-              type="checkbox"
-              checked={form[key]}
-              onChange={(e) =>
-                set({
-                  ...form,
-                  [key]: e.target.checked,
-                  ...(key === "showSpending" && !e.target.checked
-                    ? { rankSpending: false }
-                    : {}),
-                })
-              }
+              value={form.username}
+              maxLength={40}
+              onChange={(e) => set({ ...form, username: e.target.value })}
             />
-            {label}
+            <small>
+              Benzersiz @kullanıcı adın. Görünen adın ise kartlarda yazan
+              isimdir.
+            </small>
           </label>
-        ))}
+        </details>
+        <fieldset className="privacy-visibility">
+          <legend>Profil görünürlüğü</legend>
+          <div>
+            {[
+              [
+                true,
+                "Herkese açık",
+                "Diğer koleksiyoncular profilini ve açık garajlarını keşfedebilir.",
+              ],
+              [
+                false,
+                "Özel",
+                "Profilin keşifte ve herkese açık bağlantıda görünmez.",
+              ],
+            ].map(([value, title, hint]) => (
+              <button
+                type="button"
+                key={String(value)}
+                aria-pressed={form.public === value}
+                onClick={() => set({ ...form, public: value })}
+              >
+                <strong>{title}</strong>
+                <small>{hint}</small>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="privacy-preferences">
+          <legend>Paylaşım tercihleri</legend>
+          <div className="privacy-option-grid">
+            {Object.entries(fields).map(([key, label]) => (
+              <label className="privacy-option" key={key}>
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={label}
+                  checked={form[key]}
+                  onChange={(e) =>
+                    set({
+                      ...form,
+                      [key]: e.target.checked,
+                      ...(key === "showSpending" && !e.target.checked
+                        ? { rankSpending: false }
+                        : {}),
+                    })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <details className="notification-preferences">
+          <summary>Bildirim türleri</summary>
+          <div className="privacy-option-grid">
+            {Object.entries({
+              social: "Beğeni ve takip",
+              responses: "Yorum ve yanıtlar",
+              moderation: "Moderasyon ve içerik itirazları",
+              account: "Hesap durumu ve itiraz sonuçları",
+            }).map(([key, title]) => (
+              <label className="privacy-option" key={key}>
+                <span>{title}</span>
+                <input
+                  role="switch"
+                  aria-label={title}
+                  type="checkbox"
+                  checked={form.notificationPreferences[key] ?? true}
+                  disabled={!form.socialNotifications}
+                  onChange={(e) =>
+                    set({
+                      ...form,
+                      notificationPreferences: {
+                        ...form.notificationPreferences,
+                        [key]: e.target.checked,
+                      },
+                    })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </details>
         <button type="button" onClick={() => setPicking(true)}>
           Vitrin araçlarını seç ·{" "}
           {ids.split(",").filter((x) => x.trim()).length}/6
@@ -184,19 +263,19 @@ function GarageForm({ data, act, busy, notify, lists }) {
       {data.public && (
         <section className="panel">
           <label>
-            Kalıcı garaj bağlantın
-            <input readOnly value={location.origin + "/garaj/" + data.slug} />
+            Kalıcı profil bağlantın
+            <input readOnly value={location.origin + "/u/" + data.username} />
           </label>
           <div className="actions">
             <button
               onClick={() =>
-                shareGarage(location.origin + "/garaj/" + data.slug, notify)
+                shareGarage(location.origin + "/u/" + data.username, notify)
               }
             >
               Bağlantıyı paylaş
             </button>
-            <a className="button" href={"/garaj/" + data.slug}>
-              Garajı görüntüle
+            <a className="button" href={"/u/" + data.username}>
+              Profili görüntüle
             </a>
           </div>
         </section>
@@ -330,163 +409,7 @@ function GarageForm({ data, act, busy, notify, lists }) {
   );
 }
 export default function Community() {
-  const { session, revision } = useApp();
-  const [tab, setTab] = useState("explore");
-  const [q, setQ] = useState("");
-  const term = useDebounce(q);
-  const [sort, setSort] = useState("popular");
-  const [currency, setCurrency] = useState("TRY");
-  const [page, setPage] = useState(1);
-  const state = useResource(
-    tab === "feed"
-      ? path + "/feed?page=" + page
-      : path +
-          "/explore?" +
-          new URLSearchParams({ q: term, sort, currency, page }),
-    revision,
-  );
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <h1>Garajlar</h1>
-          <p>Koleksiyonları keşfet, koleksiyoncularla buluş.</p>
-        </div>
-        {session.authenticated && (
-          <a className="button primary" href="#garage-settings">
-            Garajımı paylaş
-          </a>
-        )}
-      </div>
-      <div className="actions">
-        {[
-          ["explore", "Keşfet"],
-          ["feed", "Takip Ettiklerim"],
-          ["topics", "Konular"],
-          ["mine", "Paylaşımlarım"],
-        ]
-          .filter(
-            ([id]) => session.authenticated || !["feed", "mine"].includes(id),
-          )
-          .map(([id, label]) => (
-            <button
-              key={id}
-              aria-pressed={tab === id}
-              onClick={() => {
-                setTab(id);
-                setPage(1);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-      </div>
-      {tab === "topics" ? (
-        <Forum />
-      ) : tab === "mine" ? (
-        <MyContent />
-      ) : (
-        <>
-          <div className="community-toolbar">
-            {tab === "explore" && (
-              <>
-                <label>
-                  Koleksiyoncu ara
-                  <input
-                    value={q}
-                    onChange={(e) => {
-                      setQ(e.target.value);
-                      setPage(1);
-                    }}
-                    placeholder="Kullanıcı, garaj veya tema"
-                  />
-                </label>
-                <label>
-                  Sırala
-                  <select
-                    value={sort}
-                    onChange={(e) => {
-                      setSort(e.target.value);
-                      setPage(1);
-                    }}
-                  >
-                    {[
-                      ["popular", "En beğenilen"],
-                      ["week", "Bu hafta"],
-                      ["month", "Bu ay"],
-                      ["new", "Yeni garajlar"],
-                      ["fresh", "Yeni keşifler"],
-                      ["size", "Koleksiyon büyüklüğü"],
-                      ["rare", "Nadir araçlar"],
-                      ["spending", "Kayıtlı alış toplamı"],
-                    ].map(([v, t]) => (
-                      <option key={v} value={v}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {sort === "spending" && (
-                  <label>
-                    Para birimi
-                    <select
-                      value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                    >
-                      {["TRY", "USD", "EUR", "GBP"].map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </>
-            )}
-          </div>
-          <Resource state={state}>
-            {(d) => (
-              <>
-                {d.items.length ? (
-                  <div className="community-grid">
-                    {d.items.map((g, i) => (
-                      <a
-                        key={g.public_id + "-" + i}
-                        className="panel garage-card"
-                        href={"/garaj/" + g.slug}
-                      >
-                        <span className="garage-monogram" aria-hidden="true">
-                          {g.display_name?.slice(0, 2).toUpperCase()}
-                        </span>
-                        <h2>{g.name}</h2>
-                        <strong>{g.display_name}</strong>
-                        <p>{g.bio || "Koleksiyon vitrini"}</p>
-                        <div className="actions">
-                          <span>{g.votes ?? "Yeni"} beğeni</span>
-                          {g.variants !== undefined && (
-                            <span>{g.variants} varyant</span>
-                          )}
-                          {g.spending != null && (
-                            <span>
-                              {g.spending} {currency} · kullanıcı beyanı
-                            </span>
-                          )}
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="panel">
-                    <h2>Keşif burada başlıyor</h2>
-                    <p>Henüz gösterilecek garaj hareketi yok.</p>
-                  </div>
-                )}
-                <Pages page={page} setPage={setPage} more={d.hasMore} />
-              </>
-            )}
-          </Resource>
-        </>
-      )}
-    </>
-  );
+  return <SocialCommunity Forum={Forum} MyContent={MyContent} />;
 }
 export function PublicGarage({ kind, address }) {
   const { session, revision, act, busy } = useApp();
@@ -801,10 +724,12 @@ function GarageCompare({ a }) {
     </section>
   );
 }
-function Forum({ garage = null, owned = false }) {
+export function Forum({ garage = null, owned = false }) {
   const { session, revision, act, busy } = useApp();
   const [category, setCategory] = useState("");
-  const [parent, setParent] = useState(null);
+  const [parent, setParent] = useState(
+    new URLSearchParams(location.hash.split("?")[1] || "").get("topic") || null,
+  );
   const [page, setPage] = useState(1);
   const [body, setBody] = useState("");
   const [title, setTitle] = useState("");
@@ -861,6 +786,14 @@ function Forum({ garage = null, owned = false }) {
                 </small>
                 <h3>{c.title}</h3>
                 <p>{c.body}</p>
+                {c.has_image && (
+                  <img
+                    className="social-post-image"
+                    src={"/api/v1/community/content/" + c.id + "/image"}
+                    alt="Paylaşım fotoğrafı"
+                    loading="lazy"
+                  />
+                )}
                 <div className="actions">
                   {c.kind !== "Reply" && !c.locked && (
                     <button onClick={() => setParent(c.id)}>Yanıtlar</button>
@@ -990,6 +923,14 @@ function MyContent() {
               <article className="panel" key={c.id}>
                 <h3>{c.title || "Yorum"}</h3>
                 <p className="community-text">{c.body}</p>
+                {c.has_image && (
+                  <img
+                    className="social-post-image"
+                    src={"/api/v1/community/content/" + c.id + "/image"}
+                    alt="Paylaşım fotoğrafım"
+                    loading="lazy"
+                  />
+                )}
                 <p>
                   {
                     {
@@ -1068,6 +1009,11 @@ function MyContent() {
                         category: edit.category_id,
                         parent: edit.parent_id,
                         version: edit.version,
+                        postType: edit.post_type,
+                        variant: edit.variant_id,
+                        space: edit.space_id,
+                        list: edit.list_id,
+                        removePhoto: !!edit.removePhoto,
                       },
                       "PUT",
                     ),
@@ -1097,6 +1043,18 @@ function MyContent() {
                 onChange={(e) => setEdit({ ...edit, body: e.target.value })}
               />
             </label>
+            {edit.has_image && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!edit.removePhoto}
+                  onChange={(e) =>
+                    setEdit({ ...edit, removePhoto: e.target.checked })
+                  }
+                />
+                Fotoğrafı kaldır ve paylaşım iznini geri çek
+              </label>
+            )}
             <p>Yeniden onaylanana kadar paylaşım gizlenir.</p>
             <button disabled={busy}>İncelemeye gönder</button>
           </form>
@@ -1149,6 +1107,7 @@ export function CommunityModeration() {
   );
   return (
     <>
+      <AdminBack />
       <h1>Topluluk moderasyonu</h1>
       <ContentAppeals />
       {(session.owner || session.permissions?.includes("CommunityManage")) && (
@@ -1185,6 +1144,14 @@ export function CommunityModeration() {
                 </small>
                 <h2>{c.title || c.kind}</h2>
                 <p>{c.body}</p>
+                {c.has_image && (
+                  <img
+                    className="social-post-image"
+                    src={"/api/v1/community/content/" + c.id + "/image"}
+                    alt="Paylaşım fotoğrafı"
+                    loading="lazy"
+                  />
+                )}
                 <button
                   onClick={() => {
                     setChosen(c);
@@ -1202,6 +1169,26 @@ export function CommunityModeration() {
       {chosen && (
         <Modal title="Moderasyon kararı" close={() => setChosen(null)}>
           <p>{chosen.body}</p>
+          {chosen.has_image && (
+            <>
+              <img
+                className="social-post-image"
+                src={"/api/v1/community/content/" + chosen.id + "/image"}
+                alt="İncelenen paylaşım fotoğrafı"
+              />
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!chosen.photoReviewed}
+                  onChange={(e) =>
+                    setChosen({ ...chosen, photoReviewed: e.target.checked })
+                  }
+                />
+                Fotoğrafı inceledim; uygunsuz içerik, kişisel veya hassas bilgi
+                içermiyor.
+              </label>
+            </>
+          )}
           <ModerationDetails id={chosen.id} />
           {["Rejected", "Removed"].includes(chosen.status) && (
             <button
@@ -1243,14 +1230,25 @@ export function CommunityModeration() {
             ).map((decision) => (
               <button
                 key={decision}
-                disabled={busy || !reason.trim()}
+                disabled={
+                  busy ||
+                  !reason.trim() ||
+                  (decision === "Published" &&
+                    chosen.has_image &&
+                    !chosen.photoReviewed)
+                }
                 onClick={async () => {
                   if (
                     await act(
                       () =>
                         request(
                           path + "/moderation/" + chosen.id,
-                          { decision, reason, version: chosen.version },
+                          {
+                            decision,
+                            reason,
+                            version: chosen.version,
+                            photoReviewed: !!chosen.photoReviewed,
+                          },
                           "PUT",
                         ),
                       "Karar kaydedildi.",
@@ -1301,40 +1299,50 @@ export function CommunityModeration() {
 
 export function CommunityNotices() {
   const { revision, act } = useApp();
-  const state = useResource("/community/notices", revision);
+  const [page, setPage] = useState(1);
+  const state = useResource("/community/notices?page=" + page, revision);
   return (
     <section className="panel">
       <h2>Topluluk bildirimleri</h2>
       <Resource state={state}>
-        {(items) => (
-          <>
-            {items.length === 0 ? (
-              <p>Henüz topluluk bildirimi yok.</p>
-            ) : (
-              <>
-                <button
-                  onClick={() =>
-                    act(
-                      () => request("/community/notices/read", {}, "PUT"),
-                      "Okundu olarak işaretlendi.",
-                    )
-                  }
-                >
-                  Tümünü okundu işaretle
-                </button>
-                {items.map((n) => (
-                  <article key={n.id}>
-                    <small>
-                      {new Date(n.created_at).toLocaleString("tr-TR")}
-                    </small>
-                    <p>{n.message}</p>
-                  </article>
-                ))}
-                <a href="#community">Topluluğa git →</a>
-              </>
-            )}
-          </>
-        )}
+        {(data) => {
+          const items = Array.isArray(data) ? data : data.items || [];
+          return (
+            <>
+              {items.length === 0 ? (
+                <p>Henüz topluluk bildirimi yok.</p>
+              ) : (
+                <>
+                  <button
+                    onClick={() =>
+                      act(
+                        () => request("/community/notices/read", {}, "PUT"),
+                        "Okundu olarak işaretlendi.",
+                      )
+                    }
+                  >
+                    Tümünü okundu işaretle
+                  </button>
+                  {items.map((n) => (
+                    <article className="community-notice" key={n.id}>
+                      <small>
+                        {new Date(n.created_at).toLocaleString("tr-TR")}
+                      </small>
+                      <p>{n.message}</p>
+                      <a
+                        className="button"
+                        href={n.destination || "#community"}
+                      >
+                        Görüntüle
+                      </a>
+                    </article>
+                  ))}
+                </>
+              )}
+              <Pages page={page} setPage={setPage} more={data.hasMore} />
+            </>
+          );
+        }}
       </Resource>
     </section>
   );

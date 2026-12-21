@@ -1,0 +1,653 @@
+import React, { useState, useEffect } from "react";
+import { Car, Plus, Settings, Layers, Share2, Trash2 } from "lucide-react";
+import { useApp, useResource, Resource } from "../App";
+import { request } from "../lib";
+import { Modal } from "../components";
+import PostComposer from "./PostComposer";
+import CollectionListPicker from "./CollectionListPicker";
+import { TopicCard } from "./SocialCommunity";
+
+import "../community.css";
+const api = "/community";
+function Pager({ page, set, more }) {
+  return (
+    <div className="social-pagination">
+      <button disabled={page === 1} onClick={() => set(page - 1)}>
+        Önceki
+      </button>
+      <span>Sayfa {page}</span>
+      <button disabled={!more} onClick={() => set(page + 1)}>
+        Sonraki
+      </button>
+    </div>
+  );
+}
+export function SpaceCard({ space: s }) {
+  return (
+    <a className="profile-space-card" href={"/garaj/" + s.id}>
+      <div className="profile-space-cover">
+        {s.preview?.some((v) => v.photo_id) ? (
+          s.preview
+            .filter((v) => v.photo_id)
+            .map((v) => (
+              <img
+                key={v.variant_id}
+                loading="lazy"
+                src={apiImage(v.photo_id)}
+                alt={v.title}
+              />
+            ))
+        ) : (
+          <Car size={76} strokeWidth={1} />
+        )}
+      </div>
+      <div>
+        <h3>{s.name}</h3>
+        <p>{s.description}</p>
+        <span>
+          <Layers size={16} />
+          {s.vehicles} araç · {s.public ? "Herkese açık" : "Özel"}
+        </span>
+      </div>
+    </a>
+  );
+}
+const apiImage = (id) => "/api/v1/community/photos/" + id;
+export default function SocialProfile({ kind, address }) {
+  const isSpace = kind === "garaj" && /^[0-9a-f-]{36}$/i.test(address);
+  return isSpace ? (
+    <SpacePage id={address} />
+  ) : (
+    <ProfilePage kind={kind} address={address} />
+  );
+}
+function ProfilePage({ kind, address }) {
+  const { revision } = useApp();
+  const legacy = useResource(
+    kind === "garaj"
+      ? api + "/address/garaj/" + encodeURIComponent(address)
+      : api + "/profiles/" + encodeURIComponent(address),
+    revision,
+  );
+  return (
+    <main className="public-garage">
+      <header className="page-heading">
+        <a href="/#community">← Topluluk</a>
+        <a href="/#collection">Koleksiyonum</a>
+      </header>
+      <Resource state={legacy}>{(p) => <ProfileBody profile={p} />}</Resource>
+    </main>
+  );
+}
+function ProfileBody({ profile: p }) {
+  const { session, act, busy, revision } = useApp();
+  const owned = p.owned || p.public_id === session.publicId;
+  const [tab, setTab] = useState("posts"),
+    [page, setPage] = useState(1),
+    [compose, setCompose] = useState(false);
+  const id = p.public_id;
+  useEffect(() => {
+    history.replaceState(null, "", "/u/" + p.username + location.search);
+    document.title = p.display_name + " · HotCollect";
+    return () => {
+      document.title = "HotCollect";
+    };
+  }, [p.username]);
+  const endpoint =
+    tab === "spaces"
+      ? `/profiles/${id}/spaces`
+      : tab === "lists"
+        ? `/profiles/${id}/lists`
+        : tab === "followers" || tab === "following"
+          ? `/profiles/${id}/connections?followers=${tab === "followers"}`
+          : `/content?author=${id}${tab === "topics" ? "&topicsOnly=true" : ""}`;
+  const state = useResource(
+    api + endpoint + (endpoint.includes("?") ? "&" : "?") + "page=" + page,
+    revision,
+  );
+  const change = (t) => {
+    setTab(t);
+    setPage(1);
+  };
+  const social = (kind = "follow", active = !p.following) =>
+    session.authenticated
+      ? act(
+          () => request(api + `/garages/${id}/${kind}`, { active }, "PUT"),
+          "Kaydedildi.",
+        )
+      : location.assign(
+          "/auth/google?returnUrl=" + encodeURIComponent(location.pathname),
+        );
+  return (
+    <>
+      <section className="profile-hero">
+        <div className="profile-cover">
+          <Car size={160} strokeWidth={0.7} />
+          <span>HOTCOLLECT • KOLEKSİYONCU PROFİLİ</span>
+        </div>
+        <div className="profile-identity">
+          <div className="social-avatar">
+            {p.display_name?.slice(0, 2).toLocaleUpperCase("tr")}
+          </div>
+          <div>
+            <h1>{p.display_name}</h1>
+            <p>@{p.username}</p>
+          </div>
+          <div className="actions">
+            {owned ? (
+              <a className="button" href="/#garage-settings">
+                <Settings size={18} />
+                Profil ve garajlar
+              </a>
+            ) : (
+              <button
+                disabled={busy}
+                className="primary"
+                aria-pressed={!!p.following}
+                onClick={() => social()}
+              >
+                {p.following ? "Takip ediliyor" : "Takip et"}
+              </button>
+            )}
+          </div>
+        </div>
+        {!owned && (
+          <div className="actions profile-counters">
+            <button
+              disabled={busy}
+              aria-pressed={!!p.voted}
+              onClick={() => social("vote", !p.voted)}
+            >
+              +1 · {p.votes || 0}
+            </button>
+            <button disabled={busy} onClick={() => social("block", !p.blocked)}>
+              {p.blocked ? "Engeli kaldır" : "Engelle"}
+            </button>
+          </div>
+        )}
+        <p className="profile-bio">{p.bio}</p>
+        <div className="profile-counters">
+          <button onClick={() => change("followers")}>
+            <strong>{p.followers ?? 0}</strong> takipçi
+          </button>
+          <button onClick={() => change("following")}>
+            <strong>{p.following_count ?? 0}</strong> takip edilen
+          </button>
+          <button onClick={() => change("spaces")}>
+            <strong>{p.vehicles ?? 0}</strong> paylaşılan araç
+          </button>
+        </div>
+      </section>
+      <nav className="social-tabs" aria-label="Profil bölümleri">
+        {[
+          ["posts", "Paylaşımlar"],
+          ["spaces", "Garajlar"],
+          ["lists", "Listeler"],
+          ["topics", "Konular"],
+        ].map(([t, label]) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => change(t)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {owned && (
+        <div className="social-composer">
+          <button onClick={() => setCompose(true)}>
+            Koleksiyonundan bir hikâye paylaş…
+          </button>
+          <a href="/#garage-settings">Garajları yönet</a>
+          <a href="/#community?tab=mine">Paylaşımlarımı yönet</a>
+        </div>
+      )}
+      <Resource state={state}>
+        {(d) => (
+          <>
+            {["posts", "topics"].includes(tab) ? (
+              d.items.map((post) => (
+                <TopicCard
+                  key={post.id}
+                  post={post}
+                  open={(i) =>
+                    location.assign("/#community?tab=topics&topic=" + i)
+                  }
+                />
+              ))
+            ) : (
+              <div className="community-grid">
+                {d.items.map((x) =>
+                  tab === "spaces" ? (
+                    <SpaceCard key={x.id} space={x} />
+                  ) : tab === "lists" ? (
+                    <a
+                      key={x.id}
+                      className="profile-list-card panel"
+                      href={"/u/" + p.username + "?list=" + x.id}
+                    >
+                      <Layers size={28} />
+                      <h3>{x.name}</h3>
+                      <p>{x.description}</p>
+                      <small>{x.vehicles} araç</small>
+                    </a>
+                  ) : (
+                    <a
+                      key={x.public_id}
+                      className="panel profile-connection"
+                      href={"/u/" + x.username}
+                    >
+                      <span className="social-avatar">
+                        {x.display_name?.slice(0, 2)}
+                      </span>
+                      <h3>{x.display_name}</h3>
+                      <p>@{x.username}</p>
+                    </a>
+                  ),
+                )}
+              </div>
+            )}
+            {!d.items.length && (
+              <section className="social-empty">
+                <Car size={40} />
+                <h2>
+                  {tab === "spaces"
+                    ? "Henüz paylaşılan bir garaj yok"
+                    : "Burada henüz içerik yok"}
+                </h2>
+                {owned && tab === "spaces" && (
+                  <a className="button" href="/#garage-settings">
+                    Garajına araç seç
+                  </a>
+                )}
+              </section>
+            )}
+            <Pager page={page} set={setPage} more={d.hasMore} />
+          </>
+        )}
+      </Resource>
+      <PublicList profile={p} />
+      {compose && <PostComposer close={() => setCompose(false)} />}
+    </>
+  );
+}
+function PublicList({ profile }) {
+  const list = new URLSearchParams(location.search).get("list");
+  const { revision } = useApp();
+
+  const [page, setPage] = useState(1);
+  const paged = useResource(
+    list
+      ? api + `/garages/${profile.public_id}/vehicles?list=${list}&page=${page}`
+      : api + "/categories",
+    revision,
+  );
+  if (!list) return null;
+  return (
+    <Modal
+      title="Paylaşılan liste"
+      wide
+      close={() => {
+        location.assign("/u/" + profile.username);
+      }}
+    >
+      <Resource state={paged}>
+        {(d) => (
+          <>
+            <PublicCars items={d.items} />
+            <Pager page={page} set={setPage} more={d.hasMore} />
+          </>
+        )}
+      </Resource>
+    </Modal>
+  );
+}
+function PublicCars({ items, remove }) {
+  return (
+    <div className="community-grid">
+      {items.map((v) => (
+        <article className="panel" key={v.variant_id}>
+          {v.photo_id ? (
+            <img
+              className="community-car-image"
+              loading="lazy"
+              src={apiImage(v.photo_id)}
+              alt={v.title}
+            />
+          ) : (
+            <div className="community-placeholder">
+              <Car size={62} />
+            </div>
+          )}
+          <h3>{v.title}</h3>
+          <p>
+            {[v.year, v.series, v.color, v.wheels].filter(Boolean).join(" · ")}
+          </p>
+          {remove && (
+            <button onClick={() => remove(v.variant_id)}>Garajdan çıkar</button>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+function SpacePage({ id }) {
+  const { revision, act, session } = useApp();
+  const state = useResource(api + "/spaces/" + id, revision);
+  const [page, setPage] = useState(1),
+    [q, setQ] = useState(""),
+    [term, setTerm] = useState(""),
+    [compose, setCompose] = useState(false),
+    [pick, setPick] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setTerm(q);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const vehicles = useResource(
+    api + `/spaces/${id}/vehicles?` + new URLSearchParams({ page, q: term }),
+    revision,
+  );
+  return (
+    <main className="public-garage">
+      <header className="page-heading">
+        <a href="/#community">← Topluluk</a>
+      </header>
+      <Resource state={state}>
+        {(g) => (
+          <>
+            <a href={"/u/" + g.username}>← @{g.username} profiline dön</a>
+            <section className="garage-hero panel">
+              <span className="eyebrow">HOTCOLLECT GARAJI</span>
+              <h1>{g.name}</h1>
+              <p>{g.description}</p>
+              {g.owned && (
+                <div className="actions">
+                  <button onClick={() => setPick(true)}>
+                    <Plus size={18} />
+                    Koleksiyonumdan seç
+                  </button>
+                  <button onClick={() => setCompose(true)}>
+                    <Share2 size={18} />
+                    Toplulukta paylaş
+                  </button>
+                </div>
+              )}
+            </section>
+            <label>
+              Garajda ara
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+            <Resource state={vehicles}>
+              {(d) => (
+                <>
+                  <PublicCars
+                    items={d.items}
+                    remove={
+                      g.owned
+                        ? (v) =>
+                            act(
+                              () =>
+                                request(
+                                  api + `/spaces/${id}/members`,
+                                  { variantId: v, active: false },
+                                  "PUT",
+                                ),
+                              "Garajdan çıkarıldı.",
+                            )
+                        : null
+                    }
+                  />
+                  {!d.items.length && (
+                    <section className="social-empty">
+                      <Car size={44} />
+                      <h2>Garajın araçlarını bekliyor</h2>
+                      <p>
+                        Koleksiyonundaki araçlar buraya kendiliğinden eklenmez.
+                      </p>
+                    </section>
+                  )}
+                  <Pager page={page} set={setPage} more={d.hasMore} />
+                </>
+              )}
+            </Resource>
+            <SpaceLists g={g} />
+            {pick && (
+              <CollectionListPicker
+                title="Garajına araç seç"
+                hint="Seçtiğin araçlar bu garajda gösterilir. Koleksiyon kayıtların korunur."
+                maxSelection={200}
+                close={() => setPick(false)}
+                done={(ids) =>
+                  ids.length
+                    ? act(
+                        () =>
+                          request(api + `/spaces/${id}/members`, {
+                            variantIds: ids,
+                          }),
+                        "Araçlar garajına eklendi.",
+                      )
+                    : false
+                }
+              />
+            )}
+            {compose && (
+              <PostComposer space={id} close={() => setCompose(false)} />
+            )}
+          </>
+        )}
+      </Resource>
+    </main>
+  );
+}
+function SpaceLists({ g }) {
+  const { revision } = useApp();
+  const [page, setPage] = useState(1);
+  const state = useResource(
+    api + `/profiles/${g.public_id}/lists?space=${g.id}&page=${page}`,
+    revision,
+  );
+  return (
+    <section>
+      <h2>Garajın listeleri</h2>
+      <Resource state={state}>
+        {(d) => (
+          <>
+            <div className="community-grid">
+              {d.items.map((l) => (
+                <a
+                  className="panel"
+                  key={l.id}
+                  href={"/u/" + g.username + "?list=" + l.id}
+                >
+                  <Layers />
+                  <h3>{l.name}</h3>
+                  <p>{l.description}</p>
+                  <small>{l.vehicles} araç</small>
+                </a>
+              ))}
+            </div>
+            {!d.items.length && <p>Bu garaja bağlı paylaşılan liste yok.</p>}
+            <Pager page={page} set={setPage} more={d.hasMore} />
+          </>
+        )}
+      </Resource>
+    </section>
+  );
+}
+export function GarageManager() {
+  const { revision, act, busy, lists } = useApp();
+  const [page, setPage] = useState(1);
+  const state = useResource(api + "/spaces?page=" + page, revision);
+  const mine = useResource(api + "/mine", revision);
+  const [edit, setEdit] = useState(null),
+    [listSpace, setListSpace] = useState({});
+  return (
+    <section className="panel garage-manager">
+      <div className="page-heading">
+        <div>
+          <h2>Garajlarım</h2>
+          <p>
+            Koleksiyonun özel kalır. Her garaja göstermek istediğin araçları
+            seç.
+          </p>
+        </div>
+        <button
+          onClick={() => setEdit({ name: "", description: "", public: true })}
+        >
+          <Plus size={18} />
+          Yeni garaj
+        </button>
+      </div>
+      {mine.data?.username && (
+        <a className="button" href={"/u/" + mine.data.username}>
+          Profilimi görüntüle →
+        </a>
+      )}
+      <Resource state={state}>
+        {(d) => (
+          <>
+            <div className="community-grid">
+              {d.items.map((s) => (
+                <div key={s.id}>
+                  <SpaceCard space={s} />
+                  <div className="actions">
+                    <button onClick={() => setEdit(s)}>
+                      <Settings size={16} />
+                      Düzenle
+                    </button>
+                    {!s.is_default && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Bu garaj silinsin mi? Koleksiyonun korunur.",
+                            )
+                          )
+                            act(
+                              () =>
+                                request(
+                                  api + `/spaces/${s.id}?version=${s.version}`,
+                                  undefined,
+                                  "DELETE",
+                                ),
+                              "Garaj silindi.",
+                            );
+                        }}
+                      >
+                        <Trash2 size={16} />
+                        Sil
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Pager page={page} set={setPage} more={d.hasMore} />
+            <h3>Listeleri garajlara bağla</h3>
+            {lists.map((l) => (
+              <label key={l.id}>
+                {l.name}
+                <select
+                  aria-label={l.name + " garajı"}
+                  value={
+                    listSpace[l.id] ??
+                    mine.data?.public_lists?.find((x) => x.id === l.id)
+                      ?.space_id ??
+                    ""
+                  }
+                  onChange={async (e) => {
+                    const value = e.target.value;
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            api + `/lists/${l.id}/space`,
+                            { space: value || null },
+                            "PUT",
+                          ),
+                        "Liste bağlantısı kaydedildi.",
+                      )
+                    )
+                      setListSpace({ ...listSpace, [l.id]: value });
+                  }}
+                >
+                  <option value="">Yalnız profilde</option>
+                  {d.items.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <small>
+              Bağlamak listeyi yayımlamaz. Aşağıdaki liste görünürlüğünden
+              ayrıca izin ver.
+            </small>
+          </>
+        )}
+      </Resource>
+      {edit && (
+        <Modal
+          title={edit.id ? "Garajı düzenle" : "Yeni garaj"}
+          close={() => setEdit(null)}
+        >
+          <form
+            className="community-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await act(
+                  () =>
+                    request(
+                      api + "/spaces" + (edit.id ? "/" + edit.id : ""),
+                      edit,
+                      edit.id ? "PUT" : "POST",
+                    ),
+                  "Garaj kaydedildi.",
+                )
+              )
+                setEdit(null);
+            }}
+          >
+            <label>
+              Garaj adı
+              <input
+                required
+                maxLength={80}
+                value={edit.name}
+                onChange={(e) => setEdit({ ...edit, name: e.target.value })}
+              />
+            </label>
+            <label>
+              Açıklama
+              <textarea
+                maxLength={500}
+                value={edit.description}
+                onChange={(e) =>
+                  setEdit({ ...edit, description: e.target.value })
+                }
+              />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={edit.public}
+                onChange={(e) => setEdit({ ...edit, public: e.target.checked })}
+              />
+              Profilimde herkese açık göster
+            </label>
+            <button className="primary" disabled={busy}>
+              Kaydet
+            </button>
+          </form>
+        </Modal>
+      )}
+    </section>
+  );
+}

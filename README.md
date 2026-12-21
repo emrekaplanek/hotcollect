@@ -321,10 +321,41 @@ Bu geliştirme mevcut katalog/şemayı değiştirmez ve migration eklemez. Testl
 
 ### Garaj paylaşımı, topluluk ve yönetim
 
-Koleksiyonum → **Garajımı Paylaş** veya Profil → **Garajım ve Paylaşım** ile adres ve görünürlük ayarlanır. Garajlar varsayılan özeldir. Topluluk ekranında keşfet, takip akışı ve konular bulunur. Liste detayındaki **Koleksiyonumdan Ekle** arama ve çoklu seçimle mevcut araçları listeye ekler; koleksiyon kayıtları korunur.
+Koleksiyonum → **Garaj paylaşım ayarları** (Araç Ekle yanında) ile görünürlük ve bildirim tercihleri ayarlanır. Adres otomatik oluşturulur. Yeni/ayarlanmamış garajlar görünür başlar; önceden seçilmiş özel ayarlar korunur. Takma ad otomatik olarak Google adından alınmaz. Topluluk ekranında keşfet, takip akışı ve konular bulunur. Liste detayındaki **Koleksiyonumdan Ekle** arama ve çoklu seçimle mevcut araçları listeye ekler; koleksiyon kayıtları korunur.
 
 Admin Paneli → **Kullanıcılar**, **Adminler**, **Topluluk moderasyonu** ayrı alanlardır. Private `.env` içinde `Authentication__OwnerAdminEmail` kurucunun doğrulanmış Google e-postası olmalı. Değişken frontend'e gönderilmez. İlk kullanımda Google ile yeniden giriş yapın; kurucu kimliği pinlendikten sonra başka admin bunu yönetemez. Yeni admini mevcut doğrulanmış kullanıcıdan seçin. İzin durdurma her API isteğinde DB üzerinden uygulanır.
 
-Docker'da `docker compose up -d --build --no-deps --wait app`; normal uygulama portu ve veritabanı bağlantısı değişmez. Migration 006–009 `Database__AutoMigrate=true` ile yalnız eksik sürümler için uygulanır. Public adresler `/garaj/{slug}` ve `/u/{username}`; uygulama ters proxy arkasındaysa mevcut HTTPS/TrustedProxies ayarlarını koruyun.
+Docker'da `docker compose up -d --build --no-deps --wait app`; normal uygulama portu ve veritabanı bağlantısı değişmez. Migration 006–013 `Database__AutoMigrate=true` ile yalnız eksik sürümler için uygulanır. Public adresler `/garaj/{slug}` ve `/u/{username}`; uygulama ters proxy arkasındaysa mevcut HTTPS/TrustedProxies ayarlarını koruyun.
 
 Teknik davranışlar, izin matrisi, saklama/silme sınırları ve test kapsamı: [Topluluk implementasyonu](docs/COMMUNITY_IMPLEMENTATION.md). Ürün referansı: [Birleşik Faz 1+2](docs/COMMUNITY_PROMPT.md). [Faz 3](docs/COMMUNITY_TODO.md) yapılacaklar olarak kalır. İnceleme sırasında canlı Gemini kullanılmaz.
+
+Koleksiyonum'da Kart / Tablo / Serilerim görünümü seçilir. Seri kartı tüm seri varyantlarını açar; sahip olunanlar ilk sırada ve tiklidir. Ana sayfa slider'ı 5 saniyede ilerler; odak/hover, duraklatma, sekmenin gizlenmesi ve reduced-motion tercihini dikkate alır. Beyaz ve koyu tema aynı token sistemini kullanır. Katalog ilk girişte indirilen veya onaylı görseli olan kayıtları gösterir; aramada görselsiz kayıtlar da gelir.
+
+Topluluk doğrudan ana menüde (mobilde alt menüde) bulunur. Senin İçin, Takip Ettiklerin, Keşfet ve Konular bölümleri vardır. Arama @kullanıcı adı, görünen ad ve garaj adıyla çalışır. Kullanıcı adı `/u/{username}` sosyal profili açar. Profilde paylaşımlar, garajlar, listeler, konular ve takip listeleri vardır. Koleksiyon özel envanterdir; garajlara araçlar açıkça seçilerek eklenir.
+
+
+### Sosyal profil, garajlar ve paylaşımlar
+
+Koleksiyonum → Garaj paylaşım ayarları → **Garajlarım** bölümünde yeni garaj oluşturun. Garaj kartını açıp **Koleksiyonumdan seç** ile araç ekleyin. Aynı araç birkaç garajda sergilenebilir; koleksiyonda tek ana kayıt kalır. İlk garaj boş oluşturulur; migration mevcut envanteri otomatik paylaşmaz. Garajı özel yapmak veya aracı garajdan çıkarmak koleksiyonunuzu etkilemez. Listeyi bir garaja bağlamak ile herkese açmak ayrı işlemlerdir.
+
+Topluluk akışındaki paylaşım düğmesi veya koleksiyon/liste/garaj ekranındaki **Toplulukta paylaş** kısa metin, isteğe bağlı fotoğraf ve ilgili kayıt bağlantısıyla paylaşım oluşturur. Fotoğraf izni başlangıçta boş; admin fotoğraf ve metni incelemeden yayımlanmaz. Gemini kullanmaz, Hot Point kazandırmaz. Paylaşımlarını Topluluk → Paylaşımlarım üzerinden düzenle/sil; fotoğraf iznini düzenleme formundan geri çek. Düzenlenen içerik yeniden incelemeye girer.
+
+Migration 012 additive'dir; yeni uygulama tabloları ve public araç görünümü ekler. Kaynak katalog ve kullanıcı envanteri korunur. Başlangıçta `Database__AutoMigrate=true` ile uygulanır: `docker compose up -d --build --no-deps --wait app`. Port, secret veya yeni ortam değişkeni yoktur. Yerel frontend geliştirmede `npm --prefix client run dev -- --port 5190`, backend `dotnet run --project src/HotCollect.Api` (bağlantıyı gizli ortamdan verin); Vite API proxy'si Docker 3000'i kullanır.
+
+Doğrulama: `python scripts/test-postgres.py` yalnız test DB; `npm --prefix client run test:e2e -- social-profile.spec.js social-community.spec.js community.spec.js`. Ekran testleri sentetik API yanıtlarıyla çalışır; gerçek cihaz/Safari veya canlı AI testi sayılmaz.
+
+
+Ana sayfanın altındaki **Topluluktan** alanı en yeni üç onaylı paylaşımı gösterir; **Tümünü gör** sosyal akışı açar. **Senin İçin** başlangıçta kronolojik onaylı içeriktir, kişiselleştirme algoritması değildir. **Takip Ettiklerin** sadece takip edilenlerin onaylı paylaşımlarını gösterir. **Keşfet** içinde Koleksiyoncular / Garajlar / Listeler ayrı gezilir; özel profil/garaj/liste yayımlanmaz. Bu ekleme migration veya yeni ortam değişkeni gerektirmez. Test: `npm --prefix client run test:e2e -- home-community.spec.js social-community.spec.js`.
+
+Hesap itirazında açıklama yazdıktan sonra **İtiraz gönder** açılır; bekleyen itiraz gibi engeller formda açıklanır. Silinmiş hesap da kendi silme kararına itiraz gönderebilir; başvuru hesabı veya silinen verileri otomatik geri açmaz. **Hesap durumunu kontrol et** oturumu ve itiraz sonucunu birlikte yeniler; yeni başvuru göndermez. Test: `npm --prefix client run test:e2e -- account-appeal.spec.js`; backend doğrulaması `python scripts/test-postgres.py` ile ayrı test DB'dedir. Yeni migration veya yapılandırma yoktur.
+
+
+### Hesapları pasife alma ve itiraz kararı
+
+Admin → Kullanıcılar → **Pasife al** erişimi durdurur; ad/e-posta, koleksiyon, fotoğraf ve listeler korunur. **Yeniden aç** hesabı aktif eder. Kalıcı silme düğmesi kaldırılmıştır. Admin yetkisi pasife alırken durdurulmuşsa yeniden açma bu yetkiyi otomatik geri vermez; atama yine Kurucu Admin işidir.
+
+Hesap itirazında açıklama yazıp **Kabul et ve hesabı aç** veya **Reddet** seçilir. Kabul aynı transaction içinde itirazı karara bağlar ve hesabı/topluluk erişimini açar; ret hesabın durumunu korur. Kullanıcının **Hesap durumunu kontrol et** düğmesi veya sonraki isteği yeni durumu alır. Eski sistemde sadece yanıt verilmiş başvurular yeniden karar kuyruğunda gösterilir.
+
+Migration 013 yeni Inactive durumunu, itiraz decision/version alanlarını ekler. Eski Deleted kayıtlar kendiliğinden açılmaz. Eski silinmiş bir hesap açıkça kabul edilirse yalnız boş temel hesap alanları oluşturulur; silinmiş araç/fotoğraf geri getirilemez. Silinmiş e-postası olmayan kayıt rastgele e-postayla eşleştirilmez. İlgili kullanıcı Google hesabıyla giriş yapıp Hesap durumu ekranındaki hesap kimliğini paylaşabilir.
+
+Güncelleme: `docker compose up -d --build --no-deps --wait app`; mevcut AutoMigrate yalnız eksik sürümü uygular. Yeni ortam değişkeni yoktur. İlgili test sınıfları AccountLifecycleTests/AccountAppealTests/AccountAppealReviewTests ve kurucu korumasıdır; arayüz account-deactivation.spec.js/account-appeal-review.spec.js/account-appeal.spec.js. Tam test grubu gerekmedikçe çalıştırılmaz.

@@ -50,3 +50,9 @@ Katalog kapsamını ve model kimliklerini üretici belgeleriyle doğrulayın. Ge
 ## HotMigrator görsel eşlemesi
 
 LocalImages, bağlanan photos.sqlite ve varsa WAL dosyasını geçici dizine kopyalar. Linux süreci, Windows üzerinde indiricinin açık tuttuğu SQLite veritabanına doğrudan bağlanmaz. Geçici kopya bütünlük kontrolünden geçerse links ve photos tabloları URL ile birleştirilir. Her variant_id için position sırasındaki ilk hatasız, hazır SHA-256 yolu belleğe alınır. Hatalı kopyalarda son geçerli eşleme korunur. Bu okuma kullanıcı kayıtları oluşturmaz. Sabit router üzerinden yönlendirme izlenmeden, en çok 12 MiB ve 5 saniye sınırıyla WebP alınır. Başarılı yanıt tarayıcıda özel olarak bir saat önbelleğe alınabilir.
+
+
+## Sosyal profil ayrımı
+`GarageService` mevcut profil kimliği, alias, keşif ve sosyal ilişkileri korur. `ProfileService` çoklu garaj, seçilmiş envanter üyeliği, profil ve takip dizini sınırlarını yönetir. `CommunityContentService` ortak konu/paylaşım, görsel, beğeni ve insan moderasyon servisidir. Migration 012 yalnız hotcollect şemasını genişletir; catalogue_variants değişmez. Eski public araç sorgularını public_collection_items view seçilmiş açık garaj üyeliklerine sınırlar. Ayrıntılar [topluluk](COMMUNITY_IMPLEMENTATION.md) ve [API](API.md).
+
+Hesap yaşam döngüsü migration 013: Inactive veri korur; AccountAppealDecisionInput ile kabul/ret kararı ve erişim değişikliği AccessService içinde atomiktir. Önceki metin yanıtı hesabı açmış sayılmaz. Public görünürlük sorguları yalnız Active hesapları sunmaya devam eder. Eski Deleted kayıtların yeniden açılması açık admin kararı ister ve silinen verileri geri yüklemez.

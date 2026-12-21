@@ -1,0 +1,64 @@
+import React, { useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useApp, useResource, Resource } from "../App";
+import { VehicleCard, Pager } from "../components";
+export default function SeriesDetail() {
+  const { revision, open, collect, chooseList } = useApp();
+  const scope = new URLSearchParams(location.hash.split("?")[1] || "");
+  const [page, setPage] = useState(1);
+  const query = new URLSearchParams({
+    name: scope.get("name") || "",
+    ...(scope.has("year") ? { year: scope.get("year") } : {}),
+    ...(scope.has("segment") ? { segment: scope.get("segment") } : {}),
+    page,
+  });
+  const state = useResource("/collection/series/vehicles?" + query, revision);
+  return (
+    <>
+      <a className="button back-link" href="#collection?view=series">
+        <ArrowLeft size={18} />
+        Serilerime dön
+      </a>
+      <div className="page-heading">
+        <div>
+          <h1>{scope.get("name") || "Seri"}</h1>
+          <p>
+            {[scope.get("year"), scope.get("segment")]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+      </div>
+      <Resource state={state}>
+        {(d) => (
+          <>
+            <div className="series-detail-summary">
+              <strong>
+                {d.owned}/{d.total}
+              </strong>
+              <span>
+                {d.verified
+                  ? "seri varyantı koleksiyonunda"
+                  : "bilinen katalog varyantı koleksiyonunda"}
+              </span>
+              <small>Sahip oldukların en üstte.</small>
+            </div>
+            <div className="vehicle-grid">
+              {d.items.map((item) => (
+                <VehicleCard
+                  key={item.variant_id}
+                  item={item}
+                  open={open}
+                  collect={collect}
+                  pickList={chooseList}
+                />
+              ))}
+            </div>
+            {!d.items.length && <p>Bu seri kapsamında araç bulunamadı.</p>}
+            <Pager page={page} total={d.total} size={24} setPage={setPage} />
+          </>
+        )}
+      </Resource>
+    </>
+  );
+}

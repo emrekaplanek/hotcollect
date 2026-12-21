@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
+import AdminBack from "./AdminBack";
 import { Modal } from "../components";
 import "../community.css";
 const permissionLabels = {
   UsersRead: "Kullanıcıları gör",
   UsersRestrict: "Kullanıcıları kısıtla",
-  UsersDelete: "Hesap sil",
   AdminsRead: "Adminleri gör",
   CatalogManage: "Katalog yönetimi",
   CommunityManage: "Topluluk kategorilerini yönet",
@@ -18,6 +18,7 @@ export function AdminHome() {
   return (
     <>
       <h1>Yönetim</h1>
+      {session.owner && <FounderStatus />}
       <div className="community-grid">
         {[
           ["admin-review", "Araç ve fotoğraf doğrulama", "ModerationReview"],
@@ -43,6 +44,9 @@ export default function AccessManagement({ admins = false }) {
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState("");
   const [role, setRole] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [visibility, setVisibility] = useState("");
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const [history, setHistory] = useState(null);
@@ -50,14 +54,22 @@ export default function AccessManagement({ admins = false }) {
     "/access/" +
       (admins ? "admins" : "users") +
       "?" +
-      new URLSearchParams({ q: term, status, role, page }),
+      new URLSearchParams({
+        q: term,
+        status,
+        role,
+        page,
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+        ...(visibility ? { visibility } : {}),
+      }),
     revision,
   );
   return (
     <>
       <div className="page-heading">
         <h1>{admins ? "Adminler" : "Kullanıcılar"}</h1>
-        <a href="#admin">← Yönetim</a>
+        <AdminBack />
       </div>
       {admins && (
         <p>
@@ -76,7 +88,7 @@ export default function AccessManagement({ admins = false }) {
         <label>
           Kullanıcı ara
           <input
-            placeholder="Ad veya doğrulanmış e-posta"
+            placeholder="Ad, kullanıcı adı veya doğrulanmış e-posta"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -91,9 +103,11 @@ export default function AccessManagement({ admins = false }) {
             }}
           >
             <option value="">Tümü</option>
-            {["Active", "Suspended", "Banned", "Deleted"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
+            {["Active", "Inactive", "Suspended", "Banned", "Deleted"].map(
+              (s) => (
+                <option key={s}>{s}</option>
+              ),
+            )}
           </select>
         </label>
         <label>
@@ -111,6 +125,44 @@ export default function AccessManagement({ admins = false }) {
             ))}
           </select>
         </label>
+        <label>
+          Kayıt başlangıcı
+          <input
+            type="date"
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <label>
+          Kayıt bitişi
+          <input
+            type="date"
+            value={to}
+            min={from}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <label>
+          Garaj görünürlüğü
+          <select
+            value={visibility}
+            onChange={(e) => {
+              setVisibility(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tümü</option>
+            <option value="public">Herkese açık</option>
+            <option value="private">Özel</option>
+            <option value="none">Henüz oluşturulmamış</option>
+          </select>
+        </label>
         <button>Ara</button>
         <button
           type="button"
@@ -119,6 +171,9 @@ export default function AccessManagement({ admins = false }) {
             setTerm("");
             setStatus("");
             setRole("");
+            setFrom("");
+            setTo("");
+            setVisibility("");
             setPage(1);
           }}
         >
@@ -172,12 +227,23 @@ export default function AccessManagement({ admins = false }) {
                         </button>
                       )}
                       {(session.owner ||
-                        session.permissions?.includes("UsersDelete")) && (
+                        session.permissions?.includes("UsersRestrict")) && (
                         <button
                           className="danger"
-                          onClick={() => setEdit({ ...u, mode: "delete" })}
+                          onClick={() =>
+                            setEdit({
+                              ...u,
+                              mode: "account",
+                              initialAction:
+                                u.account_status === "Inactive"
+                                  ? "Active"
+                                  : "Inactive",
+                            })
+                          }
                         >
-                          Hesabı sil
+                          {u.account_status === "Inactive"
+                            ? "Yeniden aç"
+                            : "Pasife al"}
                         </button>
                       )}
                     </>
@@ -252,52 +318,32 @@ function AccessEditor({ target: t, close, act, busy }) {
   const [permissions, setPermissions] = useState(
     t.permissions || ["ModerationReview"],
   );
-  const [action, setAction] = useState("Suspended");
+  const [action, setAction] = useState(t.initialAction || "Suspended");
   const [until, setUntil] = useState("");
-  const [step, setStep] = useState(1);
-  const [confirm, setConfirm] = useState("");
   return (
     <Modal
-      title={
-        t.mode === "admin"
-          ? "Admin yetkileri"
-          : t.mode === "delete"
-            ? "Hesabı sil"
-            : "Hesap faaliyetleri"
-      }
+      title={t.mode === "admin" ? "Admin yetkileri" : "Hesap faaliyetleri"}
       close={close}
     >
       <form
         className="community-form"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (t.mode === "delete" && step === 1) {
-            setStep(2);
-            return;
-          }
           const endpoint =
             t.mode === "admin"
               ? "/access/admins/" + t.public_id
-              : "/access/users/" +
-                t.public_id +
-                (t.mode === "account" ? "/status" : "");
+              : "/access/users/" + t.public_id + "/status";
           const body =
             t.mode === "admin"
               ? { role, active, permissions, reason, version: t.version || 0 }
-              : t.mode === "account"
-                ? {
-                    action,
-                    reason,
-                    version: t.access_version,
-                    until: until ? new Date(until).toISOString() : null,
-                  }
-                : { confirmation: confirm, reason, version: t.access_version };
+              : {
+                  action,
+                  reason,
+                  version: t.access_version,
+                  until: until ? new Date(until).toISOString() : null,
+                };
           if (
-            await act(
-              () =>
-                request(endpoint, body, t.mode === "delete" ? "DELETE" : "PUT"),
-              "İşlem kaydedildi.",
-            )
+            await act(() => request(endpoint, body, "PUT"), "İşlem kaydedildi.")
           )
             close();
         }}
@@ -361,7 +407,8 @@ function AccessEditor({ target: t, close, act, busy }) {
               >
                 {[
                   ["Warning", "Uyarı gönder"],
-                  ["Suspended", "Hesabı askıya al"],
+                  ["Inactive", "Hesabı pasife al"],
+                  ["Suspended", "Hesabı geçici askıya al"],
                   ["Banned", "Hesabı süresiz kapat"],
                   ["Active", "Hesabı yeniden aç"],
                   [
@@ -388,32 +435,11 @@ function AccessEditor({ target: t, close, act, busy }) {
             )}
           </>
         )}
-        {t.mode === "delete" && (
-          <>
-            <p>
-              Özel koleksiyon, listeler, kişisel görseller ve analizler silinir.
-              Ortak katalog ve diğer kullanıcılar etkilenmez. Kimlik engelleme
-              kaydı ve gerekli audit tutulur.
-            </p>
-            {step === 2 && (
-              <label>
-                Onaylamak için aşağıdaki kimliği yaz: <code>{t.public_id}</code>
-                <input
-                  required
-                  autoComplete="off"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
-              </label>
-            )}
-            <a
-              href={
-                "/auth/google?returnUrl=" + encodeURIComponent("/#admin-users")
-              }
-            >
-              Hassas işlem için Google ile yeniden giriş
-            </a>
-          </>
+        {t.mode === "account" && action === "Inactive" && (
+          <p>
+            Hesap erişimi durur; ad, e-posta, koleksiyon ve fotoğraflar korunur.
+            Daha sonra yeniden açılabilir.
+          </p>
         )}
         <label>
           Gerekçe
@@ -424,21 +450,66 @@ function AccessEditor({ target: t, close, act, busy }) {
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
-        <button
-          disabled={
-            busy ||
-            (t.mode === "delete" && step === 2 && confirm !== t.public_id)
-          }
-          className={t.mode === "delete" ? "danger" : "primary"}
-        >
-          {t.mode === "delete"
-            ? step === 1
-              ? "Sonuçları inceledim, devam et"
-              : "Hesabı ve özel verileri sil"
-            : "Kaydet"}
+        <button disabled={busy || !reason.trim()} className="primary">
+          Kaydet
         </button>
       </form>
     </Modal>
+  );
+}
+function AppealIdentity({ appeal: a, compact = false }) {
+  const deleted = a.account_status === "Deleted";
+  const status =
+    {
+      Active: "Aktif",
+      Suspended: "Askıda",
+      Banned: "Kullanıma kapalı",
+      Inactive: "Pasif",
+      Deleted: "Silinmiş",
+    }[a.account_status] || a.account_status;
+  const date = (value) =>
+    value ? new Date(value).toLocaleString("tr-TR") : "Belirtilmemiş";
+  const email =
+    a.identity_visible === false
+      ? "E-posta için kullanıcı görüntüleme yetkisi gerekir."
+      : a.verified_email ||
+        (deleted
+          ? "Silinen hesapta e-posta bilgisi kaldırılmış."
+          : "Doğrulanmış e-posta bulunmuyor.");
+  return (
+    <section className="appeal-identity">
+      <h3>{a.display_name || "İsimsiz hesap"}</h3>
+      <p>
+        {a.username
+          ? "@" + a.username
+          : deleted
+            ? "Silinmiş hesap itirazı"
+            : "Kullanıcı adı bulunmuyor"}
+      </p>
+      <p>{email}</p>
+      {!compact && (
+        <dl>
+          <dt>Profil adı</dt>
+          <dd>{a.profile_name || "Bulunmuyor"}</dd>
+          <dt>Hesap durumu</dt>
+          <dd>{status}</dd>
+          <dt>Hesap kimliği</dt>
+          <dd>{a.public_id}</dd>
+          <dt>Kayıt tarihi</dt>
+          <dd>{date(a.account_created_at)}</dd>
+          <dt>İtiraz tarihi</dt>
+          <dd>{date(a.created_at)}</dd>
+          <dt>Kısıtlama gerekçesi</dt>
+          <dd>{a.status_reason || a.community_reason || "Belirtilmemiş"}</dd>
+          {(a.restricted_until || a.community_until) && (
+            <>
+              <dt>Kısıtlama bitişi</dt>
+              <dd>{date(a.restricted_until || a.community_until)}</dd>
+            </>
+          )}
+        </dl>
+      )}
+    </section>
   );
 }
 function Appeals() {
@@ -455,8 +526,14 @@ function Appeals() {
           <>
             {rows.map((a) => (
               <article key={a.id}>
-                <h3>{a.display_name}</h3>
+                <AppealIdentity appeal={a} compact />
                 <p>{a.message}</p>
+                {a.status === "Resolved" && !a.decision && (
+                  <p>
+                    Önceki yanıtta hesap durumu değiştirilmemiş. Kabul veya ret
+                    kararı verilmeli.
+                  </p>
+                )}
                 <button
                   onClick={() => {
                     setReview(a);
@@ -484,23 +561,16 @@ function Appeals() {
       </Resource>
       {review && (
         <Modal title="İtiraz sonucu" close={() => setReview(null)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await act(
-                  () =>
-                    request(
-                      "/access/appeals/" + review.id,
-                      { resolution },
-                      "PUT",
-                    ),
-                  "İtiraz sonuçlandı.",
-                )
-              )
-                setReview(null);
-            }}
-          >
+          <AppealIdentity appeal={review} />
+          <h3>Kullanıcının itirazı</h3>
+          <p className="community-text">{review.message}</p>
+          <div className="community-form">
+            {review.status === "Resolved" && !review.decision && (
+              <p>
+                Bu başvuruya daha önce yalnız yanıt verilmiş. Hesabı açmak için
+                kabul kararı ver.
+              </p>
+            )}
             <label>
               Açıklama
               <textarea
@@ -511,72 +581,208 @@ function Appeals() {
               />
             </label>
             <p>
-              Kısıtlama gerekiyorsa kullanıcı ekranından ayrıca değiştirilir.
+              Kabul hesabı yeniden açar ve hesap/topluluk kısıtlarını kaldırır.
+              Ret mevcut durumu korur.
             </p>
-            <button disabled={busy}>Kaydet</button>
-          </form>
+            {review.account_status === "Deleted" && (
+              <p>
+                Eski silme işleminde kaldırılan araç ve fotoğraflar geri gelmez;
+                temel boş hesap alanları yeniden oluşturulur.
+              </p>
+            )}
+            <div className="actions">
+              {[
+                ["Approved", "Kabul et ve hesabı aç"],
+                ["Rejected", "Reddet"],
+              ].map(([decision, label]) => (
+                <button
+                  key={decision}
+                  className={decision === "Approved" ? "primary" : "danger"}
+                  disabled={busy || !resolution.trim()}
+                  onClick={async () => {
+                    if (
+                      await act(
+                        () =>
+                          request(
+                            "/access/appeals/" + review.id,
+                            {
+                              decision,
+                              resolution,
+                              version: review.version,
+                              accountVersion: review.account_version,
+                            },
+                            "PUT",
+                          ),
+                        decision === "Approved"
+                          ? "İtiraz kabul edildi; hesap açıldı."
+                          : "İtiraz reddedildi.",
+                      )
+                    )
+                      setReview(null);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </Modal>
       )}
     </section>
   );
 }
-export function RestrictedAccount() {
-  const { revision, act, busy, loadSession } = useApp();
+function AccountAppeal({ data }) {
+  const { act, busy, refresh } = useApp();
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const allowed = data.appeal?.canSubmit === true;
+  const pending = data.appeal?.pending === true;
+  const reason = data.appeal?.reason;
+  return (
+    <>
+      <form
+        className="panel community-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!allowed || !message.trim() || busy) return;
+          setError("");
+          const ok = await act(async () => {
+            try {
+              return await request("/access/appeals", {
+                message: message.trim(),
+              });
+            } catch (e) {
+              setError(e.message);
+              if (e.status === 409 || e.status === 403) refresh();
+              throw e;
+            }
+          }, "İtirazın kaydedildi ve incelemeye gönderildi.");
+          if (ok) setMessage("");
+        }}
+      >
+        <h2>Hesap itirazı</h2>
+        {reason && (
+          <p id="appeal-unavailable" role="status">
+            {reason}
+          </p>
+        )}
+        <label>
+          İtiraz açıklaman
+          <textarea
+            required
+            maxLength={2000}
+            value={message}
+            disabled={!allowed || busy}
+            aria-describedby={reason ? "appeal-unavailable" : "appeal-help"}
+            placeholder="Karara neden itiraz ettiğini yaz."
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setError("");
+            }}
+          />
+        </label>
+        {!reason && (
+          <small id="appeal-help">Göndermek için itiraz açıklamanı yaz.</small>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button
+          className="primary"
+          disabled={busy || !allowed || !message.trim()}
+        >
+          {busy
+            ? "Gönderiliyor…"
+            : pending
+              ? "İtiraz incelemede"
+              : "İtiraz gönder"}
+        </button>
+      </form>
+      {data.appeals?.map((a) => (
+        <article className="panel" key={a.id}>
+          <strong>
+            {a.status === "Pending"
+              ? "İnceleme bekliyor"
+              : a.decision === "Approved"
+                ? "Kabul edildi · Hesabın açıldı"
+                : a.decision === "Rejected"
+                  ? "Reddedildi"
+                  : "Yanıtlandı · Hesap durumu değiştirilmedi"}
+          </strong>
+          <p>{a.message}</p>
+          {a.resolution && <p>Yanıt: {a.resolution}</p>}
+        </article>
+      ))}
+    </>
+  );
+}
+function AccountStatusRefresh() {
+  const { loadSession, refresh, busy } = useApp();
+  const [checking, setChecking] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={checking || busy}
+        onClick={async () => {
+          setChecking(true);
+          try {
+            await loadSession();
+            refresh();
+          } finally {
+            setChecking(false);
+          }
+        }}
+      >
+        {checking ? "Kontrol ediliyor…" : "Hesap durumunu kontrol et"}
+      </button>
+      <p className="muted">
+        Yönetici kararını ve itiraz sonucunu yeniden kontrol eder. Yeni itiraz
+        göndermez.
+      </p>
+    </div>
+  );
+}
+export function RestrictedAccount() {
+  const { revision, loadSession, session } = useApp();
   const state = useResource("/access/status", revision);
   return (
     <main className="public-garage">
       <h1>Hesap durumu</h1>
+      {session.publicId && (
+        <p>
+          Hesap kimliği: <code>{session.publicId}</code>
+        </p>
+      )}
       <Resource state={state}>
         {(d) => (
           <>
-            <p>{d.account.account_status}</p>
+            <p>
+              {{
+                Suspended: "Hesabın askıya alınmış",
+                Banned: "Hesabın kullanıma kapatılmış",
+                Inactive: "Hesabın pasife alınmış",
+                Deleted: "Bu hesap silinmiş",
+                Active: "Hesabın aktif",
+              }[d.account.account_status] || d.account.account_status}
+            </p>
             <p>{d.account.status_reason}</p>
+            {d.account.account_status === "Deleted" && (
+              <p>
+                Hesabının silinmesi kararına itiraz edebilirsin. Başvurun
+                yönetici tarafından incelenecek.
+              </p>
+            )}
             {d.account.restricted_until && (
               <p>
                 Bitiş:{" "}
                 {new Date(d.account.restricted_until).toLocaleString("tr-TR")}
               </p>
             )}
-            <form
-              className="panel community-form"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (
-                  await act(
-                    () => request("/access/appeals", { message }),
-                    "İtirazın kaydedildi.",
-                  )
-                )
-                  setMessage("");
-              }}
-            >
-              <label>
-                İtirazın
-                <textarea
-                  maxLength={2000}
-                  required
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
-              </label>
-              <button disabled={busy || d.account.account_status === "Deleted"}>
-                İtiraz gönder
-              </button>
-            </form>
-            {d.appeals.map((a) => (
-              <article className="panel" key={a.id}>
-                <p>{a.message}</p>
-                <p>
-                  {a.status} · {a.resolution}
-                </p>
-              </article>
-            ))}
+            <AccountAppeal data={d} />
           </>
         )}
       </Resource>
       <div className="actions">
-        <button onClick={loadSession}>Durumu yenile</button>
+        <AccountStatusRefresh />
         <button
           onClick={async () => {
             await request("/logout", {});
@@ -589,10 +795,8 @@ export function RestrictedAccount() {
     </main>
   );
 }
-
 export function AccountStanding() {
-  const { revision, act, busy } = useApp();
-  const [message, setMessage] = useState("");
+  const { revision } = useApp();
   const state = useResource("/access/status", revision);
   if (
     !state.data?.account?.community_restricted &&
@@ -619,36 +823,33 @@ export function AccountStanding() {
               )}
             </p>
           )}
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await act(
-                  () => request("/access/appeals", { message }),
-                  "İtiraz kaydedildi.",
-                )
-              )
-                setMessage("");
-            }}
-          >
-            <label>
-              İtirazın
-              <textarea
-                required
-                maxLength={2000}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </label>
-            <button disabled={busy}>İtiraz gönder</button>
-          </form>
+          <AccountAppeal data={state.data} />
+          <AccountStatusRefresh />
         </>
       )}
-      {state.data.appeals?.map((a) => (
-        <p key={a.id}>
-          {a.status} · {a.resolution}
-        </p>
-      ))}
     </section>
+  );
+}
+
+function FounderStatus() {
+  const s = useResource("/access/founder");
+  return (
+    <Resource state={s}>
+      {(d) => (
+        <section className="panel founder-status">
+          <strong>
+            {d.pinned && d.identity?.current_identity && d.identity?.verified
+              ? "✓ Kurucu kimliği doğrulandı ve korunuyor"
+              : "Kurucu kimliği doğrulanmalı"}
+          </strong>
+          {d.identity?.pinned_at && (
+            <small>
+              Kimlik eşleştirme:{" "}
+              {new Date(d.identity.pinned_at).toLocaleString("tr-TR")}
+            </small>
+          )}
+        </section>
+      )}
+    </Resource>
   );
 }

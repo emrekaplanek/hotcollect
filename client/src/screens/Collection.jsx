@@ -1,6 +1,7 @@
+import PostComposer from "./PostComposer";
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import { Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Search, SlidersHorizontal, Trash2, X, Settings } from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
@@ -144,12 +145,15 @@ export default function Collection() {
         ),
       ),
     ),
-    [view, setView] = useState("cards"),
+    [view, setView] = useState(
+      initial.get("view") === "series" ? "series" : "cards",
+    ),
     [selected, setSelected] = useState(null),
     [edit, setEdit] = useState(null),
     [drop, setDrop] = useState(null),
     [moving, setMoving] = useState(null),
     [drawer, setDrawer] = useState(false);
+  const [share, setShare] = useState(null);
   const [selection, setSelection] = useState([]),
     [bulk, setBulk] = useState(null),
     [selectionMode, setSelectionMode] = useState(false);
@@ -191,6 +195,7 @@ export default function Collection() {
   useEffect(() => {
     const p = new URLSearchParams(filters);
     if (term) p.set("q", term);
+    if (view === "series") p.set("view", "series");
     const hash = "#collection" + (p.size ? "?" + p : "");
     if (location.hash !== hash)
       history.replaceState(
@@ -198,7 +203,7 @@ export default function Collection() {
         "",
         location.pathname + location.search + hash,
       );
-  }, [filters, term]);
+  }, [filters, term, view]);
   const chips = [
     ...(filters.packaging
       ? [
@@ -246,13 +251,17 @@ export default function Collection() {
       <div className="page-heading">
         <div>
           <h1>Koleksiyonum</h1>
-          <a className="button" href="#garage-settings">Garajımı Paylaş</a>
         </div>
-        <a className="button primary" href="#catalog">
-          + Araç Ekle
-        </a>
+        <div className="collection-heading-actions">
+          <a className="button" href="#garage-settings">
+            <Settings size={18} />
+            Garaj paylaşım ayarları
+          </a>
+          <a className="button primary" href="#catalog">
+            + Araç Ekle
+          </a>
+        </div>
       </div>
-      <CollectionSeries/>
       <div className="catalog-toolbar">
         <label className="search-field">
           <Search size={20} />
@@ -293,167 +302,192 @@ export default function Collection() {
           >
             Tablo
           </button>
+          <button
+            aria-pressed={view === "series"}
+            onClick={() => {
+              setView("series");
+              setSelectionMode(false);
+            }}
+          >
+            Serilerim
+          </button>
         </div>
       </div>
-      <SavedFilters
-        page="collection"
-        query={new URLSearchParams({
-          ...filters,
-          ...(term ? { q: term } : {}),
-        }).toString()}
-      />
-      {bulk && (
-        <BulkCollection
-          items={selection}
-          mode={bulk}
-          close={() => setBulk(null)}
-          done={() => {
-            setBulk(null);
-            setSelection([]);
-          }}
-        />
-      )}
-      {chips.length > 0 && (
-        <nav
-          className="filter-chips collection-filter-chips"
-          aria-label="Aktif koleksiyon filtreleri"
-        >
-          {chips.map((chip) => (
-            <button
-              key={chip.label}
-              onClick={chip.remove}
-              aria-label={chip.label + " filtresini kaldır"}
-            >
-              <span>{chip.label}</span>
-              <X size={16} aria-hidden="true" />
-            </button>
-          ))}
-          <button onClick={clearFilters}>Tüm filtreleri temizle</button>
-        </nav>
-      )}
-      <Resource state={state}>
-        {(d) =>
-          d.items.length ? (
-            <>
-              {selectionMode && (
-                <div className="bulk-toolbar">
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={selection.length === d.items.length}
-                      onChange={(e) =>
-                        setSelection(e.target.checked ? d.items : [])
-                      }
-                    />{" "}
-                    Bu sayfadaki çeşitleri seç
-                  </label>
-                  <span role="status">{selection.length} çeşit seçildi</span>
-                  <button
-                    disabled={!selection.length || busy}
-                    onClick={() => setBulk("list")}
-                  >
-                    Listeye ekle
-                  </button>
-                  <button
-                    disabled={!selection.length || busy}
-                    onClick={() => setBulk("edit")}
-                  >
-                    Kopyaları düzenle
-                  </button>
-                </div>
-              )}
-              <div
-                className={view === "cards" ? "vehicle-grid" : "vehicle-list"}
-              >
-                {d.items.map((item) => (
-                  <VehicleCard
-                    key={item.id}
-                    item={item}
-                    open={open}
-                    pickList={chooseList}
-                    extra={
-                      <div className="list-item-actions collection-card-actions">
-                        {selectionMode && (
-                          <label className="checkbox bulk-check">
-                            <input
-                              type="checkbox"
-                              checked={selection.some(
-                                (value) => value.id === item.id,
-                              )}
-                              onChange={(e) =>
-                                setSelection((old) =>
-                                  e.target.checked
-                                    ? [...old, item]
-                                    : old.filter(
-                                        (value) => value.id !== item.id,
-                                      ),
-                                )
-                              }
-                            />{" "}
-                            <span className="sr-only">
-                              {item.catalog.title} toplu işlem seçimi
-                            </span>
-                          </label>
-                        )}
-                        <button
-                          className="icon-button danger"
-                          disabled={busy}
-                          aria-label={
-                            item.catalog.title + " koleksiyondan çıkar"
-                          }
-                          title="Koleksiyondan çıkar"
-                          onClick={() => setDrop(item)}
-                        >
-                          <Trash2 size={18} aria-hidden="true" />
-                        </button>
-                        {item.matching_quantity != null &&
-                          item.matching_quantity !== item.quantity && (
-                            <small>
-                              Bu filtrede {item.matching_quantity}/
-                              {item.quantity} kopya
-                            </small>
-                          )}
-                        <button onClick={() => setSelected(item)}>
-                          Kopyalar · {item.quantity}
-                        </button>
-                      </div>
-                    }
-                  />
-                ))}
-              </div>
-              <Pager
-                page={page}
-                total={d.total}
-                size={pageSize}
-                setPage={setPage}
-                setSize={setPageSize}
-              />
-            </>
-          ) : (
-            <Empty
-              title={
-                chips.length
-                  ? "Bu filtrede araç bulunamadı."
-                  : "Henüz araç yok."
-              }
-              text={
-                chips.length
-                  ? "Filtreyi kaldırarak tüm koleksiyonunu görebilirsin."
-                  : "İlk aracını tara veya katalogdan bir çeşit seç."
-              }
-              action={
-                chips.length ? (
-                  <button onClick={clearFilters}>Tüm filtreleri temizle</button>
-                ) : (
-                  <a className="button primary" href="#scan">
-                    İlk Aracını Tara
-                  </a>
-                )
-              }
+      {view === "series" ? (
+        <CollectionSeries />
+      ) : (
+        <>
+          <SavedFilters
+            page="collection"
+            query={new URLSearchParams({
+              ...filters,
+              ...(term ? { q: term } : {}),
+            }).toString()}
+          />
+          {bulk && (
+            <BulkCollection
+              items={selection}
+              mode={bulk}
+              close={() => setBulk(null)}
+              done={() => {
+                setBulk(null);
+                setSelection([]);
+              }}
             />
-          )
-        }
-      </Resource>
+          )}
+          {chips.length > 0 && (
+            <nav
+              className="filter-chips collection-filter-chips"
+              aria-label="Aktif koleksiyon filtreleri"
+            >
+              {chips.map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={chip.remove}
+                  aria-label={chip.label + " filtresini kaldır"}
+                >
+                  <span>{chip.label}</span>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              ))}
+              <button onClick={clearFilters}>Tüm filtreleri temizle</button>
+            </nav>
+          )}
+          <Resource state={state}>
+            {(d) =>
+              d.items.length ? (
+                <>
+                  {selectionMode && (
+                    <div className="bulk-toolbar">
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={selection.length === d.items.length}
+                          onChange={(e) =>
+                            setSelection(e.target.checked ? d.items : [])
+                          }
+                        />{" "}
+                        Bu sayfadaki çeşitleri seç
+                      </label>
+                      <span role="status">
+                        {selection.length} çeşit seçildi
+                      </span>
+                      <button
+                        disabled={!selection.length || busy}
+                        onClick={() => setBulk("list")}
+                      >
+                        Listeye ekle
+                      </button>
+                      <button
+                        disabled={!selection.length || busy}
+                        onClick={() => setBulk("edit")}
+                      >
+                        Kopyaları düzenle
+                      </button>
+                    </div>
+                  )}
+                  <div
+                    className={
+                      view === "cards" ? "vehicle-grid" : "vehicle-list"
+                    }
+                  >
+                    {d.items.map((item) => (
+                      <VehicleCard
+                        key={item.id}
+                        item={item}
+                        open={open}
+                        pickList={chooseList}
+                        extra={
+                          <div className="list-item-actions collection-card-actions">
+                            {selectionMode && (
+                              <label className="checkbox bulk-check">
+                                <input
+                                  type="checkbox"
+                                  checked={selection.some(
+                                    (value) => value.id === item.id,
+                                  )}
+                                  onChange={(e) =>
+                                    setSelection((old) =>
+                                      e.target.checked
+                                        ? [...old, item]
+                                        : old.filter(
+                                            (value) => value.id !== item.id,
+                                          ),
+                                    )
+                                  }
+                                />{" "}
+                                <span className="sr-only">
+                                  {item.catalog.title} toplu işlem seçimi
+                                </span>
+                              </label>
+                            )}
+                            <button
+                              className="icon-button danger"
+                              disabled={busy}
+                              aria-label={
+                                item.catalog.title + " koleksiyondan çıkar"
+                              }
+                              title="Koleksiyondan çıkar"
+                              onClick={() => setDrop(item)}
+                            >
+                              <Trash2 size={18} aria-hidden="true" />
+                            </button>
+                            {item.matching_quantity != null &&
+                              item.matching_quantity !== item.quantity && (
+                                <small>
+                                  Bu filtrede {item.matching_quantity}/
+                                  {item.quantity} kopya
+                                </small>
+                              )}
+                            <button onClick={() => setShare(item.variant_id)}>
+                              Toplulukta paylaş
+                            </button>
+                            <button onClick={() => setSelected(item)}>
+                              Kopyalar · {item.quantity}
+                            </button>
+                          </div>
+                        }
+                      />
+                    ))}
+                  </div>
+                  <Pager
+                    page={page}
+                    total={d.total}
+                    size={pageSize}
+                    setPage={setPage}
+                    setSize={setPageSize}
+                  />
+                </>
+              ) : (
+                <Empty
+                  title={
+                    chips.length
+                      ? "Bu filtrede araç bulunamadı."
+                      : "Henüz araç yok."
+                  }
+                  text={
+                    chips.length
+                      ? "Filtreyi kaldırarak tüm koleksiyonunu görebilirsin."
+                      : "İlk aracını tara veya katalogdan bir çeşit seç."
+                  }
+                  action={
+                    chips.length ? (
+                      <button onClick={clearFilters}>
+                        Tüm filtreleri temizle
+                      </button>
+                    ) : (
+                      <a className="button primary" href="#scan">
+                        İlk Aracını Tara
+                      </a>
+                    )
+                  }
+                />
+              )
+            }
+          </Resource>
+        </>
+      )}
+      {share && <PostComposer variant={share} close={() => setShare(null)} />}
       {drawer && (
         <Modal title="Koleksiyonu Filtrele" close={() => setDrawer(false)}>
           <div className="filter-grid">

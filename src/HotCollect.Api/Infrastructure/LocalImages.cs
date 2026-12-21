@@ -9,6 +9,7 @@ public sealed class LocalImages(IConfiguration config, ILogger<LocalImages> log)
 {
     volatile Dictionary<Guid, List<string>> ready = new();
     public IReadOnlyList<string> Gallery(Guid id) => ready.GetValueOrDefault(id) ?? [];
+    public Guid[] AvailableIds => ready.Keys.ToArray();
     public string? Find(Guid id) => Gallery(id).FirstOrDefault();
 
     protected override async Task ExecuteAsync(CancellationToken ct)

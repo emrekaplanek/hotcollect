@@ -16,6 +16,7 @@
   --accent-soft: #fff0e5;
   --on-accent: #25170e;
   --gold: #d4af37;
+  --gold-ink: #7b5b00;
   --success: #197b3c;
   --owned-bg: #15803d;
   --owned-foreground: #fff;
@@ -43,6 +44,7 @@
   --motion: 160ms ease;
 }
 :root[data-theme="dark"] {
+  --gold-ink: #e9c95b;
   color-scheme: dark;
   --bg: #15171b;
   --surface: #1c1f24;

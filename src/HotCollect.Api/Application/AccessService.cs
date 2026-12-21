@@ -89,17 +89,24 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         if(string.IsNullOrWhiteSpace(value)||value.Length>1000) throw new AppError(400,"1–1000 karakter gerekçe yazın."); return value.Trim();
     }
     static void Page(int page) { if(page is <1 or >100000) throw new AppError(400,"Geçersiz sayfa."); }
-    public async Task<object> Directory(ClaimsPrincipal actor, string? q,string? status,string? role,int page,bool admins,CancellationToken ct)
+    public async Task<object> Directory(ClaimsPrincipal actor, string? q,string? status,string? role,int page,bool admins,CancellationToken ct,string? from=null,string? to=null,string? visibility=null)
     {
         Require(actor,admins?"AdminsRead":"UsersRead"); Page(page);
-        if(q?.Length>160||status is not(null or "" or "Active" or "Suspended" or "Banned" or "Deleted")||role is not(null or "" or "Owner" or "Admin" or "Moderator" or "User"))throw new AppError(400,"Geçersiz filtre.");
+        if(q?.Length>160||status is not(null or "" or "Active" or "Inactive" or "Suspended" or "Banned" or "Deleted")||role is not(null or "" or "Owner" or "Admin" or "Moderator" or "User"))throw new AppError(400,"Geçersiz filtre.");
+        if(visibility is not(null or "" or "public" or "private" or "none") || from is not null&&!DateOnly.TryParseExact(from,"yyyy-MM-dd",out _) || to is not null&&!DateOnly.TryParseExact(to,"yyyy-MM-dd",out _) || from is not null&&to is not null&&string.CompareOrdinal(from,to)>0)throw new AppError(400,"Tarih veya görünürlük filtresi geçersiz.");
         await using var db=await database.Open(ct);
-        const string source="FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id LEFT JOIN hotcollect.owner_identity o ON o.user_id=u.id LEFT JOIN hotcollect.users adder ON adder.id=g.added_by";
-        const string where="WHERE (@q='' OR u.display_name ILIKE '%'||@q||'%' OR u.verified_email ILIKE '%'||@q||'%') AND (@status='' OR u.account_status=@status) AND (NOT @admins OR g.user_id IS NOT NULL OR o.user_id IS NOT NULL) AND (@role='' OR CASE WHEN o.user_id IS NOT NULL THEN 'Owner' WHEN g.active THEN g.role ELSE 'User' END=@role)";
-        var args=new (string,object?)[]{("q",q??""),("status",status??""),("role",role??""),("admins",admins),("offset",(page-1)*24)};
-        var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
+        const string source="FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id LEFT JOIN hotcollect.owner_identity o ON o.user_id=u.id LEFT JOIN hotcollect.users adder ON adder.id=g.added_by LEFT JOIN hotcollect.garages p ON p.user_id=u.id";
+        const string where="WHERE (@q='' OR concat_ws(' ',u.display_name,u.verified_email,p.username,p.name) ILIKE '%'||@q||'%') AND ((@status='' AND u.account_status<>'Deleted') OR u.account_status=@status) AND (@from::date IS NULL OR u.created_at>=@from::date) AND (@to::date IS NULL OR u.created_at<@to::date+interval '1 day') AND (@visibility='' OR (@visibility='public' AND p.public) OR (@visibility='private' AND NOT p.public) OR (@visibility='none' AND p.user_id IS NULL)) AND (NOT @admins OR g.user_id IS NOT NULL OR o.user_id IS NOT NULL) AND (@role='' OR CASE WHEN o.user_id IS NOT NULL THEN 'Owner' WHEN g.active THEN g.role ELSE 'User' END=@role)";
+        var args=new (string,object?)[]{("q",q??""),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("offset",(page-1)*24)};
+        var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,p.username,p.public AS garage_public,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
         var count=await Database.Query(db,$"SELECT count(*) AS total {source} {where}",ct,args);
         return new{items,total=count[0]["total"],page,pageSize=24,permissions=Permissions};
+    }
+    public async Task<object> Founder(ClaimsPrincipal actor,CancellationToken ct)
+    {
+        RequireOwner(actor);await using var db=await database.Open(ct);
+        var rows=await Database.Query(db,"SELECT u.public_id,o.pinned_at,u.verified_email IS NOT NULL AS verified,u.id=@u AS current_identity,u.account_status='Active' AS active FROM hotcollect.owner_identity o JOIN hotcollect.users u ON u.id=o.user_id",ct,("u",User(actor)));
+        return new{configured=OwnerConfigured,pinned=rows.Count==1,identity=rows.FirstOrDefault()};
     }
     async Task<Dictionary<string,object?>> Target(NpgsqlConnection db,Guid id,CancellationToken ct)
     {
@@ -139,27 +146,40 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     public async Task Restrict(ClaimsPrincipal actor,Guid id,AccountActionInput input,CancellationToken ct)
     {
         Require(actor,"UsersRestrict");var reason=Reason(input.Reason);
-        if(input.Action is not("Active" or "Suspended" or "Banned" or "CommunityRestrict" or "CommunityRestore" or "Warning") || input.Until is not null && input.Until<=DateTimeOffset.UtcNow)throw new AppError(400,"Geçersiz işlem veya bitiş zamanı.");
+        if(input.Action is not("Active" or "Inactive" or "Suspended" or "Banned" or "CommunityRestrict" or "CommunityRestore" or "Warning") || input.Until is not null && input.Until<=DateTimeOffset.UtcNow)throw new AppError(400,"Geçersiz işlem veya bitiş zamanı.");
         await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
         await FounderReady(db,actor,ct);var t=await Target(db,id,ct);Protect(actor,t);var user=(string)t["id"]!;
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));
         t=await Target(db,id,ct);Protect(actor,t);
         var n=await Database.Execute(db,input.Action=="Warning"?"UPDATE hotcollect.users SET access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'":input.Action.StartsWith("Community",StringComparison.Ordinal)?"UPDATE hotcollect.users SET community_restricted=@blocked,community_until=@until,community_reason=@r,access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'":"UPDATE hotcollect.users SET account_status=@status,restricted_until=@until,status_reason=@r,access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'",ct,("blocked",input.Action=="CommunityRestrict"),("status",input.Action),("until",input.Action is "Suspended" or "CommunityRestrict" ? input.Until:null),("r",reason),("u",user),("v",input.Version));
         if(n==0)throw new AppError(409,"Kullanıcı değişti veya silinmiş; yenileyin.");
-        await Audit(db,User(actor),user,"account."+input.Action,reason,new{status=t["account_status"]},new{input.Action,input.Until},ct);await tx.CommitAsync(ct);
+        if(input.Action=="Inactive")await Database.Execute(db,"UPDATE hotcollect.admin_grants SET active=false,version=version+1 WHERE user_id=@u AND active",ct,("u",user));
+        await Audit(db,User(actor),user,"account."+input.Action,reason,new{status=t["account_status"]},new{input.Action,input.Until},ct);
+        await CommunityRules.Notice(db,user,"account."+input.Action,Guid.NewGuid(),"Hesap durumunuz güncellendi. Profilinizden açıklamayı görebilirsiniz.",ct);await tx.CommitAsync(ct);
     }
     public async Task<object> Status(string user,CancellationToken ct)
     {
         await using var db=await database.Open(ct);
         var account=(await Database.Query(db,"SELECT account_status,status_reason,restricted_until,community_restricted,community_until,community_reason FROM hotcollect.users WHERE id=@u",ct,("u",user)))[0];
-        var appeals=await Database.Query(db,"SELECT id,message,status,resolution,created_at,reviewed_at FROM hotcollect.account_appeals WHERE user_id=@u ORDER BY created_at DESC LIMIT 10",ct,("u",user));var warnings=await Database.Query(db,"SELECT reason,created_at FROM hotcollect.access_history WHERE target_id=@u AND action='account.Warning' ORDER BY created_at DESC LIMIT 10",ct,("u",user));return new{account,appeals,warnings};
+        var appeals=await Database.Query(db,"SELECT id,message,status,decision,version,resolution,created_at,reviewed_at FROM hotcollect.account_appeals WHERE user_id=@u ORDER BY created_at DESC LIMIT 10",ct,("u",user));var warnings=await Database.Query(db,"SELECT reason,created_at FROM hotcollect.access_history WHERE target_id=@u AND action='account.Warning' ORDER BY created_at DESC LIMIT 10",ct,("u",user));var pending=(await Database.Query(db,"SELECT 1 FROM hotcollect.account_appeals WHERE user_id=@u AND status='Pending'",ct,("u",user))).Count>0;
+        var reason=AppealUnavailable(account,pending);
+        return new{account,appeals,warnings,appeal=new{canSubmit=reason is null,pending,reason}};
+    }
+    static string? AppealUnavailable(Dictionary<string,object?> account,bool pending)
+    {
+        if(account["account_status"] as string is not("Inactive" or "Suspended" or "Banned" or "Deleted") && account["community_restricted"] is not true)return "Hesabınızda itiraz edilebilecek bir kısıtlama bulunmuyor.";
+        return pending?"İtirazınız inceleme bekliyor. Sonuçlanmadan yeni bir itiraz gönderemezsiniz.":null;
     }
     public async Task Appeal(string user,string? message,CancellationToken ct)
     {
         if(string.IsNullOrWhiteSpace(message)||message.Length>2000)throw new AppError(400,"İtirazınızı 1–2000 karakterle yazın.");
-        await using var db=await database.Open(ct);
-        var n=await Database.Execute(db,"INSERT INTO hotcollect.account_appeals(id,user_id,message) SELECT @id,id,@m FROM hotcollect.users WHERE id=@u AND (account_status IN ('Suspended','Banned') OR community_restricted) ON CONFLICT DO NOTHING",ct,("id",Guid.NewGuid()),("u",user),("m",message.Trim()));
-        if(n==0)throw new AppError(409,"İtiraz edilebilir bir kısıtlama yok veya bekleyen itirazınız var.");
+        await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
+        var rows=await Database.Query(db,"SELECT account_status,community_restricted FROM hotcollect.users WHERE id=@u FOR UPDATE",ct,("u",user));
+        if(rows.Count==0)throw new AppError(404,"Hesap bulunamadı.");
+        var pending=(await Database.Query(db,"SELECT 1 FROM hotcollect.account_appeals WHERE user_id=@u AND status='Pending'",ct,("u",user))).Count>0;
+        var reason=AppealUnavailable(rows[0],pending);if(reason is not null)throw new AppError(409,reason);
+        await Database.Execute(db,"INSERT INTO hotcollect.account_appeals(id,user_id,message) VALUES(@id,@u,@m)",ct,("id",Guid.NewGuid()),("u",user),("m",message.Trim()));
+        await tx.CommitAsync(ct);
     }
     public async Task<object> History(ClaimsPrincipal actor,Guid id,CancellationToken ct)
     {
@@ -169,56 +189,42 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     public async Task<object> Appeals(ClaimsPrincipal actor,int page,CancellationToken ct)
     {
         Require(actor,"UsersRestrict");Page(page);await using var db=await database.Open(ct);
-        return await Database.Query(db,"SELECT a.id,u.public_id,u.display_name,a.message,a.created_at FROM hotcollect.account_appeals a JOIN hotcollect.users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at,a.id LIMIT 24 OFFSET @offset",ct,("offset",(page-1)*24));
+        var identityVisible=actor.IsInRole("Owner")||actor.HasClaim("hc:permission","UsersRead");
+        return await Database.Query(db,"SELECT a.id,u.public_id,CASE WHEN u.account_status='Deleted' THEN 'Silinmiş kullanıcı' ELSE u.display_name END AS display_name,CASE WHEN @read AND u.account_status<>'Deleted' THEN u.verified_email END AS verified_email,CASE WHEN u.account_status<>'Deleted' THEN g.username END AS username,CASE WHEN u.account_status<>'Deleted' THEN g.display_name END AS profile_name,u.account_status,u.access_version AS account_version,u.status_reason,u.restricted_until,u.community_restricted,u.community_reason,u.community_until,u.created_at AS account_created_at,@read AS identity_visible,a.status,a.decision,a.version,a.message,a.created_at FROM hotcollect.account_appeals a JOIN hotcollect.users u ON u.id=a.user_id LEFT JOIN hotcollect.garages g ON g.user_id=u.id WHERE a.status='Pending' OR (a.status='Resolved' AND a.decision IS NULL) ORDER BY a.created_at,a.id LIMIT 24 OFFSET @offset",ct,("read",identityVisible),("offset",(page-1)*24));
     }
-    public async Task ResolveAppeal(ClaimsPrincipal actor,Guid id,string resolution,CancellationToken ct)
+    public async Task ResolveAppeal(ClaimsPrincipal actor,Guid id,AccountAppealDecisionInput input,CancellationToken ct)
     {
-        Require(actor,"UsersRestrict");resolution=Reason(resolution);await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
-        var rows=await Database.Query(db,"UPDATE hotcollect.account_appeals SET status='Resolved',resolution=@r,reviewed_by=@a,reviewed_at=now() WHERE id=@id AND status='Pending' RETURNING user_id",ct,("r",resolution),("a",User(actor)),("id",id));if(rows.Count==0)throw new AppError(409,"İtiraz daha önce sonuçlandı.");
-        await Audit(db,User(actor),(string)rows[0]["user_id"]!,"appeal.resolved",resolution,new{},new{id},ct);await tx.CommitAsync(ct);
+        Require(actor,"UsersRestrict");var resolution=Reason(input.Resolution);
+        if(input.Decision is not("Approved" or "Rejected")||input.Version<1||input.AccountVersion<1)throw new AppError(400,"Kabul veya ret kararı ve güncel kayıt sürümü gereklidir.");
+        await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);await FounderReady(db,actor,ct);
+        var lookup=await Database.Query(db,"SELECT u.public_id,a.user_id FROM hotcollect.account_appeals a JOIN hotcollect.users u ON u.id=a.user_id WHERE a.id=@id",ct,("id",id));
+        if(lookup.Count==0)throw new AppError(404,"İtiraz bulunamadı.");var user=(string)lookup[0]["user_id"]!;
+        await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));
+        var target=await Target(db,(Guid)lookup[0]["public_id"]!,ct);Protect(actor,target);
+        var appeals=await Database.Query(db,"SELECT status,decision,version FROM hotcollect.account_appeals WHERE id=@id FOR UPDATE",ct,("id",id));
+        var before=appeals[0];if((int)before["version"]! !=input.Version||before["decision"] is not null||(int)target["access_version"]! !=input.AccountVersion)throw new AppError(409,"İtiraz veya hesap durumu değişti; yenileyip tekrar inceleyin.");
+        if(input.Decision=="Approved")
+        {
+            var wasDeleted=target["account_status"] as string=="Deleted";
+            await Database.Execute(db,"UPDATE hotcollect.users SET account_status='Active',restricted_until=NULL,status_reason='',community_restricted=false,community_until=NULL,community_reason='',access_version=access_version+1 WHERE id=@u",ct,("u",user));
+            if(wasDeleted)
+            {
+                // Erased data cannot be recovered; recreate only empty, essential modules.
+                foreach(var (kind,name) in new[]{("wishlist","Almak İstediklerim"),("selling","Satmayı Planladıklarım"),("favorites","Favorilerim")})
+                    await Database.Execute(db,"INSERT INTO hotcollect.lists(id,user_id,name,kind) VALUES(@id,@u,@name,@kind) ON CONFLICT(user_id,kind) DO NOTHING",ct,("id",Guid.NewGuid()),("u",user),("name",name),("kind",kind));
+                await Database.EnsureGarage(db,user,ct);
+                await Database.Execute(db,"UPDATE hotcollect.garages SET public=false WHERE user_id=@u",ct,("u",user));
+                await Database.Execute(db,"INSERT INTO hotcollect.garage_spaces(id,user_id,name,is_default) SELECT @id,@u,'Garajım',true WHERE NOT EXISTS(SELECT 1 FROM hotcollect.garage_spaces WHERE user_id=@u AND is_default)",ct,("id",Guid.NewGuid()),("u",user));
+            }
+        }
+        await Database.Execute(db,"UPDATE hotcollect.account_appeals SET status='Resolved',decision=@d,resolution=@r,reviewed_by=@a,reviewed_at=now(),version=version+1 WHERE id=@id",ct,("d",input.Decision),("r",resolution),("a",User(actor)),("id",id));
+        await Audit(db,User(actor),user,"appeal."+input.Decision,resolution,new{appeal=id,status=target["account_status"],appealVersion=input.Version,accountVersion=input.AccountVersion},new{decision=input.Decision,status=input.Decision=="Approved"?"Active":target["account_status"]},ct);
+        await CommunityRules.Notice(db,user,"account.appeal",id,input.Decision=="Approved"?"İtirazın kabul edildi. Hesabın yeniden kullanıma açıldı.":"İtirazın reddedildi. Açıklamayı hesap durumunda görebilirsin.",ct);await tx.CommitAsync(ct);
     }
-    public async Task Delete(ClaimsPrincipal actor,Guid id,DeleteAccountInput input,CancellationToken ct)
+    // Compatibility for old clients: the former delete operation now only deactivates.
+    public Task Delete(ClaimsPrincipal actor,Guid id,DeleteAccountInput input,CancellationToken ct)
     {
-        Require(actor,"UsersDelete");var reason=Reason(input.Reason);
         if(input.Confirmation!=id.ToString())throw new AppError(400,"Hedef kullanıcı onayı eşleşmiyor.");
-        var authTime=actor.FindFirstValue("hc:auth-time");
-        if(!TestIdentity(actor)&&(!long.TryParse(authTime,out var seconds)||DateTimeOffset.UtcNow.ToUnixTimeSeconds()-seconds>600))throw new AppError(403,"Hesap silmek için son 10 dakika içinde Google ile yeniden giriş yapın.");
-        await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);await FounderReady(db,actor,ct);var target=await Target(db,id,ct);Protect(actor,target);var user=(string)target["id"]!;
-        await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));target=await Target(db,id,ct);Protect(actor,target);
-        if(target["account_status"] as string=="Deleted"){await tx.CommitAsync(ct);return;}
-        if((int)target["access_version"]! !=input.Version)throw new AppError(409,"Kullanıcı değişti; yenileyin.");
-        // Keep a minimal blocked identity tombstone; private content and image bytes are erased.
-        string[] statements=[
-          "DELETE FROM hotcollect.community_notices WHERE user_id=@u",
-          "DELETE FROM hotcollect.community_events WHERE user_id=@u",
-          "DELETE FROM hotcollect.community_blocks WHERE actor=@u OR target=@u",
-          "DELETE FROM hotcollect.garage_votes WHERE actor=@u OR target=@u",
-          "DELETE FROM hotcollect.garage_follows WHERE actor=@u OR target=@u",
-          "UPDATE hotcollect.community_content SET body='[Silindi]',title='',status='Removed',reason='',version=version+1 WHERE author=@u",
-          "UPDATE hotcollect.community_history SET previous=NULL,reason='Silinen hesap verisi kaldırıldı' WHERE content_id IN(SELECT id FROM hotcollect.community_content WHERE author=@u)",
-          "DELETE FROM hotcollect.content_appeals WHERE user_id=@u",
-          "DELETE FROM hotcollect.community_reports WHERE actor=@u",
-          "DELETE FROM hotcollect.garages WHERE user_id=@u",
-          "DELETE FROM hotcollect.photo_rewards WHERE user_id=@u",
-          "DELETE FROM hotcollect.photo_reports WHERE user_id=@u OR photo_id IN(SELECT id FROM hotcollect.photos WHERE user_id=@u)",
-          "DELETE FROM hotcollect.photos WHERE user_id=@u",
-          "DELETE FROM hotcollect.collection_items WHERE user_id=@u",
-          "DELETE FROM hotcollect.lists WHERE user_id=@u",
-          "DELETE FROM hotcollect.notifications WHERE user_id=@u",
-          "DELETE FROM hotcollect.verification_history WHERE request_id IN(SELECT id FROM hotcollect.verifications WHERE user_id=@u)",
-          "DELETE FROM hotcollect.verification_analyses WHERE request_id IN(SELECT id FROM hotcollect.verifications WHERE user_id=@u)",
-          "UPDATE hotcollect.verifications SET related_id=NULL WHERE related_id IN(SELECT id FROM hotcollect.verifications WHERE user_id=@u)",
-          "UPDATE hotcollect.notifications SET request_id=NULL WHERE request_id IN(SELECT id FROM hotcollect.verifications WHERE user_id=@u)",
-          "DELETE FROM hotcollect.verifications WHERE user_id=@u",
-          "DELETE FROM hotcollect.analyses WHERE user_id=@u",
-          "DELETE FROM hotcollect.ai_usage WHERE user_id=@u",
-          "DELETE FROM hotcollect.catalog_change_requests WHERE user_id=@u",
-          "DELETE FROM hotcollect.account_appeals WHERE user_id=@u",
-          "UPDATE hotcollect.admin_grants SET active=false,version=version+1 WHERE user_id=@u",
-          "UPDATE hotcollect.users SET account_status='Deleted',display_name='Silinmiş kullanıcı',verified_email=NULL,status_reason='',community_reason='',community_restricted=true,access_version=access_version+1 WHERE id=@u"
-        ];
-        foreach(var sql in statements)await Database.Execute(db,sql,ct,("u",user));
-        await Audit(db,User(actor),user,"account.deleted",reason,new{status=target["account_status"]},new{status="Deleted",privateDataErased=true},ct);await tx.CommitAsync(ct);
+        return Restrict(actor,id,new("Inactive",input.Reason,input.Version),ct);
     }
-
 }

@@ -29,6 +29,9 @@ public static partial class CommunityRules
         var count=await Database.Query(db,$"SELECT count(*) AS n FROM hotcollect.{table} WHERE {column}=@u AND created_at>now()-interval '1 hour'",ct,("u",user));
         if((long)count[0]["n"]!>=limit)throw new AppError(429,"Biraz ara verip yeniden deneyin.");
     }
-    public static async Task Notice(NpgsqlConnection db,string user,string kind,Guid target,string message,CancellationToken ct) =>
-        await Database.Execute(db,"INSERT INTO hotcollect.community_notices(id,user_id,kind,target,message) SELECT @id,@u,@k,@t,@m WHERE EXISTS(SELECT 1 FROM hotcollect.garages WHERE user_id=@u AND social_notifications) ON CONFLICT DO NOTHING",ct,("id",Guid.NewGuid()),("u",user),("k",kind),("t",target),("m",message));
+    public static async Task Notice(NpgsqlConnection db,string user,string kind,Guid target,string message,CancellationToken ct,Guid? content=null,string? garage=null,Guid? list=null)
+    {
+        var category=kind is "vote" or "follow"?"social":kind=="response"?"responses":kind.StartsWith("account.",StringComparison.Ordinal)?"account":"moderation";
+        await Database.Execute(db,"INSERT INTO hotcollect.community_notices(id,user_id,kind,target,message,content_id,garage_user,list_id) SELECT @id,@u,@k,@t,@m,@content,@garage,@list WHERE EXISTS(SELECT 1 FROM hotcollect.garages WHERE user_id=@u AND social_notifications AND coalesce((notification_preferences->>@category)::boolean,true)) ON CONFLICT DO NOTHING",ct,("id",Guid.NewGuid()),("u",user),("k",kind),("t",target),("m",message),("content",content),("garage",garage),("list",list),("category",category));
+    }
 }

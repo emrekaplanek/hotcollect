@@ -102,3 +102,41 @@ Koleksiyonum'daki **Serilerim** kartları referans görselin kompakt seri başl�
 Ana sayfadaki üç KPI kutusu kaldırılmıştır; ayrıntılı sayılar İstatistikler'de kalır. `HomeSpotlight` mevcut özel katalog API'sinden yalnız 2027 + STH/TH/Chase için üç sınırlı sorgu yapar (her biri en fazla 8 varyant). Aynı SKU varyantları korunur. Slider oklar, seçki düğmeleri ve yatay kaydırma ile kullanılır; otomatik hareket yoktur. STH altın, diğer seçkiler turuncu vurguludur. Fotoğraf mevcut VehicleImage/CDN yetkileriyle yüklenir. Kısmi 2027 kaydı yeni piyasaya çıkmış veya tam üretici listesi olarak etiketlenmez. Veri yoksa gerçek olmayan bir tanıtım aracı üretilmez.
 
 Seri kartları ana sayfa ve koleksiyonda aynı bileşendir; koyu nötr yüzey, seriden katalog görseli, kısa kapsam etiketi ve büyük varyant oranı kullanılır. Uzun belirsizlik paragrafı yerine Bilinen katalog etiketi ve erişilebilir açıklama vardır.
+
+Devam güncellemesi: beyaz temada slider/seri kartı yüzeyleri `--surface/--text` kullanır; görsel yaklaşım koyu temada da korunur. Slider görseli çerçevesiz, büyük ve merkeze yakın entegredir. 5 saniyelik otomatik geçiş duraklatılabilir; odak/hover ve reduced-motion'da durur. Koleksiyon sayfasında seri vitrini üstte gösterilmez: Kart/Tablo/Serilerim sekmesiyle açılır. Seri içine girilince tüm varyantlar, sahip olunanlar başta ve tikli görünür. Garaj paylaşım ayarları Araç Ekle yanında ayar ikonuyla bulunur. Adres otomatik, kullanıcı adı isteğe bağlı profil ayrıntısıdır; görünen ad için açıklama vardır. Görünürlük iki seçim kartı ve paylaşım tercihleri switch kartlarıyla yönetilir. Yönetim alt sayfalarında ikonlu Admin Paneline Dön bağlantısı vardır.
+
+## Topluluk sosyal görünümü
+
+Topluluk masaüstünde doğrudan ana menüde, mobilde beşli alt navigasyondadır. Listelerim masaüstü ana menüde kalır; mobilde Diğer ve Profil üzerinden erişilir. `SocialCommunity.jsx` sosyal sayfanın düzenini, Community.jsx mevcut moderasyon/konu/garaj akışlarını içerir.
+
+Topluluk açılışında onaylı konuların akışı; Akış / Takip Ettiklerim / Koleksiyoncular / Konular / Paylaşımlarım bölümleri bulunur. Sağ kolon profil düzenleme, gerçek koleksiyoncular ve topluluk rehberini gösterir; mobilde odak tek kolona geçer. Koleksiyoncu araması debounce ve server pagination kullanır; @kullanıcı adı, görünen ad ve garaj adı ayrıdır. Kartlarda gerçek sayaçlar ve yalnız izinli/onaylı vitrin fotoğrafları vardır. Boş akış sahte paylaşım veya kullanıcılarla doldurulmaz.
+
+Kullanıcının sonraki onayıyla seçilmiş garaj paylaşımı uygulanmıştır; aşağıdaki sosyal profil bölümünü esas alın.
+
+
+## Sosyal profil ve seçilmiş garajlar
+
+SocialProfile.jsx kullanıcı adıyla profili, UUID ile ayrı garajı ve GarageManager'ı içerir. Profil üstünde avatar harfleri, görünen ad, @kullanıcı adı, takip düğmesi ve sayaçlar; Paylaşımlar/Garajlar/Listeler/Konular sekmeleri bulunur. Takipçi/takip edilen sayaçları bağlantı dizinini açar. Garaj kartları yalnız onaylı, izinli katalog fotoğraflarını veya temsili silüeti gösterir. Kişisel fotoğraflar ve CDN otomatik public kapak olmaz.
+
+Koleksiyon → Toplulukta paylaş düğmesi açık kullanıcı aksiyonudur. PostComposer isteğe bağlı fotoğrafı yerelde önizler, izin başlangıçta boş ve göndermeden zorunludur. Admin fotoğrafı gördüğünü/uygunluğunu ayrıca işaretler. Onaydan önce public feed'de fotoğraf veya metin görünmez. Paylaşım kaydı ile konu aynı backend sistemi kullanır; soru/rehber türleri konular sekmesinde filtrelenir. Fiyat, not ve kişisel fotoğraf otomatik eklenmez. Konuşma, şikâyet ve itiraz mevcut moderasyon bileşenlerindedir.
+
+Garaj araç seçimi mevcut erişilebilir CollectionListPicker modalını kullanır; başlık/rehber özelleştirilir, en fazla 200 seçimi tek transaction ile gönderir. Garajdan çıkarmak koleksiyondan çıkarmak değildir. Temalar ortak token'ları kullanır; yatay sekmeler mobilde kaydırılır, API sonuçları sayfalanır. Profil fotoğrafı/kapak yükleme ve seri başarısından otomatik paylaşım oluşturma bu sürümde yoktur; avatar harfleri/silüet temsili görseldir.
+
+
+## Ana sayfadan sosyal akışa geçiş
+HomeCommunity.jsx ana sayfanın altında en çok üç onaylı paylaşımı, kısa metin ve varsa lazy görselle gösterir. Yazar bağlantısı profili, hikâye bağlantısı ilgili konuşmayı, Tümünü gör ise #community?tab=feed rotasını açar. Boş/hata/loading durumları gerçek veriye dayanır. Landing sayfasına sosyal/özel API erişimi eklenmez. Mobilde tek kolon, 720px üzerinde üç kolon ve tema token'ları kullanılır.
+
+Topluluk sekmeleri Senin İçin / Takip Ettiklerin / Keşfet adlarını kullanır; eski feed/following/explore URL değerleri korunur. Senin İçin en yeni onaylı paylaşımlardır; kişiselleştirme iddiası yoktur. Keşfet alt türleri Koleksiyoncular / Garajlar / Listeler; arama debounce ve her tür server pagination kullanır. Konular ve Paylaşımlarım erişimi korunur.
+
+Slider fotoğraf düzeltmesi: görsele uygulanan 1.3×/1.2× zoom ve fade maskeleri kaldırıldı. Desktop sağdaki %55 alanda, mobil tam genişlikte contain ve iç boşlukla gösterilir; araç/kartonet kırpılmaz, metin görselin üzerine binmez.
+
+Slider taşma regresyonu: grid satırının intrinsic görsel boyuna büyümesi nedeniyle contain tek başına yetmez. Spotlight img kesin sınırlı alan içinde absolute inset ve calc ölçülerini kullanır; doğal en/boy veya grid minimumu görseli kapsayıcının dışına taşıyamaz.
+
+Hesap itirazı: iki hesap ekranı ortak AccountAppeal formunu kullanır. Gönder yalnız backend canSubmit ve dolu açıklamayla açılır; pasiflik nedeni (bekleyen inceleme/kısıt olmaması) görünür. Başarısız gönderimde açıklama korunur, hata inline gösterilir. Hesap durumunu kontrol et hem session hem access/status ve itiraz sonucunu yeniler; kendi başına itiraz göndermez. Durum/karar etiketleri Türkçedir.
+
+Silinmiş hesapta da açıklama yazılınca İtiraz gönder açılır. Hesap silme kararına itiraz açıklaması gösterilir; admin kuyruğunda Silinmiş hesap itirazı etiketi vardır. Bekleyen başvuru kuralı ve mevcut hesap erişim engeli korunur.
+
+İtiraz yanıtlama penceresinde ortak AppealIdentity bileşeni ad, mevcut e-posta, @kullanıcı adı, profil adı, hesap durumu/kimliği, kayıt/itiraz tarihi ve kısıtlama gerekçesini gösterir. Kullanıcının özgün itiraz metni yanıt alanının üstündedir. Eksik/silinmiş bilgiler açık metinle belirtilir; mobile-first bilgi listesi dar ekranda tek kolona geçer. E-posta yetki yoksa gizlenir.
+
+
+Hesap yönetimi güncel: Hesabı sil kaldırılmıştır; Pasife al / Yeniden aç veri koruyan durum işlemleridir. Pasife alma formu korunan veriyi açıklar. İtiraz modalında ayrı Kabul et ve hesabı aç / Reddet düğmeleri ve zorunlu açıklama vardır. Kullanıcı geçmişi Kabul edildi / Reddedildi / eski Yanıtlandı ayrımını gösterir. Eski yalnız metin yanıtları admin kuyruğunda yeniden karar bekler. Hesap durumu ekranındaki public hesap kimliği, eski anonimleştirilmiş kaydı güvenli eşleştirmeye yardımcı olur. Google provider subject veya başka hesapların kişisel verileri gösterilmez.

@@ -3,7 +3,7 @@ using HotCollect.Domain;
 using HotCollect.Infrastructure;
 namespace HotCollect.Application;
 
-public sealed class CatalogService(Database database)
+public sealed class CatalogService(Database database,LocalImages localImages)
 {
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
     {
@@ -47,6 +47,8 @@ public sealed class CatalogService(Database database)
         const string owned = "EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id)";
         if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
         if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");
+        if(q.WithImage&&!ocr&&string.IsNullOrWhiteSpace(q.Q))
+        {args.Add(("imageIds",localImages.AvailableIds));clauses.Add("(v.variant_id=ANY(@imageIds) OR EXISTS(SELECT 1 FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent))");}
         var where = string.Join(" AND ", clauses);
         // "random" shuffles the whole catalog; the seed keeps one shuffle stable across pages.
         if (q.Sort == "random")
@@ -118,7 +120,7 @@ public sealed class CatalogService(Database database)
     {
         await using var db = await database.Open(ct); var result = new Dictionary<string, object>();
         foreach (var key in new[] { "oem", "release_year", "series_name", "body_color", "segment", "rarity" })
-            result[key] = await Database.Query(db, $"SELECT DISTINCT catalog->>'{key}' AS value FROM hotcollect.catalog_effective WHERE catalog->>'{key}' IS NOT NULL AND catalog->>'{key}'<>'' ORDER BY value LIMIT 1000", ct);
+            result[key] = await Database.Query(db, $"SELECT DISTINCT catalog->>'{key}' AS value FROM hotcollect.catalog_effective WHERE catalog->>'{key}' IS NOT NULL AND catalog->>'{key}'<>'' ORDER BY "+(key=="release_year"?"value DESC":"value")+" LIMIT 1000", ct);
         return result;
     }
 }
