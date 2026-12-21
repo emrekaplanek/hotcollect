@@ -106,4 +106,14 @@ public class SocialProfileTests
         var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);Assert.True((bool)profile!["show_collection"]!);Assert.False((bool)profile["show_lists"]!);
         Assert.Empty((await guest.GetFromJsonAsync<JsonObject>($"/api/v1/community/profiles/{id}/lists"))!["items"]!.AsArray());
     }
+    [PostgresFact] public async Task NewProfileGetsABuiltInCoverAndOwnerCanSwitchIt()
+    {
+        using var f=new MvpFactory();using var owner=f.Client("test-cover-"+Guid.NewGuid());using var guest=f.CreateClient();
+        var mine=await Mine(owner);Assert.Contains((string)mine["cover"]!,HotCollect.Application.GarageService.Covers);
+        var name="kapak-"+Guid.NewGuid().ToString("N")[..10];
+        (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Kapak","Garaj","","",true,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest,(await owner.PutAsJsonAsync("/api/v1/community/mine/cover",new{cover="../evil"})).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,(await owner.PutAsJsonAsync("/api/v1/community/mine/cover",new{cover="le-mans"})).StatusCode);
+        var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);Assert.Equal("le-mans",(string)profile!["cover"]!);
+    }
 }

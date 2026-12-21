@@ -20,6 +20,8 @@ test("gallery prioritizes approved images, batches missing ones and recovers", a
     photo_id: i === 2 ? "approved" : i === 3 ? "broken" : null,
   }));
   const requests = [];
+  let failBroken;
+  const brokenResponse = new Promise((resolve) => { failBroken = resolve; });
   let error = false;
   await page.clock.install();
   await page.route("**/api/v1/**", async (route) => {
@@ -30,7 +32,10 @@ test("gallery prioritizes approved images, batches missing ones and recovers", a
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10"/></svg>',
       });
     if (path.endsWith("/photos/approved")) return example();
-    if (path.endsWith("/photos/broken")) return route.fulfill({ status: 404 });
+    if (path.endsWith("/photos/broken")) {
+      await brokenResponse;
+      return route.fulfill({ status: 404 });
+    }
     if (path.includes("/local-images/gallery/"))
       return route.fulfill({ json: [hash] });
     if (path.endsWith("/lookup")) {
@@ -75,6 +80,9 @@ test("gallery prioritizes approved images, batches missing ones and recovers", a
   await expect
     .poll(() => photos.first().evaluate((el) => el.naturalWidth))
     .toBeGreaterThan(0);
+  expect(requests.filter((ids) => ids.includes(ready))).toHaveLength(1);
+  // A later failed approved image legitimately starts a second lookup batch.
+  failBroken();
   await expect(photos.nth(1)).toHaveAttribute("alt", "Temsili araç görseli");
   await expect(photos.nth(2)).toHaveAttribute("src", "/api/v1/photos/approved");
   await photos.nth(3).scrollIntoViewIfNeeded();
@@ -83,7 +91,6 @@ test("gallery prioritizes approved images, batches missing ones and recovers", a
     requests.some((ids) => ids.includes(ready) && ids.includes(missing)),
   ).toBeTruthy();
   expect(requests.flat()).not.toContain(items[2].variant_id);
-  expect(requests.filter((ids) => ids.includes(ready))).toHaveLength(1);
   await page.locator(".vehicle-open").first().click();
   await expect(page.locator(".detail-visual img")).toHaveAttribute(
     "src",

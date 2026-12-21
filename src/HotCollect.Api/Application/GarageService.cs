@@ -37,6 +37,15 @@ public sealed class GarageService(Database database,IConfiguration configuration
         await tx.CommitAsync(ct);
     }
     // First sign-in step: replaces the generated hc-… address with a chosen @username.
+    // Built-in profile covers; keep in step with migration 016 and client/public/covers.
+    public static readonly string[] Covers=["jdm","american-muscle","supercar","ralli","off-road","formula","le-mans","hot-rod","lowrider"];
+    public async Task SetCover(string user,string? cover,CancellationToken ct)
+    {
+        if(cover is null||!Covers.Contains(cover))throw new AppError(400,"Geçerli bir kapak fotoğrafı seçin.");
+        await using var db=await database.Open(ct);
+        await Database.EnsureGarage(db,user,ct);
+        if(await Database.Execute(db,"UPDATE hotcollect.garages SET cover=@c,updated_at=now() WHERE user_id=@u",ct,("c",cover),("u",user))==0)throw new AppError(403,"Hesabınız etkin değil.");
+    }
     public async Task SetUsername(string user,string? value,CancellationToken ct)
     {
         var username=CommunityRules.Address(value??"",40);

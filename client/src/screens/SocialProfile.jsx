@@ -1,9 +1,19 @@
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { PersonAvatar } from "./AccountMenu";
-import { Car, Plus, Settings, Layers, Share2, Trash2 } from "lucide-react";
+import {
+  Car,
+  Plus,
+  Settings,
+  Layers,
+  Share2,
+  Trash2,
+  ImageIcon,
+  Check,
+} from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
-import { request } from "../lib";
+import { request, VEHICLE_RETURN } from "../lib";
 import { Modal, Skeleton } from "../components";
+import VehicleImage from "../VehicleImage";
 const MyContent = lazy(() =>
   import("./Community").then((m) => ({ default: m.MyContent })),
 );
@@ -27,20 +37,19 @@ function Pager({ page, set, more }) {
   );
 }
 export function SpaceCard({ space: s }) {
+  const { session } = useApp();
   return (
     <a className="profile-space-card" href={"/garaj/" + s.id}>
       <div className="profile-space-cover">
-        {s.preview?.some((v) => v.photo_id) ? (
-          s.preview
-            .filter((v) => v.photo_id)
-            .map((v) => (
-              <img
-                key={v.variant_id}
-                loading="lazy"
-                src={apiImage(v.photo_id)}
-                alt={v.title}
+        {s.preview?.length ? (
+          s.preview.map((v) => (
+            <div className="profile-space-preview" key={v.variant_id}>
+              <VehicleImage
+                item={{ ...v, catalog: { title: v.title } }}
+                publicView={!session.authenticated}
               />
-            ))
+            </div>
+          ))
         ) : (
           <Car size={76} strokeWidth={1} />
         )}
@@ -56,7 +65,6 @@ export function SpaceCard({ space: s }) {
     </a>
   );
 }
-const apiImage = (id) => "/api/v1/community/photos/" + id;
 export default function SocialProfile({ kind, address }) {
   const isSpace = kind === "garaj" && /^[0-9a-f-]{36}$/i.test(address);
   return isSpace ? (
@@ -89,6 +97,78 @@ function ProfilePage({ kind, address }) {
         }
       </Resource>
     </main>
+  );
+}
+// Built-in profile covers (client/public/covers); the server assigns one at random.
+export const COVERS = [
+  ["jdm", "JDM"],
+  ["american-muscle", "American Muscle"],
+  ["supercar", "Supercar"],
+  ["ralli", "Ralli"],
+  ["off-road", "Off-Road"],
+  ["formula", "Formula"],
+  ["le-mans", "Le Mans"],
+  ["hot-rod", "Hot Rod"],
+  ["lowrider", "Lowrider"],
+];
+const coverUrl = (key) => "/covers/" + key + ".jpg";
+function ProfileCover({ cover, owned }) {
+  const { act, busy } = useApp();
+  const [current, setCurrent] = useState(cover);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => setCurrent(cover), [cover]);
+  const known = COVERS.some(([key]) => key === current);
+  return (
+    <div className={"profile-cover" + (known ? " has-image" : "")}>
+      {known ? (
+        <img src={coverUrl(current)} alt="" />
+      ) : (
+        <>
+          <Car size={160} strokeWidth={0.7} />
+          <span>HOTCOLLECT • KOLEKSİYONCU PROFİLİ</span>
+        </>
+      )}
+      {owned && (
+        <button
+          className="cover-change"
+          onClick={() => setPicking(true)}
+          aria-label="Kapak fotoğrafını değiştir"
+        >
+          <ImageIcon size={16} aria-hidden="true" /> Kapağı değiştir
+        </button>
+      )}
+      {picking && (
+        <Modal title="Kapak fotoğrafı seç" close={() => setPicking(false)}>
+          <div className="cover-picker">
+            {COVERS.map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={key === current}
+                disabled={busy}
+                onClick={async () => {
+                  if (key === current) return setPicking(false);
+                  if (
+                    await act(
+                      () => request(api + "/mine/cover", { cover: key }, "PUT"),
+                      "Kapak fotoğrafı güncellendi.",
+                    )
+                  ) {
+                    setCurrent(key);
+                    setPicking(false);
+                  }
+                }}
+              >
+                <img src={coverUrl(key)} alt="" loading="lazy" />
+                <span>
+                  {key === current && <Check size={14} aria-hidden="true" />}
+                  {label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
   );
 }
 function PrivateProfile({ profile: p }) {
@@ -158,10 +238,7 @@ function ProfileBody({ profile: p }) {
   return (
     <>
       <section className="profile-hero">
-        <div className="profile-cover">
-          <Car size={160} strokeWidth={0.7} />
-          <span>HOTCOLLECT • KOLEKSİYONCU PROFİLİ</span>
-        </div>
+        <ProfileCover cover={p.cover} owned={owned} />
         <div className="profile-identity">
           <PersonAvatar
             name={p.display_name}
@@ -356,26 +433,46 @@ function PublicList({ profile }) {
   );
 }
 function PublicCars({ items, remove }) {
+  const { session } = useApp();
   return (
     <div className="community-grid">
       {items.map((v) => (
         <article className="panel" key={v.variant_id}>
-          {v.photo_id ? (
-            <img
-              className="community-car-image"
-              loading="lazy"
-              src={apiImage(v.photo_id)}
-              alt={v.title}
-            />
-          ) : (
-            <div className="community-placeholder">
-              <Car size={62} />
+          <a
+            className="public-car-open"
+            aria-label={`${v.title || "Araç"} detayları`}
+            onClick={() =>
+              sessionStorage.setItem(
+                VEHICLE_RETURN,
+                JSON.stringify({
+                  variant: v.variant_id,
+                  href: location.pathname + location.search,
+                  label: location.pathname.startsWith("/garaj/")
+                    ? "Garaja dön"
+                    : "Profile dön",
+                }),
+              )
+            }
+            href={
+              session.authenticated
+                ? "/#vehicle/" + v.variant_id
+                : "/auth/google?returnUrl=" +
+                  encodeURIComponent("/#vehicle/" + v.variant_id)
+            }
+          >
+            <div className="community-car-image">
+              <VehicleImage
+                item={{ ...v, catalog: { title: v.title } }}
+                publicView={!session.authenticated}
+              />
             </div>
-          )}
-          <h3>{v.title}</h3>
-          <p>
-            {[v.year, v.series, v.color, v.wheels].filter(Boolean).join(" · ")}
-          </p>
+            <h3>{v.title}</h3>
+            <p>
+              {[v.year, v.series, v.color, v.wheels]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </a>
           {remove && (
             <button onClick={() => remove(v.variant_id)}>Garajdan çıkar</button>
           )}
@@ -499,6 +596,7 @@ function SpacePage({ id }) {
     </main>
   );
 }
+// Hidden entirely when the garage has no linked shared list (first page empty).
 function SpaceLists({ g }) {
   const { revision } = useApp();
   const [page, setPage] = useState(1);
@@ -506,6 +604,7 @@ function SpaceLists({ g }) {
     api + `/profiles/${g.public_id}/lists?space=${g.id}&page=${page}`,
     revision,
   );
+  if (page === 1 && (state.error || !state.data?.items?.length)) return null;
   return (
     <section>
       <h2>Garajın listeleri</h2>
@@ -526,7 +625,6 @@ function SpaceLists({ g }) {
                 </a>
               ))}
             </div>
-            {!d.items.length && <p>Bu garaja bağlı paylaşılan liste yok.</p>}
             <Pager page={page} set={setPage} more={d.hasMore} />
           </>
         )}

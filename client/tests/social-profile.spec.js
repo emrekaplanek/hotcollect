@@ -1,9 +1,21 @@
 import { test, expect } from "@playwright/test";
 const user = "00000000-0000-0000-0000-000000000821",
   space = "00000000-0000-0000-0000-000000000822",
-  variant = "00000000-0000-0000-0000-000000000823";
-async function mock(page, own = true) {
+  variant = "00000000-0000-0000-0000-000000000823",
+  photo = "00000000-0000-0000-0000-000000000824",
+  imageHash = "a".repeat(64);
+async function mock(
+  page,
+  own = true,
+  { approved = false, local = false, broken = false, lists = [] } = {},
+) {
   const writes = [];
+  const vehicle = {
+    variant_id: variant,
+    title: "Skyline",
+    year: "2027",
+    photo_id: approved ? photo : null,
+  };
   const profile = {
     public_id: user,
     username: "emre94",
@@ -18,6 +30,7 @@ async function mock(page, own = true) {
     featured: [],
     name: "Profil başlığı",
     slug: "legacy",
+    cover: "jdm",
     public_lists: [],
   };
   const garage = {
@@ -32,13 +45,25 @@ async function mock(page, own = true) {
     is_default: true,
     vehicles: 1,
     owned: own,
-    preview: [],
+    preview: [vehicle],
   };
   await page.route("**/api/v1/**", (route) => {
     const r = route.request(),
       p = new URL(r.url()).pathname;
     let json = { items: [], hasMore: false, page: 1 };
-    if (p.endsWith("/local-images/lookup")) return route.fulfill({ json: {} });
+    if (p.endsWith("/local-images/lookup"))
+      return route.fulfill({ json: local ? { [variant]: imageHash } : {} });
+    if (
+      p.endsWith("/photos/" + photo) ||
+      p === `/api/v1/local-images/${variant}/${imageHash}`
+    ) {
+      if (broken && p.endsWith("/photos/" + photo))
+        return route.fulfill({ status: 404 });
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>',
+      });
+    }
     if (!["GET", "HEAD"].includes(r.method())) {
       writes.push({ path: p, body: r.postDataJSON() });
       return route.fulfill({ json: { id: "submitted" } });
@@ -56,6 +81,8 @@ async function mock(page, own = true) {
     )
       json = [];
     else if (p.endsWith("/hot-points")) json = { total: 0 };
+    else if (p === `/api/v1/community/profiles/${user}/lists`)
+      json = { items: lists, hasMore: false, page: 1 };
     else if (p.endsWith("/mine") || p === "/api/v1/community/profiles/emre94")
       json = profile;
     else if (p.endsWith("/spaces"))
@@ -63,9 +90,15 @@ async function mock(page, own = true) {
     else if (p === `/api/v1/community/spaces/${space}`) json = garage;
     else if (p.endsWith("/vehicles"))
       json = {
-        items: [{ variant_id: variant, title: "Skyline", year: "2027" }],
+        items: [vehicle],
         hasMore: false,
         page: 1,
+      };
+    else if (p === "/api/v1/catalog/" + variant)
+      json = {
+        variant_id: variant,
+        catalog: { title: "Skyline" },
+        photo_id: approved ? photo : null,
       };
     else if (p === "/api/v1/community/categories")
       json = [
@@ -119,6 +152,87 @@ test("username opens social profile, garage cards open a separate selected garag
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+});
+test("garage cards use the catalog archive and open the exact vehicle detail", async ({
+  page,
+}) => {
+  const writes = await mock(page, true, { local: true });
+  await page.goto("/u/emre94");
+  await page.getByRole("button", { name: "Garajlar", exact: true }).click();
+  const cover = page.locator(".profile-space-cover img");
+  await expect(cover).toHaveAttribute(
+    "src",
+    `/api/v1/local-images/${variant}/${imageHash}`,
+  );
+  await page.getByRole("link", { name: /JDM Garajım.*1 araç/ }).click();
+  const card = page.getByRole("link", { name: "Skyline detayları" });
+  await expect(card).toHaveAttribute("href", "/#vehicle/" + variant);
+  await expect(
+    card.getByRole("img", { name: "Skyline", exact: true }),
+  ).toHaveAttribute("src", `/api/v1/local-images/${variant}/${imageHash}`);
+  await expect
+    .poll(() => card.locator("img").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await card.click();
+  await expect(page).toHaveURL(new RegExp("/#vehicle/" + variant + "$"));
+  await expect(
+    page.getByRole("heading", { name: "Skyline", exact: true }),
+  ).toBeVisible();
+  expect(writes).toEqual([]);
+});
+test("approved garage photos take priority and broken ones fall back to the catalog archive", async ({
+  page,
+}) => {
+  await mock(page, true, { approved: true, local: true, broken: true });
+  await page.goto("/garaj/" + space);
+  const image = page
+    .getByRole("link", { name: "Skyline detayları" })
+    .locator("img");
+  await expect(image).toHaveAttribute(
+    "src",
+    `/api/v1/local-images/${variant}/${imageHash}`,
+  );
+  await expect
+    .poll(() => image.evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+test("guest garage shows approved photos without accessing the private archive and retains the detail destination on login", async ({
+  page,
+}) => {
+  const paths = [];
+  page.on("request", (r) => paths.push(new URL(r.url()).pathname));
+  await mock(page, false, { approved: true, local: true });
+  await page.goto("/garaj/" + space);
+  const card = page.getByRole("link", { name: "Skyline detayları" });
+  await expect(card.locator("img")).toHaveAttribute(
+    "src",
+    "/api/v1/community/photos/" + photo,
+  );
+  await expect
+    .poll(() => card.locator("img").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(card).toHaveAttribute(
+    "href",
+    "/auth/google?returnUrl=" + encodeURIComponent("/#vehicle/" + variant),
+  );
+  expect(
+    paths.filter(
+      (p) => p.includes("/local-images/") || p.startsWith("/api/v1/photos/"),
+    ),
+  ).toEqual([]);
+});
+test("guest garage without an approved photo shows a placeholder and no archive request", async ({
+  page,
+}) => {
+  const paths = [];
+  page.on("request", (r) => paths.push(new URL(r.url()).pathname));
+  await mock(page, false, { local: true });
+  await page.goto("/garaj/" + space);
+  const card = page.getByRole("link", { name: "Skyline detayları" });
+  await expect(
+    card.getByRole("img", { name: "Temsili araç görseli" }),
+  ).toBeVisible();
+  expect(paths.filter((p) => p.includes("/local-images/"))).toEqual([]);
 });
 test("photo publication requires explicit consent and sends one moderation submission without AI", async ({
   page,
@@ -207,4 +321,72 @@ test("garage manager creates a separate empty showcase without publishing invent
       },
     },
   ]);
+});
+test("vehicle opened from a garage goes back to that garage", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/garaj/" + space);
+  await page.getByRole("link", { name: "Skyline detayları" }).click();
+  const back = page.getByRole("link", { name: "Garaja dön" });
+  await expect(back).toHaveAttribute("href", "/garaj/" + space);
+  await back.click();
+  await expect(page).toHaveURL(new RegExp("/garaj/" + space));
+});
+test("garage lists section shows only when a list is linked", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/garaj/" + space);
+  await expect(
+    page.getByRole("heading", { name: "JDM Garajım" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Garajın listeleri" }),
+  ).toHaveCount(0);
+  await page.unrouteAll();
+  await mock(page, true, {
+    lists: [{ id: "l1", name: "Favoriler", description: "", vehicles: 2 }],
+  });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Garajın listeleri" }),
+  ).toBeVisible();
+});
+test("profile shows its cover and the owner can pick another one", async ({
+  page,
+}) => {
+  const writes = await mock(page);
+  await page.goto("/u/emre94");
+  await expect(page.locator(".profile-cover img")).toHaveAttribute(
+    "src",
+    "/covers/jdm.jpg",
+  );
+  await expect
+    .poll(() =>
+      page.locator(".profile-cover img").evaluate((img) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page
+    .getByRole("button", { name: "Kapak fotoğrafını değiştir" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Kapak fotoğrafı seç" });
+  await expect(dialog.getByRole("button")).toHaveCount(10);
+  await dialog.getByRole("button", { name: "Le Mans" }).click();
+  await expect(dialog).not.toBeVisible();
+  expect(writes).toEqual([
+    { path: "/api/v1/community/mine/cover", body: { cover: "le-mans" } },
+  ]);
+  await expect(page.locator(".profile-cover img")).toHaveAttribute(
+    "src",
+    "/covers/le-mans.jpg",
+  );
+});
+test("visitors do not get the cover change button", async ({ page }) => {
+  await mock(page, false);
+  await page.goto("/u/emre94");
+  await expect(page.locator(".profile-cover img")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Kapak fotoğrafını değiştir" }),
+  ).toHaveCount(0);
 });

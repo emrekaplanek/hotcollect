@@ -11,7 +11,13 @@ import {
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
 import { Modal } from "../components";
-import { request, defaultInstance, LAST_CATALOG } from "../lib";
+import {
+  request,
+  addCollectionWithGarages,
+  defaultInstance,
+  LAST_CATALOG,
+  VEHICLE_RETURN,
+} from "../lib";
 import { InstanceForm } from "./Collection";
 import { GarageQuickPick } from "./AccountMenu";
 import PhotoContribution from "./PhotoContribution";
@@ -44,6 +50,7 @@ export default function Detail({ id }) {
       revision,
       chooseList,
       act,
+      notify,
       busy,
       comparisonIds,
       toggleComparison,
@@ -69,12 +76,27 @@ export default function Detail({ id }) {
         const c = item.catalog;
         return (
           <>
-            <a
-              href={sessionStorage.getItem(LAST_CATALOG) || "#catalog"}
-              className="back-link"
-            >
-              <ArrowLeft size={16} aria-hidden="true" /> Kataloğa dön
-            </a>
+            {(() => {
+              let back = null;
+              try {
+                back = JSON.parse(sessionStorage.getItem(VEHICLE_RETURN));
+              } catch {}
+              const fromGarage =
+                back?.variant?.toLowerCase() === String(id).toLowerCase();
+              return (
+                <a
+                  href={
+                    fromGarage
+                      ? back.href
+                      : sessionStorage.getItem(LAST_CATALOG) || "#catalog"
+                  }
+                  className="back-link"
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />{" "}
+                  {fromGarage ? back.label : "Kataloğa dön"}
+                </a>
+              );
+            })()}
             <div className="detail-layout">
               <div className="detail-media">
                 <VehicleGallery
@@ -215,23 +237,14 @@ export default function Detail({ id }) {
                   submit={async (instance) => {
                     const chosen = addSpaces;
                     if (
-                      await act(
-                        async () => {
-                          await request("/collection", {
-                            variantId: id,
-                            instance,
-                            addCopy: item.owned,
-                          });
-                          for (const space of chosen)
-                            await request(
-                              `/community/spaces/${space}/members`,
-                              { variantIds: [id] },
-                            );
-                        },
-                        chosen.length
-                          ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
-                          : "Araç koleksiyonuna eklendi.",
-                      )
+                      await act(async () => {
+                        notify(
+                          await addCollectionWithGarages(
+                            { variantId: id, instance, addCopy: item.owned },
+                            chosen,
+                          ),
+                        );
+                      })
                     )
                       setAdd(false);
                   }}

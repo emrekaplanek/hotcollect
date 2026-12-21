@@ -2,15 +2,32 @@ import { test, expect } from "@playwright/test";
 const variant = "00000000-0000-0000-0000-000000000312",
   space = "00000000-0000-0000-0000-000000000313",
   post = "00000000-0000-0000-0000-000000000314";
-async function mock(page, { generated = false } = {}) {
+async function mock(
+  page,
+  {
+    generated = false,
+    owned = false,
+    garageError = false,
+    collectionError = false,
+  } = {},
+) {
   const writes = [];
   let named = !generated;
   await page.route("**/api/v1/**", (route) => {
     const r = route.request(),
       url = new URL(r.url()),
       p = url.pathname;
+    if (p === "/api/v1/local-images/lookup") return route.fulfill({ json: {} });
     if (r.method() !== "GET") {
       writes.push({ path: p, method: r.method(), body: r.postDataJSON() });
+      if (
+        (garageError && p.endsWith("/members")) ||
+        (collectionError && p === "/api/v1/collection")
+      )
+        return route.fulfill({
+          status: 503,
+          json: { error: "Geçici servis hatası." },
+        });
       if (p.endsWith("/mine/username")) named = true;
       return route.fulfill(
         p === "/api/v1/collection"
@@ -43,7 +60,7 @@ async function mock(page, { generated = false } = {}) {
     else if (p === "/api/v1/catalog/" + variant)
       json = {
         variant_id: variant,
-        owned: false,
+        owned,
         catalog: { title: "Test Skyline" },
         images: [],
       };
@@ -73,7 +90,9 @@ async function mock(page, { generated = false } = {}) {
       };
     else if (p === "/api/v1/catalog")
       json = {
-        items: [{ variant_id: variant, catalog: { title: "Test Skyline" } }],
+        items: [
+          { variant_id: variant, owned, catalog: { title: "Test Skyline" } },
+        ],
         total: 1,
       };
     else if (p.endsWith("/hot-points")) json = { total: 0 };
@@ -191,6 +210,56 @@ test("vehicle detail add-to-collection also offers garages", async ({
     body: { variantIds: [variant] },
   });
 });
+for (const detail of [false, true]) {
+  for (const owned of [false, true]) {
+    test(`${detail ? "detail" : "catalog"}: garage failure closes the saved ${owned ? "copy" : "vehicle"} form`, async ({
+      page,
+    }) => {
+      const writes = await mock(page, { owned, garageError: true });
+      await page.goto("/#catalog" + (detail ? "/" + variant : ""));
+      await page
+        .getByRole("button", { name: /Koleksiyon|ekle/i })
+        .first()
+        .click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: /JDM Rafı/ }).check();
+      await dialog
+        .getByRole("button", { name: /Ekle|Kaydet/ })
+        .last()
+        .click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("status")).toContainText(
+        "Araç koleksiyonuna eklendi. Bazı garajlara eklenemedi",
+      );
+      const copies = writes.filter((w) => w.path === "/api/v1/collection");
+      expect(copies).toHaveLength(1);
+      expect(copies[0].body.addCopy).toBe(owned);
+      expect(writes.filter((w) => w.path.endsWith("/members"))).toHaveLength(1);
+    });
+  }
+  test(`${detail ? "detail" : "catalog"}: collection failure keeps the form and never shares`, async ({
+    page,
+  }) => {
+    const writes = await mock(page, { collectionError: true });
+    await page.goto("/#catalog" + (detail ? "/" + variant : ""));
+    await page
+      .getByRole("button", { name: /Koleksiyon|ekle/i })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("checkbox", { name: /JDM Rafı/ }).check();
+    await dialog
+      .getByRole("button", { name: /Ekle|Kaydet/ })
+      .last()
+      .click();
+    await expect(page.getByRole("status")).toContainText("Geçici servis hatası.");
+    await expect(dialog).toBeVisible();
+    expect(writes.filter((w) => w.path === "/api/v1/collection")).toHaveLength(
+      1,
+    );
+    expect(writes.filter((w) => w.path.endsWith("/members"))).toHaveLength(0);
+  });
+}
 test("composer shows only on Akış and Konular", async ({ page }) => {
   await mock(page);
   await page.goto("/#community");

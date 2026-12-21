@@ -4,7 +4,7 @@ import "../catalogFilters.css";
 import { useApp, useResource, Resource } from "../App";
 import SavedFilters from "./SavedFilters";
 import { cleanCatalogFilters } from "../collectorTools";
-import { LAST_CATALOG } from "../lib";
+import { LAST_CATALOG, VEHICLE_RETURN } from "../lib";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 // Facet filters hold several values joined with "|"; the API matches any of them.
 const SEP = "|",
@@ -145,6 +145,7 @@ export default function Catalog() {
     if (location.hash.startsWith("#catalog") && location.hash !== hash)
       history.replaceState(history.state, "", hash);
     sessionStorage.setItem(LAST_CATALOG, hash);
+    sessionStorage.removeItem(VEHICLE_RETURN);
   }, [filters, term, sort, seed, page]);
   // The sidebar's plain "Katalog" link opens a clean catalog.
   useEffect(() => {

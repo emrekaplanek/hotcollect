@@ -73,6 +73,23 @@
   font-size: 100px;
   opacity: 0.35;
 }
+.public-car-open {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+.public-car-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.public-car-open .community-car-image {
+  position: relative;
+}
+.community-car-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .community-text p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -833,10 +850,18 @@
   overflow: hidden;
   color: var(--muted);
 }
-.profile-space-cover img {
+.profile-space-preview {
+  position: relative;
   width: 33.33%;
   height: 100%;
+}
+.profile-space-preview img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+.profile-space-preview .placeholder-label {
+  display: none;
 }
 .profile-list-card,
 .profile-connection {
@@ -1022,11 +1047,30 @@
   }
 }
 
-.appeal-identity { overflow-wrap:anywhere; }
-.appeal-identity dl { display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:var(--space-sm) var(--space-md);padding-block:var(--space-md);border-block:1px solid var(--line); }
-.appeal-identity dt { color:var(--muted); }
-.appeal-identity dd { margin:0; }
-@media(max-width:420px) { .appeal-identity dl { grid-template-columns:minmax(0,1fr); }.appeal-identity dd { margin-bottom:var(--space-sm); } }
+.appeal-identity {
+  overflow-wrap: anywhere;
+}
+.appeal-identity dl {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr);
+  gap: var(--space-sm) var(--space-md);
+  padding-block: var(--space-md);
+  border-block: 1px solid var(--line);
+}
+.appeal-identity dt {
+  color: var(--muted);
+}
+.appeal-identity dd {
+  margin: 0;
+}
+@media (max-width: 420px) {
+  .appeal-identity dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .appeal-identity dd {
+    margin-bottom: var(--space-sm);
+  }
+}
 .home-community-card header > :nth-child(2) {
   margin-right: auto;
 }
@@ -1160,4 +1204,76 @@
 .garage-manager .social-pagination {
   margin-top: 24px;
   position: static;
+}
+
+/* Profile cover photo (built-in covers, owner can switch) */
+.profile-cover {
+  position: relative;
+}
+.profile-cover.has-image {
+  width: 100%;
+  height: clamp(150px, 24vw, 300px);
+  min-height: 0;
+  padding: 0;
+  background: #111;
+}
+.profile-cover.has-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+  display: block;
+}
+.cover-change {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+.cover-change:not(:disabled):hover {
+  background: rgb(0 0 0 / 0.75);
+}
+.cover-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.cover-picker button {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  min-height: 0;
+  justify-items: stretch;
+  border-radius: var(--r-md);
+}
+.cover-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cover-picker img {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: calc(var(--r-md) - 4px);
+}
+.cover-picker span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .cover-change {
+    right: 8px;
+    bottom: 8px;
+    font-size: 12px;
+  }
 }

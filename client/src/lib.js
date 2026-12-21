@@ -21,6 +21,25 @@ export async function request(path, body, method, signal) {
     );
   return data;
 }
+// Once the copy is saved, garage sharing failures must not invite another copy submission.
+export async function addCollectionWithGarages(input, spaces = []) {
+  await request("/collection", input);
+  let failed = false;
+  for (const id of new Set(spaces)) {
+    try {
+      await request(`/community/spaces/${id}/members`, {
+        variantIds: [input.variantId],
+      });
+    } catch {
+      failed = true;
+    }
+  }
+  if (failed)
+    return "Araç koleksiyonuna eklendi. Bazı garajlara eklenemedi; Garaj ayarlarından tekrar deneyebilirsin.";
+  return spaces.length
+    ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
+    : "Araç koleksiyonuna eklendi.";
+}
 export const money = (v, c) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: c }).format(v);
 export async function readImage(file) {
@@ -62,3 +81,5 @@ export const statuses = {
 
 // Session key for the last catalog view (search, filters, sort, page) the "Kataloğa dön" link returns to.
 export const LAST_CATALOG = "hotcollect-last-catalog";
+// A vehicle opened from a garage or profile remembers where to go back to.
+export const VEHICLE_RETURN = "hotcollect-vehicle-return";

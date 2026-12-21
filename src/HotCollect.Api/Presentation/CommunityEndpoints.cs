@@ -40,6 +40,7 @@ public static class CommunityEndpoints
         write.MapPut("/content/{id:guid}/like",async(Guid id,SocialInput i,ClaimsPrincipal u,CommunityContentService s,CancellationToken ct)=>{await s.Like(AccessService.User(u),id,i.Active,ct);return Results.NoContent();});
         write.MapGet("/mine",(ClaimsPrincipal u,GarageService s,CancellationToken ct)=>s.Mine(AccessService.User(u),ct));
         write.MapPut("/mine/username",async(UsernameInput i,ClaimsPrincipal u,GarageService s,CancellationToken ct)=>{await s.SetUsername(AccessService.User(u),i.Username,ct);return Results.NoContent();});
+        write.MapPut("/mine/cover",async(CoverInput i,ClaimsPrincipal u,GarageService s,CancellationToken ct)=>{await s.SetCover(AccessService.User(u),i.Cover,ct);return Results.NoContent();});
         write.MapPut("/mine",async(GarageInput i,ClaimsPrincipal u,GarageService s,CancellationToken ct)=>{await s.Save(AccessService.User(u),i,ct);return Results.NoContent();});
         write.MapPut("/garages/{id:guid}/{kind}",async(Guid id,string kind,SocialInput i,ClaimsPrincipal u,GarageService s,CancellationToken ct)=>{await s.Social(AccessService.User(u),id,kind,i.Active,ct);return Results.NoContent();});
         write.MapGet("/feed",(int? page,ClaimsPrincipal u,GarageService s,CancellationToken ct)=>s.Feed(AccessService.User(u),page??1,ct));

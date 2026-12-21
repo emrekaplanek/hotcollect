@@ -23,7 +23,7 @@ import {
   ArrowUpRight,
   Users,
 } from "lucide-react";
-import { request } from "./lib";
+import { request, addCollectionWithGarages } from "./lib";
 import {
   Empty,
   LoadingOverlay,
@@ -674,24 +674,20 @@ function AppScreens() {
                 submit={async (instance) => {
                   const chosen = collectSpaces;
                   if (
-                    await act(
-                      async () => {
-                        await request("/collection", {
-                          variantId: collecting.variant_id,
-                          instance,
-                          addCopy: Boolean(
-                            collecting.owned || collecting.quantity,
-                          ),
-                        });
-                        for (const id of chosen)
-                          await request(`/community/spaces/${id}/members`, {
-                            variantIds: [collecting.variant_id],
-                          });
-                      },
-                      chosen.length
-                        ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
-                        : "Araç koleksiyonuna eklendi.",
-                    )
+                    await act(async () => {
+                      setToast(
+                        await addCollectionWithGarages(
+                          {
+                            variantId: collecting.variant_id,
+                            instance,
+                            addCopy: Boolean(
+                              collecting.owned || collecting.quantity,
+                            ),
+                          },
+                          chosen,
+                        ),
+                      );
+                    })
                   )
                     setCollecting(null);
                 }}

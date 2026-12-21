@@ -75,21 +75,35 @@ function LocalImage({ id, title, detail }) {
   );
 }
 
-export default function VehicleImage({ item, detail = false }) {
+export default function VehicleImage({
+  item,
+  detail = false,
+  publicView = false,
+}) {
   const [failed, setFailed] = useState(null);
   if (item.photo_id && failed !== item.photo_id)
     return (
       <img
         loading="lazy"
-        src={"/api/v1/photos/" + item.photo_id}
+        src={
+          "/api/v1/" +
+          (publicView ? "community/" : "") +
+          "photos/" +
+          item.photo_id
+        }
         alt={item.catalog?.title || "Araç fotoğrafı"}
         onError={() => {
           setFailed(item.photo_id);
         }}
       />
     );
-  const id = item.variant_id?.toLowerCase();
+  const id = publicView ? undefined : item.variant_id?.toLowerCase();
   return (
-    <LocalImage key={id} id={id} title={item.catalog?.title} detail={detail} />
+    <LocalImage
+      key={id}
+      id={id}
+      title={item.catalog?.title}
+      detail={detail}
+    />
   );
 }

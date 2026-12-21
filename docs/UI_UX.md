@@ -120,7 +120,13 @@ SocialProfile.jsx kullanıcı adıyla profili, UUID ile ayrı garajı ve GarageM
 
 Koleksiyon → Toplulukta paylaş düğmesi açık kullanıcı aksiyonudur. PostComposer isteğe bağlı fotoğrafı yerelde önizler, izin başlangıçta boş ve göndermeden zorunludur. Admin fotoğrafı gördüğünü/uygunluğunu ayrıca işaretler. Onaydan önce public feed'de fotoğraf veya metin görünmez. Paylaşım kaydı ile konu aynı backend sistemi kullanır; soru/rehber türleri konular sekmesinde filtrelenir. Fiyat, not ve kişisel fotoğraf otomatik eklenmez. Konuşma, şikâyet ve itiraz mevcut moderasyon bileşenlerindedir.
 
-Garaj araç seçimi mevcut erişilebilir CollectionListPicker modalını kullanır; başlık/rehber özelleştirilir, en fazla 200 seçimi tek transaction ile gönderir. Garajdan çıkarmak koleksiyondan çıkarmak değildir. Temalar ortak token'ları kullanır; yatay sekmeler mobilde kaydırılır, API sonuçları sayfalanır. Profil fotoğrafı/kapak yükleme ve seri başarısından otomatik paylaşım oluşturma bu sürümde yoktur; avatar harfleri/silüet temsili görseldir.
+Garaj araç seçimi mevcut erişilebilir CollectionListPicker modalını kullanır; başlık/rehber özelleştirilir, en fazla 200 seçimi tek transaction ile gönderir. Garajdan çıkarmak koleksiyondan çıkarmak değildir. Temalar ortak token'ları kullanır; yatay sekmeler mobilde kaydırılır, API sonuçları sayfalanır. Profil kapağı yükleme yoktur; her profile hazır 9 kapaktan (`client/public/covers`, 1500×500 JPEG) biri rastgele atanır, sahibi kapaktaki "Kapağı değiştir" butonuyla bunlar arasından seçer (`PUT /community/mine/cover`). Seri başarısından otomatik paylaşım oluşturma yoktur; avatar yoksa baş harfler gösterilir.
+
+Garajdan veya profil koleksiyonundan açılan araç detayında geri bağlantısı "Garaja dön"/"Profile dön" olur (sessionStorage `hotcollect-vehicle-return`); katalogdan açılınca "Kataloğa dön" kalır. Garaja bağlı paylaşılan liste yoksa "Garajın listeleri" bölümü hiç gösterilmez.
+
+Garaj kartları ve profil garaj kapakları ortak VehicleImage bileşenini kullanır: onaylı katalog katkısı, oturum varsa mevcut katalog arşivi, ardından temsili görsel. Oturumsuz görünüm yalnız izinli/onaylı public katkı uç noktasını kullanır; katalog arşivinin yetkisi genişletilmez, kişisel fotoğraf gösterilmez. Garaj araç kartı kalıcı variant_id ile /#vehicle/{id} detayına gider; oturumsuz kullanıcıda Google girişinin returnUrl değeri aynı detayı korur. Garajdan çıkar düğmesi bağlantının dışındadır.
+
+Koleksiyona ekleme formunda seçilen garajlara paylaşım ayrı işlemdir. Fiziksel kopya kaydedildikten sonra garaj paylaşımı başarısız olsa da form kapanır ve koleksiyon yenilenir; kullanıcıya aracın kaydedildiği, paylaşımı Garaj ayarlarından tekrar deneyebileceği belirtilir. Koleksiyon kaydı başarısızsa form açık kalır ve garaj isteği gönderilmez.
 
 
 ## Ana sayfadan sosyal akışa geçiş
