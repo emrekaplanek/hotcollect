@@ -32,6 +32,14 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
     o.Cookie.Name = "hotcollect.session"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.ExpireTimeSpan = TimeSpan.FromDays(7); o.SlidingExpiration = true;
+    // Sliding renewal alone would keep a copied cookie alive forever; every session ends 30 days after sign-in.
+    o.Events.OnValidatePrincipal = async c =>
+    {
+        const string key = "hotcollect:signed-in";
+        if (!c.Properties.Items.TryGetValue(key, out var value) || !long.TryParse(value, out var signedIn))
+        { c.Properties.Items[key] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(); c.ShouldRenew = true; }
+        else if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - signedIn > 30 * 86400) { c.RejectPrincipal(); await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme); }
+    };
     o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
 });
@@ -56,8 +64,8 @@ if (googleReady) auth.AddGoogle(o =>
 builder.Services.AddAuthorization();
 
 builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(50));
-builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 14_000_000);
+builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; RequestLimits.Configure(o, builder.Configuration); o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
+builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = 14_000_000; o.AddServerHeader = false; });
 var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
 if (mvpEnabled) builder.AddMvp();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
@@ -76,9 +84,11 @@ app.Use(async (context, next) =>
             BadHttpRequestException => (400, "İstek verisi geçersiz."),
             PostgresException { SqlState: "23503" } => (409, "İlişkili kayıt bulunamadı veya bu kayıt kullanımda."),
             PostgresException { SqlState: "23505" } => (409, "Bu kayıt zaten mevcut."),
-            PostgresException { SqlState: "23514" or "23502" } => (400, "Alanları kontrol edin."),
+            // 22021 / 22P05: the text holds a NUL character, which PostgreSQL cannot store.
+            PostgresException { SqlState: "22021" or "22P05" } => (400, "Metinde geçersiz bir karakter var."),
+            PostgresException { SqlState: "23514" or "23502" } => (400, "Alanları kontrol et."),
             OperationCanceledException => (408, "İstek iptal edildi veya zaman aşımına uğradı."),
-            _ => (500, "İşlem tamamlanamadı. Tekrar deneyin.")
+            _ => (500, "İşlem tamamlanamadı. Tekrar dene.")
         };
         if (status >= 500) app.Logger.LogError("Request failed type={Type} sqlState={SqlState} trace={Trace}", ex.GetType().Name, (ex as PostgresException)?.SqlState, context.TraceIdentifier);
         context.Response.StatusCode = status;
@@ -96,9 +106,13 @@ app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    ctx.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    // The scan screen needs the camera; nothing else on the device is ever requested.
+    ctx.Response.Headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
     // Only the self-hosted OCR worker needs WebAssembly compilation. Keep page scripts strict.
     var ocrWasm = ctx.Request.Path.StartsWithSegments("/ocr") ? " 'wasm-unsafe-eval'" : "";
-    ctx.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'{ocrWasm}; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    ctx.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'{ocrWasm}; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
     if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
     if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method))
     {
@@ -106,11 +120,14 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseAuthentication();
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
     app.Use(DevelopmentProfiles.Apply);
+// Before Guard: a rejected request must not reserve a database connection.
+app.UseRateLimiter();
 if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestServices.GetRequiredService<AccessService>().Guard(ctx, next));
-app.UseAuthorization(); app.UseRateLimiter(); app.UseDefaultFiles(); app.UseStaticFiles();
+app.UseAuthorization(); app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
 app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();

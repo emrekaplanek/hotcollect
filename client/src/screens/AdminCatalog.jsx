@@ -12,7 +12,7 @@ export default function AdminCatalog() {
       <p>
         Yeni araç kaydı yalnız güvenilir üretici belgesiyle oluşturulur. Gemini
         önerileri üretici verisi değildir. Mevcut çeşitleri ürün koduna göre
-        birleştirmeyin.
+        birleştirme.
       </p>
       <div className="actions">
         <button onClick={() => setForm("model")}>+ Araç Modeli Oluştur</button>

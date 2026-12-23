@@ -2040,7 +2040,16 @@ a.brand > span.logo,
   display: block;
   width: var(--logo-width, 132px);
   height: auto;
-  clip-path: polygon(0 0, 73% 0, 73% 56%, 77.5% 56%, 77.5% 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(
+    0 0,
+    73% 0,
+    73% 56%,
+    77.5% 56%,
+    77.5% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
 }
 .logo .logo-scanner {
   position: absolute;
@@ -2053,11 +2062,17 @@ a.brand > span.logo,
   animation: logo-sweep 2.2s ease-in-out infinite alternate;
 }
 @keyframes logo-sweep {
-  from { transform: translateX(-135px); }
-  to { transform: translateX(106px); }
+  from {
+    transform: translateX(-135px);
+  }
+  to {
+    transform: translateX(106px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .logo .scan-bar { animation: none; }
+  .logo .scan-bar {
+    animation: none;
+  }
 }
 .logo .logo-dark,
 :root[data-theme="dark"] .logo .logo-light {
@@ -4170,4 +4185,58 @@ body:has(.comparison-tray) .content {
   .list-share-row input[role="switch"]::before {
     transition: none;
   }
+}
+
+/* Readable list of the photo analysis (scan result and verification request). */
+.ai-features {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+.ai-features > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) 1fr;
+  gap: 12px;
+}
+.ai-features dt {
+  color: var(--muted);
+}
+.ai-features dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Statistic cards: labels wrap between words, never inside one. */
+.stats-kpis .kpi > span {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+@media (min-width: 520px) {
+  .kpi-grid.stats-kpis .kpi {
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 16px 14px;
+  }
+  .kpi-grid.stats-kpis .metric-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .kpi-grid.stats-kpis .kpi > span {
+    padding-right: 24px;
+    font-size: 14px;
+  }
+}
+.stats-kpis .kpi > small {
+  grid-column: 1 / -1;
+}
+.profile-grid .hot-points-badge {
+  margin-bottom: 12px;
+}
+.chart-grid + .panel,
+.chart-grid + details {
+  margin-top: 16px;
+}
+/* The gold accent is unreadable as small text on its own light tint. */
+[data-theme="light"] .spotlight-tabs > button[aria-pressed="true"] {
+  color: var(--series-text);
 }

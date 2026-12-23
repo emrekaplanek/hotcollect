@@ -8,7 +8,7 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
     public async Task<object> Upload(string user, PhotoInput input, bool contribution, CancellationToken ct)
     {
         if (contribution && (!input.Consent || !input.VariantConfirmed)) throw new AppError(400, "Araç eşleşmesi ve katalogda paylaşma izni açıkça onaylanmalıdır.");
-        if (!contribution && input.InstanceId is null && input.ListId is null) throw new AppError(400, "Kişisel fotoğraf için fiziksel kopya veya liste seçin.");
+        if (!contribution && input.InstanceId is null && input.ListId is null) throw new AppError(400, "Kişisel fotoğraf için fiziksel kopya veya liste seç.");
         await using var db = await database.Open(ct); var id = Guid.NewGuid();
         await using (var tx = await db.BeginTransactionAsync(ct))
         {
@@ -46,7 +46,7 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
         if (input.Decision is not ("Approved" or "Rejected") || reason.Length > 1000)
             throw new AppError(400, "Geçerli bir karar gereklidir.");
         if (input.Decision == "Rejected" && reason.Length == 0) throw new AppError(400, "Reddetme gerekçesi gereklidir.");
-        if (input.Decision == "Approved" && !input.Confirmed) throw new AppError(400, "Fotoğrafın doğru çeşide ait, uygun ve kişisel bilgi içermediğini doğrulayın.");
+        if (input.Decision == "Approved" && !input.Confirmed) throw new AppError(400, "Fotoğrafın doğru çeşide ait, uygun ve kişisel bilgi içermediğini doğrula.");
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         var rows = await Database.Query(db, "SELECT user_id,variant_id,bytes,moderation FROM hotcollect.photos WHERE id=@id AND status='Pending' AND consent FOR UPDATE", ct, ("id", id));
         if (rows.Count == 0) throw new AppError(409, "Katkı artık onay beklemiyor veya paylaşım izni geri çekilmiş.");
@@ -75,14 +75,14 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
     public async Task<byte[]> Get(string user, bool admin, Guid id, CancellationToken ct)
     {
         await using var db = await database.Open(ct);
-        var rows = await Database.Query(db, "SELECT bytes FROM hotcollect.photos WHERE id=@id AND status<>'Removed' AND (user_id=@u OR @admin OR (status='Approved' AND consent))", ct, ("id", id), ("u", user), ("admin", admin));
+        var rows = await Database.Query(db, "SELECT bytes FROM hotcollect.photos WHERE id=@id AND status<>'Removed' AND (user_id=@u OR (@admin AND status<>'Private') OR (status='Approved' AND consent))", ct, ("id", id), ("u", user), ("admin", admin));
         if (rows.Count == 0 || ((byte[])rows[0]["bytes"]!).Length == 0) throw new AppError(404, "Fotoğraf bulunamadı."); return (byte[])rows[0]["bytes"]!;
     }
     public async Task Remove(string user, bool admin, Guid id, string reason, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000) throw new AppError(400, "Kaldırma gerekçesi gereklidir.");
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
-        var rows = await Database.Query(db, "SELECT id,status,consent FROM hotcollect.photos WHERE id=@id AND (user_id=@u OR @admin) FOR UPDATE", ct, ("id", id), ("u", user), ("admin", admin));
+        var rows = await Database.Query(db, "SELECT id,status,consent FROM hotcollect.photos WHERE id=@id AND (user_id=@u OR (@admin AND status<>'Private')) FOR UPDATE", ct, ("id", id), ("u", user), ("admin", admin));
         if (rows.Count == 0) throw new AppError(404, "Fotoğraf bulunamadı.");
         await Database.Execute(db, "UPDATE hotcollect.photos SET status='Removed',consent=false,bytes=@b WHERE id=@id", ct, ("id", id), ("b", Array.Empty<byte>()));
         if (admin) await Database.Execute(db, "INSERT INTO hotcollect.audit(id,admin_id,action,record_id,reason,before_value) VALUES(@key,@u,'photo.remove',@id,@r,@before::jsonb)", ct, ("key", Guid.NewGuid()), ("u", user), ("id", id), ("r", reason), ("before", JsonSerializer.Serialize(rows[0])));
@@ -93,7 +93,7 @@ public sealed class PhotoService(Database database, IVehicleAnalyzer analyzer, A
         if (input.Reason is not ("Inappropriate" or "PersonalData" or "WrongVehicle" or "LowQuality" or "Copyright" or "Other") || input.Notes is null || input.Notes.Length > 1000) throw new AppError(400, "Geçersiz şikâyet.");
         await using var db = await database.Open(ct);
         var n = await Database.Execute(db, "INSERT INTO hotcollect.photo_reports(id,photo_id,user_id,reason,notes) SELECT @key,id,@u,@r,@n FROM hotcollect.photos WHERE id=@id AND status='Approved' ON CONFLICT(photo_id,user_id) DO NOTHING", ct, ("key", Guid.NewGuid()), ("u", user), ("id", id), ("r", input.Reason), ("n", input.Notes));
-        if (n == 0) throw new AppError(409, "Fotoğraf bulunamadı veya zaten şikâyet ettiniz.");
+        if (n == 0) throw new AppError(409, "Fotoğraf bulunamadı veya zaten şikâyet ettin.");
     }
     public async Task<object> Correct(string admin,Guid id,PhotoCorrectionInput input,CancellationToken ct)
     {

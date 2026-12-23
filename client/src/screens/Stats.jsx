@@ -6,7 +6,7 @@ import {
   chartValue,
   packagingLabels,
 } from "../collectionFilters";
-import { money } from "../lib";
+import { money, details } from "../lib";
 import {
   Car,
   Layers,
@@ -211,9 +211,7 @@ export default function Stats() {
                         {s.name}
                       </a>
                     </h3>
-                    <p>
-                      {s.year} · {s.segment}
-                    </p>
+                    <p>{details(s.year, s.segment) || "Kategori bilinmiyor"}</p>
                     <a
                       className="series-progress-link"
                       href={collectionHref("seriesScope", s.name, {
@@ -227,7 +225,7 @@ export default function Stats() {
                         <>
                           <progress value={s.owned} max={s.total} />
                           <p>
-                            {Math.round((s.owned / s.total) * 100)}% · {s.owned}
+                            %{Math.round((s.owned / s.total) * 100)} · {s.owned}
                             /{s.total}
                           </p>
                         </>
@@ -254,8 +252,8 @@ export default function Stats() {
                           "#catalog?" +
                           new URLSearchParams({
                             series: s.name,
-                            year: s.year,
-                            type: s.segment,
+                            ...(s.year != null ? { year: s.year } : {}),
+                            ...(s.segment ? { type: s.segment } : {}),
                             owned: "no",
                           })
                         }
@@ -290,7 +288,13 @@ function Bars({ data, kind }) {
             href={collectionHref(kind, x.label)}
             aria-label={`${chartValue(kind === "packaging" ? packagingLabels[x.label] || x.label : x.label)}: ${x.count} araç`}
           >
-            <span title={chartValue(x.label)}>
+            <span
+              title={chartValue(
+                kind === "packaging"
+                  ? packagingLabels[x.label] || x.label
+                  : x.label,
+              )}
+            >
               {kind === "packaging"
                 ? packagingLabels[x.label] || chartValue(x.label)
                 : chartValue(x.label)}

@@ -54,7 +54,7 @@ const features = [
 ];
 
 export default function LandingPage({ notice, dismissNotice }) {
-  const { session, theme, setTheme } = useApp();
+  const { session, dark, setTheme } = useApp();
   const authError = new URLSearchParams(location.search).has("authError");
   return (
     <div className="landing-page">
@@ -342,9 +342,9 @@ export default function LandingPage({ notice, dismissNotice }) {
           <button
             className="icon-button"
             aria-label="Temayı değiştir"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(dark ? "light" : "dark")}
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </footer>

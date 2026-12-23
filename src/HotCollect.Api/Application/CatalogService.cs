@@ -7,7 +7,7 @@ public sealed class CatalogService(Database database,LocalImages localImages)
 {
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
     {
-        if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 200 || q.Q?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
+        if (q.Page < 1 || q.Page > 100000 || q.PageSize is < 1 or > 200 || q.Q?.Length > 160 || q.Model?.Length > 160) throw new AppError(400, "Geçersiz arama veya sayfalama.");
         if (q.OcrFuzzy is not null || q.OcrAnchor is not null) return await Fuzzy(q.OcrFuzzy, q.OcrAnchor, user, ct);
         var ocr = q.OcrSku is not null || q.OcrModel is not null;
         if (q.OcrSku is not null && !System.Text.RegularExpressions.Regex.IsMatch(q.OcrSku, "^[A-Za-z]{3}[0-9]{2}$"))
@@ -31,8 +31,8 @@ public sealed class CatalogService(Database database,LocalImages localImages)
         Filter("ocrModel", normalizedModel, prefix
             ? "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g') LIKE @ocrModel||'%'"
             : "regexp_replace(lower(v.catalog->>'title'),'[^a-z0-9]','','g')=@ocrModel");
-        Filter("q", q.Q, "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
-        Filter("model", q.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
+        Filter("q", Database.Like(q.Q), "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
+        Filter("model", Database.Like(q.Model), "v.catalog->>'title' ILIKE '%'||@model||'%'");
         // Facet filters accept several values joined with "|" (any of them matches).
         void AnyOf(string key, string? value, string field)
         {
@@ -146,7 +146,7 @@ public sealed class CatalogMatcher(Database database, IConfiguration config)
     {
         if (string.IsNullOrWhiteSpace(features.ModelName) && string.IsNullOrWhiteSpace(features.ProductCode)) return [];
         await using var db = await database.Open(ct);
-        var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,(SELECT id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM hotcollect.catalog_effective v WHERE (@sku<>'' AND catalog->>'sku' ILIKE @sku) OR (@model<>'' AND catalog->>'title' ILIKE '%'||@model||'%') ORDER BY variant_id LIMIT 500", ct, ("sku", features.ProductCode ?? ""), ("model", features.ModelName ?? ""));
+        var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,(SELECT id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM hotcollect.catalog_effective v WHERE (@sku<>'' AND catalog->>'sku' ILIKE @sku) OR (@model<>'' AND catalog->>'title' ILIKE '%'||@model||'%') ORDER BY variant_id LIMIT 500", ct, ("sku", Database.Like(features.ProductCode)), ("model", Database.Like(features.ModelName)));
         return rows.Select(r => { var c = (JsonElement)r["catalog"]!; var s = Score(features, c, config); return new Match((Guid)r["variant_id"]!, c, s.Score, s.Reasons,r["photo_id"] as Guid?); })
             .Where(m => m.Score >= config.GetValue("Matcher:MinimumScore", 25d)).OrderByDescending(m => m.Score).ThenBy(m => m.VariantId).Take(5).ToArray();
     }

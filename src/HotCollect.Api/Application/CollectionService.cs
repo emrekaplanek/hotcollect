@@ -40,7 +40,7 @@ public sealed class CollectionService(Database database)
         if ((query.Stat == "monthly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}-(0[1-9]|1[0-2])\z")) ||
             (query.Stat == "yearly" && !System.Text.RegularExpressions.Regex.IsMatch(query.Value ?? "", @"\A[0-9]{4}\z")))
             throw new AppError(400, "Geçersiz edinim dönemi.");
-        var args = new List<(string, object?)> { ("u", user), ("q", query.Q ?? ""), ("r", query.Rarity ?? ""), ("offset", (query.Page - 1) * query.PageSize), ("limit", query.PageSize) };
+        var args = new List<(string, object?)> { ("u", user), ("q", Database.Like(query.Q)), ("r", query.Rarity ?? ""), ("offset", (query.Page - 1) * query.PageSize), ("limit", query.PageSize) };
         var clauses = new List<string> {
             "c.user_id=@u",
             "(@q='' OR v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%')",
@@ -50,7 +50,7 @@ public sealed class CollectionService(Database database)
         void Attr(string key, string? value, string expression) { if (!string.IsNullOrEmpty(value)) { args.Add((key, value)); clauses.Add(expression); } }
         Attr("brand", query.Brand, "v.catalog->>'oem'=@brand"); Attr("year", query.Year, "v.catalog->>'release_year'=@year");
         Attr("series", query.Series, "v.catalog->>'series_name'=@series"); Attr("color", query.Color, "v.catalog->>'body_color'=@color");
-        Attr("type", query.Type, "v.catalog->>'segment'=@type"); Attr("model", query.Model, "v.catalog->>'title' ILIKE '%'||@model||'%'");
+        Attr("type", query.Type, "v.catalog->>'segment'=@type"); Attr("model", Database.Like(query.Model), "v.catalog->>'title' ILIKE '%'||@model||'%'");
         var instances = new List<string> { "i.item_id=c.id" };
         if (!string.IsNullOrEmpty(query.Packaging)) { instances.Add("i.packaging=@packaging"); args.Add(("packaging", query.Packaging)); }
         if (!string.IsNullOrEmpty(query.Stat)) args.Add(("value", query.Missing ? null : query.Value ?? ""));
@@ -87,6 +87,7 @@ public sealed class CollectionService(Database database)
     }
     public async Task<Guid> Add(string user, CollectionInput input, Guid? fromList, CancellationToken ct)
     {
+        if (input.Instance is null) throw new AppError(400, "Fiziksel araç bilgilerini kontrol et.");
         input.Instance.Validate();
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         // Serialize the logical user/variant key across processes; uniqueness remains a DB invariant.
@@ -97,7 +98,7 @@ public sealed class CollectionService(Database database)
             if (lists.Count == 0) throw new AppError(404, "İstek listesi kaydı bulunamadı.");
         }
         var existing = await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@v", ct, ("u", user), ("v", input.VariantId));
-        if (existing.Count > 0 && !input.AddCopy) throw new AppError(409, "Bu çeşit koleksiyonunuzda. Yeni fiziksel kopya eklemeyi seçin.");
+        if (existing.Count > 0 && !input.AddCopy) throw new AppError(409, "Bu çeşit koleksiyonunda. Yeni fiziksel kopya eklemeyi seç.");
         var id = existing.Count > 0 ? (Guid)existing[0]["id"]! : Guid.NewGuid();
         if (existing.Count == 0) await Database.Execute(db, "INSERT INTO hotcollect.collection_items(id,user_id,variant_id) VALUES(@id,@u,@v)", ct, ("id", id), ("u", user), ("v", input.VariantId));
         var i = input.Instance;
@@ -118,7 +119,7 @@ public sealed class CollectionService(Database database)
             input.Instances.Any(i => i is null || i.Id == Guid.Empty || i.Version < 1) ||
             input.Instances.Select(i => i.Id).Distinct().Count() != input.Instances.Length ||
             (input.Condition is null && input.Packaging is null))
-            throw new AppError(400, "1–200 farklı fiziksel kopya ve en az bir alan seçin.");
+            throw new AppError(400, "1–200 farklı fiziksel kopya ve en az bir alan seç.");
         new InstanceInput(Condition: input.Condition ?? "Unknown", Packaging: input.Packaging ?? "Unknown").Validate();
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         // Deterministic locking avoids partial updates and protects concurrent edits.
@@ -126,7 +127,7 @@ public sealed class CollectionService(Database database)
         {
             var rows = await Database.Query(db, "SELECT i.version FROM hotcollect.instances i JOIN hotcollect.collection_items c ON c.id=i.item_id WHERE i.id=@id AND c.user_id=@u FOR UPDATE OF i", ct, ("id", item.Id), ("u", user));
             if (rows.Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
-            if (Convert.ToInt32(rows[0]["version"]) != item.Version) throw new AppError(409, "Bir kopya değişti. Hiçbir değişiklik kaydedilmedi; yeniden seçin.");
+            if (Convert.ToInt32(rows[0]["version"]) != item.Version) throw new AppError(409, "Bir kopya değişti. Hiçbir değişiklik kaydedilmedi; yeniden seç.");
             await Database.Execute(db, "UPDATE hotcollect.instances SET condition=coalesce(@condition::text,condition),packaging=coalesce(@packaging::text,packaging),version=version+1 WHERE id=@id", ct, ("id", item.Id), ("condition", input.Condition), ("packaging", input.Packaging));
         }
         await tx.CommitAsync(ct);
@@ -135,7 +136,7 @@ public sealed class CollectionService(Database database)
     {
         i.Validate(); await using var db = await database.Open(ct);
         var n = await Database.Execute(db, "UPDATE hotcollect.instances i SET condition=@c,packaging=@p,purchase_price=@price,currency=@currency,purchase_date=@date,notes=@notes,version=version+1 FROM hotcollect.collection_items c WHERE i.id=@id AND i.item_id=c.id AND c.user_id=@u AND i.version=@version", ct, ("id", id), ("u", user), ("c", i.Condition), ("p", i.Packaging), ("price", i.PurchasePrice), ("currency", i.Currency), ("date", i.PurchaseDate), ("notes", i.Notes), ("version", i.Version));
-        if (n == 0) throw new AppError(409, "Kayıt bulunamadı veya başka bir işlemle güncellendi. Yenileyin.");
+        if (n == 0) throw new AppError(409, "Kayıt bulunamadı veya başka bir işlemle güncellendi. Yenile.");
     }
     public async Task DeleteInstance(string user, Guid id, int version, CancellationToken ct)
     {
@@ -144,7 +145,7 @@ public sealed class CollectionService(Database database)
         if (rows.Count == 0) throw new AppError(404, "Fiziksel kopya bulunamadı.");
         await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", ct, ("key", user + ":" + rows[0]["variant_id"]));
         var n = await Database.Execute(db, "DELETE FROM hotcollect.instances WHERE id=@id AND version=@version", ct, ("id", id), ("version", version));
-        if (n == 0) throw new AppError(409, "Kopya güncellendi. Yenileyin.");
+        if (n == 0) throw new AppError(409, "Kopya güncellendi. Yenile.");
         await Database.Execute(db, "DELETE FROM hotcollect.collection_items c WHERE c.id=@id AND NOT EXISTS(SELECT 1 FROM hotcollect.instances i WHERE i.item_id=c.id)", ct, ("id", rows[0]["id"]));
         await tx.CommitAsync(ct);
     }
@@ -169,7 +170,7 @@ public sealed class CollectionService(Database database)
         }
         await Database.Execute(db, "UPDATE hotcollect.photos SET instance_id=NULL WHERE status<>'Private' AND instance_id IN (SELECT i.id FROM hotcollect.instances i WHERE i.item_id=@id)", ct, ("id", id));
         if (await Database.Execute(db, "DELETE FROM hotcollect.collection_items WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", user)) == 0)
-            throw new AppError(409, "Kayıt değişti. Yenileyin.");
+            throw new AppError(409, "Kayıt değişti. Yenile.");
         await tx.CommitAsync(ct);
     }
 }

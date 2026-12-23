@@ -150,7 +150,7 @@ test("username opens social profile, garage cards open a separate selected garag
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Skyline" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /emre94 profiline dön/ }),
+    page.getByRole("link", { name: /emre94 profilini gör/ }),
   ).toHaveAttribute("href", "/u/emre94");
   expect(
     await page.evaluate(
@@ -360,7 +360,11 @@ test("garage lists section shows only when a list is linked", async ({
 });
 async function openCoverPicker(page) {
   const button = page.locator(".cover-change");
-  if (await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches)) {
+  if (
+    await page.evaluate(
+      () => matchMedia("(hover: hover) and (pointer: fine)").matches,
+    )
+  ) {
     await page.mouse.move(0, 0);
     await expect(button).toHaveCSS("opacity", "0");
     await page.locator(".profile-cover").hover();

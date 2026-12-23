@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useApp } from "../App";
 import { Modal } from "../components";
-import { request, readImage, imageUrl } from "../lib";
+import { request, readImage, imageUrl, details, variantDetails } from "../lib";
 
 export default function PhotoContribution({
   variantId,
@@ -16,8 +16,9 @@ export default function PhotoContribution({
   return (
     <Modal title="Katalog Fotoğrafı Katkısı" close={close}>
       <p>
-        <strong>{catalog?.title}</strong> · {catalog?.sku} ·{" "}
-        {catalog?.release_year} · {catalog?.body_color} · {catalog?.wheel_types}
+        <strong>{catalog?.title}</strong>
+        <br />
+        {details(catalog?.sku, variantDetails(catalog))}
       </p>
       <form
         className="form"

@@ -7,13 +7,32 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, useResource } from "../App";
+import { Empty, Skeleton } from "../components";
 
 import VehicleImage from "../VehicleImage";
-export default function CollectionSeries({ title = "Serilerim" }) {
+export default function CollectionSeries({
+  title = "Serilerim",
+  showEmpty = false,
+}) {
   const { revision } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource("/collection/series?page=" + page, revision);
-  if (!state.data?.items?.length && !state.error) return null;
+  // The home page hides an empty shelf; the "Serilerim" tab explains it instead.
+  if (!state.data?.items?.length && !state.error && page === 1) {
+    if (!showEmpty) return null;
+    if (state.loading) return <Skeleton />;
+    return (
+      <Empty
+        title="Henüz bir serin yok."
+        text="Koleksiyonuna araç ekledikçe serilerin ve ilerlemen burada görünür."
+        action={
+          <a className="button primary" href="#catalog">
+            Kataloğu aç
+          </a>
+        }
+      />
+    );
+  }
   return (
     <section
       className="collection-series"
@@ -46,7 +65,7 @@ export default function CollectionSeries({ title = "Serilerim" }) {
         <p role="alert">Seriler yüklenemedi.</p>
       ) : (
         <div className="collection-series-track">
-          {state.data.items.map((s) => (
+          {(state.data?.items || []).map((s) => (
             <a
               className={
                 "series-collection-card" +

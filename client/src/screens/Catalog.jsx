@@ -336,7 +336,9 @@ export default function Catalog() {
                 <button
                   onClick={() => {
                     setQ("");
+                    setTerm("");
                     setFilters({});
+                    setPage(1);
                   }}
                 >
                   Aramayı Temizle

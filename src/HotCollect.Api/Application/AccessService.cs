@@ -11,7 +11,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     public const string VerifiedEmail = "hotcollect:verified-email";
     public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead"];
     public bool OwnerConfigured => !string.IsNullOrWhiteSpace(config["Authentication:OwnerAdminEmail"]);
-    public static string User(ClaimsPrincipal p) => p.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new AppError(401,"Giriş yapın.");
+    public static string User(ClaimsPrincipal p) => p.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new AppError(401,"Giriş yap.");
     bool TrustedOwner(ClaimsPrincipal p) => OwnerConfigured &&
         string.Equals(p.FindFirstValue(ClaimTypes.Email), config["Authentication:OwnerAdminEmail"], StringComparison.OrdinalIgnoreCase) &&
         (p.HasClaim(c=>c.Type==VerifiedEmail&&c.Value=="true"&&c.Issuer=="Google") || p.HasClaim(c=>c.Type==DevelopmentProfiles.VerifiedOwner&&c.Value==User(p)&&c.Issuer=="Google"));
@@ -65,9 +65,10 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         await Refresh(ctx.User,ctx.RequestAborted);
         if(environment.IsDevelopment() && DevelopmentProfiles.CanSwitch(ctx) && DevelopmentProfiles.Current(ctx)=="admin")
         {var local=(ClaimsIdentity)ctx.User.Identity!;local.AddClaim(new(local.RoleClaimType,"Admin"));foreach(var p in Permissions)local.AddClaim(new("hc:permission",p));}
-        var path=ctx.Request.Path.Value ?? "";
+        // Routing ignores case and a trailing slash, so permission checks must too.
+        var path=(ctx.Request.Path.Value ?? "").ToLowerInvariant().TrimEnd('/');
         if(ctx.User.FindFirstValue("hc:status")!="Active" && path is not ("/api/v1/session" or "/api/v1/access/status" or "/api/v1/access/appeals" or "/api/v1/logout" or "/api/logout"))
-            throw new AppError(403,"Hesabınız kısıtlanmış. Profilinizden gerekçeyi ve itiraz seçeneğini görebilirsiniz.");
+            throw new AppError(403,"Hesabın kısıtlanmış. Gerekçeyi ve itiraz seçeneğini hesap durumunda görebilirsin.");
         if(path.StartsWith("/api/v1/admin/",StringComparison.Ordinal))
         {
             var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":"ModerationReview";
@@ -78,7 +79,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     }
     public static void Require(ClaimsPrincipal p,string permission)
     {
-        if(!p.IsInRole("Owner")&&!p.HasClaim("hc:permission",permission)) throw new AppError(403,"Bu işlem için yetkiniz yok.");
+        if(!p.IsInRole("Owner")&&!p.HasClaim("hc:permission",permission)) throw new AppError(403,"Bu işlem için yetkin yok.");
     }
     public void RequireOwner(ClaimsPrincipal p)
     {
@@ -86,7 +87,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     }
     public static string Reason(string? value)
     {
-        if(string.IsNullOrWhiteSpace(value)||value.Length>1000) throw new AppError(400,"1–1000 karakter gerekçe yazın."); return value.Trim();
+        if(string.IsNullOrWhiteSpace(value)||value.Length>1000) throw new AppError(400,"1–1000 karakter gerekçe yaz."); return value.Trim();
     }
     static void Page(int page) { if(page is <1 or >100000) throw new AppError(400,"Geçersiz sayfa."); }
     public async Task<object> Directory(ClaimsPrincipal actor, string? q,string? status,string? role,int page,bool admins,CancellationToken ct,string? from=null,string? to=null,string? visibility=null)
@@ -97,7 +98,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         await using var db=await database.Open(ct);
         const string source="FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id LEFT JOIN hotcollect.owner_identity o ON o.user_id=u.id LEFT JOIN hotcollect.users adder ON adder.id=g.added_by LEFT JOIN hotcollect.garages p ON p.user_id=u.id";
         const string where="WHERE (@q='' OR concat_ws(' ',u.display_name,u.verified_email,p.username,p.name) ILIKE '%'||@q||'%') AND ((@status='' AND u.account_status<>'Deleted') OR u.account_status=@status) AND (@from::date IS NULL OR u.created_at>=@from::date) AND (@to::date IS NULL OR u.created_at<@to::date+interval '1 day') AND (@visibility='' OR (@visibility='public' AND p.public) OR (@visibility='private' AND NOT p.public) OR (@visibility='none' AND p.user_id IS NULL)) AND (NOT @admins OR g.user_id IS NOT NULL OR o.user_id IS NOT NULL) AND (@role='' OR CASE WHEN o.user_id IS NOT NULL THEN 'Owner' WHEN g.active THEN g.role ELSE 'User' END=@role)";
-        var args=new (string,object?)[]{("q",q??""),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("offset",(page-1)*24)};
+        var args=new (string,object?)[]{("q",Database.Like(q)),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("offset",(page-1)*24)};
         var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,p.username,p.public AS garage_public,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
         var count=await Database.Query(db,$"SELECT count(*) AS total {source} {where}",ct,args);
         return new{items,total=count[0]["total"],page,pageSize=24,permissions=Permissions};
@@ -119,7 +120,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         if(target["owner"] is true || !string.IsNullOrEmpty(configuredEmail)&&string.Equals((string?)target["verified_email"],configuredEmail,StringComparison.OrdinalIgnoreCase))
             throw new AppError(403,"Kurucu Admin hesabı korunuyor; bu işlem uygulanamaz.");
         if(target["active"] is true && !actor.IsInRole("Owner"))throw new AppError(403,"Başka bir yöneticiyi yalnız Kurucu Admin yönetebilir.");
-        if((string)target["id"]! == User(actor))throw new AppError(400,"Kendi hesabınıza bu yönetim işlemini uygulayamazsınız.");
+        if((string)target["id"]! == User(actor))throw new AppError(400,"Kendi hesabına bu yönetim işlemini uygulayamazsın.");
     }
     async Task FounderReady(NpgsqlConnection db,ClaimsPrincipal actor,CancellationToken ct)
     {
@@ -137,9 +138,9 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));
         t=await Target(db,id,ct);Protect(actor,t);
         var state=await Database.Query(db,"SELECT account_status,verified_email FROM hotcollect.users WHERE id=@u FOR UPDATE",ct,("u",user));
-        if((string)state[0]["account_status"]! != "Active" || state[0]["verified_email"] is not string)throw new AppError(400,"Aktif ve doğrulanmış bir Google hesabı seçin.");
+        if((string)state[0]["account_status"]! != "Active" || state[0]["verified_email"] is not string)throw new AppError(400,"Aktif ve doğrulanmış bir Google hesabı seç.");
         var n=await Database.Execute(db,"INSERT INTO hotcollect.admin_grants(user_id,role,permissions,active,added_by,changed_by,reason) VALUES(@u,@role,@p,@active,@a,@a,@r) ON CONFLICT(user_id) DO UPDATE SET role=@role,permissions=@p,active=@active,changed_by=@a,changed_at=now(),reason=@r,version=hotcollect.admin_grants.version+1 WHERE hotcollect.admin_grants.version=@v",ct,("u",user),("role",input.Role),("p",input.Permissions.Distinct().ToArray()),("active",input.Active),("a",User(actor)),("r",reason),("v",input.Version));
-        if(n==0)throw new AppError(409,"Admin kaydı değişti; yenileyin.");
+        if(n==0)throw new AppError(409,"Admin kaydı değişti; yenile.");
         await Database.Execute(db,"UPDATE hotcollect.users SET access_version=access_version+1 WHERE id=@u",ct,("u",user));
         await Audit(db,User(actor),user,"admin.grant",reason,new{role=t["role"],active=t["active"]},new{input.Role,input.Permissions,input.Active},ct);await tx.CommitAsync(ct);
     }
@@ -152,10 +153,10 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));
         t=await Target(db,id,ct);Protect(actor,t);
         var n=await Database.Execute(db,input.Action=="Warning"?"UPDATE hotcollect.users SET access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'":input.Action.StartsWith("Community",StringComparison.Ordinal)?"UPDATE hotcollect.users SET community_restricted=@blocked,community_until=@until,community_reason=@r,access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'":"UPDATE hotcollect.users SET account_status=@status,restricted_until=@until,status_reason=@r,access_version=access_version+1 WHERE id=@u AND access_version=@v AND account_status<>'Deleted'",ct,("blocked",input.Action=="CommunityRestrict"),("status",input.Action),("until",input.Action is "Suspended" or "CommunityRestrict" ? input.Until:null),("r",reason),("u",user),("v",input.Version));
-        if(n==0)throw new AppError(409,"Kullanıcı değişti veya silinmiş; yenileyin.");
+        if(n==0)throw new AppError(409,"Kullanıcı değişti veya silinmiş; yenile.");
         if(input.Action=="Inactive")await Database.Execute(db,"UPDATE hotcollect.admin_grants SET active=false,version=version+1 WHERE user_id=@u AND active",ct,("u",user));
         await Audit(db,User(actor),user,"account."+input.Action,reason,new{status=t["account_status"]},new{input.Action,input.Until},ct);
-        await CommunityRules.Notice(db,user,"account."+input.Action,Guid.NewGuid(),"Hesap durumunuz güncellendi. Profilinizden açıklamayı görebilirsiniz.",ct);await tx.CommitAsync(ct);
+        await CommunityRules.Notice(db,user,"account."+input.Action,Guid.NewGuid(),"Hesap durumun güncellendi. Açıklamayı Ayarlarım ekranında görebilirsin.",ct);await tx.CommitAsync(ct);
     }
     public async Task<object> Status(string user,CancellationToken ct)
     {
@@ -167,12 +168,12 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
     }
     static string? AppealUnavailable(Dictionary<string,object?> account,bool pending)
     {
-        if(account["account_status"] as string is not("Inactive" or "Suspended" or "Banned" or "Deleted") && account["community_restricted"] is not true)return "Hesabınızda itiraz edilebilecek bir kısıtlama bulunmuyor.";
-        return pending?"İtirazınız inceleme bekliyor. Sonuçlanmadan yeni bir itiraz gönderemezsiniz.":null;
+        if(account["account_status"] as string is not("Inactive" or "Suspended" or "Banned" or "Deleted") && account["community_restricted"] is not true)return "Hesabında itiraz edilebilecek bir kısıtlama bulunmuyor.";
+        return pending?"İtirazın inceleme bekliyor. Sonuçlanmadan yeni bir itiraz gönderemezsin.":null;
     }
     public async Task Appeal(string user,string? message,CancellationToken ct)
     {
-        if(string.IsNullOrWhiteSpace(message)||message.Length>2000)throw new AppError(400,"İtirazınızı 1–2000 karakterle yazın.");
+        if(string.IsNullOrWhiteSpace(message)||message.Length>2000)throw new AppError(400,"İtirazını 1–2000 karakterle yaz.");
         await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
         var rows=await Database.Query(db,"SELECT account_status,community_restricted FROM hotcollect.users WHERE id=@u FOR UPDATE",ct,("u",user));
         if(rows.Count==0)throw new AppError(404,"Hesap bulunamadı.");
@@ -199,10 +200,12 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);await FounderReady(db,actor,ct);
         var lookup=await Database.Query(db,"SELECT u.public_id,a.user_id FROM hotcollect.account_appeals a JOIN hotcollect.users u ON u.id=a.user_id WHERE a.id=@id",ct,("id",id));
         if(lookup.Count==0)throw new AppError(404,"İtiraz bulunamadı.");var user=(string)lookup[0]["user_id"]!;
+        // Check before locking: the request already holds a shared lock on the actor's own account.
+        Protect(actor,await Target(db,(Guid)lookup[0]["public_id"]!,ct));
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","access:"+user));
         var target=await Target(db,(Guid)lookup[0]["public_id"]!,ct);Protect(actor,target);
         var appeals=await Database.Query(db,"SELECT status,decision,version FROM hotcollect.account_appeals WHERE id=@id FOR UPDATE",ct,("id",id));
-        var before=appeals[0];if((int)before["version"]! !=input.Version||before["decision"] is not null||(int)target["access_version"]! !=input.AccountVersion)throw new AppError(409,"İtiraz veya hesap durumu değişti; yenileyip tekrar inceleyin.");
+        var before=appeals[0];if((int)before["version"]! !=input.Version||before["decision"] is not null||(int)target["access_version"]! !=input.AccountVersion)throw new AppError(409,"İtiraz veya hesap durumu değişti; yenileyip tekrar incele.");
         if(input.Decision=="Approved")
         {
             var wasDeleted=target["account_status"] as string=="Deleted";

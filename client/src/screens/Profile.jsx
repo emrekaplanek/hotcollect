@@ -31,9 +31,9 @@ export default function Profile() {
         <section className="panel">
           <Resource state={points}>
             {(d) => (
-              <div className="panel">
+              <span className="hot-points-badge">
                 <strong>{d.total}</strong> Hot Point
-              </div>
+              </span>
             )}
           </Resource>
           <p>
@@ -128,12 +128,12 @@ export default function Profile() {
           <h2>Hesap ve veri</h2>
           <p>
             Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller
-            onayınla Google Gemini’ye gönderilir. Katalog katkılarını admin
+            onayınla Google Gemini’ye gönderilir. Katalog katkılarını yönetici
             inceler.
           </p>
           <p>
             {session.mock
-              ? "Yerel mock modu açık. Görseller Gemini tarafından analiz edilmez."
+              ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez."
               : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}
           </p>
 

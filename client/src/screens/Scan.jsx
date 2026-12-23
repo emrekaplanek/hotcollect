@@ -14,7 +14,16 @@ import {
 } from "lucide-react";
 import { useApp } from "../App";
 import { Modal, VehicleCard } from "../components";
-import { request, readImage, imageUrl, defaultInstance } from "../lib";
+import {
+  request,
+  readImage,
+  imageUrl,
+  details,
+  variantDetails,
+  readStored,
+  writeStored,
+} from "../lib";
+import AiFeatures from "./AiFeatures";
 import { InstanceForm } from "./Collection";
 import ScanArtwork from "../ScanArtwork";
 import CardedScan from "./CardedScan";
@@ -41,6 +50,7 @@ export default function Scan() {
     [consent, setConsent] = useState(true),
     [analyzing, setAnalyzing] = useState(false),
     [description, setDescription] = useState(""),
+    [requested, setRequested] = useState(null),
     [add, setAdd] = useState(null),
     [editing, setEditing] = useState(null),
     [angle, setAngle] = useState("Front"),
@@ -50,7 +60,7 @@ export default function Scan() {
   function select(t, source) {
     setType(t);
     setResult(null);
-    if (localStorage.getItem("hotcollect-guide-" + t) !== "done") {
+    if (readStored("hotcollect-guide-" + t) !== "done") {
       setGuide(source);
       return;
     }
@@ -71,7 +81,7 @@ export default function Scan() {
   }
   async function analyze() {
     if (analyzing) return;
-    if (!consent) return notify("Gemini veri işleme onayını işaretleyin.");
+    if (!consent) return notify("Gemini veri işleme onayını işaretle.");
     setAnalyzing(true);
     try {
       const r = await request("/recognitions", {
@@ -82,7 +92,7 @@ export default function Scan() {
       setResult(r);
       notify(
         r.result.ai.isMock
-          ? "Mock sonuç: fotoğraflar Gemini tarafından analiz edilmedi."
+          ? "Demo sonucu: Fotoğraflar Gemini tarafından analiz edilmedi."
           : "Analiz tamamlandı. Doğru çeşidi sen onaylamalısın.",
       );
     } catch (e) {
@@ -304,7 +314,7 @@ export default function Scan() {
                   </label>
                   {session.mock && (
                     <p className="warning">
-                      MOCK MODU · API anahtarı yok. Gerçek görsel tanıma
+                      Demo modu: API anahtarı yok. Gerçek görsel tanıma
                       yapılmayacak ve eşleşme üretilmeyecek.
                     </p>
                   )}
@@ -383,12 +393,12 @@ export default function Scan() {
               </div>
               <p>
                 {result.result.ai.isMock
-                  ? "Mock analiz; fotoğraftan özellik çıkarılmadı."
+                  ? "Demo sonucu; fotoğraftan özellik çıkarılmadı."
                   : "Bu puanlar eşleştirme kurallarının sonucudur; doğruluk olasılığı değildir."}
               </p>
               <details>
                 <summary>Yapay zekânın gözlemlerini incele</summary>
-                <pre>{JSON.stringify(result.result.ai.features, null, 2)}</pre>
+                <AiFeatures features={result.result.ai.features} />
               </details>
               {result.result.matches.length ? (
                 <div className="vehicle-grid">
@@ -417,7 +427,7 @@ export default function Scan() {
                         }
                       />
                       <p className="match-evidence">
-                        {m.score} puan · {m.reasons.join(" · ")}
+                        {details(m.score + " puan", ...m.reasons)}
                       </p>
                     </div>
                   ))}
@@ -443,19 +453,24 @@ export default function Scan() {
                   />
                 </label>
                 <button
-                  disabled={busy}
-                  onClick={() =>
-                    act(
-                      () =>
-                        request("/verifications", {
-                          analysisId: result.id,
-                          description,
-                        }),
-                      "Doğrulama talebin oluşturuldu. Taleplerim ekranından takip edebilirsin.",
+                  disabled={busy || requested === result.id}
+                  onClick={async () => {
+                    if (
+                      await act(
+                        () =>
+                          request("/verifications", {
+                            analysisId: result.id,
+                            description,
+                          }),
+                        "Doğrulama talebin oluşturuldu. Doğrulama Taleplerim ekranından takip edebilirsin.",
+                      )
                     )
-                  }
+                      setRequested(result.id);
+                  }}
                 >
-                  Hiçbiri · Doğrulama Talebi Oluştur
+                  {requested === result.id
+                    ? "Doğrulama talebin gönderildi"
+                    : "Hiçbiri · Doğrulama Talebi Oluştur"}
                 </button>
               </details>
               {result.result.ai.features.suggestedAngles?.length > 0 && (
@@ -491,7 +506,7 @@ export default function Scan() {
           close={() => setGuide(false)}
           complete={() => {
             const source = guide;
-            localStorage.setItem("hotcollect-guide-" + type, "done");
+            writeStored("hotcollect-guide-" + type, "done");
             setGuide(false);
             if (source === "camera" || source === "extra") setCamera(true);
             if (source === "gallery") fileRef.current.click();
@@ -514,10 +529,7 @@ export default function Scan() {
           title="Seçtiğim Çeşidi Koleksiyona Ekle"
           close={() => setAdd(null)}
         >
-          <p>
-            {add.catalog.title} · {add.catalog.body_color} ·{" "}
-            {add.catalog.wheel_types}
-          </p>
+          <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
           <InstanceForm
             busy={busy}
             submit={async (instance) => {
@@ -542,6 +554,7 @@ export default function Scan() {
 }
 function Guide({ type, angle, close, complete }) {
   const carded = type === "Carded";
+  const side = !carded && ["Left", "Right"].includes(angle);
   return (
     <Modal
       title={carded ? "Kartonetli Çekim Rehberi" : "Kartonetsiz Çekim Rehberi"}
@@ -550,7 +563,7 @@ function Guide({ type, angle, close, complete }) {
       {angle === "Front" ? (
         <ScanArtwork type={type} className="scan-guide-artwork" />
       ) : (
-        <ScanArtwork type={angle === "Side" ? "Side" : type} />
+        <ScanArtwork type={side ? "Side" : type} />
       )}
       <h3>
         {carded
@@ -560,7 +573,7 @@ function Guide({ type, angle, close, complete }) {
       <div className="guide-grid">
         <div className="good-example">
           <span>✓ DOĞRU</span>
-          <ScanArtwork type={angle === "Side" ? "Side" : type} />
+          <ScanArtwork type={side ? "Side" : type} />
           <p>
             {carded
               ? "Telefon kartonete paralel; tüm kenarlar ve yazılar kadrajda."
@@ -570,7 +583,7 @@ function Guide({ type, angle, close, complete }) {
         <div className="bad-example">
           <span>× KAÇIN</span>
           <div className="glare-example">
-            <ScanArtwork type={angle === "Side" ? "Side" : type} />
+            <ScanArtwork type={side ? "Side" : type} />
             <div />
           </div>
           <p>
@@ -655,10 +668,13 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
     start();
     const stop = () => {
       stream.current?.getTracks().forEach((t) => t.stop());
+      stream.current = null;
       setReady(false);
     };
+    // The camera is released in the background and reopened on return.
     const hidden = () => {
       if (document.hidden) stop();
+      else if (!stream.current) start();
     };
     document.addEventListener("visibilitychange", hidden);
     return () => {
@@ -702,7 +718,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
         </button>
         <span>
           {type === "Carded" ? "Kartonetli" : "Kartonetsiz"} ·{" "}
-          {angleLabels[angle]}
+          {type === "Carded" ? "Tam üstten" : angleLabels[angle]}
         </span>
         <button
           className="icon-button"

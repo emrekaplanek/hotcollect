@@ -23,7 +23,12 @@ import {
   ArrowUpRight,
   Users,
 } from "lucide-react";
-import { request, addCollectionWithGarages } from "./lib";
+import {
+  request,
+  addCollectionWithGarages,
+  readStored,
+  writeStored,
+} from "./lib";
 import {
   Empty,
   LoadingOverlay,
@@ -121,6 +126,14 @@ export function Resource({ state, children }) {
     );
   return children(state.data);
 }
+// A malformed address shows "not found" instead of breaking the page.
+const safeDecode = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 export const go = (page) => {
   location.hash = page;
 };
@@ -265,8 +278,13 @@ function AppScreens() {
     );
   };
   const [theme, setTheme] = useState(
-    () => localStorage.getItem("hotcollect-theme") || "system",
+    () => readStored("hotcollect-theme") || "system",
   );
+  const [systemDark, setSystemDark] = useState(
+    () => matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  // What is on screen now; the theme button switches away from this.
+  const dark = theme === "system" ? systemDark : theme === "dark";
   const refresh = () => setRevision((v) => v + 1);
   async function loadSession() {
     try {
@@ -289,12 +307,14 @@ function AppScreens() {
   }, []);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () =>
-      (document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "dark" : "light") : theme);
+    const apply = () => {
+      setSystemDark(media.matches);
+      document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
     apply();
     media.addEventListener("change", apply);
-    localStorage.setItem("hotcollect-theme", theme);
+    writeStored("hotcollect-theme", theme);
     return () => media.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => {
@@ -339,7 +359,7 @@ function AppScreens() {
     const list = lists.data?.find?.((l) => l.kind === "wishlist");
     if (!list)
       return setToast(
-        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenileyin.",
+        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.",
       );
     await act(
       () => request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
@@ -362,6 +382,7 @@ function AppScreens() {
     chooseList: setListPicker,
     collect: setCollecting,
     theme,
+    dark,
     setTheme,
     comparisonIds,
     toggleComparison,
@@ -397,20 +418,18 @@ function AppScreens() {
           {publicMatch ? (
             <PublicGarage
               kind={publicMatch[1]}
-              address={decodeURIComponent(publicMatch[2])}
+              address={safeDecode(publicMatch[2])}
             />
           ) : (
             <main className="public-garage">
-              <a href="/">← HotCollect</a>
+              <a className="back-link" href="/">
+                ← HotCollect
+              </a>
               <Community />
             </main>
           )}
         </Suspense>
-        {toast && (
-          <div role="status" className="toast">
-            {toast}
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
       </Context.Provider>
     );
   if (
@@ -423,11 +442,7 @@ function AppScreens() {
         <Suspense fallback={<Skeleton />}>
           <RestrictedAccount />
         </Suspense>
-        {toast && (
-          <div role="status" className="toast">
-            {toast}
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
       </Context.Provider>
     );
   if (signedIn && !mine.data && mine.loading)
@@ -463,7 +478,9 @@ function AppScreens() {
         >
           {page.split(/[/?]/)[0] === "help" ? (
             <main className="public-help">
-              <a href="#home">← HotCollect ana sayfa</a>
+              <a className="back-link" href="#home">
+                ← HotCollect ana sayfa
+              </a>
               <Help />
             </main>
           ) : (
@@ -513,9 +530,9 @@ function AppScreens() {
               <button
                 className="icon-button"
                 aria-label="Temayı değiştir"
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                onClick={() => setTheme(dark ? "light" : "dark")}
               >
-                {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+                {dark ? <Sun size={20} /> : <Moon size={20} />}
               </button>
               <HotPoints revision={revision} />
               <MoreMenu
@@ -577,7 +594,7 @@ function AppScreens() {
               ) : (
                 <Empty
                   title="Bu sayfa bulunamadı."
-                  text="Ana sayfaya dönerek devam edebilirsiniz."
+                  text="Ana sayfaya dönerek devam edebilirsin."
                   action={
                     <a className="button primary" href="#home">
                       Ana Sayfa
@@ -616,18 +633,7 @@ function AppScreens() {
             </a>
           ))}
         </nav>
-        {toast && (
-          <div className="toast" role="status">
-            {toast}
-            <button
-              className="icon-button"
-              onClick={() => setToast("")}
-              aria-label="Bildirimi kapat"
-            >
-              ×
-            </button>
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
         {comparisonIds.length > 0 && (
           <aside
             className="comparison-tray"
@@ -738,6 +744,21 @@ function AppScreens() {
         )}
       </div>
     </Context.Provider>
+  );
+}
+function Toast({ text, close }) {
+  if (!text) return null;
+  return (
+    <div className="toast" role="status">
+      {text}
+      <button
+        className="icon-button"
+        onClick={close}
+        aria-label="Bildirimi kapat"
+      >
+        ×
+      </button>
+    </div>
   );
 }
 function HomePage() {
@@ -882,54 +903,6 @@ export function Kpi({
         </span>
       </button>
     </div>
-  );
-}
-function SeriesPreview({ data }) {
-  return (
-    <section>
-      <div className="section-heading">
-        <h2>Seri ilerlemesi</h2>
-        <a href="#stats">Detaylar ↗</a>
-      </div>
-      {data?.length ? (
-        <div className="series-grid">
-          {data.slice(0, 3).map((s, i) => (
-            <a
-              href={
-                "#catalog?" +
-                new URLSearchParams({
-                  series: s.name,
-                  year: s.year,
-                  type: s.segment,
-                })
-              }
-              className="series-card"
-              key={i}
-            >
-              <h3>{s.name}</h3>
-              <p>
-                {s.year} · {s.segment}
-              </p>
-              <strong>{s.owned} çeşit koleksiyonunda</strong>
-              {s.completeness_verified ? (
-                <>
-                  <progress value={s.owned} max={s.total} />
-                  <small>
-                    {Math.round((s.owned / s.total) * 100)}% · {s.total} çeşit
-                  </small>
-                </>
-              ) : (
-                <small>
-                  Katalog kapsamı doğrulanmadı; kesin yüzde hesaplanmaz.
-                </small>
-              )}
-            </a>
-          ))}
-        </div>
-      ) : (
-        <p className="soft-empty">Araç ekledikçe serilerin burada görünecek.</p>
-      )}
-    </section>
   );
 }
 function WishlistPreview() {

@@ -8,6 +8,11 @@ test("public landing promotes the product and keeps sign-in at the top right", a
     if (r.url().includes("/api/v1/") && !r.url().includes("/api/v1/session"))
       privateRequests.push(r.url());
   });
+  await page.route("**/api/v1/session", (route) =>
+    route.fulfill({
+      json: { authenticated: false, google: true, mock: true },
+    }),
+  );
   await page.goto("/");
   await expect(
     page.getByRole("heading", {

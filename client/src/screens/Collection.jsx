@@ -167,7 +167,9 @@ export default function Collection() {
     setSelection([]);
   }, [term, JSON.stringify(filters), page, pageSize, revision]);
   const facets = useResource("/collection/facets", revision);
-  const activeAttributes = ATTRIBUTE_KEYS.filter((k) => filters[k]).length;
+  const activeAttributes = [...ATTRIBUTE_KEYS, "packaging", "rarity"].filter(
+    (k) => filters[k],
+  ).length;
   useEffect(() => {
     // Only a changed search resets paging; otherwise an early page click is undone.
     if (q === term) return;
@@ -292,7 +294,6 @@ export default function Collection() {
             setSelection([]);
           }}
         >
-          {" "}
           {selectionMode ? "Seçimi kapat" : "Toplu seçim"}
         </button>
         <div className="segmented">
@@ -306,7 +307,7 @@ export default function Collection() {
             aria-pressed={view === "table"}
             onClick={() => setView("table")}
           >
-            Tablo
+            Liste
           </button>
           <button
             aria-pressed={view === "series"}
@@ -320,7 +321,7 @@ export default function Collection() {
         </div>
       </div>
       {view === "series" ? (
-        <CollectionSeries />
+        <CollectionSeries showEmpty />
       ) : (
         <>
           <SavedFilters
@@ -562,15 +563,19 @@ export default function Collection() {
               />
             </label>
             <button
-              onClick={() =>
+              onClick={() => {
                 setFilters((old) =>
                   Object.fromEntries(
                     Object.entries(old).filter(
-                      ([key]) => !ATTRIBUTE_KEYS.includes(key),
+                      ([key]) =>
+                        ![...ATTRIBUTE_KEYS, "packaging", "rarity"].includes(
+                          key,
+                        ),
                     ),
                   ),
-                )
-              }
+                );
+                setPage(1);
+              }}
             >
               Filtreleri Temizle
             </button>
@@ -712,8 +717,12 @@ function Copies({ item, close }) {
                       className="sr-only"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={async (e) => {
+                        const file = e.target.files[0];
+                        // Cleared so the same photo can be picked again after an error.
+                        e.target.value = "";
+                        if (!file) return;
                         try {
-                          const image = await readImage(e.target.files[0]);
+                          const image = await readImage(file);
                           await act(
                             () =>
                               request("/photos", {

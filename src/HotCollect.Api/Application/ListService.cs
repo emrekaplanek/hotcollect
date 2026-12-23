@@ -11,11 +11,16 @@ public sealed class ListService(Database database)
     }
     public async Task<Guid> Save(string user, Guid? id, ListInput input, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 80 || input.Description is null || input.Description.Length > 1000 || input.Name.Trim().Equals("Koleksiyonum", StringComparison.OrdinalIgnoreCase)) throw new AppError(400, "Liste adı veya açıklaması geçersiz.");
+        if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 80 || (input.Name + input.Description).Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')) || input.Description is null || input.Description.Length > 1000 || input.Name.Trim().Equals("Koleksiyonum", StringComparison.OrdinalIgnoreCase)) throw new AppError(400, "Liste adı veya açıklaması geçersiz.");
         await using var db = await database.Open(ct); await using var tx=await db.BeginTransactionAsync(ct); var key = id ?? Guid.NewGuid();
         if(id is not null) {
             await Database.Query(db,"SELECT id FROM hotcollect.lists WHERE id=@id AND user_id=@u FOR UPDATE",ct,("id",key),("u",user));
-            if((await Database.Query(db,"SELECT 1 FROM hotcollect.public_lists WHERE list_id=@id AND public",ct,("id",key))).Count>0){CommunityRules.Text(input.Name,1,80);CommunityRules.Text(input.Description,0,1000);}
+            if((await Database.Query(db,"SELECT 1 FROM hotcollect.public_lists WHERE list_id=@id AND public",ct,("id",key))).Count>0){if((await Database.Query(db,"SELECT 1 FROM hotcollect.users WHERE id=@u AND community_restricted",ct,("u",user))).Count>0)throw new AppError(403,"Topluluk paylaşımın kısıtlanmış. Önce listeyi profilinden kaldır.");CommunityRules.Text(input.Name,1,80);CommunityRules.Text(input.Description,0,1000);}
+        }
+        else
+        {
+            await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@u,0))",ct,("u","lists:"+user));
+            if((long)(await Database.Query(db,"SELECT count(*) AS n FROM hotcollect.lists WHERE user_id=@u",ct,("u",user)))[0]["n"]!>=100)throw new AppError(400,"En fazla 100 liste oluşturabilirsin.");
         }
         var n = id is null
             ? await Database.Execute(db, "INSERT INTO hotcollect.lists(id,user_id,name,description) VALUES(@id,@u,@n,@d)", ct, ("id", key), ("u", user), ("n", input.Name.Trim()), ("d", input.Description))
@@ -48,7 +53,7 @@ public sealed class ListService(Database database)
     public async Task AddMany(string user, Guid list, BulkListInput input, CancellationToken ct)
     {
         if (input.VariantIds is null || input.VariantIds.Length is < 1 or > 200 || input.VariantIds.Any(id => id == Guid.Empty) || input.VariantIds.Distinct().Count() != input.VariantIds.Length)
-            throw new AppError(400, "1–200 farklı çeşit seçin.");
+            throw new AppError(400, "1–200 farklı çeşit seç.");
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         if ((await Database.Query(db, "SELECT id FROM hotcollect.lists WHERE id=@id AND user_id=@u FOR UPDATE", ct, ("id", list), ("u", user))).Count == 0)
             throw new AppError(404, "Liste bulunamadı.");
@@ -56,7 +61,7 @@ public sealed class ListService(Database database)
         foreach (var variant in input.VariantIds.OrderBy(id => id))
         {
             if ((await Database.Query(db, "SELECT id FROM hotcollect.collection_items WHERE user_id=@u AND variant_id=@v FOR UPDATE", ct, ("u", user), ("v", variant))).Count == 0)
-                throw new AppError(404, "Seçilen araç koleksiyonunuzda bulunamadı.");
+                throw new AppError(404, "Seçilen araç koleksiyonunda bulunamadı.");
             await Database.Execute(db, "INSERT INTO hotcollect.list_items(list_id,variant_id) VALUES(@l,@v) ON CONFLICT DO NOTHING", ct, ("l", list), ("v", variant));
         }
         await tx.CommitAsync(ct);

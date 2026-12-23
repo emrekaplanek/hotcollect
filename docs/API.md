@@ -1,6 +1,6 @@
 # API sözleşmesi
 
-Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit,502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
+Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit (`Retry-After` ile),502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
 
 ## Oturum ve katalog
 
@@ -10,7 +10,7 @@ Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. 
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
 | POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
 | POST | `/logout` | Cookie kapat |
-| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize1–60 |
+| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize 1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |
 | GET | `/catalog/{variantId}` | JSONB görünümü+source/ownership/fotoğraf katkı durumu |
 

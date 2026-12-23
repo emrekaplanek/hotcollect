@@ -28,6 +28,11 @@ services:
       Community__ReportsPerHour: ${Community__ReportsPerHour:-10}
       Community__SocialTargetsPerHour: ${Community__SocialTargetsPerHour:-60}
       TrustedProxies: ${TrustedProxies:-}
+      # Host names the app answers to; add the public domain when it is deployed.
+      AllowedHosts: ${AllowedHosts:-localhost;127.0.0.1;[::1]}
+      RateLimits__UserPerMinute: ${RateLimits__UserPerMinute:-1200}
+      RateLimits__AnonymousPerMinute: ${RateLimits__AnonymousPerMinute:-300}
+      RateLimits__ConcurrentWrites: ${RateLimits__ConcurrentWrites:-8}
       Matcher__MinimumScore: ${Matcher__MinimumScore:-25}
       Matcher__Weights__sku: ${Matcher__Weights__sku:-35}
       Matcher__Weights__title: ${Matcher__Weights__title:-30}

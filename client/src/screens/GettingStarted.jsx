@@ -28,7 +28,9 @@ export default function GettingStarted({ count, force = false }) {
           <a className="button" href="#catalog">
             Kataloğu aç
           </a>{" "}
-          <a href="#scan">Fotoğrafla ara</a>
+          <a className="button" href="#scan">
+            Fotoğrafla ara
+          </a>
         </li>
         <li>
           <h3>Fiziksel kopyanı kaydet</h3>

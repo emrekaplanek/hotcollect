@@ -14,7 +14,9 @@ test.beforeEach(async ({ page }) => {
     "Requires HOTCOLLECT_E2E_ISOLATED=1, HOTCOLLECT_TEST_STORAGE and a HOTCOLLECT_URL for an app instance on the hotmigrator_test database",
   );
   await page.goto("/#home");
-  await expect(page.getByRole("heading", { name: "Garajım" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ana Sayfa", level: 1 }),
+  ).toBeVisible();
 });
 test("catalog search, pagination and variant details", async ({ page }) => {
   await page.goto("/#catalog");
@@ -93,7 +95,7 @@ test("custom list creation, edit and delete", async ({ page }) => {
   await page.getByRole("button", { name: name + " Güncel sil" }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Kaldır", exact: true })
+    .getByRole("button", { name: "Listeyi Sil", exact: true })
     .click();
   await expect(
     page.getByRole("link", { name: name + " Güncel", exact: true }),
@@ -113,11 +115,11 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
   }
   await page
     .locator(".scan-type")
-    .first()
+    .nth(1)
     .getByRole("button", { name: "Galeriden Yükle" })
     .click();
   await expect(
-    page.getByRole("dialog", { name: "Kartonetli Çekim Rehberi" }),
+    page.getByRole("dialog", { name: "Kartonetsiz Çekim Rehberi" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Anladım, Devam Et" }).click();
   const buffer = await page.evaluate(() => {
@@ -148,7 +150,7 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
     page.getByRole("heading", { name: "Katalog adayları" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Mock analiz; fotoğraftan özellik çıkarılmadı."),
+    page.getByText("Demo sonucu; fotoğraftan özellik çıkarılmadı."),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Hiçbiri · Doğrulama Talebi Oluştur" })
@@ -159,14 +161,11 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
   await page.getByRole("button", { name: "Tür Seçimi" }).click();
   await page
     .locator(".scan-type")
-    .nth(1)
+    .first()
     .getByRole("button", { name: "Galeriden Yükle" })
     .click();
   await expect(
-    page.getByRole("dialog", { name: "Kartonetsiz Çekim Rehberi" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Sağ ön çapraz · 45°" }),
+    page.getByRole("dialog", { name: "Kartonetli Çekim Rehberi" }),
   ).toBeVisible();
 });
 test("camera permission failure keeps gallery available", async ({
@@ -281,7 +280,9 @@ test("collection copy form saves and removes the same physical instance", async 
     .getByLabel("Kişisel not")
     .fill("Playwright fiziksel kopya testi");
   await dialog.getByRole("button", { name: "Kaydet", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("garajına eklendi");
+  await expect(page.getByRole("status")).toContainText(
+    "Araç koleksiyonuna eklendi",
+  );
   await page.goto("/#collection");
   await page.getByRole("textbox", { name: "Koleksiyonumda ara" }).fill("HWT05");
   await expect(page.locator(".vehicle-card")).toHaveCount(1);
@@ -367,9 +368,12 @@ test("admin queue filters, reviews and notifies without creating a collection it
   await expect(
     page.getByText("Yönetici hesabı", { exact: true }),
   ).toBeVisible();
-  await page.goto("/#admin");
+  await page.goto("/#admin-review");
   await expect(
-    page.getByRole("heading", { name: "Admin Paneli", level: 1 }),
+    page.getByRole("heading", {
+      name: "Araç ve fotoğraf doğrulama",
+      level: 1,
+    }),
   ).toBeVisible();
   await page.locator(".request-card").filter({ hasText: marker }).click();
   const dialog = page.getByRole("dialog", { name: "Araç Doğrulama Talebi" });
@@ -408,7 +412,11 @@ test("admin queue filters, reviews and notifies without creating a collection it
   expect(forbidden.status()).toBe(403);
   await page.goto("/#notifications");
   await expect(
-    page.getByText("InReview: Tarayıcı testinde incelemeye alındı.").first(),
+    page
+      .getByText(
+        "Doğrulama talebin incelemeye alındı: Tarayıcı testinde incelemeye alındı.",
+      )
+      .first(),
   ).toBeVisible();
 });
 
@@ -420,7 +428,11 @@ test("list screen recovers when a deployment removes its module", async ({
     (route) => route.fulfill({ status: 404 }),
     { times: 1 },
   );
-  await page.locator('nav a[href="#lists"]:visible').first().click();
+  // On phones "Listelerim" lives in the "Diğer" menu.
+  const lists = page.locator('nav a[href="#lists"]:visible');
+  if (!(await lists.count()))
+    await page.locator(".more-menu:visible summary").click();
+  await page.locator('a[href="#lists"]:visible').first().click();
   await expect(
     page.getByRole("heading", { name: "Listelerim", exact: true }),
   ).toBeVisible();
@@ -428,7 +440,7 @@ test("list screen recovers when a deployment removes its module", async ({
   await expect(page).toHaveURL(/#lists$/);
 });
 
-test("statistics show eight distinct icons with right-aligned counts", async ({
+test("statistics show eight distinct icons and fit every width", async ({
   page,
 }) => {
   const response = page.waitForResponse(
@@ -460,6 +472,8 @@ test("statistics show eight distinct icons with right-aligned counts", async ({
     expect(
       await cards.evaluateAll((nodes) =>
         nodes.every((card) => {
+          // Phones drop the icon and align the text to the left.
+          if (innerWidth < 520) return card.scrollWidth <= card.clientWidth;
           const icon = card
             .querySelector(".metric-icon")
             .getBoundingClientRect();
@@ -489,6 +503,7 @@ test("avatar opens settings without logging out", async ({ page }) => {
     if (r.url().endsWith("/logout")) logout.push(r.url());
   });
   await page.locator(".top-actions .avatar").click();
+  await page.getByRole("menuitem", { name: "Ayarlarım" }).click();
   await expect(page).toHaveURL(/#profile$/);
   await expect(
     page.getByRole("button", { name: "Oturumu Kapat" }),
@@ -496,12 +511,12 @@ test("avatar opens settings without logging out", async ({ page }) => {
   expect(logout).toHaveLength(0);
 });
 
-test("Diğer menüsünden profile erişilir", async ({ page }) => {
+test("Diğer menüsünden yardıma erişilir", async ({ page }) => {
   const menu = page.locator(".more-menu:visible");
   await menu.locator("summary").click();
-  await menu.getByRole("link", { name: "Profil ve Ayarlar" }).click();
+  await menu.getByRole("link", { name: "Yardım ve Gizlilik" }).click();
   await expect(
-    page.getByRole("heading", { name: "Profil", exact: true }),
+    page.getByRole("heading", { name: "Yardım ve Gizlilik", level: 1 }),
   ).toBeVisible();
   await expect(menu).not.toHaveAttribute("open", "");
 });

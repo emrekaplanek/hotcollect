@@ -18,7 +18,7 @@ public sealed class GeminiAnalyzer(IHttpClientFactory clients, IConfiguration co
         if (string.IsNullOrWhiteSpace(key))
         {
             if (!env.IsProduction() && config.GetValue<bool>("Gemini:MockEnabled"))
-                return new(new Features { ConfidenceIndicators = ["MOCK: Görsel analiz edilmedi. Gerçek Gemini sonucu değildir."], SuggestedAngles = scanType == "Loose" ? ["Base"] : [], ModerationResult = new("Inconclusive", null, null, null, ["Mock sonuçlar yayımlama izni vermez."]) }, true, "mock", 0);
+                return new(new Features { ConfidenceIndicators = ["Demo: Görsel analiz edilmedi; gerçek Gemini sonucu değildir."], SuggestedAngles = scanType == "Loose" ? ["Base"] : [], ModerationResult = new("Inconclusive", null, null, null, ["Demo sonuçları yayımlama izni vermez."]) }, true, "mock", 0);
             throw new AppError(503, "Gemini API anahtarı yapılandırılmadı.");
         }
         if (env.IsProduction() && (!config.GetValue<bool>("Gemini:ProductionTermsReviewed") || config["Gemini:Tier"] != "Paid")) throw new AppError(503, "Üretim AI yapılandırması ve veri işleme incelemesi tamamlanmadı.");
@@ -42,7 +42,7 @@ public sealed class GeminiAnalyzer(IHttpClientFactory clients, IConfiguration co
             using var request = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
             request.Headers.Add("x-goog-api-key", key); request.Content = JsonContent.Create(payload);
             using var response = await clients.CreateClient("gemini").SendAsync(request, ct);
-            if ((int)response.StatusCode == 429) throw new AppError(429, "Gemini kullanım sınırına ulaştı. Daha sonra deneyin.");
+            if ((int)response.StatusCode == 429) throw new AppError(429, "Gemini kullanım sınırına ulaştı. Daha sonra dene.");
             if (!response.IsSuccessStatusCode) throw new AppError(502, "Gemini isteği tamamlayamadı.");
             var raw = await response.Content.ReadAsStringAsync(ct);
             if (raw.Length > 200_000) throw new AppError(502, "Gemini yanıtı beklenenden büyük.");
@@ -55,7 +55,7 @@ public sealed class GeminiAnalyzer(IHttpClientFactory clients, IConfiguration co
             return new(features, false, model, tokens);
         }
         catch (AppError) { Errors.Add(1); throw; }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Errors.Add(1); throw new AppError(504, "Gemini zaman aşımına uğradı. Tekrar deneyebilirsiniz."); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Errors.Add(1); throw new AppError(504, "Gemini zaman aşımına uğradı. Tekrar deneyebilirsin."); }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or HttpRequestException or ArgumentException or NullReferenceException)
         { Errors.Add(1); throw new AppError(502, "Gemini yanıtı doğrulanamadı. Fotoğraf yayımlanmadı."); }
         finally { Duration.Record(watch.Elapsed.TotalMilliseconds); }

@@ -12,7 +12,7 @@ public sealed class AiUsage(Database database, IConfiguration config)
         await using var db = await database.Open(ct); await using var tx = await db.BeginTransactionAsync(ct);
         await Database.Execute(db, "SELECT pg_advisory_xact_lock(hashtextextended(@u,0))", ct, ("u", "ai:" + user));
         var count = await Database.Query(db, "SELECT count(*) AS count FROM hotcollect.ai_usage WHERE user_id=@u AND created_at>now()-interval '24 hours'", ct, ("u", user));
-        if ((long)count[0]["count"]! >= config.GetValue("Gemini:DailyUserLimit", 30)) throw new AppError(429, "Günlük görsel analiz limitiniz doldu.");
+        if ((long)count[0]["count"]! >= config.GetValue("Gemini:DailyUserLimit", 30)) throw new AppError(429, "Günlük görsel analiz limitin doldu.");
         await Database.Execute(db, "INSERT INTO hotcollect.ai_usage(id,user_id) VALUES(@id,@u)", ct, ("id", Guid.NewGuid()), ("u", user)); await tx.CommitAsync(ct);
     }
 }
@@ -21,8 +21,8 @@ public sealed class RecognitionService(Database database, IVehicleAnalyzer analy
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public async Task<object> Analyze(string user, RecognitionInput input, CancellationToken ct)
     {
-        if (!input.AiConsent) throw new AppError(400, "Fotoğrafların Google Gemini'ye gönderilmesi için onayınız gerekir.");
-        if (input.ScanType is not ("Carded" or "Loose") || input.Images is null || input.Images.Length is < 1 or > 4) throw new AppError(400, "Tarama türü ve 1–4 fotoğraf seçin.");
+        if (!input.AiConsent) throw new AppError(400, "Fotoğrafların Google Gemini'ye gönderilmesi için onayın gerekir.");
+        if (input.ScanType is not ("Carded" or "Loose") || input.Images is null || input.Images.Length is < 1 or > 4) throw new AppError(400, "Tarama türü ve 1–4 fotoğraf seç.");
         var clean = new List<ScanImage>();
         foreach (var image in input.Images) clean.Add(new("image/jpeg", Convert.ToBase64String(await ImageProcessor.Clean(image, ct))));
         var photos = JsonSerializer.Serialize(clean, Json);

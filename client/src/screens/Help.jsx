@@ -32,18 +32,19 @@ export default function Help() {
       <section className="panel">
         <h2>Fotoğrafların ve verilerin</h2>
         <p>
-          Koleksiyonun, listelerin ve kişisel fotoğrafların hesabına özeldir.
+          Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir.
+          Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür.
           Görsel analiz için Google Gemini’ye gönderim ayrı onay ister.
           Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici
           onayı gerekir.
         </p>
         <p>
-          Profil → Fotoğraflarım üzerinden fotoğrafını silebilir ve paylaşım
+          Ayarlarım → Fotoğraflarım üzerinden fotoğrafını silebilir ve paylaşım
           iznini geri çekebilirsin. Bu işlem katalog aracını veya koleksiyon
           kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.
         </p>
         <p>
-          Otomatik hesap silme henüz sunulmuyor. Bu sayfa mevcut uygulama
+          Hesabını kendin silme özelliği henüz yok. Bu sayfa mevcut uygulama
           davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.
         </p>
       </section>

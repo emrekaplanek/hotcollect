@@ -10,6 +10,8 @@ namespace HotCollect.Presentation;
 public static class MvpEndpoints
 {
     static string User(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    // The Admin role alone is not enough to open other people's pending photos.
+    static bool Reviewer(ClaimsPrincipal user) => user.IsInRole("Owner") || user.IsInRole("Admin") && user.HasClaim("hc:permission", "ModerationReview");
     public static void AddMvp(this WebApplicationBuilder b)
     {
         b.Services.AddSingleton<LocalImages>();
@@ -33,7 +35,7 @@ public static class MvpEndpoints
         var images = app.MapGroup("/api/v1/local-images").RequireAuthorization();
         images.MapPost("/lookup", (Guid[] ids, LocalImages index) =>
         {
-            if (ids.Length > 100) return Results.BadRequest();
+            if (ids is null || ids.Length > 100) return Results.BadRequest();
             return Results.Ok(ids.Distinct().ToDictionary(id => id, index.Find));
         });
         images.MapGet("/gallery/{id:guid}", (Guid id, LocalImages index) => Results.Ok(index.Gallery(id)));
@@ -91,14 +93,14 @@ public static class MvpEndpoints
         api.MapPost("/lists/{id:guid}/purchase", async (Guid id, CollectionInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => Results.Ok(new { id = await s.Add(User(u), i, id, ct) }));
         api.MapGet("/statistics", (ClaimsPrincipal u, StatisticsService s, CancellationToken ct) => s.Read(User(u), ct));
         api.MapPost("/recognitions", (RecognitionInput i, ClaimsPrincipal u, RecognitionService s, CancellationToken ct) => s.Analyze(User(u), i, ct)).RequireRateLimiting("scan");
-        api.MapGet("/recognitions/{id:guid}", async (Guid id, ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db,"SELECT id,result,photos,scan_type,status FROM hotcollect.analyses a WHERE id=@id AND (user_id=@u OR (@admin AND EXISTS(SELECT 1 FROM hotcollect.verification_analyses va WHERE va.analysis_id=a.id)))",ct,("id",id),("u",User(u)),("admin",u.IsInRole("Admin"))); return rows.Count==0?Results.NotFound():Results.Ok(rows[0]); });
+        api.MapGet("/recognitions/{id:guid}", async (Guid id, ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db,"SELECT id,result,photos,scan_type,status FROM hotcollect.analyses a WHERE id=@id AND (user_id=@u OR (@admin AND EXISTS(SELECT 1 FROM hotcollect.verification_analyses va WHERE va.analysis_id=a.id)))",ct,("id",id),("u",User(u)),("admin",Reviewer(u))); return rows.Count==0?Results.NotFound():Results.Ok(rows[0]); });
         api.MapPost("/verifications", async (VerificationInput i, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => Results.Ok(new { id = await s.Create(User(u), i, ct) }));
         api.MapGet("/verifications", (int? page, string? status, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => s.Read(User(u), false, page ?? 1, ct,status));
         api.MapGet("/verifications/{id:guid}", (Guid id, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => s.Detail(User(u), false, id, ct));
         api.MapPost("/verifications/{id:guid}/supplements", async (Guid id, SupplementInput i, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => { await s.Supplement(User(u), id, i, ct); return Results.NoContent(); });
         api.MapPost("/photos", (PhotoInput i, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => s.Upload(User(u), i, false, ct)).RequireRateLimiting("scan");
         api.MapPost("/photo-contributions", (PhotoInput i, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => s.Upload(User(u), i, true, ct)).RequireRateLimiting("scan");
-        api.MapGet("/photos/{id:guid}", async (Guid id, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => Results.File(await s.Get(User(u), u.IsInRole("Admin"), id, ct), "image/jpeg"));
+        api.MapGet("/photos/{id:guid}", async (Guid id, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => Results.File(await s.Get(User(u), Reviewer(u), id, ct), "image/jpeg"));
         api.MapDelete("/photos/{id:guid}", async (Guid id, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => { await s.Remove(User(u), false, id, "Kullanıcı iznini geri çekti veya kişisel fotoğrafı sildi.", ct); return Results.NoContent(); });
         api.MapPost("/photos/{id:guid}/reports", async (Guid id, ReportInput i, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => { await s.Report(User(u), id, i, ct); return Results.NoContent(); }).RequireRateLimiting("scan");
         api.MapGet("/hot-points", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db, "SELECT COALESCE(sum(points),0) AS total FROM hotcollect.photo_rewards WHERE user_id=@u", ct, ("u", User(u))); return rows[0]; });

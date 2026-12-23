@@ -12,7 +12,12 @@ const apiProxy = {
 };
 export default defineConfig({
   plugins: [ocrAssets()],
-  build: { outDir: "../src/HotCollect.Api/wwwroot", emptyOutDir: true },
+  build: {
+    outDir: "../src/HotCollect.Api/wwwroot",
+    emptyOutDir: true,
+    // The app's CSP blocks data: fonts, so small font subsets stay separate files.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   server: {
     proxy: { "/api": apiProxy, "/auth": apiProxy, "/signin-google": apiProxy },
   },
