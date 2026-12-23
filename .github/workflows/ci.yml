@@ -1,0 +1,76 @@
+name: CI
+# Runs only the parts a change needs. "CI sonucu" always finishes, so it is the one check to require.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  changes:
+    name: Değişen alanlar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.parts.outputs.backend }}
+      web: ${{ steps.parts.outputs.web }}
+      image: ${{ steps.parts.outputs.image }}
+      mobile: ${{ steps.parts.outputs.mobile }}
+      native: ${{ steps.parts.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/test-ci-changes.py
+      - id: parts
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          # A manual run, or a push without a usable starting point, checks everything.
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 scripts/ci-changes.py --all
+          else
+            python3 scripts/ci-changes.py "$BASE" "$HEAD"
+          fi | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/backend.yml
+  web:
+    name: Web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
+  image:
+    name: Ortak imaj
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    uses: ./.github/workflows/image.yml
+  mobile:
+    name: Mobil
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    uses: ./.github/workflows/mobile.yml
+    with:
+      native: ${{ needs.changes.outputs.native == 'true' }}
+  result:
+    name: CI sonucu
+    needs: [changes, backend, web, image, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          # A skipped part was not needed; a failed or cancelled one blocks.
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<<"$RESULTS" >/dev/null

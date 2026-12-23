@@ -1,0 +1,103 @@
+name: Mobil
+on:
+  workflow_call:
+    inputs:
+      native:
+        description: Android ve iOS projelerini de derle
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      native:
+        description: Android ve iOS projelerini de derle
+        type: boolean
+        default: true
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: mobile
+env:
+  # A placeholder: these builds are never installed or published.
+  EXPO_PUBLIC_API_URL: http://localhost:3000
+  EXPO_NO_TELEMETRY: "1"
+jobs:
+  js:
+    # Checks TypeScript, logic and bundling. It says nothing about the native builds below.
+    name: TypeScript, testler ve paketleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      - run: npx expo export --platform ios --platform android --output-dir ../artifacts/mobile-bundle
+  android:
+    name: Android yerel derleme (debug, imzasız mağaza)
+    if: inputs.native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-jdk17-${{ hashFiles('mobile/package-lock.json', 'mobile/app.config.ts', 'mobile/modules/**/build.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-jdk17-
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # One architecture is enough to prove that the native project compiles.
+      - run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+        working-directory: mobile/android
+  ios:
+    name: iOS yerel derleme (simülatör, imzasız)
+    if: inputs.native
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ runner.arch }}-xcode26.3-${{ hashFiles('mobile/package-lock.json', 'mobile/modules/**/*.podspec') }}
+          restore-keys: pods-${{ runner.os }}-${{ runner.arch }}-xcode26.3-
+      - run: xcodebuild -version
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: mobile/ios
+      - run: >-
+          xcodebuild -workspace HotCollect.xcworkspace -scheme HotCollect -configuration Debug -sdk iphonesimulator
+          -destination "generic/platform=iOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build
+        working-directory: mobile/ios

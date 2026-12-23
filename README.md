@@ -141,7 +141,7 @@ Set-Location $hc
 python scripts/configure-local.py --source ../hotmigrator/.env
 ```
 
-Betik `hotcollect/.env` dosyasını oluşturur. Mevcutsa üzerine yazmaz. Otomatik oluşturulan `ConnectionStrings__Catalog` değeri Docker Desktop üzerinden `host.docker.internal:54329` adresine, `hotmigrator` kullanıcısı ve aynı adlı veritabanına bağlanır. Parolayı komut satırına yazmayın. `.env.example` alan listesidir. Özel dosyanın üzerine kopyalamayın.
+Betik `hotcollect/.env` dosyasını oluşturur. Mevcutsa üzerine yazmaz. Otomatik oluşturulan `ConnectionStrings__Catalog` değeri Docker Desktop üzerinden `host.docker.internal:54329` adresine, sınırlı yetkili `hotcollect_app` kullanıcısıyla `hotmigrator` veritabanına bağlanır. Sahip bağlantısı ayrı `ConnectionStrings__Migrations` alanındadır ve yalnız kısa süreli `migrate` adımına verilir; bu adım rolü oluşturur, eksik migration'ları uygular. `DataProtection__KeySecret` oturum anahtarlarını diskte şifreler. Eski bir `.env` dosyasını bu düzene geçirmek için `python scripts/configure-local.py --harden` çalıştırın. Parolayı komut satırına yazmayın. `.env.example` alan listesidir. Özel dosyanın üzerine kopyalamayın.
 
 **Oturum için Google gerekir.** Girişsiz açılış sayfası ve sağlık denetimi OAuth olmadan çalışır. Gerçek koleksiyona erişmek için mevcut [Google Cloud](https://console.cloud.google.com/) projesindeki **Web application** istemcisini kullanın veya yeni bir web istemcisi oluşturun. Test durumunda ilgili hesabı test kullanıcılarına ekleyin. Yerel kaynak `http://localhost:3000`, dönüş adresi tam olarak `http://localhost:3000/signin-google` olmalıdır. [Google web akışı](https://developers.google.com/identity/protocols/oauth2/web-server) ve [izin ekranı](https://developers.google.com/workspace/guides/configure-oauth-consent) ayrıntılarına bakabilirsiniz.
 
@@ -240,7 +240,7 @@ HOTMIGRATOR_IMAGES=../hotmigrator/cdn/data
 ```powershell
 Set-Location $hc
 docker compose config --quiet
-docker compose up -d --build --no-deps --wait app
+docker compose up -d --build --wait app
 docker compose logs --tail 200 app | Select-String 'Local image index'
 ```
 
@@ -276,6 +276,19 @@ Güncellemeden önce durumu ve yedeği kontrol edin. Her depoda ayrı `git statu
 | CDN 404 veya 502 | `docker compose ps` ile dört servisi, etkin veri kökünü ve `public` bağını kontrol edin. `nginx -t` ve gerekirse `docker compose logs --tail 30 router edge1 edge2 origin` kullanın. |
 | Uygulama açılmıyor | HotCollect kökünde `docker compose logs --tail 50 app` ve `/health` sonucunu inceleyin. Kişisel bilgi içerebilecek ham günlükleri paylaşmayın. |
 
+## Web, backend ve mobili ayrı çalıştırma
+
+Üç bölüm bağımsız derlenir, denetlenir ve sürümlenir: [depo yapısı](docs/REPOSITORY_STRUCTURE.md), [CI](docs/CI_CD.md), [sürümler](docs/RELEASES.md).
+
+| Bölüm | Çalıştır | Derle | Test |
+|---|---|---|---|
+| Web ve backend (Docker) | `docker compose up -d --build --wait app` | `docker compose build app` | `scripts/check-image.sh hotcollect-app` |
+| Backend (.NET 10 SDK) | `dotnet run --project src/HotCollect.Api` ve `ConnectionStrings__Catalog` | `dotnet build HotCollect.slnx` | `dotnet test HotCollect.slnx`, veritabanıyla `python3 scripts/test-postgres.py` |
+| Web (Node 24) | `npm --prefix client run dev`, backend 3000'de açıkken | `npm --prefix client run build` | `npm --prefix client test` ve `npm --prefix client run test:e2e` |
+| Mobil (Node 24) | [mobile/README](mobile/README.md) | [mobile/README](mobile/README.md) | `npm --prefix mobile run typecheck` ve `npm --prefix mobile test` |
+
+İlk kullanımda `npm --prefix client ci` veya `npm --prefix mobile ci` gerekir. Biri diğerinin paketlerini istemez.
+
 ## Geliştirici kontrolleri
 
 İsteğe bağlı .NET 10 SDK ile `dotnet test HotCollect.slnx` çalışır. PostgreSQL testleri yalnız ayrı `hotmigrator_test` veritabanında `python scripts/test-postgres.py` ile çalıştırılır. Normal uygulamanın bağlantısını test veritabanına yönlendirmeyin.
@@ -304,7 +317,7 @@ Bu ekran testleri API yanıtlarını taklit eder; gerçek Gemini kotası tüketm
 
 ### iOS ve Android uygulaması
 
-Mobil uygulama `mobile/` altındadır, web bağımlılıklarını ve derlemesini etkilemez. Kurulum, adresler ve derleme: [mobile/README.md](mobile/README.md). Giriş uçları migration 017'yi gerektirir; `docker compose up -d --build --no-deps --wait app` eksik geçişi uygular, mevcut kayıtları değiştirmez.
+Mobil uygulama `mobile/` altındadır, web bağımlılıklarını ve derlemesini etkilemez. Kurulum, adresler ve derleme: [mobile/README.md](mobile/README.md). Giriş uçları migration 017'yi gerektirir; `docker compose up -d --build --wait app` eksik geçişi uygular, mevcut kayıtları değiştirmez.
 
 ### Admin onaylı fotoğraf katkısı ve Hot Point
 
@@ -319,7 +332,7 @@ Kullanıcı araç eşleşmesini ve fotoğrafının ekosistemde kullanımını on
 
 Katalog kartından veya araç detayından 2–4 çeşidi karşılaştırmaya seçin; alt çubuktaki **Karşılaştır** ile fotoğraf ve alanları yan yana açın. Koleksiyonum’da görünen sayfadan seçilen araçlar bir listeye birlikte eklenebilir. **Kopyaları düzenle** seçilen çeşitlerin tüm fiziksel kopyalarını gösterir; yalnız ambalaj ve kondisyonu değiştirir. Sürüm çakışmasında hiçbir kopya kaydedilmez; kapatıp yeniden seçin.
 
-Kayıtlı filtreler ve ilk kullanım rehberinin kapatılması hesap başına bu tarayıcıya özeldir. Diğer → Yardım ve Gizlilik rehberi tekrar açar. Profil → Puan geçmişi yalnız kendi katkı puanlarınızı gösterir. Yardım sayfası giriş öncesi alt bilgiden de açılır. Otomatik hesap silme ve veri aktarımı eklenmemiştir.
+Kayıtlı filtreler ve ilk kullanım rehberinin kapatılması hesap başına bu tarayıcıya özeldir. Diğer → Yardım ve Gizlilik rehberi tekrar açar. Profil → Puan geçmişi yalnız kendi katkı puanlarınızı gösterir. Yardım sayfası giriş öncesi alt bilgiden de açılır. Hesap silme Ayarlarım → **Hesabımı Sil** ile yapılır. Veri aktarımı eklenmemiştir.
 
 Bu geliştirme mevcut katalog/şemayı değiştirmez ve migration eklemez. Testler: `node --test client/tests/*.test.mjs`, `dotnet test HotCollect.slnx`, PostgreSQL için yalnız ayrı `hotmigrator_test` ile `python3 scripts/test-postgres.py`. Toplu işlemleri denemek için gerçek koleksiyonda sentetik kayıt oluşturmayın.
 
@@ -329,7 +342,7 @@ Koleksiyonum → **Garaj paylaşım ayarları** (Araç Ekle yanında) ile görü
 
 Admin Paneli → **Kullanıcılar**, **Adminler**, **Topluluk moderasyonu** ayrı alanlardır. Private `.env` içinde `Authentication__OwnerAdminEmail` kurucunun doğrulanmış Google e-postası olmalı. Değişken frontend'e gönderilmez. İlk kullanımda Google ile yeniden giriş yapın; kurucu kimliği pinlendikten sonra başka admin bunu yönetemez. Yeni admini mevcut doğrulanmış kullanıcıdan seçin. İzin durdurma her API isteğinde DB üzerinden uygulanır.
 
-Docker'da `docker compose up -d --build --no-deps --wait app`; normal uygulama portu ve veritabanı bağlantısı değişmez. Migration 006–013 `Database__AutoMigrate=true` ile yalnız eksik sürümler için uygulanır. Public adresler `/garaj/{slug}` ve `/u/{username}`; uygulama ters proxy arkasındaysa mevcut HTTPS/TrustedProxies ayarlarını koruyun.
+Docker'da `docker compose up -d --build --wait app`; normal uygulama portu ve veritabanı bağlantısı değişmez. Migration 006–013 `Database__AutoMigrate=true` ile yalnız eksik sürümler için uygulanır. Public adresler `/garaj/{slug}` ve `/u/{username}`; uygulama ters proxy arkasındaysa mevcut HTTPS/TrustedProxies ayarlarını koruyun.
 
 Teknik davranışlar, izin matrisi, saklama/silme sınırları ve test kapsamı: [Topluluk implementasyonu](docs/COMMUNITY_IMPLEMENTATION.md). Ürün referansı: [Birleşik Faz 1+2](docs/COMMUNITY_PROMPT.md). [Faz 3](docs/COMMUNITY_TODO.md) yapılacaklar olarak kalır. İnceleme sırasında canlı Gemini kullanılmaz.
 
@@ -344,7 +357,7 @@ Koleksiyonum → Garaj paylaşım ayarları → **Garajlarım** bölümünde yen
 
 Topluluk akışındaki paylaşım düğmesi veya koleksiyon/liste/garaj ekranındaki **Toplulukta paylaş** kısa metin, isteğe bağlı fotoğraf ve ilgili kayıt bağlantısıyla paylaşım oluşturur. Metin hemen yayımlanır (bağlantı, iletişim bilgisi ve küfür otomatik engellenir). Fotoğraf izni başlangıçta boş; fotoğraflı paylaşım admin fotoğrafı incelemeden yayımlanmaz. Gemini kullanmaz, Hot Point kazandırmaz. Paylaşımlarını Topluluk → Paylaşımlarım üzerinden düzenle/sil; fotoğraf iznini düzenleme formundan geri çek. Düzenleme hemen yayımlanır; yalnız moderatörün kaldırdığı içerik düzenlenince yeniden incelemeye girer.
 
-Migration 012 additive'dir; yeni uygulama tabloları ve public araç görünümü ekler. Kaynak katalog ve kullanıcı envanteri korunur. Başlangıçta `Database__AutoMigrate=true` ile uygulanır: `docker compose up -d --build --no-deps --wait app`. Port, secret veya yeni ortam değişkeni yoktur. Yerel frontend geliştirmede `npm --prefix client run dev -- --port 5190`, backend `dotnet run --project src/HotCollect.Api` (bağlantıyı gizli ortamdan verin); Vite API proxy'si Docker 3000'i kullanır.
+Migration 012 additive'dir; yeni uygulama tabloları ve public araç görünümü ekler. Kaynak katalog ve kullanıcı envanteri korunur. Başlangıçta `Database__AutoMigrate=true` ile uygulanır: `docker compose up -d --build --wait app`. Port, secret veya yeni ortam değişkeni yoktur. Yerel frontend geliştirmede `npm --prefix client run dev -- --port 5190`, backend `dotnet run --project src/HotCollect.Api` (bağlantıyı gizli ortamdan verin); Vite API proxy'si Docker 3000'i kullanır.
 
 Doğrulama: `python scripts/test-postgres.py` yalnız test DB; `npm --prefix client run test:e2e -- social-profile.spec.js social-community.spec.js community.spec.js`. Ekran testleri sentetik API yanıtlarıyla çalışır; gerçek cihaz/Safari veya canlı AI testi sayılmaz.
 
@@ -362,4 +375,4 @@ Hesap itirazında açıklama yazıp **Kabul et ve hesabı aç** veya **Reddet** 
 
 Migration 013 yeni Inactive durumunu, itiraz decision/version alanlarını ekler. Eski Deleted kayıtlar kendiliğinden açılmaz. Eski silinmiş bir hesap açıkça kabul edilirse yalnız boş temel hesap alanları oluşturulur; silinmiş araç/fotoğraf geri getirilemez. Silinmiş e-postası olmayan kayıt rastgele e-postayla eşleştirilmez. İlgili kullanıcı Google hesabıyla giriş yapıp Hesap durumu ekranındaki hesap kimliğini paylaşabilir.
 
-Güncelleme: `docker compose up -d --build --no-deps --wait app`; mevcut AutoMigrate yalnız eksik sürümü uygular. Yeni ortam değişkeni yoktur. İlgili test sınıfları AccountLifecycleTests/AccountAppealTests/AccountAppealReviewTests ve kurucu korumasıdır; arayüz account-deactivation.spec.js/account-appeal-review.spec.js/account-appeal.spec.js. Tam test grubu gerekmedikçe çalıştırılmaz.
+Güncelleme: `docker compose up -d --build --wait app`; mevcut AutoMigrate yalnız eksik sürümü uygular. Yeni ortam değişkeni yoktur. İlgili test sınıfları AccountLifecycleTests/AccountAppealTests/AccountAppealReviewTests ve kurucu korumasıdır; arayüz account-deactivation.spec.js/account-appeal-review.spec.js/account-appeal.spec.js. Tam test grubu gerekmedikçe çalıştırılmaz.

@@ -35,3 +35,16 @@ wwwroot/
 artifacts/
 test-results/
 playwright-report/
+
+# İmzalama dosyaları ve mobil derleme çıktıları
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*service-account*.json
+*.apk
+*.aab
+*.ipa
+*.xcarchive
