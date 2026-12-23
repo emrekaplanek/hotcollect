@@ -40,11 +40,11 @@ export default function ListDetail() {
           <VehicleCard item={i} pickList extra={
             <View style={{ gap: 6 }}>
               {list?.kind === "wishlist" ? <Button compact kind="primary" title="Satın Aldım" disabled={busy} onPress={() => setSheet({ kind: "buy", item: i })} /> : null}
+              <Button compact title="Taşı" label={`${i.catalog.title} başka listeye taşı`} disabled={busy || lists.length < 2} onPress={() => setSheet({ kind: "move", item: i })} />
               <Row gap={6}>
-                <Button compact title="Taşı" label={`${i.catalog.title} başka listeye taşı`} disabled={busy || lists.length < 2} onPress={() => setSheet({ kind: "move", item: i })} style={{ flex: 1 }} />
-                <IconButton icon={ImagePlus} size={18} label={`${i.catalog.title} için liste fotoğrafı ekle`} disabled={busy} onPress={() => void addPhoto({ variantId: i.variant_id, listId: id }, "Kişisel liste fotoğrafı eklendi.")} />
+                <IconButton icon={ImagePlus} size={18} label={`${i.catalog.title} için liste fotoğrafı ekle`} disabled={busy} onPress={() => void addPhoto({ variantId: i.variant_id, listId: id }, "Kişisel liste fotoğrafı eklendi.")} style={{ flex: 1 }} />
                 <IconButton icon={Trash2} size={18} label={`${i.catalog.title} listeden çıkar`} disabled={busy} onPress={() => confirm("Araç listeden çıkarılsın mı?", `${i.catalog.title} bu listeden çıkarılacak. Koleksiyonun ve katalog etkilenmez.`, "Listeden Çıkar",
-                  () => void act(() => request(`/lists/${id}/items/${i.variant_id}`, undefined, "DELETE"), "Araç listeden çıkarıldı."))} />
+                  () => void act(() => request(`/lists/${id}/items/${i.variant_id}`, undefined, "DELETE"), "Araç listeden çıkarıldı."))} style={{ flex: 1 }} />
               </Row>
             </View>
           } />

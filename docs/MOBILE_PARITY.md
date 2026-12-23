@@ -11,7 +11,7 @@
 
 Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz. `Verified`, iOS simülatöründe veya Android öykünücüsünde, sentetik hesapla ve test veritabanıyla görüldü demektir; gerçek cihaz denemesi değildir.
 
-Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `Not Applicable`. iOS'ta 21, Android'de 14 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
+Son durum (2026-12-23): 152 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 21, Android'de 27 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
 
 
 ## 0. Oturum, hesap ve uygulama kabuğu
@@ -23,16 +23,16 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 | AUTH-03 | Giriş iptali ve hata durumu | `/?authError=google` | `/auth/mobile` | Ziyaretçi | Giriş ekranı hata/iptal mesajı | Implemented | Verified | MobileAuthTests, lib.test | - |
 | AUTH-04 | Girişten sonra hedefe dönüş | `returnUrl` | istemci | Ziyaretçi | Saklanan hedef rota | Verified | Verified | lib.test | - |
 | AUTH-05 | Oturum süresi, 401 ve güvenli çıkış | App.jsx, AccountMenu | `/session`, `/logout` | Kullanıcı | Oturum sağlayıcı | Verified | Implemented | MobileAuthTests, lib.test | AUTH-01 |
-| AUTH-06 | Oturum bağlantı hatası ve yeniden deneme | App.jsx session error | `/session` | Hepsi | Kapı ekranı | Implemented | Implemented | - | - |
-| AUTH-07 | İlk girişte kullanıcı adı | UsernameSetup | PUT `/community/mine/username` | Kullanıcı | Kullanıcı adı ekranı | Verified | Implemented | flows.test | - |
-| AUTH-08 | Kısıtlı hesap ekranı | RestrictedAccount | GET `/access/status` | Aktif olmayan | Hesap durumu ekranı | Implemented | Implemented | flows.test | - |
-| AUTH-09 | Hesap itirazı gönderme, geçmiş ve sonuç | AccountAppeal | POST `/access/appeals` | Aktif olmayan, topluluk kısıtlı | Hesap durumu ekranı | Implemented | Implemented | flows.test | - |
+| AUTH-06 | Oturum bağlantı hatası ve yeniden deneme | App.jsx session error | `/session` | Hepsi | Kapı ekranı | Implemented | Verified | - | - |
+| AUTH-07 | İlk girişte kullanıcı adı | UsernameSetup | PUT `/community/mine/username` | Kullanıcı | Kullanıcı adı ekranı | Verified | Verified | flows.test | - |
+| AUTH-08 | Kısıtlı hesap ekranı | RestrictedAccount | GET `/access/status` | Aktif olmayan | Hesap durumu ekranı | Implemented | Verified | flows.test | - |
+| AUTH-09 | Hesap itirazı gönderme, geçmiş ve sonuç | AccountAppeal | POST `/access/appeals` | Aktif olmayan, topluluk kısıtlı | Hesap durumu ekranı | Implemented | Verified | flows.test | - |
 | AUTH-10 | Hesap durumunu yenileme, kabul sonrası erişim | AccountStatusRefresh | `/session`, `/access/status` | Aktif olmayan | Hesap durumu ekranı | Implemented | Implemented | flows.test (sahte backend) | - |
 | AUTH-11 | Uyarılar ve topluluk kısıtı bilgisi | AccountStanding | `/access/status` | Kullanıcı | Ayarlarım | Implemented | Implemented | - | - |
 | AUTH-12 | Yerel geliştirme profilleri | Profile.jsx | POST `/development-login/{id}` | Development ve doğrulanmış yönetici | Yok | Not Applicable | Not Applicable | - | yalnız yerel web geliştirme aracı, cookie şemasına bağlı. Üretimde yok |
 | AUTH-13 | Açık oturumları görme, uzaktan kapatma | Sessions.jsx (Ayarlarım) | GET `/sessions`, DELETE `/sessions/{id}`, POST `/sessions/revoke-others` | Kullanıcı | Ayarlarım | Verified | Implemented | HardeningTests, sessions.spec, screens.test | Android'de liste görüldü, kapatma denenmedi |
 | AUTH-14 | Fotoğraf alanı bilgisi | Profile.jsx | GET `/photo-storage` | Kullanıcı | Ayarlarım | Verified | Verified | HardeningTests | - |
-| AUTH-15 | Hesabı kalıcı silme | DeleteAccount.jsx (Ayarlarım, Hesap durumu) | POST `/account/delete` | Kullanıcı, kısıtlı hesap. Kurucu hariç | Ayarlarım, Hesap durumu | Implemented | Implemented | AccountDeletionTests, delete-account.spec, screens.test | - |
+| AUTH-15 | Hesabı kalıcı silme | DeleteAccount.jsx (Ayarlarım, Hesap durumu) | POST `/account/delete` | Kullanıcı, kısıtlı hesap. Kurucu hariç | Ayarlarım, Hesap durumu | Verified | Verified | AccountDeletionTests, delete-account.spec, screens.test | - |
 | AUTH-16 | Apple ile giriş | Web'de yok | POST `/auth/mobile/apple` | Herkes | Karşılama | Blocked | Not Applicable | AccountDeletionTests, lib.test (sahte Apple) | Apple Developer hesabı gerekir. Android'de Google yeterli |
 | APP-01 | Ana gezinme (Ana sayfa, Katalog, Araç Ara, Koleksiyon, Topluluk) | App.jsx | - | Kullanıcı | Alt sekmeler | Verified | Verified | - | - |
 | APP-02 | Diğer menüsü ve yetkiye bağlı yönetim girişi | App.jsx, AccountMenu | `/session` permissions | Kullanıcı | Diğer ekranı | Verified | Verified | - | - |
@@ -92,7 +92,7 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 | COL-06 | Mükerrer kayıt uyarısı ve bilinçli kopya | AddModal | 409, `addCopy` | Kullanıcı | Ekleme sayfası | Implemented | Implemented | - | - |
 | COL-07 | Kopyaya kişisel fotoğraf | Copies | POST `/photos` | Kullanıcı | Kopyalar sayfası | Implemented | Implemented | - | - |
 | COL-08 | Toplu seçim ve listeye ekleme | BulkCollection | POST `/lists/{id}/items/bulk` | Kullanıcı | Toplu işlem çubuğu | Implemented | Implemented | - | - |
-| COL-09 | Toplu kondisyon ve ambalaj düzenleme | BulkCollection | PUT `/instances/bulk` | Kullanıcı | Toplu işlem çubuğu | Implemented | Implemented | - | - |
+| COL-09 | Toplu kondisyon ve ambalaj düzenleme | BulkCollection | PUT `/instances/bulk` | Kullanıcı | Toplu işlem çubuğu | Implemented | Verified | - | - |
 | COL-10 | Koleksiyondan çıkarma | Collection | DELETE `/collection/{id}` | Kullanıcı | Koleksiyon | Implemented | Implemented | - | - |
 | COL-11 | Koleksiyondan listeye taşıma | Collection | POST `/collection/{id}/move` | Kullanıcı | Liste seçimi | Implemented | Implemented | - | - |
 
@@ -100,7 +100,7 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| SER-01 | Seri kartları ve ilerleme (yalnız doğrulanmış yüzde) | CollectionSeries | GET `/collection/series` | Kullanıcı | Koleksiyon / Serilerim | Implemented | Implemented | - | - |
+| SER-01 | Seri kartları ve ilerleme (yalnız doğrulanmış yüzde) | CollectionSeries | GET `/collection/series` | Kullanıcı | Koleksiyon / Serilerim | Verified | Verified | - | - |
 | SER-02 | Seri detayı: sahip olunanlar önce, sayfalama | SeriesDetail | GET `/collection/series/vehicles` | Kullanıcı | Seri detayı | Implemented | Implemented | - | - |
 
 ## E. Listeler
@@ -109,7 +109,7 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 |---|---|---|---|---|---|---|---|---|---|
 | LST-01 | Liste oluşturma, düzenleme, silme | Lists | `/lists`, `/lists/{id}` | Kullanıcı | Listeler | Implemented | Implemented | - | - |
 | LST-02 | Liste araçları ve sayfalama | Lists | `/lists/{id}/items` | Kullanıcı | Liste detayı | Implemented | Implemented | - | - |
-| LST-03 | Satın Aldım (istek listesi) | Lists | POST `/lists/{id}/purchase` | Kullanıcı | Liste detayı | Implemented | Implemented | - | - |
+| LST-03 | Satın Aldım (istek listesi) | Lists | POST `/lists/{id}/purchase` | Kullanıcı | Liste detayı | Implemented | Verified | - | - |
 | LST-04 | Listeler arası taşıma ve çıkarma | Lists | `/lists/{id}/items/{variant}/move` | Kullanıcı | Liste detayı | Implemented | Implemented | - | - |
 | LST-05 | Koleksiyondan çoklu seçim | CollectionListPicker | `/lists/{id}/items/bulk` | Kullanıcı | Araç seçici | Implemented | Implemented | - | - |
 | LST-06 | Liste kaydına kişisel fotoğraf | Lists | POST `/photos` | Kullanıcı | Liste detayı | Implemented | Implemented | - | - |
@@ -177,7 +177,7 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 |---|---|---|---|---|---|---|---|---|---|
 | PRO-01 | Profil: kapak, sayaçlar, açıklama, sekmeler | SocialProfile | `/community/profiles/{username}` ve alt uçlar | Hepsi | Profil | Implemented | Implemented | - | - |
 | PRO-02 | Gizli profil | PrivateProfile | `private` | Hepsi | Profil | Implemented | Implemented | - | - |
-| PRO-03 | Takip, beğeni, engelleme | ProfileBody | PUT `/community/garages/{id}/{kind}` | Kullanıcı | Profil | Implemented | Implemented | - | - |
+| PRO-03 | Takip, beğeni, engelleme | ProfileBody | PUT `/community/garages/{id}/{kind}` | Kullanıcı | Profil | Implemented | Verified | - | - |
 | PRO-04 | Takipçi ve takip edilen listeleri | ProfileBody | `/community/profiles/{id}/connections` | Hepsi | Profil | Implemented | Implemented | - | - |
 | PRO-05 | Kapak seçme | ProfileCover | PUT `/community/mine/cover` | Sahip | Profil | Implemented | Implemented | - | - |
 | PRO-06 | İzinli koleksiyon ve listeler sekmesi, paylaşılan liste | ProfileBody, PublicList | `/collection`, `/lists`, `/garages/{id}/vehicles?list=` | Hepsi | Profil | Implemented | Implemented | - | - |
@@ -218,9 +218,9 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 | ADM-07 | İşlem geçmişi | Requests admin | `/admin/audit` | AuditRead | Yönetim / Doğrulama | Implemented | Implemented | - | - |
 | ADM-08 | Kullanıcılar: arama, süzgeçler, sayfalama | AccessManagement | `/access/users` | UsersRead | Yönetim / Kullanıcılar | Implemented | Implemented | - | - |
 | ADM-09 | Hesap işlemleri (uyarı, pasif, askı, kapatma, açma, topluluk kısıtı) | AccessEditor | PUT `/access/users/{id}/status` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Implemented | screens.test | - |
-| ADM-10 | Adminler ve yetki verme, kurucu koruması | AccessManagement | `/access/admins*` | AdminsRead okur, kurucu yazar | Yönetim / Adminler | Implemented | Implemented | screens.test | - |
-| ADM-11 | Hesap işlem geçmişi | AccessHistory | `/access/users/{id}/history` | UsersRead | Yönetim / Kullanıcılar | Implemented | Implemented | - | - |
-| ADM-12 | Hesap itirazlarını sonuçlandırma | Appeals | `/access/appeals*` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Implemented | - | - |
+| ADM-10 | Adminler ve yetki verme, kurucu koruması | AccessManagement | `/access/admins*` | AdminsRead okur, kurucu yazar | Yönetim / Adminler | Implemented | Verified | screens.test | - |
+| ADM-11 | Hesap işlem geçmişi | AccessHistory | `/access/users/{id}/history` | UsersRead | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
+| ADM-12 | Hesap itirazlarını sonuçlandırma | Appeals | `/access/appeals*` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
 | MOD-01 | Topluluk moderasyon kuyruğu ve kararlar | CommunityModeration | `/community/moderation*` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | screens.test (menü) | - |
 | MOD-02 | Kilitleme, yeniden incelemeye alma, şikâyet geçmişi | CommunityModeration | `/community/moderation/{id}` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | - | - |
 | MOD-03 | Kategori yönetimi | CategoryEditor | PUT `/community/categories/{id}` | CommunityManage | Topluluk moderasyonu | Implemented | Implemented | - | - |
@@ -234,7 +234,7 @@ Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `
 | PLT-02 | Araç, liste, konu ve bildirim hedefleri | hash rotaları | - | Kullanıcı | Derin bağlantı | Implemented | Implemented | lib.test | - |
 | PLT-03 | Ekran okuyucu, yazı ölçeği, dokunma hedefi, azaltılmış hareket | UI_UX | - | Hepsi | Tüm ekranlar | Implemented | Implemented | - | VoiceOver ve TalkBack elle denetim ister |
 | PLT-04 | Zaman aşımı, iptal, yalnız GET için sınırlı yeniden deneme | lib.js | - | Hepsi | API istemcisi | Implemented | Implemented | lib.test | - |
-| PLT-05 | Çevrimdışı durum bilgisi | - | - | Hepsi | Hata durumu | Implemented | Implemented | - | Çevrimdışı yazma kuyruğu bilinçli olarak yok |
+| PLT-05 | Çevrimdışı durum bilgisi | - | - | Hepsi | Hata durumu | Implemented | Verified | - | Çevrimdışı yazma kuyruğu bilinçli olarak yok |
 
 ## Mobil için gereken backend değişikliği
 

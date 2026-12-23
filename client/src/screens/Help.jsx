@@ -55,20 +55,7 @@ export default function Help() {
         </p>
       </section>
       <section className="panel">
-        <h2>Destek ve kullanım bilgisi</h2>
-        <p>
-          Bir sorun bildirirken hangi ekranda olduğunu, beklediğin sonucu ve
-          hata metnini belirt. Fotoğraf, hesap bilgisi veya kişisel notlarını
-          herkese açık sorun kaydına ekleme.
-        </p>
-        <a
-          className="button"
-          href="https://github.com/emrekaplanek/hotcollect/issues"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Teknik sorun bildir
-        </a>
+        <h2>Kullanım bilgisi</h2>
         <p>
           HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri
           ve markalar ilgili hak sahiplerine aittir.

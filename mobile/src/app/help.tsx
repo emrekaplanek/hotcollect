@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Linking } from "react-native";
 import { useApp } from "@/lib/state";
 import { GettingStarted } from "@/screens/home";
 import { Button, Panel, Screen, T } from "@/ui/kit";
@@ -26,9 +25,7 @@ export default function Help() {
         <T>Hesabını Ayarlarım ekranının sonundaki Hesabımı Sil düğmesiyle silebilirsin; web uygulamasında da aynı düğme vardır. Koleksiyonun, listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.</T>
         <T>Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.</T>
       </Box>
-      <Box title="Destek ve kullanım bilgisi">
-        <T>Bir sorun bildirirken hangi ekranda olduğunu, beklediğin sonucu ve hata metnini belirt. Fotoğraf, hesap bilgisi veya kişisel notlarını herkese açık sorun kaydına ekleme.</T>
-        <Button title="Teknik sorun bildir" onPress={() => void Linking.openURL("https://github.com/emrekaplanek/hotcollect/issues")} />
+      <Box title="Kullanım bilgisi">
         <T kind="small">HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri ve markalar ilgili hak sahiplerine aittir.</T>
       </Box>
     </Screen>
