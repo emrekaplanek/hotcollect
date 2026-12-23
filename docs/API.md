@@ -9,7 +9,9 @@ Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. 
 | GET | `/health` (prefix yok) | DB bağlantı kontrolü; anahtar dizini startup'ta doğrulanır |
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
 | POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
-| POST | `/logout` | Cookie kapat |
+| POST | `/logout` | Cookie kapat; Bearer ile gelirse mobil oturumu sunucudan sil |
+| GET | `/auth/mobile` (prefix yok) | Mobil giriş. `state` (16–128 karakter) ve `code_challenge` (S256, 43 karakter) zorunlu. Google hesap seçicisi, sonra `Mobile:CallbackUri` adresine `code`+`state` veya `error=google`+`state` |
+| POST | `/auth/mobile/token` | `{code,verifier}` → `{token}`. Kod 2 dakika geçerli ve tek kullanımlık. Sonraki isteklerde `Authorization: Bearer` |
 | GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize 1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |
 | GET | `/catalog/{variantId}` | JSONB görünümü+source/ownership/fotoğraf katkı durumu |

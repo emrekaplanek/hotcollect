@@ -302,6 +302,10 @@ npm --prefix client run test:e2e -- carded-ocr.spec.js
 
 Bu ekran testleri API yanıtlarını taklit eder; gerçek Gemini kotası tüketmez ve gerçek koleksiyona yazmaz. Gerçek OCR testi sentetik kartonet yazısını cihazın tarayıcısında okur. iPhone Safari gerçek cihaz testi henüz yapılmamıştır.
 
+### iOS ve Android uygulaması
+
+Mobil uygulama `mobile/` altındadır, web bağımlılıklarını ve derlemesini etkilemez. Kurulum, adresler ve derleme: [mobile/README.md](mobile/README.md). Giriş uçları migration 017'yi gerektirir; `docker compose up -d --build --no-deps --wait app` eksik geçişi uygular, mevcut kayıtları değiştirmez.
+
 ### Admin onaylı fotoğraf katkısı ve Hot Point
 
 Kullanıcı araç eşleşmesini ve fotoğrafının ekosistemde kullanımını onaylar. Fotoğraf admin kuyruğuna gider; bu işlem Gemini kullanmaz. Admin paneli > Fotoğraf Katkıları üzerinden görseli ve varyantı inceleyip gerekçeyle onaylayın/reddedin. İlk uygun onay 1 Hot Point kazandırır; toplam Profil’de görünür. Aynı kullanıcı/varyant veya aynı görsel yeniden puan kazandırmaz. İzin geri çekilmesi fotoğrafı siler, kazanılmış puanı korur. Eski onaylara otomatik puan verilmez.

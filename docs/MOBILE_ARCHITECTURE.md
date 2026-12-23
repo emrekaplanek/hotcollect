@@ -1,0 +1,59 @@
+# Mobil mimari
+
+## Seçim
+
+React Native 0.83 + TypeScript + Expo SDK 55, development build. Web React olduğu için kurallar ve metinler doğrudan taşınabildi. SDK 56 ve sonrası Xcode 26.4 ister; bu makinede 26.3 var. Yükseltme: Xcode'u güncelle, `npx expo install expo@^56 --fix`, `npx expo prebuild --clean`, testler.
+
+## Katmanlar
+
+| Klasör | İçerik |
+|---|---|
+| `mobile/src/app` | expo-router rotaları, alt sekmeler, oturum kapıları |
+| `mobile/src/screens` | Birden çok rotanın kullandığı ekran parçaları |
+| `mobile/src/ui` | Tema, ortak bileşenler, formlar, araç kartı |
+| `mobile/src/lib` | API istemcisi, oturum, bağlantılar, filtreler, fotoğraf, OCR akışı |
+| `mobile/modules/card-ocr` | Cihaz içi yazı okuma (Swift, Kotlin) |
+
+Durum için ek kütüphane yoktur. `AppProvider` oturumu, listeleri ve işlem kilidini tutar, `useResource` GET sonuçlarını yükler. İş kuralları backend'dedir.
+
+## Oturum
+
+Seçim: sunucuda iptal edilebilen, rastgele üretilmiş opak bearer token. Çerez, sistem tarayıcısından uygulamaya güvenle taşınamadığı için; JWT ise anında iptal edilemediği için seçilmedi.
+
+1. Uygulama `state` ve PKCE `verifier` üretir, sistem tarayıcısında `/auth/mobile` adresini açar.
+2. Backend mevcut Google web istemcisiyle, her seferinde hesap seçici göstererek kimliği doğrular.
+3. Backend 2 dakikalık tek kullanımlık kodu `hotcollect://auth` adresine yollar. Web çerezi yazılmaz.
+4. Uygulama `state` değerini denetler ve kodu `verifier` ile `/auth/mobile/token` üzerinden token'a çevirir.
+5. Token iOS Keychain / Android Keystore destekli SecureStore'dadır. Sunucuda yalnız SHA-256 özeti durur.
+
+Oturum 7 gün boşta veya toplam 30 günde biter. Çıkış önce sunucudaki oturumu siler. 401 gelirse yerel oturum ve kullanıcı görselleri silinir, tekrar girince aynı ekrana dönülür. Hesap durumu ve yetki her istekte veritabanından okunur. Uygulama e-postaya bakıp kullanıcı birleştirmez veya yetki vermez.
+
+Özel şema bağlantısını (`hotcollect://`) cihazdaki başka bir uygulama da kaydedebilir. PKCE, ele geçirilen kodu işe yaramaz hale getirir.
+
+## Kapı sırası
+
+Oturum yükleniyor/hata, kısıtlı hesap, kullanıcı adı seçimi, uygulama. Oturumsuz açılan sayfalar: karşılama, topluluk keşfi, `/u/…`, `/garaj/…`, konu, yardım.
+
+## Kartonetli tarama
+
+Fotoğraf kodlanıp EXIF'i silinir (en uzun kenar 1600 px). iOS'ta Apple Vision, Android'de uygulamayla gelen ML Kit Latin modeli okur; model indirilmez. Önce alt %42, sonra tam fotoğraf, bulunmazsa 2 kat büyütülmüş üç bant denenir. Aday sırası web ile aynıdır: ürün kodu, tam ad, ad ön eki, bulanık arama. Tüm okuma 60 saniyeyle sınırlıdır.
+
+Eşleşme varsa fotoğraf cihazdan çıkmaz. Eşleşme yoksa, katalog erişilebilir ve izin açıksa, fotoğraf başına en çok bir `/recognitions` isteği yapılır.
+
+Vision üç güven düzeyi verir (1,0 / 0,5 / 0,3). Ortak kurallar 0–100 ister; 95 / 80 / 60 olarak eşlenir. Web'deki tek satır yeniden okuma adımı Tesseract'a özgü olduğundan taşınmadı.
+
+Kamera kılavuzu önizlemenin üstünde ayrı bir görünümdür, fotoğrafa girmez.
+
+## Ağ ve önbellek
+
+GET 20 sn, yazma 75 sn. Yalnız GET iki kez yeniden denenir (bağlantı hatası, 502/503/504). Yazma tekrarlanmaz, çevrimdışı yazma kuyruğu yoktur. Kişisel fotoğraflar yalnız bellekte tutulur. Hesap değişince görsel önbelleği silinir.
+
+## Bağlantılar
+
+`lib/links.ts` web yollarını, `#` rotalarını, bildirim hedeflerini ve `hotcollect://` adreslerini uygulama rotasına çevirir. Bilinmeyen adres ana sayfaya gider. Paylaşım yalnız adresi gönderir, görünürlüğü değiştirmez.
+
+## Backend değişiklikleri
+
+- `GET /auth/mobile`, `POST /auth/mobile/token`, `Authorization: Bearer` desteği. Web çerezi akışı değişmedi.
+- Migration 017 iki tablo ekler: `mobile_auth_codes`, `mobile_sessions`. Mevcut tablo ve kayıt değişmez.
+- `Mobile:CallbackUri` (varsayılan `hotcollect://auth`).

@@ -21,3 +21,4 @@ Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Secret/.env/kişisel veri/artifacts commit etmeyin. Göreli yollar/environment kullanın. Normal bağlantıyı test DB'ye yönlendirmeyin; entegrasyon testleri yalnız `hotmigrator_test`.
 - Yalnız yapılan değişiklikle ilgili testleri çalıştırın. Çalıştırma komutu veya şema değişirse README ve belgeleri güncelleyin. Yapılandırılmamış/gerçek cihaz/canlı AI kontrollerini başarılı bildirmeyin.
 - Mimari/veri: [ARCHITECTURE](docs/ARCHITECTURE.md). Endpoint'ler: [API](docs/API.md). Saklama/izin sınırları: [PRIVACY](docs/PRIVACY.md). Bu dosyayı kısa ve güncel tutun.
+- iOS/Android uygulaması `mobile/` (React Native + Expo); önce [mobile/AGENTS.md](mobile/AGENTS.md). Web özelliği değişirse [MOBILE_PARITY](docs/MOBILE_PARITY.md) satırını güncelleyin.

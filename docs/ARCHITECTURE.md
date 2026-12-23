@@ -47,6 +47,8 @@ AI API key sadece sunucuda header üzerinden gönderilir. Fotoğraf, key, connec
 
 Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, en az yetkili DB rolü ve migration rolü ayrımı, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.
 
+Mobil uygulama aynı Google web istemcisini kullanır. `MobileAuth` doğrulanmış kimliği tek kullanımlık PKCE koduna, sonra sunucudan silinebilen bearer oturumuna çevirir; web cookie'si değişmez. Migration 017 yalnız `mobile_auth_codes` ve `mobile_sessions` tablolarını ekler, kod/token SHA-256 özetiyle, kimlik bileti Data Protection ile şifreli saklanır. Ayrıntı: [MOBILE_ARCHITECTURE](MOBILE_ARCHITECTURE.md).
+
 ## Yayın öncesi ek kontroller
 
 Katalog kapsamını ve model kimliklerini üretici belgeleriyle doğrulayın. Gerçek cihazlarda kamera, yön değişimi, klavye, ekran okuyucu ve kontrastı sınayın. İzinli örneklerde tanıma ve moderasyon doğruluğunu ölçüp eşleştirme eşiklerini ayarlayın. Büyük koleksiyonlarda bellek, sayfalama, dağıtık hız sınırı ve maliyetleri izleyin. Kişisel verilerin silinmesi, saklama süreleri, şifreli yedekler ve geri yükleme tatbikatını tamamlayın.

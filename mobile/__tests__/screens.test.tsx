@@ -1,0 +1,60 @@
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import React from "react";
+import { router } from "expo-router";
+import AdminHome from "@/app/admin/index";
+import Notifications from "@/app/notifications";
+import Stats from "@/app/stats";
+import { AccessScreen } from "@/screens/access";
+import { profileForm } from "@/screens/profile-settings";
+import { TopicCard } from "@/screens/social";
+import { base, fakeBackend, member, show } from "./helpers";
+
+const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 30))));
+beforeEach(() => jest.clearAllMocks());
+
+test("a moderator sees only the community queue, a member sees no admin links", async () => {
+  fakeBackend({ ...base, "GET /session": { ...member, moderator: true, permissions: ["ModerationReview"] } });
+  const view = await show(<AdminHome />);
+  expect(screen.getByText("Topluluk moderasyonu")).toBeTruthy();
+  expect(screen.queryByText("Araç ve fotoğraf doğrulama")).toBeNull();
+  view.unmount();
+  fakeBackend(base);
+  await show(<AdminHome />);
+  expect(screen.queryByText("Topluluk moderasyonu")).toBeNull();
+});
+test("the founder account offers no restriction or role action", async () => {
+  const user = { public_id: "1", account_status: "Active", role: "Admin", active: true };
+  fakeBackend({ ...base, "GET /session": { ...member, admin: true, owner: true }, "GET /access/appeals": [], "GET /access/users": { total: 2, items: [{ ...user, display_name: "Kurucu", protected_owner: true }, { ...user, public_id: "2", display_name: "Diğer" }] } });
+  await show(<AccessScreen />);
+  expect(screen.getByText("Kurucu Admin · Korunan hesap")).toBeTruthy();
+  expect(screen.getAllByText("Pasife al")).toHaveLength(1);
+  expect(screen.getAllByText("Admin yetkileri")).toHaveLength(1);
+});
+test("a notification opens its own target", async () => {
+  const id = "11111111-2222-3333-4444-555555555555";
+  fakeBackend({ ...base, "GET /community/notices": { items: [{ id: "n", message: "Yanıt geldi", created_at: "2026-01-01T00:00:00Z", destination: "#community?topic=" + id }] }, "GET /notifications": [] });
+  await show(<Notifications />);
+  fireEvent.press(screen.getByText("Görüntüle"));
+  expect(router.push).toHaveBeenCalledWith("/topic/" + id);
+});
+test("a chart bar opens the filtered collection and unknown spending is not zero", async () => {
+  const charts = { brand: [{ label: "Hot Wheels", count: 3 }], year: [], series: [], packaging: [], monthly: [], yearly: [] };
+  fakeBackend({ ...base, "GET /statistics": { totals: { physical_count: 3, unpriced: 3 }, spending: [], charts, series: [] } });
+  await show(<Stats />);
+  expect(screen.getByText("Henüz alış fiyatı girilmedi.")).toBeTruthy();
+  fireEvent.press(screen.getByText("Marka dağılımı"));
+  fireEvent.press(screen.getByText("Hot Wheels"));
+  const target = decodeURIComponent((router.navigate as jest.Mock).mock.calls[0][0]);
+  expect(target).toContain("/collection?f=stat=brand&value=Hot%20Wheels");
+});
+test("a fast second tap on like sends one request", async () => {
+  const api = fakeBackend(base);
+  await show(<TopicCard post={{ id: "p", title: "Konu", body: "Metin", likes: 1, created_at: "2026-01-01T00:00:00Z" }} />);
+  fireEvent.press(screen.getByText("1 beğeni"));
+  fireEvent.press(screen.getByText("1 beğeni"));
+  await settle();
+  expect(api.sent("PUT", "/community/content/p/like")).toHaveLength(1);
+});
+test("a new profile never shares the collection by default", () => {
+  expect(profileForm({})).toMatchObject({ showCollection: false, showCounts: false, showSpending: false, rankSpending: false, commentsEnabled: false });
+});

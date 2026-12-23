@@ -1,0 +1,111 @@
+import { ApiError, onSessionExpired, request, setToken } from "@/lib/api";
+import { readCallback, signInWithGoogle } from "@/lib/auth";
+import { addCollectionWithGarages, addToGarages } from "@/lib/collect";
+import { catalogParams, collectionChips, collectionStat, pickCollection } from "@/lib/filters";
+import { isPublicRoute, toRoute } from "@/lib/links";
+import { defaultInstance, parsePrice } from "@/lib/tools";
+import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
+import { fakeBackend } from "./helpers";
+
+jest.mock("expo-secure-store", () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1, setItemAsync: jest.fn(async () => undefined), getItemAsync: jest.fn(async () => null), deleteItemAsync: jest.fn(async () => undefined) }));
+jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA256: "SHA-256" }, CryptoEncoding: { BASE64: "base64" }, getRandomBytes: (n: number) => new Uint8Array(n).fill(7), digestStringAsync: jest.fn(async () => "a+b/c=") }));
+const id = "11111111-2222-3333-4444-555555555555";
+beforeEach(() => (setToken(null), onSessionExpired(null), jest.clearAllMocks()));
+
+describe("api", () => {
+  test("a read is retried, a write is sent only once", async () => {
+    const api = fakeBackend({ "GET /lists": { error: "x", status: 503 }, "POST /lists": { error: "x", status: 503 } });
+    await expect(request("/lists")).rejects.toBeInstanceOf(ApiError);
+    await expect(request("/lists", { name: "a" })).rejects.toBeInstanceOf(ApiError);
+    expect(api.sent("GET", "/lists")).toHaveLength(3);
+    expect(api.sent("POST", "/lists")).toHaveLength(1);
+    expect(api.sent("POST", "/lists")[0].headers["X-HotCollect"]).toBe("1");
+  });
+  test("only a session that was sent can expire", async () => {
+    fakeBackend({ "GET /lists": { error: "x", status: 401 } });
+    const expired = jest.fn();
+    onSessionExpired(expired);
+    await expect(request("/lists")).rejects.toMatchObject({ status: 401 });
+    expect(expired).not.toHaveBeenCalled();
+    setToken("t");
+    await expect(request("/lists")).rejects.toMatchObject({ status: 401 });
+    expect(expired).toHaveBeenCalledTimes(1);
+  });
+});
+describe("google sign-in", () => {
+  const open = WebBrowser.openAuthSessionAsync as jest.Mock;
+  const state = "H".repeat(32);
+  test("a closed browser signs nobody in", async () => {
+    const api = fakeBackend({});
+    open.mockResolvedValue({ type: "cancel" });
+    expect(await signInWithGoogle()).toBe(false);
+    expect(api.calls).toHaveLength(0);
+  });
+  test("the one-time code is exchanged with the verifier and the token goes to secure storage", async () => {
+    const api = fakeBackend({ "POST /auth/mobile/token": { token: "session" } });
+    open.mockResolvedValue({ type: "success", url: `hotcollect://auth?code=one&state=${state}` });
+    expect(await signInWithGoogle()).toBe(true);
+    expect(open.mock.calls[0][0]).toContain("/auth/mobile?state=" + state + "&code_challenge=a-b_c");
+    expect(api.calls[0].body).toEqual({ code: "one", verifier: expect.stringMatching(/^[\w-]{64}$/) });
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("hotcollect.session", "session", expect.anything());
+  });
+  test("a callback of another sign-in is refused before any exchange", async () => {
+    const api = fakeBackend({});
+    open.mockResolvedValue({ type: "success", url: "hotcollect://auth?code=one&state=other" });
+    await expect(signInWithGoogle()).rejects.toThrow("Giriş doğrulanamadı");
+    expect(api.calls).toHaveLength(0);
+    expect(() => readCallback(`hotcollect://auth?error=google&state=${state}`, state)).toThrow("tamamlanamadı");
+  });
+});
+describe("collection", () => {
+  test("a failed garage share never creates the copy again", async () => {
+    let broken = true;
+    const api = fakeBackend({ "POST /collection": { id: "1" }, "POST /community/spaces/b": () => (broken ? { error: "x", status: 500 } : {}) });
+    const result = await addCollectionWithGarages({ variantId: "v", instance: defaultInstance, addCopy: false }, ["a", "b"]);
+    expect(result.failed).toEqual(["b"]);
+    broken = false;
+    expect(await addToGarages("v", result.failed)).toEqual([]);
+    expect(api.sent("POST", "/collection")).toHaveLength(1);
+    expect(api.sent("POST", "/community/spaces/a")).toHaveLength(1);
+  });
+  test("an unknown price stays unknown", () => {
+    expect(parsePrice("")).toBeNull();
+    expect(parsePrice("12,50")).toBe(12.5);
+  });
+});
+describe("filters", () => {
+  test("a statistic opens as one chip and leaves completely", () => {
+    const f = collectionStat("seriesScope", "HW Art Cars", { scopeYear: 2024, scopeSegment: null });
+    expect(f).toMatchObject({ stat: "seriesScope", scopeYear: "2024" });
+    const chips = collectionChips({ ...f, brand: "Hot Wheels" });
+    const stat = chips.find((c) => c.id !== "brand")!;
+    expect(stat.without).toEqual({ brand: "Hot Wheels" });
+  });
+  test("a collection value that contains the separator is kept whole", () => {
+    expect(collectionChips(pickCollection({ series: "A|B" })).map((c) => c.label)).toEqual(["A|B"]);
+  });
+  test("the plain catalog asks for pictures, a search does not", () => {
+    const view = { filters: {}, term: "", sort: "random", seed: "s", page: 1, pageSize: 30 };
+    expect(catalogParams(view)).toMatchObject({ withImage: true, seed: "s" });
+    expect(catalogParams({ ...view, term: "camaro" })).not.toHaveProperty("withImage");
+  });
+});
+describe("links", () => {
+  test.each([
+    ["https://example.com/u/ali", "/u/ali"],
+    [`/garaj/${id}`, `/garaj/${id}`],
+    [`/u/ali?list=${id}`, `/u/ali?list=${id}`],
+    [`#vehicle/${id}`, `/vehicle/${id}`],
+    [`hotcollect://vehicle/${id}`, `/vehicle/${id}`],
+    [`#community?topic=${id}`, `/topic/${id}`],
+    ["#community-moderation", "/admin/moderation"],
+    ["#vehicle/../../x", "/catalog"],
+    ["https://evil.test/unknown", "/"],
+  ])("%s", (from, to) => expect(toRoute(from)).toBe(to));
+  test("only shared pages open without an account", () => {
+    expect(["/u/ali", `/garaj/${id}`, `/topic/${id}`, "/help"].every(isPublicRoute)).toBe(true);
+    expect(["/collection", `/vehicle/${id}`, "/admin", "/settings"].some(isPublicRoute)).toBe(false);
+  });
+});
