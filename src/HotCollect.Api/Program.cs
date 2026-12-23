@@ -27,6 +27,7 @@ Directory.CreateDirectory(Path.Combine(root, "keys"));
 builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(root, "keys"))).SetApplicationName("HotCollect");
 var authenticationEnabled = builder.Configuration.GetValue<bool>("Authentication:Google:Enabled");
 var googleReady = GoogleSettings.IsConfigured(builder.Configuration);
+var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
     o.Cookie.Name = "hotcollect.session"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax;
@@ -42,7 +43,14 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
     };
     o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
+    // The mobile app sends its own session token; browsers keep using the cookie.
+    if (mvpEnabled) o.ForwardDefaultSelector = c => MobileAuth.Bearer(c) is null ? null : MobileAuth.Scheme;
 });
+if (mvpEnabled)
+{
+    builder.Services.AddSingleton<MobileAuth>();
+    auth.AddScheme<AuthenticationSchemeOptions, MobileAuthHandler>(MobileAuth.Scheme, null);
+}
 if (googleReady) auth.AddGoogle(o =>
 {
     o.ClientId = builder.Configuration["Authentication:Google:ClientId"]!; o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
@@ -59,14 +67,14 @@ if (googleReady) auth.AddGoogle(o =>
         }
         return Task.CompletedTask;
     };
-    o.Events.OnRemoteFailure = c => { c.HandleResponse(); c.Response.Redirect("/?authError=google"); return Task.CompletedTask; };
+    o.Events.OnTicketReceived = c => MobileAuth.Complete(c);
+    o.Events.OnRemoteFailure = c => { c.HandleResponse(); if (!MobileAuth.Fail(c)) c.Response.Redirect("/?authError=google"); return Task.CompletedTask; };
 });
 builder.Services.AddAuthorization();
 
 builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(50));
 builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; RequestLimits.Configure(o, builder.Configuration); o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
 builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = 14_000_000; o.AddServerHeader = false; });
-var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
 if (mvpEnabled) builder.AddMvp();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
@@ -134,6 +142,11 @@ var api = app.MapGroup("/api").RequireAuthorization();
 
 api.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
 app.Map("/api/{**path}", () => Results.NotFound());
+if (mvpEnabled)
+{
+    app.MapGet("/auth/mobile", (string? state, string? code_challenge) => googleReady ? MobileAuth.Start(state, code_challenge) : throw new AppError(503, "Google girişi henüz yapılandırılmadı."));
+    app.MapPost("/auth/mobile/token", (MobileTokenInput input, MobileAuth mobile, HttpContext ctx, CancellationToken ct) => mobile.Exchange(input, ctx, ct));
+}
 if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); }
 app.MapFallbackToFile("index.html"); app.Run();
 public partial class Program { }
