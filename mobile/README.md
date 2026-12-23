@@ -5,6 +5,7 @@ iOS ve Android uygulaması. React Native + TypeScript + Expo SDK 55 (development
 - Yapı ve kararlar: [MOBILE_ARCHITECTURE](../docs/MOBILE_ARCHITECTURE.md)
 - Özellik durumu: [MOBILE_PARITY](../docs/MOBILE_PARITY.md)
 - Test sonuçları: [MOBILE_TEST_RESULTS](../docs/MOBILE_TEST_RESULTS.md)
+- Sürüm çıkarma: [RELEASES](../docs/RELEASES.md), CI: [CI_CD](../docs/CI_CD.md)
 - Yayın hazırlığı: [MOBILE_RELEASE_CHECKLIST](../docs/MOBILE_RELEASE_CHECKLIST.md)
 
 ## Gerekenler
@@ -30,6 +31,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_API_URL` | Backend adresi. Uygulamaya gömülür, gizli değildir |
 | `APP_ENV=production` | Üretim derlemesi. Adres `https://` değilse derleme durur, düz HTTP kapanır |
 | `HOTCOLLECT_IOS_BUNDLE`, `HOTCOLLECT_ANDROID_PACKAGE` | Uygulama kimlikleri. Varsayılan `com.hotcollect.app` |
+| `HOTCOLLECT_APPLE_SIGN_IN=1` | iOS derlemesine Apple ile giriş yetkisini ekler. Ücretli Apple ekibi ister |
 | `HOTCOLLECT_LINK_HOST` | Universal Links / App Links alan adı. Boşsa kapalıdır |
 
 `EXPO_PUBLIC_` ile başlayan hiçbir değere OAuth secret, Gemini anahtarı veya DB parolası yazmayın.
@@ -47,7 +49,7 @@ Emülatörde `10.0.2.2` kullanmayın: Google bu adrese dönüş kabul etmez ve b
 Mobil giriş uçları migration 017 ile gelir. Çalışan uygulama eskiyse depo kökünde imajı yeniden oluşturun:
 
 ```bash
-docker compose up -d --build --no-deps --wait app
+docker compose up -d --build --wait app
 ```
 
 ## Çalıştırma
@@ -78,6 +80,12 @@ npm run typecheck
 
 ```bash
 npm test
+```
+
+İki platform için JS paketleme, CI ile aynı:
+
+```bash
+npx expo export --platform ios --platform android --output-dir ../artifacts/mobile-bundle
 ```
 
 Testler sahte backend ve sahte OCR kullanır. Canlı Google girişi, gerçek OCR veya Gemini sonucu sayılmaz.

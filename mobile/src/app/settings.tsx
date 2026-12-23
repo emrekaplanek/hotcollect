@@ -4,12 +4,15 @@ import { request, type Row as Data } from "@/lib/api";
 import { can, useApp, useResource } from "@/lib/state";
 import { day, statuses } from "@/lib/tools";
 import { ProfileSettings } from "@/screens/profile-settings";
+import { DeleteAccount } from "@/screens/delete-account";
 import { Disclosure } from "@/screens/saved-filters";
+import { Sessions } from "@/screens/sessions";
 import { AccountStanding } from "@/screens/standing";
 import { PointsBadge } from "@/screens/topbar";
 import { Badge, Button, confirm, opts, Panel, Resource, Row, Screen, Select, Steps, T, Tap } from "@/ui/kit";
 import type { ThemeChoice } from "@/ui/theme";
 
+const megabytes = (bytes: number) => (bytes / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 export default function Settings() {
   const { session, theme, setTheme, act, busy, revision, signOut } = useApp();
   const router = useRouter();
@@ -17,6 +20,7 @@ export default function Settings() {
   const points = useResource<Data>("/hot-points", revision);
   const history = useResource<Data>(`/hot-points/history?page=${page}`, revision);
   const photos = useResource<Data[]>("/my-photos", revision);
+  const storage = useResource<Data>("/photo-storage", revision);
   const links = ([
     ["/garage-settings", "Garaj ayarları", true], ["/community", "Topluluk", true], ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")], ["/lists", "Listelerim", true], ["/stats", "İstatistikler", true],
     ["/requests", "Doğrulama Taleplerim", true], ["/notifications", "Bildirimler", true], ["/help", "Yardım ve Gizlilik", true], ["/admin", "Admin Paneli", !!(session?.admin || session?.moderator)],
@@ -48,7 +52,9 @@ export default function Settings() {
       </Panel>
       <Disclosure title="Garajın ve sayfalar">{links.map(([to, title]) => <Button key={to} title={title} onPress={() => router.push(to as Href)} />)}</Disclosure>
       <ProfileSettings />
+      <Sessions />
       <T kind="h2">Fotoğraflarım ve paylaşım izinlerim</T>
+      {Number(storage.data?.limit) > 0 ? <T kind="muted">Fotoğraf alanın: {megabytes(storage.data!.used)} / {megabytes(storage.data!.limit)} MB dolu. Yayımlanan katalog fotoğrafların bu alana sayılmaz.</T> : null}
       <Resource state={photos} rows={1}>
         {(rows) => rows.length ? rows.map((p) => (
           <Panel key={p.id}>
@@ -66,6 +72,7 @@ export default function Settings() {
         <T>Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller onayınla Google Gemini’ye gönderilir. Katalog katkılarını yönetici inceler.</T>
         <T>{session?.mock ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez." : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}</T>
         <Button title="Oturumu Kapat" disabled={busy} onPress={() => confirm("Oturumu kapat", "Bu cihazdaki oturumun kapatılsın mı?", "Oturumu kapat", () => void signOut())} />
+        <DeleteAccount />
       </Panel>
     </Screen>
   );

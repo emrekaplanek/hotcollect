@@ -1,5 +1,5 @@
 import { ApiError, onSessionExpired, request, setToken } from "@/lib/api";
-import { readCallback, signInWithGoogle } from "@/lib/auth";
+import { apple, readCallback, signInWithApple, signInWithGoogle } from "@/lib/auth";
 import { addCollectionWithGarages, addToGarages } from "@/lib/collect";
 import { catalogParams, collectionChips, collectionStat, pickCollection } from "@/lib/filters";
 import { isPublicRoute, toRoute } from "@/lib/links";
@@ -9,6 +9,12 @@ import * as WebBrowser from "expo-web-browser";
 import { fakeBackend } from "./helpers";
 
 jest.mock("expo-secure-store", () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1, setItemAsync: jest.fn(async () => undefined), getItemAsync: jest.fn(async () => null), deleteItemAsync: jest.fn(async () => undefined) }));
+const mockApple = { native: true, signIn: jest.fn() };
+jest.mock("expo", () => {
+  const actual = jest.requireActual("expo");
+  return { ...actual, requireOptionalNativeModule: (name: string) => (name === "ExpoAppleAuthentication" ? (mockApple.native ? {} : null) : actual.requireOptionalNativeModule(name)) };
+});
+jest.mock("expo-apple-authentication", () => ({ AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 }, signInAsync: (options: unknown) => mockApple.signIn(options) }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA256: "SHA-256" }, CryptoEncoding: { BASE64: "base64" }, getRandomBytes: (n: number) => new Uint8Array(n).fill(7), digestStringAsync: jest.fn(async () => "a+b/c=") }));
 const id = "11111111-2222-3333-4444-555555555555";
@@ -32,6 +38,26 @@ describe("api", () => {
     setToken("t");
     await expect(request("/lists")).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledTimes(1);
+  });
+});
+describe("apple sign-in", () => {
+  test("the code goes to the server with the raw nonce; Apple sees only its hash", async () => {
+    const api = fakeBackend({ "POST /auth/mobile/apple": { token: "session" } });
+    mockApple.signIn.mockResolvedValue({ user: "ignored", identityToken: "ignored", authorizationCode: "one", fullName: { givenName: "Ada", familyName: null } });
+    expect(await signInWithApple()).toBe(true);
+    expect(mockApple.signIn.mock.calls[0][0].nonce).toBe("a+b/c=");
+    expect(api.calls[0].body).toEqual({ code: "one", nonce: expect.stringMatching(/^[\w-]{43}$/), name: "Ada" });
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("hotcollect.session", "session", expect.anything());
+  });
+  test("cancelling signs nobody in, and a build without the module says so", async () => {
+    const api = fakeBackend({});
+    mockApple.signIn.mockRejectedValue(Object.assign(new Error("x"), { code: "ERR_REQUEST_CANCELED" }));
+    expect(await signInWithApple()).toBe(false);
+    mockApple.native = false;
+    expect(apple()).toBeNull();
+    await expect(signInWithApple()).rejects.toThrow("kullanılamıyor");
+    mockApple.native = true;
+    expect(api.calls).toHaveLength(0);
   });
 });
 describe("google sign-in", () => {
@@ -108,4 +134,21 @@ describe("links", () => {
     expect(["/u/ali", `/garaj/${id}`, `/topic/${id}`, "/help"].every(isPublicRoute)).toBe(true);
     expect(["/collection", `/vehicle/${id}`, "/admin", "/settings"].some(isPublicRoute)).toBe(false);
   });
+});
+
+test("a link opened while signed out is kept until sign-in and used once", () => {
+  const { redirectSystemPath } = require("@/app/+native-intent") as typeof import("@/app/+native-intent");
+  const { pending, takePending } = require("@/lib/pending") as typeof import("@/lib/pending");
+  pending.signedIn = false;
+  expect(redirectSystemPath({ path: "hotcollect://admin-users", initial: false })).toBe("/welcome");
+  expect(takePending("/welcome")).toBe("/admin/users");
+  expect(takePending("/welcome")).toBeNull();
+  // On a cold start the router opens the screen itself, so it is not opened twice.
+  expect(redirectSystemPath({ path: "hotcollect://admin-users", initial: true })).toBe("/admin/users");
+  expect(takePending("/admin/users")).toBeNull();
+  // The sign-in answer never replaces the stored target.
+  redirectSystemPath({ path: "hotcollect://lists", initial: false });
+  expect(redirectSystemPath({ path: "hotcollect://auth?code=x&state=y", initial: false })).toBeNull();
+  expect(pending.route).toBe("/lists");
+  pending.route = null;
 });

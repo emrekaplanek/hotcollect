@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { Shuffle, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { query, type Row as Data } from "@/lib/api";
 import { catalogParams, cleanCatalogFilters, encodeFilters, MULTI, newSeed, SEP, splitValues } from "@/lib/filters";
 import { parseQuery } from "@/lib/links";
@@ -50,14 +50,16 @@ export default function Catalog() {
   const chips = Object.entries(filters).flatMap(([key, v]) => (MULTI.includes(key) ? splitValues(v) : [v]).map((one) => ({
     id: key + one, label: chipText(one), remove: () => change(key, MULTI.includes(key) ? splitValues(v).filter((x) => x !== one).join(SEP) : ""),
   })));
+  // Large system text does not fit both controls on one line.
+  const large = useWindowDimensions().fontScale > 1.3;
   const reset = () => (setQ(""), setView((v) => ({ ...v, filters: {}, term: "", page: 1 })));
   const header = (
     <>
       <Heading title="Katalog" subtitle={`${state.data ? number(state.data.total) : "—"} çeşit · Aynı modelin renk ve jant çeşitlerini karşılaştır.`} />
       <SearchBox label="Katalogda ara" placeholder="Model, marka veya ürün kodu ara…" value={q} onChange={setQ} />
-      <Row>
-        <Button icon={SlidersHorizontal} title={chips.length ? `Filtreler (${chips.length})` : "Filtreler"} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
-        <Row style={{ flex: 1 }}>
+      <Row style={large ? { flexDirection: "column", alignItems: "stretch" } : undefined}>
+        <Button icon={SlidersHorizontal} title={chips.length ? `Filtreler (${chips.length})` : "Filtreler"} onPress={() => setDrawer(true)} style={large ? undefined : { flex: 1 }} />
+        <Row style={large ? undefined : { flex: 1 }}>
           <SortSelect value={view.sort} onChange={(sort) => setView((v) => ({ ...v, sort, page: 1 }))} />
           {view.sort === "random" ? <IconButton icon={Shuffle} label="Yeniden karıştır" onPress={() => setView((v) => ({ ...v, seed: newSeed(), page: 1 }))} /> : null}
         </Row>

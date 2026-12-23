@@ -9,32 +9,38 @@
 
 `Not Started`, `In Progress`, `Implemented` (kod var, o platformda uçtan uca doğrulanmadı), `Verified` (o platformda çalışırken doğrulandı), `Blocked` (nedeni yazılı), `Not Applicable` (gerekçesi yazılı).
 
-Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz.
+Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz. `Verified`, iOS simülatöründe veya Android öykünücüsünde, sentetik hesapla ve test veritabanıyla görüldü demektir; gerçek cihaz denemesi değildir.
+
+Son durum (2026-12-23): 150 satır. 147'sinin kodu iki platformda da var, 3'ü `Not Applicable`. iOS'ta 21, Android'de 14 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
 
 
 ## 0. Oturum, hesap ve uygulama kabuğu
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| AUTH-01 | Google ile giriş | LandingPage, `/auth/google` | `/auth/google`, yeni `/auth/mobile*` | Ziyaretçi | Giriş ekranı, sistem tarayıcısı | Implemented | Implemented | MobileAuthTests, lib.test | Google hesabı ile elle doğrulama |
+| AUTH-01 | Google ile giriş | LandingPage, `/auth/google` | `/auth/google`, yeni `/auth/mobile*` | Ziyaretçi | Giriş ekranı, sistem tarayıcısı | Verified | Implemented | MobileAuthTests, lib.test | Sentetik Google ile doğrulandı, gerçek Google hesabı denenmedi. Android'de tarayıcı sayfası geçilmedi |
 | AUTH-02 | Her girişte hesap seçici | `Prompt=select_account` | `/auth/google` | Ziyaretçi | Giriş ekranı | Implemented | Implemented | GoogleSettingsTests | AUTH-01 |
-| AUTH-03 | Giriş iptali ve hata durumu | `/?authError=google` | `/auth/mobile` | Ziyaretçi | Giriş ekranı hata/iptal mesajı | Implemented | Implemented | MobileAuthTests, lib.test | - |
-| AUTH-04 | Girişten sonra hedefe dönüş | `returnUrl` | istemci | Ziyaretçi | Saklanan hedef rota | Implemented | Implemented | - | - |
-| AUTH-05 | Oturum süresi, 401 ve güvenli çıkış | App.jsx, AccountMenu | `/session`, `/logout` | Kullanıcı | Oturum sağlayıcı | Implemented | Implemented | MobileAuthTests, lib.test | AUTH-01 |
+| AUTH-03 | Giriş iptali ve hata durumu | `/?authError=google` | `/auth/mobile` | Ziyaretçi | Giriş ekranı hata/iptal mesajı | Implemented | Verified | MobileAuthTests, lib.test | - |
+| AUTH-04 | Girişten sonra hedefe dönüş | `returnUrl` | istemci | Ziyaretçi | Saklanan hedef rota | Verified | Verified | lib.test | - |
+| AUTH-05 | Oturum süresi, 401 ve güvenli çıkış | App.jsx, AccountMenu | `/session`, `/logout` | Kullanıcı | Oturum sağlayıcı | Verified | Implemented | MobileAuthTests, lib.test | AUTH-01 |
 | AUTH-06 | Oturum bağlantı hatası ve yeniden deneme | App.jsx session error | `/session` | Hepsi | Kapı ekranı | Implemented | Implemented | - | - |
-| AUTH-07 | İlk girişte kullanıcı adı | UsernameSetup | PUT `/community/mine/username` | Kullanıcı | Kullanıcı adı ekranı | Implemented | Implemented | flows.test | - |
+| AUTH-07 | İlk girişte kullanıcı adı | UsernameSetup | PUT `/community/mine/username` | Kullanıcı | Kullanıcı adı ekranı | Verified | Implemented | flows.test | - |
 | AUTH-08 | Kısıtlı hesap ekranı | RestrictedAccount | GET `/access/status` | Aktif olmayan | Hesap durumu ekranı | Implemented | Implemented | flows.test | - |
 | AUTH-09 | Hesap itirazı gönderme, geçmiş ve sonuç | AccountAppeal | POST `/access/appeals` | Aktif olmayan, topluluk kısıtlı | Hesap durumu ekranı | Implemented | Implemented | flows.test | - |
 | AUTH-10 | Hesap durumunu yenileme, kabul sonrası erişim | AccountStatusRefresh | `/session`, `/access/status` | Aktif olmayan | Hesap durumu ekranı | Implemented | Implemented | flows.test (sahte backend) | - |
 | AUTH-11 | Uyarılar ve topluluk kısıtı bilgisi | AccountStanding | `/access/status` | Kullanıcı | Ayarlarım | Implemented | Implemented | - | - |
 | AUTH-12 | Yerel geliştirme profilleri | Profile.jsx | POST `/development-login/{id}` | Development ve doğrulanmış yönetici | Yok | Not Applicable | Not Applicable | - | yalnız yerel web geliştirme aracı, cookie şemasına bağlı. Üretimde yok |
-| APP-01 | Ana gezinme (Ana sayfa, Katalog, Araç Ara, Koleksiyon, Topluluk) | App.jsx | - | Kullanıcı | Alt sekmeler | Implemented | Implemented | - | - |
-| APP-02 | Diğer menüsü ve yetkiye bağlı yönetim girişi | App.jsx, AccountMenu | `/session` permissions | Kullanıcı | Diğer ekranı | Implemented | Implemented | - | - |
+| AUTH-13 | Açık oturumları görme, uzaktan kapatma | Sessions.jsx (Ayarlarım) | GET `/sessions`, DELETE `/sessions/{id}`, POST `/sessions/revoke-others` | Kullanıcı | Ayarlarım | Verified | Implemented | HardeningTests, sessions.spec, screens.test | Android'de liste görüldü, kapatma denenmedi |
+| AUTH-14 | Fotoğraf alanı bilgisi | Profile.jsx | GET `/photo-storage` | Kullanıcı | Ayarlarım | Verified | Verified | HardeningTests | - |
+| AUTH-15 | Hesabı kalıcı silme | DeleteAccount.jsx (Ayarlarım, Hesap durumu) | POST `/account/delete` | Kullanıcı, kısıtlı hesap. Kurucu hariç | Ayarlarım, Hesap durumu | Implemented | Implemented | AccountDeletionTests, delete-account.spec, screens.test | - |
+| AUTH-16 | Apple ile giriş | Web'de yok | POST `/auth/mobile/apple` | Herkes | Karşılama | Blocked | Not Applicable | AccountDeletionTests, lib.test (sahte Apple) | Apple Developer hesabı gerekir. Android'de Google yeterli |
+| APP-01 | Ana gezinme (Ana sayfa, Katalog, Araç Ara, Koleksiyon, Topluluk) | App.jsx | - | Kullanıcı | Alt sekmeler | Verified | Verified | - | - |
+| APP-02 | Diğer menüsü ve yetkiye bağlı yönetim girişi | App.jsx, AccountMenu | `/session` permissions | Kullanıcı | Diğer ekranı | Verified | Verified | - | - |
 | APP-03 | Hot Point rozeti (toplam 0 ise gizli) | App.jsx | `/hot-points` | Kullanıcı | Başlık rozeti | Implemented | Implemented | - | - |
-| APP-04 | Açık, Koyu, Sistem teması | tokens.css, Profile | - | Hepsi | Tema sağlayıcı | Implemented | Implemented | - | - |
+| APP-04 | Açık, Koyu, Sistem teması | tokens.css, Profile | - | Hepsi | Tema sağlayıcı | Verified | Verified | - | - |
 | APP-05 | Bildirim (toast), işlem kilidi ve hata mesajı | App.jsx `act` | - | Hepsi | `useAct` | Implemented | Implemented | screens.test (çift dokunma) | - |
 | APP-06 | Hesap değişince kullanıcıya özel önbelleği temizleme | App.jsx | - | Kullanıcı | Oturum sağlayıcı | Implemented | Implemented | - | - |
-| APP-07 | Oturumsuz tanıtım ekranı | LandingPage.jsx | - | Ziyaretçi | Karşılama ekranı | Implemented | Implemented | - | - |
+| APP-07 | Oturumsuz tanıtım ekranı | LandingPage.jsx | - | Ziyaretçi | Karşılama ekranı | Verified | Verified | - | - |
 | APP-08 | Bakım: tarayıcı kısayolları, sekmede aç, hash rotaları | App.jsx | - | - | Yok | Not Applicable | Not Applicable | - | tarayıcıya özgü. Native geri hareketi ve derin bağlantı karşılar |
 
 ## A. Ana sayfa
@@ -54,7 +60,7 @@ Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| CAT-01 | Arama (300 ms gecikme) | Catalog | GET `/catalog?q=` | Kullanıcı | Katalog | Implemented | Implemented | - | - |
+| CAT-01 | Arama (300 ms gecikme) | Catalog | GET `/catalog?q=` | Kullanıcı | Katalog | Implemented | Verified | - | - |
 | CAT-02 | Çoklu filtreler (marka, yıl, seri, renk, tip, nadirlik) | Catalog | `/catalog`, `/catalog/facets` | Kullanıcı | Filtre sayfası | Implemented | Implemented | lib.test (etiketler) | - |
 | CAT-03 | Model, sahiplik ve istek listesi filtreleri | Catalog | `/catalog` | Kullanıcı | Filtre sayfası | Implemented | Implemented | - | - |
 | CAT-04 | Filtre etiketleri, tek tek ve toplu temizleme | Catalog | - | Kullanıcı | Katalog | Implemented | Implemented | lib.test | - |
@@ -63,13 +69,13 @@ Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified
 | CAT-07 | Kayıtlı filtreler: kaydet, uygula, sil | SavedFilters | yerel depo | Kullanıcı | Filtre sayfası | Implemented | Implemented | - | - |
 | CAT-08 | Aynı SKU'lu varyantları ayrı gösterme | Catalog | `variant_id` | Kullanıcı | Katalog, tarama | Implemented | Implemented | flows.test (koleksiyonda) | - |
 | CAT-09 | Boş, hata ve yükleniyor durumları | Resource, Skeleton | - | Kullanıcı | Ortak bileşen | Implemented | Implemented | - | - |
-| CAT-10 | Araç görseli: onaylı fotoğraf, yerel görsel, temsili görsel | VehicleImage | `/photos/{id}`, `/local-images/*`, `/community/photos/{id}` | Kullanıcı, ziyaretçi | VehicleImage | Implemented | Implemented | - | - |
+| CAT-10 | Araç görseli: onaylı fotoğraf, yerel görsel, temsili görsel | VehicleImage | `/photos/{id}`, `/local-images/*`, `/community/photos/{id}` | Kullanıcı, ziyaretçi | VehicleImage | Verified | Implemented | - | - |
 | CAT-11 | Karşılaştırma tepsisi (en çok 4) ve tablo | Compare | `/catalog/{id}` | Kullanıcı | Karşılaştır | Implemented | Implemented | - | - |
-| DET-01 | Araç bilgileri, bilinmeyen/boş/eksik ayrımı | Detail | GET `/catalog/{id}` | Kullanıcı | Araç detayı | Implemented | Implemented | - | - |
-| DET-02 | Galeri ve tam ekran görsel | VehicleGallery | `/local-images/gallery/{id}` | Kullanıcı | Araç detayı | Implemented | Implemented | - | - |
-| DET-03 | Koleksiyona ekleme ve yeni kopya | Detail, AddModal | POST `/collection` | Kullanıcı | Ekleme sayfası | Implemented | Implemented | lib.test | - |
-| DET-04 | Eklerken garajlara da ekleme, kısmi hata | GarageQuickPick, addCollectionWithGarages | POST `/community/spaces/{id}/members` | Kullanıcı | Ekleme sayfası | Implemented | Implemented | lib.test | - |
-| DET-05 | Listeye ekleme | Detail | POST `/lists/{id}/items` | Kullanıcı | Liste seçimi | Implemented | Implemented | - | - |
+| DET-01 | Araç bilgileri, bilinmeyen/boş/eksik ayrımı | Detail | GET `/catalog/{id}` | Kullanıcı | Araç detayı | Verified | Verified | - | - |
+| DET-02 | Galeri ve tam ekran görsel | VehicleGallery | `/local-images/gallery/{id}` | Kullanıcı | Araç detayı | Verified | Implemented | - | - |
+| DET-03 | Koleksiyona ekleme ve yeni kopya | Detail, AddModal | POST `/collection` | Kullanıcı | Ekleme sayfası | Verified | Verified | lib.test | - |
+| DET-04 | Eklerken garajlara da ekleme, kısmi hata | GarageQuickPick, addCollectionWithGarages | POST `/community/spaces/{id}/members` | Kullanıcı | Ekleme sayfası | Implemented | Verified | lib.test | - |
+| DET-05 | Listeye ekleme | Detail | POST `/lists/{id}/items` | Kullanıcı | Liste seçimi | Verified | Implemented | - | - |
 | DET-06 | Bilgi düzeltme önerisi | CatalogChangeRequest | POST `/catalog/{id}/change-requests` | Kullanıcı | Düzeltme sayfası | Implemented | Implemented | - | - |
 | DET-07 | Katalog fotoğrafını şikâyet etme | Detail | POST `/photos/{id}/reports` | Kullanıcı | Şikâyet sayfası | Implemented | Implemented | - | - |
 | DET-08 | Araçtan topluluk paylaşımı | PostComposer | POST `/community/content` | Kullanıcı | Paylaşım sayfası | Implemented | Implemented | - | - |
@@ -113,8 +119,8 @@ Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| STA-01 | KPI kartları ve açıklamaları | Stats, kpiInfo | GET `/statistics` | Kullanıcı | İstatistikler | Implemented | Implemented | - | - |
-| STA-02 | Para birimine göre harcama ve fiyatsız kopyalar | Stats | `/statistics` | Kullanıcı | İstatistikler | Implemented | Implemented | screens.test | - |
+| STA-01 | KPI kartları ve açıklamaları | Stats, kpiInfo | GET `/statistics` | Kullanıcı | İstatistikler | Verified | Implemented | - | - |
+| STA-02 | Para birimine göre harcama ve fiyatsız kopyalar | Stats | `/statistics` | Kullanıcı | İstatistikler | Verified | Implemented | screens.test | - |
 | STA-03 | Altı grafik | Stats | `/statistics` | Kullanıcı | İstatistikler | Implemented | Implemented | - | - |
 | STA-04 | Karttan ve grafikten filtreli koleksiyona geçiş, geri temizleme | collectionHref | `/collection?stat=` | Kullanıcı | İstatistikler, Koleksiyon | Implemented | Implemented | lib.test, screens.test | - |
 | STA-05 | Seri tablosu: sahip olunan ve eksik araçlar | Stats | `stat=seriesScope`, seri uçları | Kullanıcı | İstatistikler | Implemented | Implemented | lib.test | - |
@@ -123,15 +129,15 @@ Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| SCN-01 | Kartonetli ve kartonetsiz yöntem seçimi | ScanMethod | - | Kullanıcı | Araç Ara | Implemented | Implemented | - | - |
-| SCN-02 | Kamera, galeri, kamera değiştirme, fener | CameraModal | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | Gerçek cihaz gerekir |
+| SCN-01 | Kartonetli ve kartonetsiz yöntem seçimi | ScanMethod | - | Kullanıcı | Araç Ara | Verified | Verified | - | - |
+| SCN-02 | Kamera, galeri, kamera değiştirme, fener | CameraModal | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | iOS simülatöründe kamera yok. Android öykünücüsünde çekim denendi, fener ve kamera değiştirme gerçek cihaz ister |
 | SCN-03 | Rehber çizgileri ve bilgi ekranı; temiz fotoğraf | Scan, ScanArtwork | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | - |
 | SCN-04 | Kamera izni reddinde galeri | Scan | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | Gerçek cihaz gerekir |
 | SCN-05 | Döndürme ve ortadan kırpma | ImageEditor | - | Kullanıcı | Fotoğraf düzenleme | Implemented | Implemented | - | - |
 | SCN-06 | Düşük çözünürlük ve ışık uyarısı | lib.js | - | Kullanıcı | Fotoğraf düzenleme | Implemented | Implemented | - | - |
-| SCN-07 | Cihaz içi OCR (etiket alanı, sonra tam fotoğraf, 60 sn sınır) | ocr/carded | yok | Kullanıcı | Kartonetli tarama | Implemented | Implemented | card-text.test, carded-scan.test (OCR sahte) | Yerel OCR modülü |
+| SCN-07 | Cihaz içi OCR (etiket alanı, sonra tam fotoğraf, 60 sn sınır) | ocr/carded | yok | Kullanıcı | Kartonetli tarama | Verified | Verified | card-text.test, carded-scan.test (OCR sahte) | Yerel OCR modülü |
 | SCN-08 | SKU, tam ad, ön ek, bulanık arama sırası | CardedScan | `/catalog?ocr*` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test (kod sorgusu) | - |
-| SCN-09 | OCR eşleşirse 0 yükleme ve 0 Gemini çağrısı | CardedScan | - | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test | - |
+| SCN-09 | OCR eşleşirse 0 yükleme ve 0 Gemini çağrısı | CardedScan | - | Kullanıcı | Kartonetli tarama | Verified | Verified | carded-scan.test | - |
 | SCN-10 | İzinli tek Gemini denemesi, izin yoksa gönderim yok | CardedScan | POST `/recognitions` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test | Canlı Gemini çağrısı yapılmadı |
 | SCN-11 | Elle ara, atla, fotoğrafı değiştir, yeniden tara | CardedScan | `/catalog?q=` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | - | - |
 | SCN-12 | Kota (429), bağlantı ve zaman aşımı durumları | CardedScan | - | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test (429, katalog hatası) | - |
@@ -159,7 +165,7 @@ Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified
 | COM-05 | Konular, kategori süzgeci | Forum | `/community/content`, `/community/categories` | Hepsi | Topluluk | Implemented | Implemented | - | - |
 | COM-06 | Konu ve yanıtlar, yanıt yazma | Forum | `parent=`, POST `/community/content` | Hepsi okur, kullanıcı yazar | Konu ekranı | Implemented | Implemented | - | - |
 | COM-07 | Paylaşım oluşturma, tür, kategori, fotoğraf ve izin | PostComposer | POST `/community/content` | Kullanıcı | Paylaşım sayfası | Implemented | Implemented | - | - |
-| COM-08 | Beğenme ve geri alma | TopicCard | PUT `/community/content/{id}/like` | Kullanıcı | Paylaşım kartı | Implemented | Implemented | screens.test | - |
+| COM-08 | Beğenme ve geri alma | TopicCard | PUT `/community/content/{id}/like` | Kullanıcı | Paylaşım kartı | Verified | Implemented | screens.test | - |
 | COM-09 | İçerik şikâyeti | Forum | POST `/community/content/{id}/reports` | Kullanıcı | Şikâyet sayfası | Implemented | Implemented | - | - |
 | COM-10 | Kendi paylaşımını düzenleme, fotoğrafını kaldırma, silme | MyContent | PUT/DELETE `/community/content/{id}` | Sahip | Profil / Paylaşımlar | Implemented | Implemented | - | - |
 | COM-11 | Moderasyon kararına itiraz | MyContent | POST `/community/content/{id}/appeals` | Sahip | Profil / Paylaşımlar | Implemented | Implemented | - | - |

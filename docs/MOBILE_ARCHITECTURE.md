@@ -56,4 +56,7 @@ GET 20 sn, yazma 75 sn. Yalnız GET iki kez yeniden denenir (bağlantı hatası,
 
 - `GET /auth/mobile`, `POST /auth/mobile/token`, `Authorization: Bearer` desteği. Web çerezi akışı değişmedi.
 - Migration 017 iki tablo ekler: `mobile_auth_codes`, `mobile_sessions`. Mevcut tablo ve kayıt değişmez.
+- Migration 018 `mobile_sessions` tablosuna `id` ve `device` ekler. Uzaktan oturum kapatma bunları kullanır.
+- Migration 019 hesap silme işlevini, `apple_tokens` ve `erased_admins` tablolarını ekler. Apple kodu backend'de değiştirilir (`AppleSignIn`); `apple:<sub>` kimliği Google hesabıyla birleşmez.
+- Yalnız `Development` ortamında Google korelasyon cookie'si `SameAsRequest` ve `Lax` olur. Safari, `http://localhost` üzerinde `Secure` cookie saklamaz ve iOS simülatöründe giriş bu yüzden tamamlanmıyordu. Üretim ayarı değişmez.
 - `Mobile:CallbackUri` (varsayılan `hotcollect://auth`).

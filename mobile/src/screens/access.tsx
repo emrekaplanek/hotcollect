@@ -35,7 +35,7 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
   const restrict = can(session, "UsersRestrict");
   return (
     <Screen title={admins ? "Adminler" : "Kullanıcılar"} subtitle={admins ? "Yeni admin için Kullanıcılar ekranında doğrulanmış hesabı ara. Admin yetkilerini yalnız Kurucu Admin değiştirir." : undefined}>
-      <SearchBox label="Kullanıcı ara" placeholder="Ad, kullanıcı adı veya doğrulanmış e-posta" value={q} onChange={setQ} />
+      <SearchBox label="Kullanıcı ara" placeholder="Ad, kullanıcı adı veya e-posta" value={q} onChange={setQ} />
       <Disclosure title="Filtreler">
         <Select label="Hesap durumu" options={[all, ...opts(Object.entries(accountLabels))]} value={f.status} onChange={(status) => change({ status })} />
         <Select label="Rol" options={[all, ...opts(Object.entries(roleLabels))]} value={f.role} onChange={(role) => change({ role })} />

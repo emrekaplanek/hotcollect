@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
+import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 import { call, setToken } from "./api";
 import { API_URL } from "./config";
 
@@ -51,7 +53,36 @@ export async function signInWithGoogle(): Promise<boolean> {
   if (result.type !== "success") return false;
   const code = readCallback(result.url, state);
   const { token } = await call<{ token: string }>("/auth/mobile/token", { code, verifier });
+  await keep(token);
+  return true;
+}
+async function keep(token: string) {
   await SecureStore.setItemAsync(KEY, token, options);
   setToken(token);
+}
+
+/** Null on Android and in builds made without the module; importing it there would stop the app. */
+export const apple = (): typeof import("expo-apple-authentication") | null =>
+  Platform.OS === "ios" && requireOptionalNativeModule("ExpoAppleAuthentication") ? require("expo-apple-authentication") : null;
+
+/** Sign in with Apple. The server exchanges the one-time code itself; the app never decides who the person is. */
+export async function signInWithApple(): Promise<boolean> {
+  const module = apple();
+  if (!module) throw new Error("Apple ile giriş bu cihazda kullanılamıyor.");
+  const nonce = random(43);
+  let credential;
+  try {
+    credential = await module.signInAsync({
+      requestedScopes: [module.AppleAuthenticationScope.FULL_NAME, module.AppleAuthenticationScope.EMAIL],
+      nonce: await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce),
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === "ERR_REQUEST_CANCELED") return false;
+    throw new Error("Apple girişi tamamlanamadı. Tekrar deneyebilirsin.");
+  }
+  if (!credential.authorizationCode) throw new Error("Apple girişi tamamlanamadı. Tekrar deneyebilirsin.");
+  const name = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(" ");
+  const { token } = await call<{ token: string }>("/auth/mobile/apple", { code: credential.authorizationCode, nonce, name });
+  await keep(token);
   return true;
 }

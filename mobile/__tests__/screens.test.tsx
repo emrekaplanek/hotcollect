@@ -5,7 +5,9 @@ import AdminHome from "@/app/admin/index";
 import Notifications from "@/app/notifications";
 import Stats from "@/app/stats";
 import { AccessScreen } from "@/screens/access";
+import { DeleteAccount } from "@/screens/delete-account";
 import { profileForm } from "@/screens/profile-settings";
+import { Sessions } from "@/screens/sessions";
 import { TopicCard } from "@/screens/social";
 import { base, fakeBackend, member, show } from "./helpers";
 
@@ -55,6 +57,30 @@ test("a fast second tap on like sends one request", async () => {
   await settle();
   expect(api.sent("PUT", "/community/content/p/like")).toHaveLength(1);
 });
+test("another session can be closed, the current one cannot", async () => {
+  const at = { created_at: "2026-01-01T00:00:00Z", last_used_at: "2026-01-02T00:00:00Z" };
+  const api = fakeBackend({ ...base, "GET /sessions": [{ id: "own", kind: "mobile", device: "iOS uygulaması", current: true, ...at }, { id: "other", kind: "web", device: "", current: false, ...at }] });
+  await show(<Sessions />);
+  expect(screen.getByText("Bu cihaz")).toBeTruthy();
+  expect(screen.getAllByText("Oturumu Sonlandır")).toHaveLength(1);
+  fireEvent.press(screen.getByLabelText("Oturumu Sonlandır: Tarayıcı"));
+  await settle();
+  expect(api.sent("DELETE", "/sessions/").map((c) => c.path)).toEqual(["/sessions/other"]);
+});
 test("a new profile never shares the collection by default", () => {
   expect(profileForm({})).toMatchObject({ showCollection: false, showCounts: false, showSpending: false, rankSpending: false, commentsEnabled: false });
+});
+test("the account is deleted only after the typed confirmation", async () => {
+  const api = fakeBackend(base);
+  await show(<DeleteAccount />);
+  fireEvent.press(screen.getByText("Hesabımı Sil"));
+  fireEvent.press(screen.getByText("Hesabımı Kalıcı Olarak Sil"));
+  fireEvent.changeText(screen.getByLabelText("Onaylamak için HESABIMI SİL yaz"), "sil");
+  fireEvent.press(screen.getByText("Hesabımı Kalıcı Olarak Sil"));
+  await settle();
+  expect(api.sent("POST", "/account/delete")).toHaveLength(0);
+  fireEvent.changeText(screen.getByLabelText("Onaylamak için HESABIMI SİL yaz"), "Hesabimi sil ");
+  fireEvent.press(screen.getByText("Hesabımı Kalıcı Olarak Sil"));
+  await settle();
+  expect(api.sent("POST", "/account/delete").map((c) => c.body)).toEqual([{ confirmation: "HESABIMI SİL" }]);
 });

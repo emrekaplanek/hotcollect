@@ -4,8 +4,13 @@ Mağaza kuralları 2026-12-23 tarihinde resmî kaynaklardan arandı. Göndermede
 
 ## Yayını engelleyenler
 
-- [ ] **Hesap silme.** Hesap oluşturulabilen uygulamalarda Apple, uygulama içinden hesap silme ister ([5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/)). Google Play ayrıca web üzerinden silme bağlantısı ister; pasife alma silme sayılmaz ([Play](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)). HotCollect web'inde de kullanıcı kendi hesabını silemez. Backend, web ve mobilde ortak karar gerekir.
-- [ ] **iOS'ta ikinci giriş yolu.** Google birincil girişse Apple, e-postayı gizleyebilen eşdeğer bir seçenek daha ister ([4.8](https://developer.apple.com/app-store/review/guidelines/)). Sign in with Apple bunu karşılar. Mevcut Google hesabına bağlama yöntemi kararlaştırılmalı; e-postaya bakarak otomatik birleştirme yapılmamalı.
+- [x] **Hesap silme.** Uygulamada ve web'de Ayarlarım → Hesabımı Sil ([Apple 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/), [Play](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)). Play formundaki web adresi için yayın alan adı gerekir: `https://<alan>/#help` nasıl silineceğini girişsiz anlatır.
+- [ ] **iOS'ta ikinci giriş yolu.** Apple ile giriş kodda var ama kapalı ([4.8](https://developer.apple.com/app-store/review/guidelines/)). Gerçek Apple ile hiç denenmedi. Açmak için:
+  - [ ] Ücretli Apple Developer üyeliği, App ID üzerinde Sign in with Apple yetkisi, Sign in with Apple anahtarı (`.p8`).
+  - [ ] Backend: `Authentication__Apple__Enabled=true`, `ClientId` (bundle kimliği), `TeamId`, `KeyId`, `PrivateKey` (`base64 -i AuthKey.p8 | tr -d '\n'`).
+  - [ ] Uygulama derlemesi: `HOTCOLLECT_APPLE_SIGN_IN=1`.
+  - [ ] Gerçek iPhone'da giriş, yeniden giriş ve hesap silme.
+  - Apple hesabı Google hesabından ayrıdır; e-postaya bakarak birleştirilmez. Web ve Android'de Apple girişi yoktur, bunun için Services ID ve HTTPS alan adı gerekir.
 - [ ] **HTTPS alan adı.** Üretim derlemesi `https://` adres ister. `AllowedHosts` ve Google `/signin-google` dönüş adresi güncellenmeli.
 - [ ] **Gizlilik politikası adresi.** [PRIVACY](PRIVACY.md) geliştirme taslağıdır.
 
@@ -14,7 +19,7 @@ Mağaza kuralları 2026-12-23 tarihinde resmî kaynaklardan arandı. Göndermede
 - [ ] `com.hotcollect.app` geçici varsayılandır. Kesin iOS bundle ve Android package kimliğini seçin, yayından sonra değişmez.
 - [ ] Apple Developer üyeliği, Team ID, App ID, dağıtım sertifikası ve provisioning profile.
 - [ ] Google Play hesabı, upload keystore ve Play App Signing. Keystore depoya girmez.
-- [ ] Sürüm ve derleme numarası (`mobile/app.config.ts`).
+- [ ] Sürüm ve derleme numarası (`mobile/package.json`, [sürümler](RELEASES.md)).
 
 ## Alan adı doğrulaması (yapılmadı)
 

@@ -17,6 +17,8 @@ export default function TabLayout() {
   return (
     <Tabs screenOptions={{
       header: () => <TopBar />, tabBarActiveTintColor: c.accentText, tabBarInactiveTintColor: c.muted, tabBarHideOnKeyboard: true,
+      // Five labels do not fit at large text sizes; screen readers still get the full names.
+      tabBarAllowFontScaling: false,
       tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line }, tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
       tabBarLabelPosition: "below-icon", sceneStyle: { backgroundColor: c.bg },
     }}>

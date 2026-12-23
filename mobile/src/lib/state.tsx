@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AccessibilityInfo, AppState, useColorScheme } from "react-native";
 import { type Colors, palettes, resolveTheme, type ThemeChoice } from "@/ui/theme";
 import { ApiError, hasToken, isAbort, onSessionExpired, request, type Row } from "./api";
-import { forgetSession, restoreSession, signInWithGoogle } from "./auth";
+import { forgetSession, restoreSession, signInWithApple, signInWithGoogle } from "./auth";
 import { pending } from "./pending";
 import { usePreference } from "./storage";
 
@@ -20,7 +20,10 @@ export type Session = {
   accountStatus?: string;
   mock?: boolean;
   google?: boolean;
+  /** Additive; an older server does not send it, so the button stays hidden. */
+  apple?: boolean;
 };
+export const DELETE_PHRASE = "HESABIMI SİL";
 /** Menu visibility only. The backend checks the current permission on every request. */
 export const can = (session: Session | null, permission: string) =>
   Boolean(session?.owner || session?.permissions?.includes(permission));
@@ -30,9 +33,11 @@ type App = {
   sessionError: string;
   loadSession: () => Promise<void>;
   signedIn: boolean;
-  signIn: () => Promise<boolean>;
+  signIn: (provider?: "google" | "apple") => Promise<boolean>;
   signingIn: boolean;
   signOut: () => Promise<void>;
+  /** Ends the local side after the server has erased the account. */
+  deleteAccount: () => Promise<boolean>;
   mine: Row | null;
   mineState: ResourceState<Row>;
   lists: Row[];
@@ -180,12 +185,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: App = useMemo(
     () => ({
       session, sessionError, loadSession, signedIn, signingIn,
-      signIn: async () => {
+      signIn: async (provider = "google") => {
         if (lock.current) return false;
         lock.current = true;
         setSigningIn(true);
         try {
-          if (!(await signInWithGoogle())) {
+          if (!(await (provider === "apple" ? signInWithApple() : signInWithGoogle()))) {
             notify("Giriş iptal edildi.");
             return false;
           }
@@ -211,6 +216,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await loadSession();
         });
       },
+      deleteAccount: async () => Boolean(await act(async () => {
+        await request("/account/delete", { confirmation: DELETE_PHRASE });
+        await forgetSession();
+        pending.route = null;
+        dropAccount();
+        await loadSession();
+      }, "Hesabın ve verilerin silindi.")),
       mine: mineState.data, mineState, lists, revision, refresh, busy, act, toast, notify,
       wish: async (item) => {
         const list = lists.find((l) => l.kind === "wishlist");

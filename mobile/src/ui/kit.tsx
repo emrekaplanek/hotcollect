@@ -210,11 +210,13 @@ export function Field({ label, hint, multiline, style, ...rest }: TextInputProps
 }
 export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   const c = useColors();
+  // Android wraps a long hint and cuts its second line.
+  const large = useWindowDimensions().fontScale > 1.3;
   return (
     <Row style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: radius.m, paddingLeft: 12, minHeight: 48 }}>
       <Search size={19} color={c.muted} />
       <TextInput
-        accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.muted} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+        accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={large ? "Ara…" : placeholder} placeholderTextColor={c.muted} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
         style={{ flex: 1, color: c.text, fontFamily: fonts.regular, fontSize: 16, paddingVertical: 11 }}
       />
       {value ? <IconButton plain icon={X} size={18} label="Aramayı temizle" onPress={() => onChange("")} /> : null}

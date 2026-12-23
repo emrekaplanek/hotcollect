@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp, useColors } from "@/lib/state";
 import { Disclosure } from "@/screens/saved-filters";
 import { Logo } from "@/screens/topbar";
+import { AppleButton } from "@/screens/apple-button";
 import { Button, IconButton, MAX_WIDTH, Panel, Row, T } from "@/ui/kit";
 import { radius } from "@/ui/theme";
 
@@ -23,7 +24,7 @@ const steps: [LucideIcon, string, string][] = [
 const faq: [string, string][] = [
   ["Aynı araçtan birden fazla varsa?", "Her çeşit koleksiyonunda yalnızca bir kez listelenir. Her fiziksel kopyanın kondisyonunu, ambalajını ve alış bilgilerini ayrı kaydedebilirsin."],
   ["Sadece kartonetli araçlar için mi?", "Kartonetli ve kartonetsiz araçlarını yönetebilirsin. Fotoğraf akışında da iki tür için ayrı seçim ve görsel çekim rehberleri bulunur."],
-  ["Bilgisayardan da kullanabilir miyim?", "Evet. HotCollect web uygulamasına aynı Google hesabınla girdiğinde aynı koleksiyonu görürsün."],
+  ["Bilgisayardan da kullanabilir miyim?", "Evet. HotCollect web uygulamasına aynı Google hesabınla girdiğinde aynı koleksiyonu görürsün. Apple ile açılan hesap ayrıdır ve şimdilik yalnız iOS uygulamasında kullanılır."],
 ];
 export default function Welcome() {
   const { session, signIn, signingIn, dark, setTheme } = useApp();
@@ -31,8 +32,11 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const Info = ({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) => <Panel><Row gap={12}><Icon size={24} color={c.accentText} /><T kind="h3" style={{ flex: 1 }}>{title}</T></Row><T kind="muted">{text}</T></Panel>;
-  const Login = () => session?.google
-    ? <Button kind="primary" title="Google ile giriş yap" loading={signingIn} onPress={() => void signIn()} />
+  const Login = () => session?.google || session?.apple
+    ? <View style={{ gap: 10 }}>
+        {session.google ? <Button kind="primary" title="Google ile giriş yap" loading={signingIn} onPress={() => void signIn()} /> : null}
+        <AppleButton />
+      </View>
     : <Panel><T kind="strong">Giriş hazırlanıyor</T><T kind="muted">Google girişi için sunucu yapılandırması tamamlanmalı.</T></Panel>;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right, gap: 18, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>

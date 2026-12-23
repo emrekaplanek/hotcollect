@@ -5,6 +5,7 @@ import { ApiError, request, type Row as Data } from "@/lib/api";
 import { useApp, useColors, useResource } from "@/lib/state";
 import { moment } from "@/lib/tools";
 import { Button, ErrorBox, Field, Panel, Resource, Screen, T } from "@/ui/kit";
+import { DeleteAccount } from "./delete-account";
 
 function AccountAppeal({ data }: { data: Data }) {
   const { act, busy, refresh } = useApp();
@@ -84,6 +85,7 @@ export function RestrictedAccount() {
         </Resource>
         <StatusRefresh />
         <Button title="Çıkış yap" disabled={busy} onPress={() => void signOut()} />
+        {state.data && state.data.account.account_status !== "Deleted" ? <DeleteAccount /> : null}
       </Screen>
     </SafeAreaView>
   );

@@ -93,9 +93,13 @@ function Screens({ signedIn }: { signedIn: boolean }) {
     previous.current = signedIn;
     pending.signedIn = signedIn;
     if (signedIn) {
-      const route = takePending();
-      // On a cold start the router has already opened the linked screen.
-      if (before === false && route) router.replace(route as Href);
+      // Signing in can mount this component again, so its earlier state cannot decide here.
+      const route = takePending(pathname);
+      if (route) {
+        // The home screen stays underneath, so the target has a way back.
+        router.replace("/");
+        router.push(route as Href);
+      }
     } else if (before === true && pending.route === "expired") {
       // The session ended by itself: come back to the same screen after signing in.
       pending.route = isPublicRoute(address.current) || address.current === "/" ? null : address.current;
