@@ -69,6 +69,7 @@ Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.
 - Android'de oturum anahtarı Keystore ile şifreli duruyor, çıkışta siliniyor. Diğer dosyalarda ve cihaz loglarında kişisel veri yok.
 - Bozuk, çok uzun veya yetkisiz 11 `hotcollect://` bağlantısı uygulamayı kapatmadı, yönetim verisi göstermedi.
 - Android yayın manifestinde yedekleme kapalı. Dışa açık bileşenler ana ekran ve yalnız sistemin çağırabildiği `ProfileInstallReceiver`. İzinler: kamera, internet, ağ durumu, titreşim, biyometri (SecureStore'dan gelir).
+- Düzeltildi: iOS, oturum anahtarını, e-postayı ve koleksiyon yanıtlarını şifresiz `Cache.db` dosyasına yazıyordu. `modules/private-network` ortak önbelleği ilk istekten önce kapatır ve eski dosyayı siler. iPhone 17 simülatöründe eski dosyanın üstüne kurulumda, girişte ve beş ekranda doğrulandı: önbellekte yanıt, anahtar veya e-posta yok.
 - Düzeltildi: iOS yayın ayarında yerel ağa şifresiz bağlantı izni kalıyordu; geliştirme istemcisinin bağlantı şeması yayın sürümüne giriyordu; kullanılmayan `expo-clipboard` dışa açık bir Android bileşeni ekliyordu. `lib.test` bu ayarları korur.
 - `npm audit`: 17 bulgu, çoğu derleme aracı. Uygulamaya giren `decode-uri-component` bozuk metinde yavaşlar, ama uygulama bu işlevi çağırmaz. Expo sürüm yükseltmesinde yeniden bakılmalı.
 

@@ -46,7 +46,7 @@ Kamera kılavuzu önizlemenin üstünde ayrı bir görünümdür, fotoğrafa gir
 
 ## Ağ ve önbellek
 
-GET 20 sn, yazma 75 sn. Yalnız GET iki kez yeniden denenir (bağlantı hatası, 502/503/504). Yazma tekrarlanmaz, çevrimdışı yazma kuyruğu yoktur. Kişisel fotoğraflar yalnız bellekte tutulur. Hesap değişince görsel önbelleği silinir.
+GET 20 sn, yazma 75 sn. Yalnız GET iki kez yeniden denenir (bağlantı hatası, 502/503/504). Yazma tekrarlanmaz, çevrimdışı yazma kuyruğu yoktur. Kişisel fotoğraflar yalnız bellekte tutulur. Hesap değişince görsel önbelleği silinir. iOS, `no-store` yanıtlarını da `Cache.db` dosyasına yazar; `modules/private-network` bu önbelleği açılışta kapatır ve eski dosyayı siler.
 
 ## Bağlantılar
 
