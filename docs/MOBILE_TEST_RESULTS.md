@@ -21,7 +21,7 @@ Tarih: 2026-12-23. Kod: `codex/monorepo-independent-pipelines` dalı.
 ## Ortam
 
 - iOS: iPhone 17 Pro ve iPhone 17 simülatörleri, iOS 26.2.
-- Android: Pixel 3a öykünücüsü, API 32. Android 16 (API 36) öykünücüsü bu bilgisayarda yük altında dondu, uygulama orada doğrulanmadı.
+- Android: Pixel 3a öykünücüsü, API 32. Android 16 (API 36) öykünücüsünde yalnız açılış, giriş, katalog ve ayarlar görüldü.
 - Sunucu: bu deponun gerçek API'si, ayrı test veritabanı, sentetik Google sağlayıcısı ve sahte Gemini. Bu yüzden giriş ve yapay zekâ sonuçları canlı doğrulama sayılmaz.
 - Test sunucusuna, SKU ile eşlenen geçici bir yerel görsel dizini verildi. Üretim verisine dokunulmadı.
 
