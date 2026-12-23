@@ -20,10 +20,10 @@ Web, backend ve mobil aynı depodadır; bağımlılıkları, testleri, sürümle
 
 ## Sözleşme değişikliği
 
-`contracts/mobile-1.0.0.json`, yayımlanan 1.0.0 uygulamasının çağırdığı adresleri ve okuduğu alanları tutar.
+`contracts/mobile-<sürüm>.json`, o sürümdeki uygulamanın çağırdığı adresleri ve okuduğu alanları tutar. Son dosya 1.1.0'dır (teknik sorun bildirimi).
 
 - API değişikliği ek olmalı: alan ekleyin, var olan alanın adını, türünü veya anlamını değiştirmeyin.
 - `MobileContractTests` eski istemcinin sabit gövdelerini yeni backend'e gönderir. Test kırılırsa dosyayı değil backend'i düzeltin.
-- Mobil yeni bir adres kullanırsa yeni sürümün dosyasını ekleyin (`contracts/mobile-1.1.0.json`) ve `mobile/__tests__/contract.test.ts` içindeki yolu güncelleyin. Eski dosyalar kalır.
+- Mobil yeni bir adres kullanırsa yeni sürümün dosyasını ekleyin (örneğin `contracts/mobile-1.2.0.json`) ve `mobile/__tests__/contract.test.ts` içindeki yolu güncelleyin. Eski dosyalar kalır.
 - Mobil, tanımadığı durum değerini ham metin olarak gösterir ve eksik alanı kapalı sayar. Örnek: eski sunucu `apple` alanını göndermez, düğme gizli kalır.
 - En düşük sürüm denetimi yoktur; şu an gereken bir durum bulunmadı.

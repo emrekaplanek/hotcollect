@@ -43,7 +43,15 @@ const historyLabels = {
   "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
 export function AdminHome() {
-  const { session } = useApp();
+  const { session, revision } = useApp();
+  const problems = useResource(
+    session.admin &&
+      (session.owner || session.permissions?.includes("ModerationReview"))
+      ? "/admin/problem-reports"
+      : "/session",
+    revision,
+  );
+  const waiting = Number(problems.data?.total) || 0;
   return (
     <>
       <h1>Admin Paneli</h1>
@@ -54,16 +62,21 @@ export function AdminHome() {
           ["admin-users", "Kullanıcılar", "UsersRead"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
+          ["admin-problems", "Teknik sorun bildirimleri", "ModerationReview"],
         ]
           .filter(
             ([route, , p]) =>
-              // Vehicle review also needs the Admin role; moderators only handle the community.
-              (route !== "admin-review" || session.admin) &&
+              // Vehicle review and problem reports also need the Admin role; moderators only handle the community.
+              (!["admin-review", "admin-problems"].includes(route) ||
+                session.admin) &&
               (session.owner || session.permissions?.includes(p)),
           )
           .map(([route, title]) => (
             <a className="panel garage-card" href={"#" + route} key={route}>
               <h2>{title}</h2>
+              {route === "admin-problems" && waiting > 0 && (
+                <p>{waiting} bekleyen bildirim</p>
+              )}
             </a>
           ))}
       </div>

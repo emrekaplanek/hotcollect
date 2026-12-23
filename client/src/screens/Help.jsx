@@ -1,5 +1,6 @@
 import React from "react";
 import GettingStarted from "./GettingStarted";
+import { ReportProblem } from "./Problems";
 export default function Help() {
   return (
     <>
@@ -55,7 +56,8 @@ export default function Help() {
         </p>
       </section>
       <section className="panel">
-        <h2>Kullanım bilgisi</h2>
+        <h2>Destek ve kullanım bilgisi</h2>
+        <ReportProblem />
         <p>
           HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri
           ve markalar ilgili hak sahiplerine aittir.

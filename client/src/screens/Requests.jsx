@@ -24,6 +24,7 @@ const auditActions = {
   "photo.correct": "Fotoğraf başka çeşide taşındı",
   "catalog.model.create": "Araç modeli oluşturuldu",
   "catalog.variant.create": "Kataloğa çeşit eklendi",
+  "problem.resolve": "Teknik sorun bildirimi sonuçlandırıldı",
   "catalog.change.review": "Bilgi düzeltme önerisi incelendi",
   "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı",
   "photo.correct.result": "Fotoğraf taşıma işlemi sonuçlandı",

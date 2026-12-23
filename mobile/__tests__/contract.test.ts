@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-import contract from "../../contracts/mobile-1.0.0.json";
+import contract from "../../contracts/mobile-1.1.0.json";
 
 /** The backend promises only what the contract lists, so a call outside it would break without any warning. */
 const files = (folder: string): string[] => readdirSync(folder).flatMap((name) => (statSync(join(folder, name)).isDirectory() ? files(join(folder, name)) : /\.tsx?$/.test(name) ? [join(folder, name)] : []));

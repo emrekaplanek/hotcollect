@@ -11,7 +11,7 @@
 
 Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz. `Verified`, iOS simülatöründe veya Android öykünücüsünde, sentetik hesapla ve test veritabanıyla görüldü demektir; gerçek cihaz denemesi değildir.
 
-Son durum (2026-12-23): 152 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 21, Android'de 27 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
+Son durum (2026-12-24): 154 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 25, Android'de 29 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
 
 
 ## 0. Oturum, hesap ve uygulama kabuğu
@@ -204,6 +204,7 @@ Son durum (2026-12-23): 152 satır, 3 satır iki platformda da `Not Applicable`.
 | NOT-02 | Topluluk bildirimleri, tümünü okundu, hedefe gitme | CommunityNotices | `/community/notices` | Kullanıcı | Bildirimler | Implemented | Implemented | screens.test | - |
 | NOT-03 | Anlık bildirim (push) | Web'de yok | - | - | Yok | Not Applicable | Not Applicable | - | istekte isteğe bağlı, web'de yok, APNs ve FCM hesabı gerekir |
 | HLP-01 | Yardım ve gizlilik | Help | - | Hepsi | Yardım | Implemented | Implemented | - | - |
+| HLP-02 | Teknik sorun bildirme | Help | POST `/problem-reports` | Kullanıcı | Yardım | Verified | Verified | ProblemReportTests, problem-reports.spec, screens.test | - |
 
 ## L. Yönetim ve moderasyon
 
@@ -221,6 +222,7 @@ Son durum (2026-12-23): 152 satır, 3 satır iki platformda da `Not Applicable`.
 | ADM-10 | Adminler ve yetki verme, kurucu koruması | AccessManagement | `/access/admins*` | AdminsRead okur, kurucu yazar | Yönetim / Adminler | Implemented | Verified | screens.test | - |
 | ADM-11 | Hesap işlem geçmişi | AccessHistory | `/access/users/{id}/history` | UsersRead | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
 | ADM-12 | Hesap itirazlarını sonuçlandırma | Appeals | `/access/appeals*` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
+| ADM-13 | Teknik sorun bildirimlerini görme ve sonuçlandırma | AdminProblems | `/admin/problem-reports*` | Admin + ModerationReview | Yönetim / Teknik sorun bildirimleri | Verified | Verified | ProblemReportTests, problem-reports.spec, screens.test | - |
 | MOD-01 | Topluluk moderasyon kuyruğu ve kararlar | CommunityModeration | `/community/moderation*` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | screens.test (menü) | - |
 | MOD-02 | Kilitleme, yeniden incelemeye alma, şikâyet geçmişi | CommunityModeration | `/community/moderation/{id}` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | - | - |
 | MOD-03 | Kategori yönetimi | CategoryEditor | PUT `/community/categories/{id}` | CommunityManage | Topluluk moderasyonu | Implemented | Implemented | - | - |

@@ -52,8 +52,11 @@ Bu yapılana kadar yalnız `hotcollect://` bağlantıları açılır.
 ## Üretim derlemesi
 
 ```bash
-APP_ENV=production EXPO_PUBLIC_API_URL=https://<alan> npx expo prebuild --clean
+export APP_ENV=production EXPO_PUBLIC_API_URL=https://<alan>
+npx expo prebuild --clean
 ```
+
+Aynı terminalde devam edin: adres derleme anında pakete yazılır, değişken tanımsızsa uygulama `localhost` adresine bağlanır.
 
 - [ ] iOS: Xcode'da `HotCollect` şeması, Archive, App Store Connect
 - [ ] Android: `./gradlew bundleRelease` ve upload imzası

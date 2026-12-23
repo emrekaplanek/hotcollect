@@ -59,6 +59,7 @@ const CommunityModeration = lazy(() =>
 const CommunityNotices = lazy(() =>
   import("./screens/Community").then((m) => ({ default: m.CommunityNotices })),
 );
+const AdminProblems = lazy(() => import("./screens/Problems"));
 const AccessManagement = lazy(() => import("./screens/AccessManagement"));
 const AdminHome = lazy(() =>
   import("./screens/AccessManagement").then((m) => ({ default: m.AdminHome })),
@@ -575,6 +576,8 @@ function AppScreens() {
                 <AdminHome />
               ) : base === "admin-review" ? (
                 <Requests admin />
+              ) : base === "admin-problems" ? (
+                <AdminProblems />
               ) : base === "admin-users" ? (
                 <AccessManagement />
               ) : base === "admin-admins" ? (

@@ -152,3 +152,22 @@ test("a link opened while signed out is kept until sign-in and used once", () =>
   expect(pending.route).toBe("/lists");
   pending.route = null;
 });
+test("a store build allows no plain HTTP, no backup and no development link", () => {
+  const load = (env: Record<string, string>) => {
+    const before = { ...process.env };
+    Object.assign(process.env, env);
+    try {
+      let config: any;
+      jest.isolateModules(() => void (config = require("../app.config").default));
+      return config;
+    } finally {
+      process.env = before;
+    }
+  };
+  const store = load({ APP_ENV: "production", EXPO_PUBLIC_API_URL: "https://api.example.com" });
+  expect(store.ios.infoPlist.NSAppTransportSecurity).toEqual({ NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: false });
+  expect(store.plugins).toContainEqual(["expo-dev-client", { addGeneratedScheme: false }]);
+  expect(store.android.allowBackup).toBe(false);
+  expect(store.android.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
+  expect(() => load({ APP_ENV: "production", EXPO_PUBLIC_API_URL: "http://api.example.com" })).toThrow("https://");
+});

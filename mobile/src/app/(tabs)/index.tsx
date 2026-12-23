@@ -29,8 +29,8 @@ export default function Home() {
         <T kind="h2">Fotoğrafla araç ara</T>
         <T>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</T>
         <Row gap={12}>
-          <Image accessibilityIgnoresInvertColors source={require("@assets/scan-carded.jpg")} style={{ flex: 1, height: 130, borderRadius: radius.m }} resizeMode="cover" />
-          <Image accessibilityIgnoresInvertColors source={require("@assets/scan-loose.jpg")} style={{ flex: 1, height: 130, borderRadius: radius.m }} resizeMode="cover" />
+          <Image accessibilityIgnoresInvertColors source={require("@assets/scan-carded.jpg")} style={{ flex: 1, height: 150, borderRadius: radius.m, backgroundColor: "#000" }} resizeMode="contain" />
+          <Image accessibilityIgnoresInvertColors source={require("@assets/scan-loose.jpg")} style={{ flex: 1, height: 150, borderRadius: radius.m, backgroundColor: "#000" }} resizeMode="contain" />
         </Row>
         <Button kind="primary" icon={Camera} title="Aracını Tara" onPress={() => router.navigate("/scan")} />
       </Panel>

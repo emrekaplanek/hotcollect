@@ -216,7 +216,7 @@ export function PhotoReports() {
 }
 const auditActions: Record<string, string> = {
   "verification.review": "Doğrulama talebi incelendi", "photo.review": "Fotoğraf katkısı incelendi", "photo.remove": "Fotoğraf kaldırıldı", "photo.correct": "Fotoğraf başka çeşide taşındı", "catalog.model.create": "Araç modeli oluşturuldu",
-  "catalog.variant.create": "Kataloğa çeşit eklendi", "catalog.change.review": "Bilgi düzeltme önerisi incelendi", "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı", "photo.correct.result": "Fotoğraf taşıma işlemi sonuçlandı",
+  "catalog.variant.create": "Kataloğa çeşit eklendi", "catalog.change.review": "Bilgi düzeltme önerisi incelendi", "problem.resolve": "Teknik sorun bildirimi sonuçlandırıldı", "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı", "photo.correct.result": "Fotoğraf taşıma işlemi sonuçlandı",
 };
 export function AuditLog() {
   const { revision } = useApp();

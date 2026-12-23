@@ -127,6 +127,12 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 - `PUT /api/v1/instances/bulk`: `{ "instances": [{"id":"uuid","version":1}], "condition": "Good", "packaging": null }`. 1–200 farklı fiziksel kopya; null alan korunur. En az bir alan gerekir. Mevcut kondisyon/ambalaj enumları geçerlidir. Sabit sırada satır kilitleri, ownership ve optimistic version kontrolü; herhangi bir kopya bulunamaz/değişmişse tüm işlem rollback (404/409). Diğer kopya alanlarına dokunulmaz.
 - `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
 
+### Teknik sorun bildirimi
+
+- `POST /problem-reports` body `{message,client?:"web"|"ios"|"android",appVersion?}`. Oturum gerekir. Metin 10–2000 karakterdir. Hesap başına saatte en çok 5 bildirim alınır, fazlası 429 döner. Yanıt `{id,status}`.
+- `GET /admin/problem-reports?status=Open|Resolved&page=1`: Admin rolü ve ModerationReview. `{items,total,page,pageSize}`. Kullanıcının adı döner, kimliği ve e-postası dönmez.
+- `PUT /admin/problem-reports/{id}` body `{resolution?}` (en çok 1000 karakter). Bildirimi sonuçlandırır ve kullanıcıya bildirim gönderir. İkinci karar 409 döner. İşlem geçmişine yalnız durum ve yönetici yanıtı yazılır.
+
 ## Topluluk ve kullanıcı yönetimi
 
 Anonim: `GET /community/explore?q=&sort=popular|week|month|new|fresh|size|rare|spending&currency=TRY&page=1`, `/community/address/{u|garaj}/{address}`, `/community/garages/{publicId}`, `/community/garages/{publicId}/vehicles?q=&page=1&list={uuid}`, `/community/compare?a={uuid}&b={uuid}&mode=common|onlyA|onlyB&page=1`, `/community/categories`, `/community/content?garage=&parent=&category=&page=1`, `/community/photos/{approvedPhotoId}`. Tüm yollar `/api/v1` altındadır. Özel profil/listeler 404 döner; public fotoğraf aktif izin gerektirir.

@@ -116,6 +116,8 @@ public sealed class AccountDeletionTests
             INSERT INTO hotcollect.verifications(id,user_id,analysis_id) VALUES(@request,@u,@analysis);
             INSERT INTO hotcollect.verification_history(id,request_id,actor,status,notes) VALUES(gen_random_uuid(),@request,@u,'Pending','');
             INSERT INTO hotcollect.ai_usage(id,user_id) VALUES(gen_random_uuid(),@u);
+            INSERT INTO hotcollect.problem_reports(id,user_id,message,client) VALUES(gen_random_uuid(),@u,'Sentetik sorun','web');
+            INSERT INTO hotcollect.problem_reports(id,user_id,message,client,status,reviewed_by) SELECT gen_random_uuid(),id,'Sentetik sorun','web','Resolved',@u FROM hotcollect.users WHERE public_id=@other;
             """, ("u", user), ("item", item), ("photo", photo), ("topic", topic), ("reply", reply), ("other", otherId), ("analysis", analysis), ("request", request));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await app.PostAsJsonAsync("/api/v1/account/delete", new { confirmation = "sil" })).StatusCode);

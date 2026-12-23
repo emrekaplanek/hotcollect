@@ -28,8 +28,8 @@ const config: ExpoConfig = {
     infoPlist: {
       CFBundleDevelopmentRegion: "tr",
       ITSAppUsesNonExemptEncryption: false,
-      // Plain HTTP is allowed only for local addresses during development.
-      ...(production ? {} : { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } }),
+      // Plain HTTP is allowed only for local addresses during development. Expo's template allows it unless it is set here.
+      NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: !production },
     },
   },
   android: {
@@ -44,6 +44,8 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    // The exp+hotcollect address belongs to the development client only.
+    ["expo-dev-client", { addGeneratedScheme: !production }],
     "expo-font",
     "expo-web-browser",
     ["expo-secure-store", { faceIDPermission: false }],

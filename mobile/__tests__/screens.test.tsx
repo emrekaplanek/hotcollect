@@ -6,6 +6,7 @@ import Notifications from "@/app/notifications";
 import Stats from "@/app/stats";
 import { AccessScreen } from "@/screens/access";
 import { DeleteAccount } from "@/screens/delete-account";
+import { ProblemsScreen, ReportProblem } from "@/screens/problems";
 import { profileForm } from "@/screens/profile-settings";
 import { Sessions } from "@/screens/sessions";
 import { TopicCard } from "@/screens/social";
@@ -19,6 +20,7 @@ test("a moderator sees only the community queue, a member sees no admin links", 
   const view = await show(<AdminHome />);
   expect(screen.getByText("Topluluk moderasyonu")).toBeTruthy();
   expect(screen.queryByText("Araç ve fotoğraf doğrulama")).toBeNull();
+  expect(screen.queryByText("Teknik sorun bildirimleri")).toBeNull();
   view.unmount();
   fakeBackend(base);
   await show(<AdminHome />);
@@ -83,4 +85,21 @@ test("the account is deleted only after the typed confirmation", async () => {
   fireEvent.press(screen.getByText("Hesabımı Kalıcı Olarak Sil"));
   await settle();
   expect(api.sent("POST", "/account/delete").map((c) => c.body)).toEqual([{ confirmation: "HESABIMI SİL" }]);
+});
+test("a problem report goes to the backend and an administrator closes it", async () => {
+  const report = fakeBackend({ ...base, "POST /problem-reports": { id: "1", status: "Open" } });
+  const view = await show(<ReportProblem />);
+  fireEvent.press(screen.getByText("Teknik Sorun Bildir"));
+  fireEvent.changeText(screen.getByLabelText("Ne yaparken, ne oldu?"), "Katalog sayfası açılmıyor.");
+  fireEvent.press(screen.getByText("Gönder"));
+  await settle();
+  expect(report.sent("POST", "/problem-reports")[0].body).toMatchObject({ message: "Katalog sayfası açılmıyor.", client: "ios" });
+  view.unmount();
+  const admin = fakeBackend({ ...base, "GET /session": { ...member, admin: true, permissions: ["ModerationReview"] }, "GET /admin/problem-reports": { total: 1, page: 1, pageSize: 20, items: [{ id: "7", message: "Katalog açılmıyor", client: "android", app_version: "1.0.0", status: "Open", created_at: "2026-12-20T12:00:00Z" }] }, "PUT /admin/problem-reports/7": null });
+  await show(<ProblemsScreen />);
+  fireEvent.press(screen.getByText("Sonuçlandır"));
+  fireEvent.changeText(screen.getByLabelText("Kullanıcıya yanıt (isteğe bağlı)"), "Düzeltildi.");
+  fireEvent.press(screen.getAllByText("Sonuçlandır").at(-1)!);
+  await settle();
+  expect(admin.sent("PUT", "/admin/problem-reports/7")[0].body).toEqual({ resolution: "Düzeltildi." });
 });

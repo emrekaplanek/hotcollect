@@ -126,6 +126,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="admin/review" options={{ title: "Katalog incelemeleri" }} />
         <Stack.Screen name="admin/users" options={{ title: "Kullanıcılar" }} />
         <Stack.Screen name="admin/admins" options={{ title: "Yöneticiler" }} />
+        <Stack.Screen name="admin/problems" options={{ title: "Teknik sorun bildirimleri" }} />
         <Stack.Screen name="admin/moderation" options={{ title: "Topluluk moderasyonu" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { useApp } from "@/lib/state";
 import { GettingStarted } from "@/screens/home";
+import { ReportProblem } from "@/screens/problems";
 import { Button, Panel, Screen, T } from "@/ui/kit";
 
 const Box = ({ title, children }: { title: string; children: React.ReactNode }) => <Panel><T kind="h2">{title}</T>{children}</Panel>;
@@ -25,7 +26,8 @@ export default function Help() {
         <T>Hesabını Ayarlarım ekranının sonundaki Hesabımı Sil düğmesiyle silebilirsin; web uygulamasında da aynı düğme vardır. Koleksiyonun, listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.</T>
         <T>Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.</T>
       </Box>
-      <Box title="Kullanım bilgisi">
+      <Box title="Destek ve kullanım bilgisi">
+        {signedIn ? <ReportProblem /> : null}
         <T kind="small">HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri ve markalar ilgili hak sahiplerine aittir.</T>
       </Box>
     </Screen>

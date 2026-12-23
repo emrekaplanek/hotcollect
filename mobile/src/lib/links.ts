@@ -13,6 +13,7 @@ const PAGES: Record<string, string> = {
   help: "/help",
   admin: "/admin",
   "admin-review": "/admin/review",
+  "admin-problems": "/admin/problems",
   "admin-users": "/admin/users",
   "admin-admins": "/admin/admins",
   "community-moderation": "/admin/moderation",

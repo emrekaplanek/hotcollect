@@ -22,5 +22,5 @@ Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Yalnız yapılan değişiklikle ilgili testleri çalıştırın. Çalıştırma komutu veya şema değişirse README ve belgeleri güncelleyin. Yapılandırılmamış/gerçek cihaz/canlı AI kontrollerini başarılı bildirmeyin.
 - Mimari/veri: [ARCHITECTURE](docs/ARCHITECTURE.md). Endpoint'ler: [API](docs/API.md). Saklama/izin sınırları: [PRIVACY](docs/PRIVACY.md). Bu dosyayı kısa ve güncel tutun.
 - Web, backend ve mobil ayrı denetlenir ve sürümlenir: [yapı](docs/REPOSITORY_STRUCTURE.md), [CI](docs/CI_CD.md), [sürümler](docs/RELEASES.md). API değişikliği ek olmalı; `contracts/` içindeki yayımlanmış sürüm dosyalarını testi geçirmek için değiştirmeyin. NuGet paketi değişince `packages.lock.json` da commit edilir.
-- Hesap silme tek yerdedir: `hotcollect.erase_account` (migration 019). Kullanıcıya bağlı yeni tablo eklerseniz yeni migration ile bu işlevi de güncelleyin.
+- Hesap silme tek yerdedir: `hotcollect.erase_account` (son hali migration 020). Kullanıcıya bağlı yeni tablo eklerseniz yeni migration ile bu işlevi de güncelleyin.
 - iOS/Android uygulaması `mobile/` (React Native + Expo); önce [mobile/AGENTS.md](mobile/AGENTS.md). Web özelliği değişirse [MOBILE_PARITY](docs/MOBILE_PARITY.md) satırını güncelleyin.

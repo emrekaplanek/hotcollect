@@ -11,6 +11,7 @@ Bu belge production gizlilik bildiriminin hukuki onaylı sürümü değildir. Ü
 - Önerilen saklama: başarısız/reddedilmiş katkı görüntüleri derhal silinir (uygulanır); özel fotoğraflar kullanıcı silene kadar saklanır. Tamamlanmış analiz görselleri30gün, kapanmış doğrulama görselleri90gün, audit kayıtları365gün hedefidir. **Zamanlanmış süre dolumu henüz uygulanmamıştır**; production öncesinde job/backup politikasıyla tamamlanmalıdır. Bu süreler şu anda otomatik silme garantisi değildir.
 - Açık oturumlar için giriş zamanı, son kullanım zamanı ve kısa cihaz adı ("Chrome · macOS") tutulur; IP adresi tutulmaz. 7 gün kullanılmayan veya 30 günü dolan oturum geçersizdir ve kullanıcının sonraki girişinde silinir.
 - Apple ile girişte Apple kimliği, kullanıcının seçtiği ad ve şifrelenmiş Apple yenileme anahtarı saklanır. E-posta yalnız şifreli oturumda tutulur ve Google hesabıyla eşleştirilmez.
+- "Teknik Sorun Bildir" metni, gönderildiği uygulama türü (web, iOS, Android) ve sürümüyle saklanır. Yalnız Admin rolü ve `ModerationReview` yetkisi olan yöneticiler görür; üçüncü tarafa gönderilmez, loglanmaz ve denetim kaydına yazılmaz. Hesap silinince silinir.
 - PostgreSQL yedekleri kişisel veri içerir. Şifreleme, erişim sınırı, yedek saklama/silme ve geri yükleme denemesi production sorumluluğudur.
 
 Referanslar: [Gemini veri işleme şartları](https://ai.google.dev/gemini-api/terms), [görsel işleme](https://ai.google.dev/gemini-api/docs/image-understanding), [structured output](https://ai.google.dev/gemini-api/docs/structured-output). Entegrasyon geliştirilirken14Aralık2026 tarihinde incelendi; yayından önce yeniden doğrulayın.
@@ -21,9 +22,9 @@ Son kullanıcı talebi doğrultusunda yeni ve henüz ayarlanmamış profiller ke
 
 Engelleme anonim public sayfayı gizlemez. Metin moderasyonunda üçüncü taraf AI kullanılmaz; ücretli API çağrısı yoktur. Metin paylaşımları otomatik kural kontrolünden geçince hemen yayımlanır; kurala takılan içerik engellenir, şikâyet edilenleri moderatör inceler. Fotoğraflı paylaşımlar insan onayından önce yayımlanmaz. Şikâyetçi kimliği public gösterilmez. Admin/Moderator özel koleksiyon maliyetlerini moderasyon DTO'suyla göremez.
 
-Kullanıcı hesabını web'de ve uygulamada Ayarlarım → **Hesabımı Sil** ile siler. İşlem hemen ve tek transaction'da yapılır (`hotcollect.erase_account`, migration 019):
+Kullanıcı hesabını web'de ve uygulamada Ayarlarım → **Hesabımı Sil** ile siler. İşlem hemen ve tek transaction'da yapılır (`hotcollect.erase_account`, migration 020):
 
-- Silinen: koleksiyon, kopyalar, listeler, garajlar, fotoğraflar (yayımlanmış katalog katkıları dahil), analizler, talepler, bildirimler, beğeniler, takipler, itirazlar, Hot Point ve kullanım kayıtları, oturumlar, ad, e-posta, profil resmi adresi.
+- Silinen: koleksiyon, kopyalar, listeler, garajlar, fotoğraflar (yayımlanmış katalog katkıları dahil), analizler, talepler, teknik sorun bildirimleri, bildirimler, beğeniler, takipler, itirazlar, Hot Point ve kullanım kayıtları, oturumlar, ad, e-posta, profil resmi adresi.
 - Kalan: başkalarının yanıtları görünsün diye metni silinmiş paylaşım yeri; kimliği `Silinmiş kullanıcı` ile değiştirilmiş denetim kayıtları. Eski yöneticiler için yalnız kimliğin SHA-256 özeti tutulur, böylece ayardaki yönetici listesi yetkiyi geri vermez.
 - Kısıtlı veya askıdaki hesap da silinebilir. Yasağın aşılmaması için yalnız sağlayıcı kimliği `Deleted` kaydı olarak kalır. Diğer kullanıcılar aynı hesapla yeniden girerse boş bir hesap açılır.
 - Apple hesabında Apple'daki izin de iptal edilir. Apple'a ulaşılamazsa hesap yine silinir ve hata günlüğe kimliksiz yazılır.

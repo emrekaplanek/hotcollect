@@ -1,17 +1,18 @@
 # Mobil test sonuçları
 
-Tarih: 2026-12-23. Kod: `codex/monorepo-independent-pipelines` dalı.
+Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
 
 ## Özet
 
 | Kontrol | Sonuç |
 |---|---|
-| Mobil testler (`npx jest`) | 46 / 46 geçti |
+| Mobil testler (`npx jest`) | 48 / 48 geçti |
 | TypeScript (`npx tsc --noEmit`) | Hatasız |
 | Backend testleri | GitHub Actions'ta tümü geçti; yerelde yalnız ilgili testler (46 / 46) |
 | iOS simülatör derlemesi (Debug, sıfırdan) | Başarılı, bu bilgisayarda ve GitHub Actions'ta |
 | Android debug APK (sıfırdan) | Başarılı, GitHub Actions'ta |
-| iOS ve Android yayın derlemesi, imzalama | Blocked: geliştirici hesapları ve sertifikalar yok |
+| Android yayın derlemesi (Release, x86_64, geliştirme imzası) | Başarılı, öykünücüde denendi |
+| iOS yayın derlemesi, mağaza imzası | Blocked: geliştirici hesapları ve sertifikalar yok |
 | Gerçek iPhone ve Android cihaz | Blocked: bağlı cihaz yok |
 | Gerçek Google hesabıyla giriş | Yapılmadı |
 | Gerçek Gemini çağrısı | Yapılmadı (izin verilmedi) |
@@ -35,6 +36,8 @@ Tarih: 2026-12-23. Kod: `codex/monorepo-independent-pipelines` dalı.
 - Topluluk akışı, beğeni, paylaşım, konuya yanıt, istatistikler, bildirimler, yardım.
 - Açık oturumlar, diğer oturumları kapatma, fotoğraf alanı.
 - Yönetim ana sayfası, kullanıcı ve moderasyon listeleri, doğrulama talebi detayı.
+- Teknik sorun bildirme, yanıtın Bildirimler ekranına gelmesi, yönetici listesi ve sonuçlandırma.
+- Yönetici: fotoğraf katkısını gerekçeyle reddetme (üyeye bildirim gitti), topluluk yorumunu gerekçeyle reddetme.
 - Hesap silme: onay yazısı, silme, giriş ekranına dönüş. Aynı kimlik yeniden girince boş bir hesap açılıyor.
 - Seri kartı ve seri detayı.
 
@@ -53,12 +56,27 @@ Tarih: 2026-12-23. Kod: `codex/monorepo-independent-pipelines` dalı.
 - Moderasyonda yayımlama kararı. Takip, beğeni, engelleme ve engeli kaldırma. Paylaşım oluşturma, düzenleme, silme.
 - Listeye ekleme, listeler arası taşıma, Satın Aldım, seri detayı, toplu kondisyon düzenleme.
 - Bağlantı yokken açılış: hata mesajı ve "Yeniden dene".
+- Teknik sorun bildirme, yönetici listesi, yanıt yazıp sonuçlandırma.
+- Katalog fotoğrafı katkısı: iki onay verilmeden gönderilmiyor; konum ve cihaz bilgisi taşıyan fotoğraf sunucuya bu bilgiler olmadan ulaştı.
+- Yayın sürümü: 8 soğuk açılış, giriş, bozuk bağlantılar.
+
+## Bilgi güvenliği kontrolü (2026-12-24)
+
+Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.
+
+- Gerçek mobil oturum anahtarlarıyla 241 istek denendi: başka üyenin koleksiyonu, kopyaları, listeleri, garajı, fotoğrafları ve oturumları; üye hesabıyla yönetim uçları; değiştirilmiş anahtar; ikinci kez kullanılan giriş kodu; yanlış PKCE doğrulayıcısı; bozuk görsel ve sorgu. Hepsi reddedildi veya boş döndü.
+- iOS ve Android üretim paketlerinde gizli anahtar, e-posta veya yerel dosya yolu bulunmadı.
+- Android'de oturum anahtarı Keystore ile şifreli duruyor, çıkışta siliniyor. Diğer dosyalarda ve cihaz loglarında kişisel veri yok.
+- Bozuk, çok uzun veya yetkisiz 11 `hotcollect://` bağlantısı uygulamayı kapatmadı, yönetim verisi göstermedi.
+- Android yayın manifestinde yedekleme kapalı. Dışa açık bileşenler ana ekran ve yalnız sistemin çağırabildiği `ProfileInstallReceiver`. İzinler: kamera, internet, ağ durumu, titreşim, biyometri (SecureStore'dan gelir).
+- Düzeltildi: iOS yayın ayarında yerel ağa şifresiz bağlantı izni kalıyordu; geliştirme istemcisinin bağlantı şeması yayın sürümüne giriyordu; kullanılmayan `expo-clipboard` dışa açık bir Android bileşeni ekliyordu. `lib.test` bu ayarları korur.
+- `npm audit`: 17 bulgu, çoğu derleme aracı. Uygulamaya giren `decode-uri-component` bozuk metinde yavaşlar, ama uygulama bu işlevi çağırmaz. Expo sürüm yükseltmesinde yeniden bakılmalı.
 
 ## Hiçbir platformda elle denenmeyenler
 
-- Uyarı, topluluk kısıtı ve kapatma kararları; moderasyonda ret ve kilitleme; içerik itirazı; kategori yönetimi.
+- Uyarı, topluluk kısıtı ve kapatma kararları; moderasyonda kilitleme; içerik itirazı; kategori yönetimi.
 - Toplu listeye ekleme.
-- Fotoğraf katkısı gönderme, fotoğrafı döndürme ve kırpma.
+- Fotoğrafı döndürme ve kırpma.
 - Apple ile giriş (Apple Developer hesabı gerekir; sahte Apple yanıtlarıyla test edildi).
 - VoiceOver ve TalkBack ile gezinme, azaltılmış hareket, tablet düzeni.
 - iOS kamera ekranı (simülatörde kamera yok), fener, kamera değiştirme.
@@ -67,11 +85,14 @@ Tarih: 2026-12-23. Kod: `codex/monorepo-independent-pipelines` dalı.
 
 - iOS simülatöründe giriş tamamlanmıyordu: Safari `http://localhost` üzerinde `Secure` cookie saklamıyor. Yalnız geliştirme ortamı ayarı değişti.
 - Uygulama açıkken gelen bağlantı, girişten sonra ana sayfaya düşüyordu. Düzeltildi, kalıcı test eklendi.
+- Yayın paketi, Metro önbelleğinden önceki derlemenin sunucu adresini alabiliyordu. `metro.config.js` adresi önbellek anahtarına ekler; art arda üç derlemeyle doğrulandı.
+- Ana sayfadaki tarama görsellerinin içindeki yazı kesiliyordu.
 - Liste kartında dar düğmede kesilen "Taşı" kendi satırına alındı.
 - Büyük yazıda kesilen sıralama seçici, sekme adları ve arama ipucu düzeltildi.
 
 ## Bilinen küçük eksikler
 
 - `CODE_SIGNING_ALLOWED=NO` ile yapılan iOS derlemesi yalnız derleme kontrolüdür: uygulama açılır, ama anahtar zincirine yazamadığı için giriş tamamlanmaz. Simülatörde denemek için `CODE_SIGN_IDENTITY=-` kullanın.
+- Android geliştirme sürümü, öykünücü ağır yük altındayken bir kez React Native içinde çöktü (`MountingCoordinator`, SIGSEGV). Nedeni bulunamadı. Yayın sürümünde 8 açılışta tekrarlanmadı.
 - Bir pencere açıkken gelen bağlantının ekranı, pencere kapatılana kadar arkada kalıyor.
 - Android'de kamera ekranında durum çubuğu simgeleri koyu kalıyor, siyah zeminde zor seçiliyor.

@@ -6,7 +6,7 @@ namespace HotCollect.Application;
 
 public record AccountDeletionInput(string? Confirmation);
 
-/// <summary>Lets a person erase their own account. The erasing itself is one SQL function; see migration 019.</summary>
+/// <summary>Lets a person erase their own account. The erasing itself is one SQL function; see migration 020.</summary>
 public sealed class AccountDeletion(Database database, AppleSignIn apple)
 {
     public const string Path = "/api/v1/account/delete";
