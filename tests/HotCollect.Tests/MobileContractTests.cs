@@ -54,7 +54,7 @@ public sealed class MobileContractTests
         }
         try
         {
-            await Send("PUT", "/community/mine/username", $$"""{"username":"contract-{{Guid.NewGuid().ToString("N")[..12]}}"}""");
+            await Send("PUT", "/community/mine/username", $$"""{"username":"contract-{{Unique.Word(12)}}"}""");
             var problems = new List<string>();
             foreach (var (path, fields) in Contract(file)["reads"]!.AsObject())
             {

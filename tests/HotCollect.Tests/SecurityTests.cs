@@ -68,7 +68,7 @@ public class SecurityTests
     }
     [PostgresFact] public async Task AddressesAreCappedAndMissingBodiesAreBadRequests()
     {
-        using var f=new MvpFactory();using var user=f.Client();var s=Guid.NewGuid().ToString("N")[..12];
+        using var f=new MvpFactory();using var user=f.Client();var s=Unique.Word(12);
         async Task<HttpStatusCode> Rename(int i)=>(await user.PutAsJsonAsync("/api/v1/community/mine/username",new UsernameInput($"cap-{s}-{i}"))).StatusCode;
         for(var i=1;i<=9;i++)Assert.Equal(HttpStatusCode.NoContent,await Rename(i));
         Assert.Equal(HttpStatusCode.Conflict,await Rename(10));Assert.Equal(HttpStatusCode.NoContent,await Rename(3));
