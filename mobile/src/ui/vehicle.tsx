@@ -1,0 +1,127 @@
+import { ArrowLeftRight, Check, Plus } from "lucide-react-native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { AppState, type ImageStyle, type StyleProp, View } from "react-native";
+import { apiImage, request, type Row as Data } from "@/lib/api";
+import { useApp, useColors } from "@/lib/state";
+import { initials } from "@/lib/tools";
+import { Badge, Button, IconButton, Row, T, Tap } from "./kit";
+import { fonts, radius } from "./theme";
+
+const HASH = /^[a-f0-9]{64}$/;
+export const placeholder = require("@assets/vehicle.png");
+
+/* One lookup per batch of mounted cards; only missing images are asked again. */
+const pending = new Map<string, Set<(hash: string) => void>>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+function schedule(delay: number) {
+  clearTimeout(timer);
+  timer = setTimeout(lookup, delay);
+}
+async function lookup() {
+  if (!pending.size) return;
+  schedule(30_000);
+  if (AppState.currentState === "background") return;
+  const ids = [...pending.keys()];
+  for (let start = 0; start < ids.length; start += 100) {
+    try {
+      const data = await request<Record<string, string | null>>("/local-images/lookup", ids.slice(start, start + 100));
+      for (const [id, hash] of Object.entries(data)) if (hash && HASH.test(hash)) pending.get(id)?.forEach((set) => set(hash));
+    } catch {
+      // The optional image archive may be offline.
+    }
+  }
+}
+export const galleryPaths = (id: string, hashes: unknown): string[] =>
+  Array.isArray(hashes) ? [...new Set(hashes)].filter((h): h is string => typeof h === "string" && HASH.test(h)).map((h) => `/local-images/${id}/${h}`) : [];
+
+/** Approved photo, then the local catalog image, then a drawing that is labelled as one. */
+export function VehicleImage({ item, style, publicView = false }: { item: Data; style?: StyleProp<ImageStyle>; publicView?: boolean }) {
+  const { session } = useApp();
+  const guest = publicView || !session?.authenticated;
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const [found, setFound] = useState<{ id: string; hash: string } | null>(null);
+  const [retry, setRetry] = useState(false);
+  const id = guest ? undefined : (item.variant_id as string | undefined)?.toLowerCase();
+  const usePhoto = item.photo_id && failedPhoto !== item.photo_id;
+  const hash = found && found.id === id ? found.hash : null;
+  useEffect(() => {
+    if (usePhoto || hash || !id) return;
+    const set = (value: string) => setFound({ id, hash: value });
+    const listeners = pending.get(id) ?? new Set();
+    pending.set(id, listeners.add(set));
+    if (!retry) schedule(20);
+    else if (pending.size === 1) schedule(30_000);
+    return () => {
+      listeners.delete(set);
+      if (!listeners.size) pending.delete(id);
+      if (!pending.size) clearTimeout(timer);
+    };
+  }, [id, hash, usePhoto, retry]);
+  const title = item.catalog?.title || item.title || "Araç";
+  const fill: StyleProp<ImageStyle> = [{ width: "100%", height: "100%" }, style];
+  if (usePhoto)
+    return <Image accessibilityLabel={`${title} fotoğrafı`} style={fill} contentFit="contain" transition={150} recyclingKey={item.photo_id} cachePolicy="memory"
+      source={apiImage(`${guest ? "/community" : ""}/photos/${item.photo_id}`)} onError={() => setFailedPhoto(item.photo_id)} />;
+  if (hash)
+    return <Image accessibilityLabel={`${title} görseli`} style={fill} contentFit="contain" transition={150} recyclingKey={hash} cachePolicy="memory-disk"
+      source={apiImage(`/local-images/${id}/${hash}`)} onError={() => (setRetry(true), setFound(null))} />;
+  return (
+    <View accessible accessibilityLabel="Temsili araç görseli" style={{ width: "100%", height: "100%" }}>
+      <Image source={placeholder} style={[fill, { opacity: 0.55 }]} contentFit="contain" />
+      <T kind="small" style={{ position: "absolute", bottom: 4, alignSelf: "center" }}>Temsili görsel</T>
+    </View>
+  );
+}
+export function VehicleCard({ item, collect, pickList, extra, onOpen }: { item: Data; collect?: boolean; pickList?: boolean; extra?: React.ReactNode; onOpen?: () => void }) {
+  const c = useColors();
+  const router = useRouter();
+  const app = useApp();
+  const v = item.catalog || {};
+  const owned = item.owned || item.quantity;
+  const compared = app.comparisonIds.includes(item.variant_id);
+  const summary = [v.title || "Model belirtilmemiş", v.oem, v.release_year, v.series_name, v.body_color, v.rarity, owned ? `Koleksiyonunda${item.quantity ? `, ${item.quantity} adet` : ""}` : ""].filter(Boolean).join(", ");
+  return (
+    <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.l, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>
+      <Tap label={`${summary}. Detayları aç`} onPress={onOpen ?? (() => router.push(`/vehicle/${item.variant_id}`))} style={{ flex: 1 }}>
+        <View style={{ aspectRatio: 4 / 3, backgroundColor: c.photo, padding: 6 }}>
+          <VehicleImage item={item} />
+          {v.rarity ? <View style={{ position: "absolute", top: 8, left: 8, right: 8 }}><Badge text={String(v.rarity)} tone={v.rarity === "Super Treasure Hunt" ? "gold" : "accent"} /></View> : null}
+        </View>
+        <View style={{ padding: 12, gap: 3 }}>
+          <T kind="small">{v.oem || "Marka belirtilmemiş"} · {v.release_year ?? "Yıl bilinmiyor"}</T>
+          <T kind="h3">{v.title || "Model belirtilmemiş"}</T>
+          <T kind="small">{v.series_name || "Seri belirtilmemiş"}</T>
+          <T kind="small">{v.body_color ?? "Renk bilinmiyor"}{v.scale ? ` · ${v.scale}` : ""}</T>
+          {owned ? <Row gap={4}><Check size={15} strokeWidth={3} color={c.success} /><T kind="small" color={c.success} style={{ fontFamily: fonts.medium }}>Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}</T></Row> : null}
+        </View>
+      </Tap>
+      <View style={{ padding: 10, paddingTop: 0, gap: 8 }}>
+        {extra}
+        <Row gap={6}>
+          {collect ? <Button kind="primary" compact title={owned ? "Kopya" : "Ekle"} label={`${v.title || "Araç"} ${owned ? "için kopya ekle" : "koleksiyonuma ekle"}`} onPress={() => app.collect(item)} style={{ flex: 1 }} /> : <View style={{ flex: 1 }} />}
+          <IconButton icon={ArrowLeftRight} size={18} selected={compared} label={`${v.title || "Araç"} ${compared ? "karşılaştırmadan çıkar" : "karşılaştırmaya ekle"}`} onPress={() => app.toggleComparison(item.variant_id)} />
+          {pickList ? <IconButton icon={Plus} size={19} label={`${v.title || "Araç"} listelerime ekle`} onPress={() => app.chooseList(item)} /> : null}
+        </Row>
+      </View>
+    </View>
+  );
+}
+export function Avatar({ name, picture, size = 44 }: { name?: string | null; picture?: string | null; size?: number }) {
+  const c = useColors();
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {picture && failed !== picture
+        ? <Image source={{ uri: picture }} style={{ width: size, height: size }} onError={() => setFailed(picture)} />
+        : <T allowFontScaling={false} color={c.accentText} style={{ fontFamily: fonts.bold, fontSize: size * 0.36, lineHeight: size * 0.5 }}>{initials(name) || "K"}</T>}
+    </View>
+  );
+}
+export function RemoteImage({ path, label, ratio = 4 / 3, fit = "contain" }: { path: string; label: string; ratio?: number; fit?: "contain" | "cover" }) {
+  const c = useColors();
+  const [failed, setFailed] = useState(false);
+  if (failed) return <T kind="muted">Fotoğraf yüklenemedi.</T>;
+  return <Image accessibilityLabel={label} source={apiImage(path)} contentFit={fit} cachePolicy="memory" transition={150} onError={() => setFailed(true)} style={{ width: "100%", aspectRatio: ratio, borderRadius: radius.m, backgroundColor: c.photo }} />;
+}
