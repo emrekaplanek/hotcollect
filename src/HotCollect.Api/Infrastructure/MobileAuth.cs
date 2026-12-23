@@ -22,8 +22,6 @@ public sealed partial class MobileAuth(Database database, IDataProtectionProvide
 {
     public const string Scheme = "HotCollect.Mobile";
     const string StateKey = "hotcollect:mobile-state", ChallengeKey = "hotcollect:mobile-challenge";
-    // The same limits as the web cookie: 7 idle days, 30 days in total.
-    const string Alive = "last_used_at>now()-interval '7 days' AND created_at>now()-interval '30 days'";
     readonly IDataProtector protector = protection.CreateProtector("HotCollect.MobileSession.v1");
 
     [GeneratedRegex(@"\A[A-Za-z0-9_-]{43}\z")] private static partial Regex Token43();
@@ -69,17 +67,14 @@ public sealed partial class MobileAuth(Database database, IDataProtectionProvide
         return true;
     }
 
-    static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-    static byte[] Hash(string value) => SHA256.HashData(Encoding.ASCII.GetBytes(value));
-
     async Task<string> IssueCode(ClaimsPrincipal principal, string challenge, CancellationToken ct)
     {
-        var code = NewToken();
+        var code = UserSessions.NewToken();
         var ticket = protector.Protect(TicketSerializer.Default.Serialize(new AuthenticationTicket(principal, Scheme)));
         await using var db = await database.Open(ct);
         await Database.Execute(db, "DELETE FROM hotcollect.mobile_auth_codes WHERE expires_at<now()", ct);
         await Database.Execute(db, "INSERT INTO hotcollect.mobile_auth_codes(code_hash,challenge,ticket,expires_at) VALUES(@h,@c,@t,now()+interval '2 minutes')", ct,
-            ("h", Hash(code)), ("c", challenge), ("t", ticket));
+            ("h", UserSessions.Hash(code)), ("c", challenge), ("t", ticket));
         return code;
     }
 
@@ -90,16 +85,23 @@ public sealed partial class MobileAuth(Database database, IDataProtectionProvide
         if (input.Code is null || input.Verifier is null || !Token43().IsMatch(input.Code) || input.Verifier.Length is < 43 or > 128) throw invalid;
         await using var db = await database.Open(ct);
         // Deleting first makes the code single-use, even when the verifier turns out to be wrong.
-        var rows = await Database.Query(db, "DELETE FROM hotcollect.mobile_auth_codes WHERE code_hash=@h RETURNING challenge,ticket,expires_at>now() AS valid", ct, ("h", Hash(input.Code)));
+        var rows = await Database.Query(db, "DELETE FROM hotcollect.mobile_auth_codes WHERE code_hash=@h RETURNING challenge,ticket,expires_at>now() AS valid", ct, ("h", UserSessions.Hash(input.Code)));
         if (rows.Count == 0 || rows[0]["valid"] is not true ||
-            !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes((string)rows[0]["challenge"]!), Encoding.ASCII.GetBytes(WebEncoders.Base64UrlEncode(Hash(input.Verifier))))) throw invalid;
-        var ticket = Read((byte[])rows[0]["ticket"]!);
-        if (ticket?.Principal.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } user) throw invalid;
-        var token = NewToken();
-        await Database.Execute(db, $"DELETE FROM hotcollect.mobile_sessions WHERE user_id=@u AND NOT ({Alive})", ct, ("u", user));
-        await Database.Execute(db, "INSERT INTO hotcollect.mobile_sessions(token_hash,user_id,ticket) VALUES(@h,@u,@t)", ct,
-            ("h", Hash(token)), ("u", user), ("t", rows[0]["ticket"]));
-        return Results.Ok(new { token });
+            !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes((string)rows[0]["challenge"]!), Encoding.ASCII.GetBytes(WebEncoders.Base64UrlEncode(UserSessions.Hash(input.Verifier))))) throw invalid;
+        if (Read((byte[])rows[0]["ticket"]!) is not { } ticket) throw invalid;
+        return Results.Ok(new { token = await StartSession(ticket, context, ct) });
+    }
+
+    /// <summary>Creates the app's bearer session for an identity the server has already verified.</summary>
+    public async Task<string> StartSession(AuthenticationTicket ticket, HttpContext context, CancellationToken ct)
+    {
+        if (ticket.Principal.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } user) throw new AppError(400, "Giriş doğrulanamadı. Tekrar dene.");
+        var token = UserSessions.NewToken();
+        await using var db = await database.Open(ct);
+        await Database.Execute(db, $"DELETE FROM hotcollect.mobile_sessions WHERE user_id=@u AND NOT ({UserSessions.Alive})", ct, ("u", user));
+        await Database.Execute(db, "INSERT INTO hotcollect.mobile_sessions(token_hash,user_id,ticket,device) VALUES(@h,@u,@t,@d)", ct,
+            ("h", UserSessions.Hash(token)), ("u", user), ("t", protector.Protect(TicketSerializer.Default.Serialize(ticket))), ("d", UserSessions.Device(context.Request.Headers.UserAgent.ToString())));
+        return token;
     }
 
     AuthenticationTicket? Read(byte[] value)
@@ -112,17 +114,17 @@ public sealed partial class MobileAuth(Database database, IDataProtectionProvide
     {
         if (!Token43().IsMatch(token)) return null;
         await using var db = await database.Open(ct);
-        var rows = await Database.Query(db, $"SELECT ticket,last_used_at<now()-interval '1 hour' AS stale FROM hotcollect.mobile_sessions WHERE token_hash=@h AND {Alive}", ct, ("h", Hash(token)));
+        var rows = await Database.Query(db, $"SELECT ticket,last_used_at<now()-interval '1 hour' AS stale FROM hotcollect.mobile_sessions WHERE token_hash=@h AND {UserSessions.Alive}", ct, ("h", UserSessions.Hash(token)));
         if (rows.Count == 0) return null;
         if (rows[0]["stale"] is true)
-            await Database.Execute(db, "UPDATE hotcollect.mobile_sessions SET last_used_at=now() WHERE token_hash=@h", ct, ("h", Hash(token)));
+            await Database.Execute(db, "UPDATE hotcollect.mobile_sessions SET last_used_at=now() WHERE token_hash=@h", ct, ("h", UserSessions.Hash(token)));
         return Read((byte[])rows[0]["ticket"]!);
     }
 
     public async Task Revoke(string token, CancellationToken ct)
     {
         await using var db = await database.Open(ct);
-        await Database.Execute(db, "DELETE FROM hotcollect.mobile_sessions WHERE token_hash=@h", ct, ("h", Hash(token)));
+        await Database.Execute(db, "DELETE FROM hotcollect.mobile_sessions WHERE token_hash=@h", ct, ("h", UserSessions.Hash(token)));
     }
 }
 

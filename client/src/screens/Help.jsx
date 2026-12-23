@@ -44,8 +44,14 @@ export default function Help() {
           kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.
         </p>
         <p>
-          Hesabını kendin silme özelliği henüz yok. Bu sayfa mevcut uygulama
-          davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.
+          Hesabını Ayarlarım → Hesap ve veri bölümündeki Hesabımı Sil düğmesiyle
+          silebilirsin; mobil uygulamada da aynı düğme vardır. Koleksiyonun,
+          listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı
+          olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.
+        </p>
+        <p>
+          Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış
+          kullanım sözleşmesi değildir.
         </p>
       </section>
       <section className="panel">

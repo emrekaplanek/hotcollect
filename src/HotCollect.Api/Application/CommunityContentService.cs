@@ -3,7 +3,7 @@ using System.Text.Json;
 using HotCollect.Domain;
 using HotCollect.Infrastructure;
 namespace HotCollect.Application;
-public sealed class CommunityContentService(Database database,IConfiguration configuration)
+public sealed class CommunityContentService(Database database,IConfiguration configuration,PhotoStorage storage)
 {
     static bool Moderator(ClaimsPrincipal p)=>p.IsInRole("Owner")||p.HasClaim("hc:permission","ModerationReview");
     public async Task<object> Categories(CancellationToken ct){await using var db=await database.Open(ct);return await Database.Query(db,"SELECT id,name,admin_only,archived,position FROM hotcollect.community_categories ORDER BY position,id",ct);}
@@ -79,6 +79,7 @@ public sealed class CommunityContentService(Database database,IConfiguration con
         }
         await Database.Execute(db,"UPDATE hotcollect.community_content SET post_type=@type,variant_id=@v,space_id=@s,list_id=@l WHERE id=@id",ct,("type",i.PostType),("v",i.Variant),("s",i.Space),("l",i.List),("id",id));
         if(i.RemovePhoto)await Database.Execute(db,"DELETE FROM hotcollect.content_media WHERE content_id=@id",ct,("id",id));
+        if(bytes is not null)await storage.Ensure(db,user,bytes.Length,ct,id);
         if(bytes is not null)await Database.Execute(db,"INSERT INTO hotcollect.content_media(content_id,bytes) VALUES(@id,@b) ON CONFLICT(content_id) DO UPDATE SET bytes=@b,consent_at=now()",ct,("id",id),("b",bytes));
         if(!review&&edit is null)await NotifyPublished(db,id,user,i.Kind,garage,i.Parent,ct);
         await tx.CommitAsync(ct);return id;

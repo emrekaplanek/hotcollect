@@ -6,7 +6,8 @@ namespace HotCollect.Infrastructure;
 public sealed class Database : IAsyncDisposable
 {
     readonly NpgsqlDataSource source;
-    public Database(IConfiguration config) { source = NpgsqlDataSource.Create(config.GetConnectionString("Catalog") ?? throw new InvalidOperationException("ConnectionStrings__Catalog gerekli.")); }
+    public Database(IConfiguration config) : this(config.GetConnectionString("Catalog") ?? throw new InvalidOperationException("ConnectionStrings__Catalog gerekli.")) { }
+    internal Database(string connection) => source = NpgsqlDataSource.Create(connection);
     public Task<NpgsqlConnection> Open(CancellationToken ct) => source.OpenConnectionAsync(ct).AsTask();
     public static NpgsqlCommand Command(NpgsqlConnection db, string sql, params (string, object?)[] args)
     {

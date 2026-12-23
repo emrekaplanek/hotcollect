@@ -4,6 +4,7 @@ import { request } from "../lib";
 import AdminBack from "./AdminBack";
 import { Modal } from "../components";
 import "../community.css";
+import DeleteAccount from "./DeleteAccount";
 const permissionLabels = {
   UsersRead: "Kullanıcıları gör",
   UsersRestrict: "Kullanıcıları kısıtla",
@@ -820,6 +821,9 @@ export function RestrictedAccount() {
           Çıkış yap
         </button>
       </div>
+      {state.data && state.data.account.account_status !== "Deleted" && (
+        <DeleteAccount />
+      )}
     </main>
   );
 }

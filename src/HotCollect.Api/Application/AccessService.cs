@@ -31,7 +31,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         // One-time compatibility import for explicitly configured, verified Google admins.
         // Revocation retains the grant row; a later login cannot recreate or reactivate it.
         if((config["Authentication:AdminEmails"]??"").Split(',',StringSplitOptions.TrimEntries).Contains(principal.FindFirstValue(ClaimTypes.Email),StringComparer.OrdinalIgnoreCase) && principal.HasClaim(c=>c.Type==ClaimTypes.Role&&c.Value=="Admin"&&c.Issuer=="Google") && principal.HasClaim(c=>c.Type==VerifiedEmail&&c.Value=="true"&&c.Issuer=="Google"))
-            await Database.Execute(db,"INSERT INTO hotcollect.admin_grants(user_id,role,permissions,added_by,changed_by,reason) VALUES(@u,'Admin',@p,'bootstrap','bootstrap','Verified legacy configuration bootstrap') ON CONFLICT DO NOTHING",ct,("u",user),("p",Permissions));
+            await Database.Execute(db,"INSERT INTO hotcollect.admin_grants(user_id,role,permissions,added_by,changed_by,reason) SELECT @u,'Admin',@p,'bootstrap','bootstrap','Verified legacy configuration bootstrap' WHERE NOT EXISTS(SELECT 1 FROM hotcollect.erased_admins WHERE user_hash=sha256(convert_to(@u,'UTF8'))) ON CONFLICT DO NOTHING",ct,("u",user),("p",Permissions));
         // Expiry is enforced on reads, without a background job or stale cookie dependency.
         await Database.Execute(db,"UPDATE hotcollect.users SET account_status='Active',restricted_until=NULL,access_version=access_version+1 WHERE id=@u AND account_status='Suspended' AND restricted_until<=now()",ct,("u",user));
         await Database.Execute(db,"UPDATE hotcollect.users SET community_restricted=false,community_until=NULL,access_version=access_version+1 WHERE id=@u AND community_restricted AND community_until<=now()",ct,("u",user));
@@ -60,14 +60,15 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         var write=!HttpMethods.IsGet(ctx.Request.Method)&&!HttpMethods.IsHead(ctx.Request.Method);
         await using var lease=write ? await database.Open(ctx.RequestAborted) : null;
         await using var tx=lease is null ? null : await lease.BeginTransactionAsync(ctx.RequestAborted);
-        if(lease is not null) await Database.Execute(lease,"SELECT pg_advisory_xact_lock_shared(hashtextextended(@key,0))",ctx.RequestAborted,("key","access:"+User(ctx.User)));
+        // Deleting the account waits for the account's other writes and blocks new ones until it has finished.
+        if(lease is not null) await Database.Execute(lease,$"SELECT {(AccountDeletion.IsRequest(ctx.Request)?"pg_advisory_xact_lock":"pg_advisory_xact_lock_shared")}(hashtextextended(@key,0))",ctx.RequestAborted,("key","access:"+User(ctx.User)));
         ctx.User=new ClaimsPrincipal(ctx.User.Identities.Select(i=>new ClaimsIdentity(i)));
         await Refresh(ctx.User,ctx.RequestAborted);
         if(environment.IsDevelopment() && DevelopmentProfiles.CanSwitch(ctx) && DevelopmentProfiles.Current(ctx)=="admin")
         {var local=(ClaimsIdentity)ctx.User.Identity!;local.AddClaim(new(local.RoleClaimType,"Admin"));foreach(var p in Permissions)local.AddClaim(new("hc:permission",p));}
         // Routing ignores case and a trailing slash, so permission checks must too.
         var path=(ctx.Request.Path.Value ?? "").ToLowerInvariant().TrimEnd('/');
-        if(ctx.User.FindFirstValue("hc:status")!="Active" && path is not ("/api/v1/session" or "/api/v1/access/status" or "/api/v1/access/appeals" or "/api/v1/logout" or "/api/logout"))
+        if(ctx.User.FindFirstValue("hc:status")!="Active" && path is not ("/api/v1/session" or "/api/v1/access/status" or "/api/v1/access/appeals" or "/api/v1/logout" or "/api/logout" or AccountDeletion.Path))
             throw new AppError(403,"Hesabın kısıtlanmış. Gerekçeyi ve itiraz seçeneğini hesap durumunda görebilirsin.");
         if(path.StartsWith("/api/v1/admin/",StringComparison.Ordinal))
         {

@@ -9,8 +9,14 @@ Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. 
 | GET | `/health` (prefix yok) | DB bağlantı kontrolü; anahtar dizini startup'ta doğrulanır |
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
 | POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
-| POST | `/logout` | Cookie kapat; Bearer ile gelirse mobil oturumu sunucudan sil |
+| POST | `/logout` | Web veya Bearer oturumunu sunucudan sil |
+| GET | `/sessions` | Kendi açık oturumları: `[{id,kind:"web"/"mobile",device,created_at,last_used_at,current}]`. `device` boş olabilir |
+| DELETE | `/sessions/{id}` | Kendi oturumunu uzaktan kapat; yoksa 404 |
+| POST | `/sessions/revoke-others` | Bu oturum dışındaki tüm web ve mobil oturumları kapat → `{ended}` |
+| GET | `/photo-storage` | `{used,limit}` bayt. Alan dolunca fotoğraf yüklemeleri 409 alır |
 | GET | `/auth/mobile` (prefix yok) | Mobil giriş. `state` (16–128 karakter) ve `code_challenge` (S256, 43 karakter) zorunlu. Google hesap seçicisi, sonra `Mobile:CallbackUri` adresine `code`+`state` veya `error=google`+`state` |
+| POST | `/account/delete` | `{confirmation:"HESABIMI SİL"}` → 204. Kendi hesabını kalıcı siler ve bütün oturumlarını kapatır. Kısıtlı hesap da çağırabilir. Kurucu 403 |
+| POST | `/auth/mobile/apple` (prefix yok) | iOS. `{code,nonce,name}` → `{token}`. Kodu backend Apple ile değiştirir. Kapalıysa 503. `/session` yanıtındaki `apple` alanı açık olduğunu bildirir |
 | POST | `/auth/mobile/token` | `{code,verifier}` → `{token}`. Kod 2 dakika geçerli ve tek kullanımlık. Sonraki isteklerde `Authorization: Bearer` |
 | GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize 1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |

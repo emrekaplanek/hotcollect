@@ -21,10 +21,13 @@ if (args.Contains("--healthcheck"))
     catch { Environment.Exit(1); }
     return;
 }
+// Separate step with the owner connection; see DatabaseSetup.
+if (args.Contains("--migrate")) { await DatabaseSetup.Run(new ConfigurationBuilder().AddEnvironmentVariables().Build(), CancellationToken.None); return; }
 var builder = WebApplication.CreateBuilder(args);
 var root = builder.Configuration["DataDirectory"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data");
-Directory.CreateDirectory(Path.Combine(root, "keys"));
-builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(root, "keys"))).SetApplicationName("HotCollect");
+var keys = Directory.CreateDirectory(Path.Combine(root, "keys"));
+builder.Services.AddDataProtection().PersistKeysToFileSystem(keys).SetApplicationName("HotCollect");
+KeyProtection.Configure(builder, keys);
 var authenticationEnabled = builder.Configuration.GetValue<bool>("Authentication:Google:Enabled");
 var googleReady = GoogleSettings.IsConfigured(builder.Configuration);
 var mvpEnabled = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Catalog"));
@@ -33,14 +36,8 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
     o.Cookie.Name = "hotcollect.session"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.ExpireTimeSpan = TimeSpan.FromDays(7); o.SlidingExpiration = true;
-    // Sliding renewal alone would keep a copied cookie alive forever; every session ends 30 days after sign-in.
-    o.Events.OnValidatePrincipal = async c =>
-    {
-        const string key = "hotcollect:signed-in";
-        if (!c.Properties.Items.TryGetValue(key, out var value) || !long.TryParse(value, out var signedIn))
-        { c.Properties.Items[key] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(); c.ShouldRenew = true; }
-        else if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - signedIn > 30 * 86400) { c.RejectPrincipal(); await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme); }
-    };
+    // Every session also has a server-side row: it can be ended remotely and never outlives 30 days.
+    if (mvpEnabled) UserSessions.Configure(o.Events);
     o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
     // The mobile app sends its own session token; browsers keep using the cookie.
@@ -48,13 +45,19 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
 });
 if (mvpEnabled)
 {
+    builder.Services.AddSingleton<UserSessions>();
     builder.Services.AddSingleton<MobileAuth>();
+    builder.Services.AddSingleton<AppleSignIn>();
+    builder.Services.AddScoped<AccountDeletion>();
+    builder.Services.AddHttpClient(AppleSignIn.Client, c => c.Timeout = TimeSpan.FromSeconds(15));
     auth.AddScheme<AuthenticationSchemeOptions, MobileAuthHandler>(MobileAuth.Scheme, null);
 }
 if (googleReady) auth.AddGoogle(o =>
 {
     o.ClientId = builder.Configuration["Authentication:Google:ClientId"]!; o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
     o.SaveTokens = false;
+    // Safari, and so the iOS simulator, drops Secure cookies on http://localhost. Google returns with a top-level GET, so Lax is enough there.
+    if (builder.Environment.IsDevelopment()) { o.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; o.CorrelationCookie.SameSite = SameSiteMode.Lax; }
     // Google's profile photo URL, shown as the avatar in the top bar.
     o.ClaimActions.MapJsonKey("picture", "picture");
     o.Events.OnCreatingTicket = context =>
@@ -79,6 +82,8 @@ if (mvpEnabled) builder.AddMvp();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
 var app = builder.Build();
+if (string.IsNullOrWhiteSpace(builder.Configuration["DataProtection:KeySecret"]))
+    app.Logger.LogWarning("Session keys are stored unencrypted because DataProtection__KeySecret is not set.");
 if (mvpEnabled && builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
     await app.Services.GetRequiredService<Database>().Migrate(CancellationToken.None);
 app.Use(async (context, next) =>
@@ -146,6 +151,7 @@ if (mvpEnabled)
 {
     app.MapGet("/auth/mobile", (string? state, string? code_challenge) => googleReady ? MobileAuth.Start(state, code_challenge) : throw new AppError(503, "Google girişi henüz yapılandırılmadı."));
     app.MapPost("/auth/mobile/token", (MobileTokenInput input, MobileAuth mobile, HttpContext ctx, CancellationToken ct) => mobile.Exchange(input, ctx, ct));
+    app.MapPost("/auth/mobile/apple", (AppleSignInInput input, AppleSignIn apple, IConfiguration config, HttpContext ctx, CancellationToken ct) => AppleSignIn.IsConfigured(config) ? apple.Exchange(input, ctx, ct) : throw new AppError(503, "Apple ile giriş henüz yapılandırılmadı."));
 }
 if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); }
 app.MapFallbackToFile("index.html"); app.Run();
