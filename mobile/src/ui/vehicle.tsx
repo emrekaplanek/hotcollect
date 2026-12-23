@@ -94,15 +94,15 @@ export function VehicleCard({ item, collect, pickList, extra, onOpen }: { item: 
           <T kind="h3">{v.title || "Model belirtilmemiş"}</T>
           <T kind="small">{v.series_name || "Seri belirtilmemiş"}</T>
           <T kind="small">{v.body_color ?? "Renk bilinmiyor"}{v.scale ? ` · ${v.scale}` : ""}</T>
-          {owned ? <Row gap={4}><Check size={15} strokeWidth={3} color={c.success} /><T kind="small" color={c.success} style={{ fontFamily: fonts.medium }}>Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}</T></Row> : null}
+          {owned ? <Row gap={4}><Check size={15} strokeWidth={3} color={c.success} /><T kind="small" color={c.success} style={{ fontFamily: fonts.medium, flexShrink: 1 }}>Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}</T></Row> : null}
         </View>
       </Tap>
       <View style={{ padding: 10, paddingTop: 0, gap: 8 }}>
         {extra}
+        {collect ? <Button kind="primary" compact title={owned ? "Kopya" : "Ekle"} label={`${v.title || "Araç"} ${owned ? "için kopya ekle" : "koleksiyonuma ekle"}`} onPress={() => app.collect(item)} /> : null}
         <Row gap={6}>
-          {collect ? <Button kind="primary" compact title={owned ? "Kopya" : "Ekle"} label={`${v.title || "Araç"} ${owned ? "için kopya ekle" : "koleksiyonuma ekle"}`} onPress={() => app.collect(item)} style={{ flex: 1 }} /> : <View style={{ flex: 1 }} />}
-          <IconButton icon={ArrowLeftRight} size={18} selected={compared} label={`${v.title || "Araç"} ${compared ? "karşılaştırmadan çıkar" : "karşılaştırmaya ekle"}`} onPress={() => app.toggleComparison(item.variant_id)} />
-          {pickList ? <IconButton icon={Plus} size={19} label={`${v.title || "Araç"} listelerime ekle`} onPress={() => app.chooseList(item)} /> : null}
+          <IconButton icon={ArrowLeftRight} size={18} selected={compared} label={`${v.title || "Araç"} ${compared ? "karşılaştırmadan çıkar" : "karşılaştırmaya ekle"}`} onPress={() => app.toggleComparison(item.variant_id)} style={{ flex: 1 }} />
+          {pickList ? <IconButton icon={Plus} size={19} label={`${v.title || "Araç"} listelerime ekle`} onPress={() => app.chooseList(item)} style={{ flex: 1 }} /> : null}
         </Row>
       </View>
     </View>

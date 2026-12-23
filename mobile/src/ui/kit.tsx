@@ -278,7 +278,7 @@ export function Select({ label, options, value, onChange, multi, placeholder = "
         accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} accessibilityHint="Seçenekleri açar" disabled={disabled} onPress={() => (setFind(""), setOpen(true))}
         style={{ minHeight: 48, borderWidth: 1, borderColor: selected.length && multi ? c.accent : c.line, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, opacity: disabled ? 0.5 : 1 }}
       >
-        <T style={{ flex: 1 }} numberOfLines={2}>{text}</T>
+        <T style={{ flexGrow: 1, flexShrink: 1 }} numberOfLines={hideLabel ? 1 : 2}>{text}</T>
         <ChevronDown size={18} color={c.muted} />
       </Pressable>
       <Sheet title={label} visible={open} close={() => setOpen(false)} scroll={false}>

@@ -30,7 +30,7 @@ const config: ExpoConfig = {
     package: process.env.HOTCOLLECT_ANDROID_PACKAGE ?? "com.hotcollect.app",
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#15171b" },
     allowBackup: false,
-    blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+    blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
     intentFilters: host
       ? [{ action: "VIEW", autoVerify: true, category: ["BROWSABLE", "DEFAULT"], data: [{ scheme: "https", host, pathPrefix: "/u/" }, { scheme: "https", host, pathPrefix: "/garaj/" }] }]
       : undefined,
@@ -42,7 +42,7 @@ const config: ExpoConfig = {
     ["expo-secure-store", { faceIDPermission: false }],
     ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#f7f6f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
     ["expo-camera", { cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false, recordAudioAndroid: false }],
-    ["expo-image-picker", { photosPermission: "Seçtiğin araç fotoğrafını kullanmak için galeri açılır.", cameraPermission: false, microphonePermission: false }],
+    ["expo-image-picker", { photosPermission: "Seçtiğin araç fotoğrafını kullanmak için galeri açılır.", cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
   ],
   experiments: { typedRoutes: false },

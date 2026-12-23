@@ -9,7 +9,7 @@ const tabs = [
   ["index", "Ana Sayfa", House],
   ["catalog", "Katalog", Library],
   ["scan", "Araç Ara", Camera],
-  ["collection", "Koleksiyonum", Car],
+  ["collection", "Koleksiyon", Car],
   ["community", "Topluluk", Users],
 ] as const;
 export default function TabLayout() {
