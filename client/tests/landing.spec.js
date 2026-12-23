@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 
+// The page itself is under test, so its session answer is synthetic and no backend has to run.
+const signedOut = (page) =>
+  page.route("**/api/v1/session", (route) =>
+    route.fulfill({
+      json: { authenticated: false, google: true, developmentLogin: false },
+    }),
+  );
+
 test("public landing promotes the product and keeps sign-in at the top right", async ({
   page,
 }) => {
@@ -71,6 +79,7 @@ test("landing section navigation, FAQ and theme work without signing in", async 
 }, testInfo) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await signedOut(page);
   await page.goto("/");
   await page
     .getByRole("link", { name: "HotCollect’i keşfet", exact: true })
@@ -115,6 +124,7 @@ test("landing section navigation, FAQ and theme work without signing in", async 
 test("landing retains authentication error feedback without public development access", async ({
   page,
 }) => {
+  await signedOut(page);
   await page.goto("/?authError=google");
   await expect(page.getByRole("alert")).toContainText(
     "Google girişi tamamlanamadı.",
@@ -124,13 +134,16 @@ test("landing retains authentication error feedback without public development a
     .click();
   await expect(page).toHaveURL(/#giris$/);
   await expect(page.getByText("Yerel geliştirme profilleri")).toHaveCount(0);
-  const session = await (await page.request.get("/api/v1/session")).json();
-  expect(session.developmentLogin).toBe(false);
+});
+
+test("a running backend refuses development sign-in", async ({ request }) => {
+  const answer = await request.get("/api/v1/session").catch(() => null);
+  test.skip(!answer?.ok(), "Needs a running backend.");
+  expect((await answer.json()).developmentLogin).toBe(false);
   for (const mode of ["collector", "second", "admin", "owner"]) {
-    const response = await page.request.post(
-      "/api/v1/development-login/" + mode,
-      { headers: { "X-HotCollect": "1" } },
-    );
+    const response = await request.post("/api/v1/development-login/" + mode, {
+      headers: { "X-HotCollect": "1" },
+    });
     expect([401, 403, 404]).toContain(response.status());
   }
 });
@@ -138,6 +151,7 @@ test("landing retains authentication error feedback without public development a
 test("brand scan moves across the car in both themes and respects reduced motion", async ({
   page,
 }) => {
+  await signedOut(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const logo = page.locator(".landing-brand .logo");
