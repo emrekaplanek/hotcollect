@@ -174,6 +174,8 @@ public sealed class HardeningTests
                 Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => Database.Execute(app, denied, default))).SqlState);
             // The hourly cleanup runs with this role; a missing right would leave expired scans in place without anyone noticing.
             await using var limited = new Database(new Microsoft.Extensions.Configuration.ConfigurationManager { ["ConnectionStrings:Catalog"] = restricted }); await new HotCollect.Application.ScanService(limited).Purge(default);
+            // The app starts with this role too, so a migration that does not record its version would stop the start.
+            await limited.Migrate(default);
             await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseSetup.Grant(db, new NpgsqlConnectionStringBuilder(owner).Username!, password, default));
         }
         finally { await Database.Execute(db, $"DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='{role}') THEN DROP OWNED BY {role}; DROP ROLE {role}; END IF; END $$", default); }

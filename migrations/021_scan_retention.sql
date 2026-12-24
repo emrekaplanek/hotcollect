@@ -5,3 +5,4 @@ ALTER TABLE hotcollect.analyses ADD COLUMN IF NOT EXISTS photo_count integer GEN
 ALTER TABLE hotcollect.analyses ADD COLUMN IF NOT EXISTS admin_visible boolean NOT NULL DEFAULT false;
 ALTER TABLE hotcollect.analyses ALTER COLUMN admin_visible SET DEFAULT true;
 CREATE INDEX IF NOT EXISTS analyses_created ON hotcollect.analyses(created_at);
+INSERT INTO hotcollect.schema_versions(version) VALUES(21) ON CONFLICT DO NOTHING;
