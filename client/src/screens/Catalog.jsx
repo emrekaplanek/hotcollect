@@ -167,6 +167,9 @@ export default function Catalog() {
     setFilters((f) => cleanCatalogFilters({ ...f, [k]: v }));
     setPage(1);
   };
+  const activeFilters = Object.entries(filters).filter(
+    ([k, v]) => v && k !== "q",
+  ).length;
   const form = (
     <div className="filter-grid">
       {[
@@ -252,6 +255,9 @@ export default function Catalog() {
         <button onClick={() => setDrawer(true)}>
           <SlidersHorizontal size={18} />
           Filtreler
+          {activeFilters > 0 && (
+            <span className="filter-count">{activeFilters}</span>
+          )}
         </button>
         <label className="sort-field">
           <span className="sr-only">Sıralama</span>
@@ -336,7 +342,9 @@ export default function Catalog() {
                 <button
                   onClick={() => {
                     setQ("");
+                    setTerm("");
                     setFilters({});
+                    setPage(1);
                   }}
                 >
                   Aramayı Temizle

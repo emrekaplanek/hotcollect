@@ -23,7 +23,7 @@ Migration runner yalnız uygulanmamış sürümleri çalıştırır; her startup
 
 Kurucu her izne sahiptir; başka bir admin tarafından durdurulamaz, rolü/izinleri değiştirilemez, hesabı silinemez. İlk kimlik pinini yalnız çevrimdışı, yedekli ve denetlenen bir kurtarma işlemi değiştirebilir; web endpoint'i yoktur. Gerçek provider hesabı kurtarılmadan pin başka kullanıcıya taşınmamalıdır.
 
-Admin eklemek mevcut doğrulanmış kullanıcı üzerinden yalnız kurucuya açıktır. İzinler: UsersRead, UsersRestrict, UsersDelete, AdminsRead, CatalogManage, CommunityManage, ModerationReview, AuditRead. Moderator yalnız ModerationReview alabilir. Adminlik durdurmak normal hesabı kapatmaz. Eski doğrulanmış Google admin allowlist'i ilk kez DB kaydı oluşturabilir; mevcut/inactive grant hiçbir girişte yeniden açılmaz. Yeni yöneticileri private allowlist'e eklemek yerine Adminler ekranından yönetin.
+Admin eklemek mevcut doğrulanmış kullanıcı üzerinden yalnız kurucuya açıktır. İzinler: UsersRead, UsersRestrict, UsersDelete, AdminsRead, CatalogManage, CommunityManage, ModerationReview, AuditRead, ScansRead. Moderator yalnız ModerationReview alabilir. Adminlik durdurmak normal hesabı kapatmaz. Eski doğrulanmış Google admin allowlist'i ilk kez DB kaydı oluşturabilir; mevcut/inactive grant hiçbir girişte yeniden açılmaz. Yeni yöneticileri private allowlist'e eklemek yerine Adminler ekranından yönetin.
 
 ## Topluluk kuralları
 

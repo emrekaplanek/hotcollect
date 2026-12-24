@@ -12,9 +12,9 @@ export async function request(path, body, method, signal) {
       new Error(
         data.error ||
           (response.status === 401
-            ? "Devam etmek için giriş yapın."
+            ? "Devam etmek için giriş yap."
             : response.status === 429
-              ? "Kullanım sınırına ulaştınız. Daha sonra deneyin."
+              ? "Kullanım sınırına ulaştın. Daha sonra tekrar dene."
               : "İşlem tamamlanamadı."),
       ),
       { status: response.status },
@@ -44,7 +44,7 @@ export const money = (v, c) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: c }).format(v);
 export async function readImage(file) {
   if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
-    throw Error("JPEG, PNG veya WebP seçin. HEIC dosyasını önce dönüştürün.");
+    throw Error("JPEG, PNG veya WebP biçiminde bir fotoğraf seç. HEIC dosyasını önce dönüştür.");
   if (file.size > 4_000_000) throw Error("Fotoğraf en fazla 4 MB olabilir.");
   const url = await new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -77,9 +77,30 @@ export const statuses = {
   Inconclusive: "Belirsiz",
   Failed: "Başarısız",
   Removed: "Kaldırıldı",
+  Replaced: "Yenisiyle değiştirildi",
 };
+// Joins only the known details, so a missing year or colour never shows as "null" or a loose dot.
+export const details = (...values) => values.filter(Boolean).join(" · ");
+export const variantDetails = (c = {}) =>
+  details(c.release_year, c.body_color, c.wheel_types);
 
 // Session key for the last catalog view (search, filters, sort, page) the "Kataloğa dön" link returns to.
 export const LAST_CATALOG = "hotcollect-last-catalog";
 // A vehicle opened from a garage or profile remembers where to go back to.
 export const VEHICLE_RETURN = "hotcollect-vehicle-return";
+
+// Browser storage can be blocked; the app then simply starts from its defaults.
+export function readStored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+export function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The choice still applies to this visit.
+  }
+}

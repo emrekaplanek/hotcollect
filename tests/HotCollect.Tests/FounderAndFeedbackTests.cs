@@ -94,7 +94,7 @@ public class FounderAndFeedbackTests
 
     [PostgresFact]public async Task PublicDiscoverySupportsHandleAndSeparatesProfileLabels()
     {
-        using var f=new MvpFactory();using var c=f.Client();var suffix=Guid.NewGuid().ToString("N")[..10];
+        using var f=new MvpFactory();using var c=f.Client();var suffix=Unique.Word(10);
         var input=new GarageInput("cagri-"+suffix,"jdm-"+suffix,"Çağrı","JDM Garajı "+suffix,"Koleksiyon hikâyem","japon",true,false,false,false,false,false,false,true,[],0);
         (await c.PutAsJsonAsync("/api/v1/community/mine",input)).EnsureSuccessStatusCode();
         using var guest=f.CreateClient();var result=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/explore?q="+Uri.EscapeDataString("@Çağrı-"+suffix));var item=Assert.Single(result!["items"]!.AsArray());Assert.Equal(input.Username,(string)item!["username"]!);Assert.Equal(input.DisplayName,(string)item["display_name"]!);Assert.Equal(input.Name,(string)item["name"]!);Assert.Empty(item["featured"]!.AsArray());Assert.Null(item["email"]);

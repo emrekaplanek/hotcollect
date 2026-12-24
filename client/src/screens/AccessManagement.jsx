@@ -4,6 +4,7 @@ import { request } from "../lib";
 import AdminBack from "./AdminBack";
 import { Modal } from "../components";
 import "../community.css";
+import DeleteAccount from "./DeleteAccount";
 const permissionLabels = {
   UsersRead: "Kullanıcıları gör",
   UsersRestrict: "Kullanıcıları kısıtla",
@@ -11,13 +12,50 @@ const permissionLabels = {
   CatalogManage: "Katalog yönetimi",
   CommunityManage: "Topluluk kategorilerini yönet",
   ModerationReview: "Moderasyon",
-  AuditRead: "Audit kayıtları",
+  AuditRead: "İşlem geçmişini gör",
+  ScansRead: "Üye taramalarını incele",
+};
+const roleLabels = {
+  Owner: "Kurucu Admin",
+  Admin: "Admin",
+  Moderator: "Moderatör",
+  User: "Kullanıcı",
+};
+const accountLabels = {
+  Active: "Aktif",
+  Inactive: "Pasif",
+  Suspended: "Askıda",
+  Banned: "Kullanıma kapalı",
+  Deleted: "Silinmiş",
+};
+const historyLabels = {
+  "admin.grant": "Yönetici yetkileri değiştirildi",
+  "account.Warning": "Uyarı gönderildi",
+  "account.Inactive": "Hesap pasife alındı",
+  "account.Suspended": "Hesap askıya alındı",
+  "account.Banned": "Hesap kullanıma kapatıldı",
+  "account.Active": "Hesap yeniden açıldı",
+  "account.Deleted": "Hesap silindi",
+  "account.CommunityRestrict": "Topluluk faaliyetleri durduruldu",
+  "account.CommunityRestore": "Topluluk kısıtı kaldırıldı",
+  "account.appeal": "Hesap itirazı gönderildi",
+  "appeal.Approved": "Hesap itirazı kabul edildi",
+  "appeal.Rejected": "Hesap itirazı reddedildi",
+  "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
 export function AdminHome() {
-  const { session } = useApp();
+  const { session, revision } = useApp();
+  const problems = useResource(
+    session.admin &&
+      (session.owner || session.permissions?.includes("ModerationReview"))
+      ? "/admin/problem-reports"
+      : "/session",
+    revision,
+  );
+  const waiting = Number(problems.data?.total) || 0;
   return (
     <>
-      <h1>Yönetim</h1>
+      <h1>Admin Paneli</h1>
       {session.owner && <FounderStatus />}
       <div className="community-grid">
         {[
@@ -25,13 +63,22 @@ export function AdminHome() {
           ["admin-users", "Kullanıcılar", "UsersRead"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
+          ["admin-problems", "Teknik sorun bildirimleri", "ModerationReview"],
+          ["admin-scans", "Üye taramaları", "ScansRead"],
         ]
           .filter(
-            ([, , p]) => session.owner || session.permissions?.includes(p),
+            ([route, , p]) =>
+              // Vehicle review, problem reports and scans also need the Admin role; moderators only handle the community.
+              (!["admin-review", "admin-problems", "admin-scans"].includes(route) ||
+                session.admin) &&
+              (session.owner || session.permissions?.includes(p)),
           )
           .map(([route, title]) => (
             <a className="panel garage-card" href={"#" + route} key={route}>
               <h2>{title}</h2>
+              {route === "admin-problems" && waiting > 0 && (
+                <p>{waiting} bekleyen bildirim</p>
+              )}
             </a>
           ))}
       </div>
@@ -105,7 +152,9 @@ export default function AccessManagement({ admins = false }) {
             <option value="">Tümü</option>
             {["Active", "Inactive", "Suspended", "Banned", "Deleted"].map(
               (s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {accountLabels[s]}
+                </option>
               ),
             )}
           </select>
@@ -121,7 +170,9 @@ export default function AccessManagement({ admins = false }) {
           >
             <option value="">Tümü</option>
             {["Owner", "Admin", "Moderator", "User"].map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {roleLabels[r]}
+              </option>
             ))}
           </select>
         </label>
@@ -194,9 +245,9 @@ export default function AccessManagement({ admins = false }) {
                   {u.protected_owner
                     ? "Kurucu Admin · Korunan hesap"
                     : u.active
-                      ? u.role
+                      ? roleLabels[u.role] || u.role
                       : "Kullanıcı"}{" "}
-                  · {u.account_status}
+                  · {accountLabels[u.account_status] || u.account_status}
                 </p>
                 {u.added_at && (
                   <p>
@@ -256,7 +307,7 @@ export default function AccessManagement({ admins = false }) {
                 Önceki
               </button>
               <span>
-                {page} · {d.total} kayıt
+                Sayfa {page} · {d.total} kayıt
               </span>
               <button
                 disabled={page * 24 >= d.total}
@@ -298,7 +349,7 @@ function AccessHistory({ id }) {
           {rows.length === 0 && <p>İşlem kaydı yok.</p>}
           {rows.map((r) => (
             <article key={r.id}>
-              <strong>{r.action}</strong>
+              <strong>{historyLabels[r.action] || r.action}</strong>
               <p>{r.reason}</p>
               <small>
                 {r.actor_name || "Yönetici"} ·{" "}
@@ -361,8 +412,8 @@ function AccessEditor({ target: t, close, act, busy }) {
                     setPermissions(["ModerationReview"]);
                 }}
               >
-                <option>Admin</option>
-                <option>Moderator</option>
+                <option value="Admin">Admin</option>
+                <option value="Moderator">Moderatör</option>
               </select>
             </label>
             <label className="community-check">
@@ -459,14 +510,7 @@ function AccessEditor({ target: t, close, act, busy }) {
 }
 function AppealIdentity({ appeal: a, compact = false }) {
   const deleted = a.account_status === "Deleted";
-  const status =
-    {
-      Active: "Aktif",
-      Suspended: "Askıda",
-      Banned: "Kullanıma kapalı",
-      Inactive: "Pasif",
-      Deleted: "Silinmiş",
-    }[a.account_status] || a.account_status;
+  const status = accountLabels[a.account_status] || a.account_status;
   const date = (value) =>
     value ? new Date(value).toLocaleString("tr-TR") : "Belirtilmemiş";
   const email =
@@ -792,6 +836,9 @@ export function RestrictedAccount() {
           Çıkış yap
         </button>
       </div>
+      {state.data && state.data.account.account_status !== "Deleted" && (
+        <DeleteAccount />
+      )}
     </main>
   );
 }

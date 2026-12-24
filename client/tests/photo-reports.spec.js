@@ -21,7 +21,7 @@ async function setup(page) {
       writes.push({ path, method: req.method(), body: req.postDataJSON() });
     let json = [];
     if (path.endsWith("/session"))
-      json = { authenticated: true, name: "Admin", admin: true };
+      json = { authenticated: true, name: "Admin", admin: true, owner: true };
     else if (path.endsWith("/admin/photo-reports"))
       json = [
         {
@@ -103,7 +103,7 @@ test("admin opens the reported vehicle, sees thumbnails with new-tab links, and 
   page,
 }) => {
   const writes = await setup(page);
-  await page.goto("/#admin");
+  await page.goto("/#admin-review");
   await expect(
     page.getByRole("heading", { name: "Yanlış araç", exact: true }),
   ).toBeVisible();
@@ -158,7 +158,7 @@ test("report photo opens large and the action history is paged", async ({
   page,
 }) => {
   await setup(page);
-  await page.goto("/#admin");
+  await page.goto("/#admin-review");
   await page.getByRole("button", { name: "Fotoğrafı büyüt" }).click();
   const zoom = page.getByRole("dialog", { name: "Test Camaro" });
   await expect(zoom.locator("img.report-zoom")).toHaveAttribute(
@@ -184,7 +184,7 @@ test("report photo opens large and the action history is paged", async ({
 
 test("admin reviews catalog fix suggestions", async ({ page }) => {
   const writes = await setup(page);
-  await page.goto("/#admin");
+  await page.goto("/#admin-review");
   const card = page.locator(".change-card");
   await expect(card.getByRole("link", { name: "Test Camaro" })).toBeVisible();
   const row = (label) => card.locator("tbody tr", { hasText: label });

@@ -2,7 +2,6 @@ import React from "react";
 import {
   ArrowDown,
   ArrowUpRight,
-  Camera,
   Check,
   CheckCheck,
   ChevronRight,
@@ -12,9 +11,7 @@ import {
   Library,
   LockKeyhole,
   Moon,
-  ScanLine,
   ShieldCheck,
-  Sparkles,
   Sun,
   TrendingUp,
 } from "lucide-react";
@@ -31,30 +28,26 @@ const features = [
     icon: Library,
     title: "Katalog araması",
     text: "Model, yıl, seri, renk ve ürün koduyla kataloğu keşfet. Aynı modelin farklı çeşitlerini karşılaştır.",
-    tag: "KATALOG KEŞFİ",
   },
   {
     icon: Layers3,
     title: "Fiziksel kopyalar",
     text: "Aynı çeşidin kartonetli ve kartonetsiz kopyalarını ayrı sakla. Kondisyon, alış tarihi, fiyat ve kişisel notlarını ekle.",
-    tag: "KİŞİSEL KOLEKSİYON",
   },
   {
     icon: Heart,
     title: "İstek listeleri",
     text: "Favorilerini seç, almak istediklerini biriktir. Takaslıkların ya da özel seçkilerin için kendi listelerini oluştur.",
-    tag: "SANA ÖZEL LİSTELER",
   },
   {
     icon: TrendingUp,
     title: "İstatistikler",
     text: "Marka ve yıl dağılımlarını, araç adetlerini ve alış kayıtlarını incele. Serilerindeki sahip olduğun ve eksik araçları keşfet.",
-    tag: "İSTATİSTİKLER VE SERİLER",
   },
 ];
 
 export default function LandingPage({ notice, dismissNotice }) {
-  const { session, theme, setTheme } = useApp();
+  const { session, dark, setTheme } = useApp();
   const authError = new URLSearchParams(location.search).has("authError");
   return (
     <div className="landing-page">
@@ -138,10 +131,6 @@ export default function LandingPage({ notice, dismissNotice }) {
             </div>
           </div>
           <div className="landing-hero-visual">
-            <div className="landing-art-header">
-              <span className="landing-live-dot" />
-              DİJİTAL GARAJIN<span>HC / 01</span>
-            </div>
             <span className="landing-hero-scan">
               <img
                 className="landing-hero-image"
@@ -172,13 +161,9 @@ export default function LandingPage({ notice, dismissNotice }) {
             </p>
           </div>
           <div className="landing-feature-grid">
-            {features.map(({ icon: Icon, title, text, tag }, index) => (
-              <article className="landing-feature" key={tag}>
-                <div className="landing-feature-top">
-                  <Icon size={25} />
-                  <span>0{index + 1}</span>
-                </div>
-                <p className="landing-feature-tag">{tag}</p>
+            {features.map(({ icon: Icon, title, text }) => (
+              <article className="landing-feature" key={title}>
+                <Icon size={25} aria-hidden="true" />
                 <h3>{title}</h3>
                 <p>{text}</p>
               </article>
@@ -199,13 +184,6 @@ export default function LandingPage({ notice, dismissNotice }) {
                 type="Loose"
                 sizes="(max-width: 599px) 42vw, 240px"
               />
-            </div>
-            <div className="landing-scan-label">
-              <ScanLine size={18} />
-              <span>FOTOĞRAFTAN KEŞFE</span>
-            </div>
-            <div className="landing-angle-badge">
-              <Camera size={17} />
             </div>
           </div>
           <div className="landing-recognition-copy">
@@ -288,7 +266,6 @@ export default function LandingPage({ notice, dismissNotice }) {
               ve genel katalog fotoğrafı katkısı için izinleri sen yönetirsin.
             </p>
           </div>
-          <span>ÖNCE SENİN KONTROLÜN.</span>
         </section>
         <section
           id="merak-edilenler"
@@ -342,9 +319,9 @@ export default function LandingPage({ notice, dismissNotice }) {
           <button
             className="icon-button"
             aria-label="Temayı değiştir"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(dark ? "light" : "dark")}
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </footer>

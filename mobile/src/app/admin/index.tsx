@@ -1,0 +1,43 @@
+import { type Href, useRouter } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+import React from "react";
+import type { Row as Data } from "@/lib/api";
+import { can, useApp, useColors, useResource } from "@/lib/state";
+import { moment } from "@/lib/tools";
+import { seesProblems } from "@/screens/problems";
+import { seesScans } from "@/screens/scans";
+import { Badge, Panel, Resource, Row, Screen, T, Tap } from "@/ui/kit";
+
+export default function AdminHome() {
+  const { session, revision } = useApp();
+  const c = useColors();
+  const router = useRouter();
+  const founder = useResource<Data>(session?.owner ? "/access/founder" : null, revision);
+  const problems = useResource<Data>(seesProblems(session) ? "/admin/problem-reports" : null, revision);
+  const waiting = Number(problems.data?.total) || 0;
+  if (!session?.admin && !session?.moderator && !session?.owner) return <Screen title="Admin Paneli"><T>Bu alan için yönetici yetkisi gerekir.</T></Screen>;
+  // Vehicle review also needs the Admin role; moderators only handle the community.
+  const items = ([
+    ["/admin/review", "Araç ve fotoğraf doğrulama", !!session.admin && can(session, "ModerationReview")],
+    ["/admin/users", "Kullanıcılar", can(session, "UsersRead")],
+    ["/admin/admins", "Adminler", can(session, "AdminsRead")],
+    ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")],
+    ["/admin/problems", "Teknik sorun bildirimleri", seesProblems(session)],
+    ["/admin/scans", "Üye taramaları", seesScans(session)],
+  ] as [string, string, boolean][]).filter(([, , open]) => open);
+  return (
+    <Screen title="Admin Paneli">
+      {session.owner ? (
+        <Resource state={founder} rows={1}>
+          {(d) => (
+            <Panel>
+              <T kind="strong">{d.pinned && d.identity?.current_identity && d.identity?.verified ? "✓ Kurucu kimliği doğrulandı ve korunuyor" : "Kurucu kimliği doğrulanmalı"}</T>
+              {d.identity?.pinned_at ? <T kind="small">Kimlik eşleştirme: {moment(d.identity.pinned_at)}</T> : null}
+            </Panel>
+          )}
+        </Resource>
+      ) : null}
+      {items.map(([to, title]) => <Tap key={to} label={title} onPress={() => router.push(to as Href)}><Panel><Row><T kind="h3" style={{ flex: 1 }}>{title}</T>{to === "/admin/problems" && waiting ? <Badge text={`${waiting} bekliyor`} tone="accent" /> : null}<ChevronRight size={20} color={c.muted} /></Row></Panel></Tap>)}
+    </Screen>
+  );
+}

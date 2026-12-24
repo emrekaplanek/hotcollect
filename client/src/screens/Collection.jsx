@@ -1,7 +1,14 @@
 import PostComposer from "./PostComposer";
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import { Search, SlidersHorizontal, Trash2, X, Settings } from "lucide-react";
+import {
+  Search,
+  Settings,
+  Share2,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
@@ -167,7 +174,9 @@ export default function Collection() {
     setSelection([]);
   }, [term, JSON.stringify(filters), page, pageSize, revision]);
   const facets = useResource("/collection/facets", revision);
-  const activeAttributes = ATTRIBUTE_KEYS.filter((k) => filters[k]).length;
+  const activeAttributes = [...ATTRIBUTE_KEYS, "packaging", "rarity"].filter(
+    (k) => filters[k],
+  ).length;
   useEffect(() => {
     // Only a changed search resets paging; otherwise an early page click is undone.
     if (q === term) return;
@@ -292,7 +301,6 @@ export default function Collection() {
             setSelection([]);
           }}
         >
-          {" "}
           {selectionMode ? "Seçimi kapat" : "Toplu seçim"}
         </button>
         <div className="segmented">
@@ -306,7 +314,7 @@ export default function Collection() {
             aria-pressed={view === "table"}
             onClick={() => setView("table")}
           >
-            Tablo
+            Liste
           </button>
           <button
             aria-pressed={view === "series"}
@@ -320,7 +328,7 @@ export default function Collection() {
         </div>
       </div>
       {view === "series" ? (
-        <CollectionSeries />
+        <CollectionSeries showEmpty />
       ) : (
         <>
           <SavedFilters
@@ -427,6 +435,27 @@ export default function Collection() {
                                 </span>
                               </label>
                             )}
+                            {item.matching_quantity != null &&
+                              item.matching_quantity !== item.quantity && (
+                                <small>
+                                  Bu filtrede {item.matching_quantity}/
+                                  {item.quantity} kopya
+                                </small>
+                              )}
+                            <button
+                              className="copies-button"
+                              onClick={() => setSelected(item)}
+                            >
+                              Kopyalar · {item.quantity}
+                            </button>
+                            <button
+                              className="icon-button card-share"
+                              aria-label="Toplulukta paylaş"
+                              title="Toplulukta paylaş"
+                              onClick={() => setShare(item.variant_id)}
+                            >
+                              <Share2 size={18} aria-hidden="true" />
+                            </button>
                             <button
                               className="icon-button danger"
                               disabled={busy}
@@ -437,19 +466,6 @@ export default function Collection() {
                               onClick={() => setDrop(item)}
                             >
                               <Trash2 size={18} aria-hidden="true" />
-                            </button>
-                            {item.matching_quantity != null &&
-                              item.matching_quantity !== item.quantity && (
-                                <small>
-                                  Bu filtrede {item.matching_quantity}/
-                                  {item.quantity} kopya
-                                </small>
-                              )}
-                            <button onClick={() => setShare(item.variant_id)}>
-                              Toplulukta paylaş
-                            </button>
-                            <button onClick={() => setSelected(item)}>
-                              Kopyalar · {item.quantity}
                             </button>
                           </div>
                         }
@@ -562,15 +578,19 @@ export default function Collection() {
               />
             </label>
             <button
-              onClick={() =>
+              onClick={() => {
                 setFilters((old) =>
                   Object.fromEntries(
                     Object.entries(old).filter(
-                      ([key]) => !ATTRIBUTE_KEYS.includes(key),
+                      ([key]) =>
+                        ![...ATTRIBUTE_KEYS, "packaging", "rarity"].includes(
+                          key,
+                        ),
                     ),
                   ),
-                )
-              }
+                );
+                setPage(1);
+              }}
             >
               Filtreleri Temizle
             </button>
@@ -712,8 +732,12 @@ function Copies({ item, close }) {
                       className="sr-only"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={async (e) => {
+                        const file = e.target.files[0];
+                        // Cleared so the same photo can be picked again after an error.
+                        e.target.value = "";
+                        if (!file) return;
                         try {
-                          const image = await readImage(e.target.files[0]);
+                          const image = await readImage(file);
                           await act(
                             () =>
                               request("/photos", {

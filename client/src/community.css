@@ -1400,3 +1400,53 @@
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+.community-notice.unread {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 12px;
+}
+
+/* Long generated usernames shrink instead of widening the page. */
+.community-author {
+  flex-wrap: wrap;
+}
+.community-author > a,
+.community-author > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.community-author strong {
+  flex: 0 1 auto;
+}
+.community-author a small,
+.community-author span small {
+  flex: 0 4 auto;
+}
+.community-author strong,
+.community-author a small,
+.community-author span small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.community-author .social-avatar {
+  flex: none;
+}
+
+/* Filter rows: text, date and select controls share one height. */
+.community-toolbar input:not([type="checkbox"]),
+.community-toolbar select {
+  height: 46px;
+}
+.content-appeals {
+  margin-block: 16px;
+}
+.content-appeals ~ .panel + label {
+  display: block;
+  margin-top: 16px;
+}
+.public-help > .back-link,
+.public-garage > .back-link {
+  margin-bottom: 12px;
+}

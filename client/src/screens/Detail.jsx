@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import VehicleGallery from "./VehicleGallery";
-import { Modal } from "../components";
+import { ColorDot, Modal } from "../components";
 import {
   request,
   addCollectionWithGarages,
@@ -151,9 +151,9 @@ export default function Detail({ id }) {
                 </div>
               </div>
               <section className="detail-info">
-                <p className="eyebrow">
-                  {c.oem || "MARKA BİLİNMİYOR"} ·{" "}
-                  {c.release_year ?? "YIL BİLİNMİYOR"}
+                <p className="detail-origin">
+                  {[c.oem, c.release_year].filter(Boolean).join(", ") ||
+                    "Marka ve yıl bilinmiyor"}
                 </p>
                 <div className="detail-title">
                   <h1>{c.title}</h1>
@@ -161,7 +161,12 @@ export default function Detail({ id }) {
                 </div>
                 <div className="detail-chips">
                   {c.series_name && <span>{c.series_name}</span>}
-                  {c.body_color && <span>{c.body_color}</span>}
+                  {c.body_color && (
+                    <span className="vehicle-color">
+                      <ColorDot name={c.body_color} />
+                      {c.body_color}
+                    </span>
+                  )}
                   {c.scale && <span>{c.scale}</span>}
                   {c.rarity && <span className="chip-gold">{c.rarity}</span>}
                 </div>

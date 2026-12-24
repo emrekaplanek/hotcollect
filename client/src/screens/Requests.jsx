@@ -7,7 +7,15 @@ import { ExternalLink, Maximize2 } from "lucide-react";
 import { Empty, Modal, Pager } from "../components";
 import AdminCatalogChanges from "./AdminCatalogChanges";
 import VehicleImage from "../VehicleImage";
-import { request, statuses, imageUrl, readImage } from "../lib";
+import {
+  request,
+  statuses,
+  imageUrl,
+  readImage,
+  details,
+  variantDetails,
+} from "../lib";
+import AiFeatures, { ScanNotice } from "./AiFeatures";
 const AUDIT_PAGE = 20;
 const auditActions = {
   "verification.review": "Doğrulama talebi incelendi",
@@ -16,7 +24,11 @@ const auditActions = {
   "photo.correct": "Fotoğraf başka çeşide taşındı",
   "catalog.model.create": "Araç modeli oluşturuldu",
   "catalog.variant.create": "Kataloğa çeşit eklendi",
+  "problem.resolve": "Teknik sorun bildirimi sonuçlandırıldı",
+  "scan.view": "Üye taraması görüntülendi",
   "catalog.change.review": "Bilgi düzeltme önerisi incelendi",
+  "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı",
+  "photo.correct.result": "Fotoğraf taşıma işlemi sonuçlandı",
 };
 const reportReasons = {
   Inappropriate: "Uygunsuz içerik",
@@ -27,30 +39,36 @@ const reportReasons = {
   Other: "Diğer",
 };
 export default function Requests({ admin = false }) {
-  const { session, revision, act, busy } = useApp();
+  const { session, revision, busy } = useApp();
+  const can = (permission) =>
+    admin && (session.owner || session.permissions?.includes(permission));
+  const reviews = !admin || can("ModerationReview");
   const [correction, setCorrection] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [selected, setSelected] = useState(null),
     [page, setPage] = useState(1),
     [statusFilter, setStatusFilter] = useState("");
+  // Sections the account may not open are neither requested nor shown.
   const state = useResource(
-      (admin ? "/admin" : "") +
-        "/verifications?page=" +
-        page +
-        "&status=" +
-        statusFilter,
+      reviews
+        ? (admin ? "/admin" : "") +
+            "/verifications?page=" +
+            page +
+            "&status=" +
+            statusFilter
+        : "/session",
       revision,
     ),
     reports = useResource(
-      admin ? "/admin/photo-reports" : "/notifications",
+      can("ModerationReview") ? "/admin/photo-reports" : "/session",
       revision,
     ),
     [auditPage, setAuditPage] = useState(1),
     auditTop = useRef(null),
     audit = useResource(
-      admin
+      can("AuditRead")
         ? `/admin/audit?page=${auditPage}&pageSize=${AUDIT_PAGE}`
-        : "/notifications",
+        : "/session",
       revision,
     );
   if (admin && !session.admin)
@@ -60,7 +78,9 @@ export default function Requests({ admin = false }) {
       {admin && <AdminBack />}
       <div className="page-heading">
         <div>
-          <h1>{admin ? "Admin Paneli" : "Doğrulama Taleplerim"}</h1>
+          <h1>
+            {admin ? "Araç ve fotoğraf doğrulama" : "Doğrulama Taleplerim"}
+          </h1>
           <p>
             {admin
               ? "Yapay zekâ tahminleri ve katalog eşleşmeleri ayrı incelenir."
@@ -68,84 +88,105 @@ export default function Requests({ admin = false }) {
           </p>
         </div>
       </div>
-      <label className="status-filter">
-        Talep durumu
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Tüm talepler</option>
-          {[
-            "Pending",
-            "InReview",
-            "AdditionalInformationRequired",
-            "Approved",
-            "Rejected",
-            "Resolved",
-          ].map((s) => (
-            <option key={s} value={s}>
-              {statuses[s]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Resource state={state}>
-        {(d) =>
-          d.length ? (
-            <>
-              <div className="stack">
-                {d.map((r) => (
-                  <button
-                    className="request-card"
-                    key={r.id}
-                    onClick={() => setSelected(r.id)}
-                  >
-                    <div>
-                      <strong>
-                        {r.result?.ai?.features?.modelName ||
-                          "Tanımlanamayan araç"}
-                      </strong>
-                      <p>
-                        {r.description ||
-                          "Kullanıcı adaylardan hiçbirini seçmedi."}
-                      </p>
-                      <small>
-                        {new Date(r.created_at).toLocaleString("tr-TR")}
-                      </small>
-                    </div>
-                    <span className="status-badge">{statuses[r.status]}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="pager">
-                <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  Önceki
-                </button>
-                <span>{page}</span>
-                <button
-                  disabled={d.length < 24}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Sonraki
-                </button>
-              </div>
-            </>
-          ) : (
-            <Empty
-              title="Bekleyen bir yolculuk yok."
-              text="Eşleşmeyen araçların için tarama sonucundan doğrulama talebi oluşturabilirsin."
-              action={
-                <a className="button primary" href="#scan">
-                  Araç Tara
-                </a>
-              }
-            />
-          )
-        }
-      </Resource>
+      {reviews && (
+        <>
+          <label className="status-filter">
+            Talep durumu
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tüm talepler</option>
+              {[
+                "Pending",
+                "InReview",
+                "AdditionalInformationRequired",
+                "Approved",
+                "Rejected",
+                "Resolved",
+              ].map((s) => (
+                <option key={s} value={s}>
+                  {statuses[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Resource state={state}>
+            {(d) =>
+              d.length ? (
+                <>
+                  <div className="stack">
+                    {d.map((r) => (
+                      <button
+                        className="request-card"
+                        key={r.id}
+                        onClick={() => setSelected(r.id)}
+                      >
+                        <div>
+                          <strong>
+                            {r.result?.ai?.features?.modelName ||
+                              "Tanımlanamayan araç"}
+                          </strong>
+                          <p>
+                            {r.description ||
+                              "Kullanıcı adaylardan hiçbirini seçmedi."}
+                          </p>
+                          <small>
+                            {new Date(r.created_at).toLocaleString("tr-TR")}
+                          </small>
+                        </div>
+                        <span className="status-badge">
+                          {statuses[r.status]}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="pager">
+                    <button
+                      disabled={page <= 1}
+                      onClick={() => setPage(page - 1)}
+                    >
+                      Önceki
+                    </button>
+                    <span>{page}</span>
+                    <button
+                      disabled={d.length < 24}
+                      onClick={() => setPage(page + 1)}
+                    >
+                      Sonraki
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <Empty
+                  title={
+                    statusFilter
+                      ? "Bu durumda talep yok."
+                      : admin
+                        ? "Bekleyen talep yok."
+                        : "Henüz doğrulama talebin yok."
+                  }
+                  text={
+                    admin
+                      ? "Kullanıcıların gönderdiği doğrulama talepleri burada görünür."
+                      : "Eşleşmeyen araçların için tarama sonucundan doğrulama talebi oluşturabilirsin."
+                  }
+                  action={
+                    !admin && (
+                      <a className="button primary" href="#scan">
+                        Araç Tara
+                      </a>
+                    )
+                  }
+                />
+              )
+            }
+          </Resource>
+        </>
+      )}
       {removing && (
         <PhotoRemoval report={removing} close={() => setRemoving(null)} />
       )}
@@ -157,64 +198,75 @@ export default function Requests({ admin = false }) {
       )}
       {admin && (
         <>
-          <PhotoContributions />
-          <AdminCatalogChanges />
-          <AdminCatalog />
-          <section>
-            <h2>Fotoğraf Şikâyetleri</h2>
-            <Resource state={reports}>
-              {(d) =>
-                d.length ? (
-                  <div className="report-grid">
-                    {d.map((r) => (
-                      <ReportCard
-                        key={r.id}
-                        report={r}
-                        busy={busy}
-                        onCorrect={() => setCorrection(r.photo_id)}
-                        onRemove={() => setRemoving(r)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="soft-empty">Şikâyet bulunmuyor.</p>
-                )
-              }
-            </Resource>
-          </section>
-          <section>
-            <h2 ref={auditTop}>İşlem Geçmişi</h2>
-            <Resource state={audit}>
-              {(d) =>
-                d.items?.length ? (
-                  <>
-                    <ul className="audit-list">
-                      {d.items.map((a) => (
-                        <li key={a.id}>
-                          <strong>{auditActions[a.action] || a.action}</strong>
-                          <span className="audit-reason">
-                            {a.reason || "Gerekçe yok"}
-                          </span>
-                          <small>
-                            {a.admin_name || "Yönetici"} · {when(a.created_at)}
-                          </small>
-                        </li>
+          {can("ModerationReview") && <PhotoContributions />}
+          {can("CatalogManage") && (
+            <>
+              <AdminCatalogChanges />
+              <AdminCatalog />
+            </>
+          )}
+          {can("ModerationReview") && (
+            <section>
+              <h2>Fotoğraf Şikâyetleri</h2>
+              <Resource state={reports}>
+                {(d) =>
+                  d.length ? (
+                    <div className="report-grid">
+                      {d.map((r) => (
+                        <ReportCard
+                          key={r.id}
+                          report={r}
+                          busy={busy}
+                          onCorrect={() => setCorrection(r.photo_id)}
+                          onRemove={() => setRemoving(r)}
+                        />
                       ))}
-                    </ul>
-                    <Pager
-                      page={d.page}
-                      total={Number(d.total)}
-                      size={d.pageSize}
-                      setPage={setAuditPage}
-                      anchor={auditTop}
-                    />
-                  </>
-                ) : (
-                  <p className="soft-empty">Henüz yönetici işlemi yok.</p>
-                )
-              }
-            </Resource>
-          </section>
+                    </div>
+                  ) : (
+                    <p className="soft-empty">Şikâyet bulunmuyor.</p>
+                  )
+                }
+              </Resource>
+            </section>
+          )}
+          {can("AuditRead") && (
+            <section>
+              <h2 ref={auditTop}>İşlem Geçmişi</h2>
+              <Resource state={audit}>
+                {(d) =>
+                  d.items?.length ? (
+                    <>
+                      <ul className="audit-list">
+                        {d.items.map((a) => (
+                          <li key={a.id}>
+                            <strong>
+                              {auditActions[a.action] || a.action}
+                            </strong>
+                            <span className="audit-reason">
+                              {a.reason || "Gerekçe yok"}
+                            </span>
+                            <small>
+                              {a.admin_name || "Yönetici"} ·{" "}
+                              {when(a.created_at)}
+                            </small>
+                          </li>
+                        ))}
+                      </ul>
+                      <Pager
+                        page={d.page}
+                        total={Number(d.total)}
+                        size={d.pageSize}
+                        setPage={setAuditPage}
+                        anchor={auditTop}
+                      />
+                    </>
+                  ) : (
+                    <p className="soft-empty">Henüz yönetici işlemi yok.</p>
+                  )
+                }
+              </Resource>
+            </section>
+          )}
         </>
       )}
     </>
@@ -340,7 +392,7 @@ function Review({ id, admin, close }) {
     [variant, setVariant] = useState(null),
     [related, setRelated] = useState(undefined);
   const catalog = useResource(
-    "/catalog?pageSize=5&q=" + encodeURIComponent(search),
+    search ? "/catalog?pageSize=5&q=" + encodeURIComponent(search) : "/session",
   );
   return (
     <Modal title="Araç Doğrulama Talebi" close={close} wide>
@@ -349,6 +401,9 @@ function Review({ id, admin, close }) {
           <>
             <span className="status-badge">{statuses[r.status]}</span>
             <p>{r.description}</p>
+            {!r.photos.length && (
+              <p className="muted">Saklama süresi dolan fotoğraflar silindi.</p>
+            )}
             <div className="comparison">
               {r.photos.map((p, i) => (
                 <img
@@ -358,27 +413,32 @@ function Review({ id, admin, close }) {
                 />
               ))}
             </div>
-            <h3>Gemini özellik çıkarımı {r.result.ai.isMock && "· MOCK"}</h3>
-            <pre>{JSON.stringify(r.result.ai.features, null, 2)}</pre>
+            <h3>Yapay zekânın gözlemleri {r.result.ai.isMock && "· Demo"}</h3>
+            <AiFeatures features={r.result.ai.features} />
             <h3>Gemini aday önerileri (doğrulanmış katalog değildir)</h3>
             <p>
-              {r.result.ai.features.candidateSuggestions.join(", ") ||
+              {r.result.ai.features.candidateSuggestions?.join(", ") ||
                 "Öneri yok."}
             </p>
-            <h3>Catalog Matcher adayları</h3>
+            <h3>Katalog eşleşmeleri</h3>
+            {!r.result.matches?.length && <p>Eşleşen katalog kaydı yok.</p>}
             <div className="stack">
-              {r.result.matches.map((m) => (
+              {r.result.matches?.map((m) => (
                 <button
                   key={m.variantId}
-                  onClick={() =>
+                  onClick={() => {
+                    if (!admin) {
+                      close();
+                      open({ variant_id: m.variantId });
+                      return;
+                    }
                     setVariant({
                       id: m.variantId,
                       label: `${m.catalog.title} · ${m.catalog.release_year ?? "Yıl bilinmiyor"} · ${m.catalog.body_color ?? "Renk bilinmiyor"} · ${m.catalog.wheel_types ?? "Jant bilinmiyor"}`,
-                    })
-                  }
+                    });
+                  }}
                 >
-                  {m.catalog.title} · {m.catalog.release_year} ·{" "}
-                  {m.catalog.body_color} · {m.catalog.wheel_types}
+                  {details(m.catalog.title, variantDetails(m.catalog))}
                   <small>
                     {m.score} puan: {m.reasons.join(", ")}
                   </small>
@@ -438,8 +498,11 @@ function Review({ id, admin, close }) {
                   />
                   <button>Ara</button>
                 </form>
+                {search && catalog.data?.items?.length === 0 && (
+                  <p>Bu aramaya uygun araç yok.</p>
+                )}
                 {search &&
-                  catalog.data?.items.map((i) => (
+                  catalog.data?.items?.map((i) => (
                     <button
                       className="full"
                       key={i.variant_id}
@@ -450,8 +513,11 @@ function Review({ id, admin, close }) {
                         })
                       }
                     >
-                      {i.catalog.title} · {i.catalog.sku} ·{" "}
-                      {i.catalog.body_color} · {i.catalog.wheel_types}
+                      {details(
+                        i.catalog.title,
+                        i.catalog.sku,
+                        variantDetails(i.catalog),
+                      )}
                     </button>
                   ))}
                 <form
@@ -528,7 +594,7 @@ function PreviousAnalysis({ analysis }) {
     <details onToggle={(e) => setShow(e.currentTarget.open)}>
       <summary>
         {new Date(analysis.created_at).toLocaleString("tr-TR")} ·{" "}
-        {analysis.scan_type}
+        {analysis.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz"}
       </summary>
       {show && <AnalysisPhotos id={analysis.id} />}
     </details>
@@ -549,7 +615,7 @@ function AnalysisPhotos({ id }) {
               />
             ))}
           </div>
-          <pre>{JSON.stringify(a.result, null, 2)}</pre>
+          <AiFeatures features={a.result?.ai?.features} />
         </>
       )}
     </Resource>
@@ -617,6 +683,7 @@ function Supplement({ requestData: r, close }) {
           <label className="checkbox">
             <input type="checkbox" required />
             Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum.
+            <ScanNotice />
           </label>
         )}
         <button className="primary" disabled={busy}>
@@ -684,13 +751,13 @@ function PhotoCorrection({ id, close }) {
     [search, setSearch] = useState(""),
     [selected, setSelected] = useState(null);
   const state = useResource(
-    "/catalog?pageSize=5&q=" + encodeURIComponent(search),
+    search ? "/catalog?pageSize=5&q=" + encodeURIComponent(search) : "/session",
   );
   return (
     <Modal title="Fotoğrafı Doğru Çeşide Taşı" close={close}>
       <p>
-        Hedef çeşit için yeniden AI moderasyonu yapılır. Doğrulanamayan fotoğraf
-        yayımlanmaz.
+        Hedef çeşit için yeniden yapay zekâ kontrolü yapılır. Doğrulanamayan
+        fotoğraf yayımlanmaz.
       </p>
       <form
         className="actions"
@@ -711,7 +778,8 @@ function PhotoCorrection({ id, close }) {
         <Resource state={state}>
           {(d) => (
             <div className="stack">
-              {d.items.map((i) => (
+              {d.items?.length === 0 && <p>Bu aramaya uygun araç yok.</p>}
+              {d.items?.map((i) => (
                 <div
                   className={
                     "correction-option" +
@@ -773,7 +841,8 @@ function PhotoCorrection({ id, close }) {
           }}
         >
           <p>
-            Seçilen: {selected.catalog.title} · {selected.catalog.wheel_types}
+            Seçilen:{" "}
+            {details(selected.catalog.title, variantDetails(selected.catalog))}
           </p>
           <label>
             Düzeltme gerekçesi

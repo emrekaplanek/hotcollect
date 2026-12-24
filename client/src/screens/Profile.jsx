@@ -3,9 +3,13 @@ import { Skeleton } from "../components";
 import { useApp, useResource, Resource, go } from "../App";
 import { AccountStanding } from "./AccessManagement";
 import { request, statuses } from "../lib";
+import Sessions from "./Sessions";
+import DeleteAccount from "./DeleteAccount";
 const ProfileSettings = lazy(() =>
   import("./Community").then((m) => ({ default: m.ProfileSettings })),
 );
+const megabytes = (bytes) =>
+  (bytes / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 export default function Profile() {
   const { session, theme, setTheme, act, busy, loadSession, revision } =
     useApp();
@@ -16,6 +20,7 @@ export default function Profile() {
   );
   const points = useResource("/hot-points", revision);
   const photos = useResource("/my-photos", revision);
+  const storage = useResource("/photo-storage", revision);
   return (
     <>
       <div className="page-heading">
@@ -31,9 +36,9 @@ export default function Profile() {
         <section className="panel">
           <Resource state={points}>
             {(d) => (
-              <div className="panel">
+              <span className="hot-points-badge">
                 <strong>{d.total}</strong> Hot Point
-              </div>
+              </span>
             )}
           </Resource>
           <p>
@@ -128,12 +133,13 @@ export default function Profile() {
           <h2>Hesap ve veri</h2>
           <p>
             Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller
-            onayınla Google Gemini’ye gönderilir. Katalog katkılarını admin
-            inceler.
+            onayınla Google Gemini’ye gönderilir, 30 gün saklanır ve kötüye
+            kullanımı önlemek için yetkili yöneticiler inceleyebilir. Katalog
+            katkılarını yönetici inceler.
           </p>
           <p>
             {session.mock
-              ? "Yerel mock modu açık. Görseller Gemini tarafından analiz edilmez."
+              ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez."
               : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}
           </p>
 
@@ -149,6 +155,9 @@ export default function Profile() {
           >
             Oturumu Kapat
           </button>
+          <h2>Hesabı silme</h2>
+          <p>Hesabını ve ona bağlı verilerini kalıcı olarak silebilirsin.</p>
+          <DeleteAccount />
           {session.developmentLogin && (
             <>
               <h3>Yerel geliştirme profilleri</h3>
@@ -187,8 +196,16 @@ export default function Profile() {
           <ProfileSettings />
         </Suspense>
       </section>
+      <Sessions />
       <section>
         <h2>Fotoğraflarım ve paylaşım izinlerim</h2>
+        {storage.data?.limit > 0 && (
+          <p className="muted">
+            Fotoğraf alanın: {megabytes(storage.data.used)} /{" "}
+            {megabytes(storage.data.limit)} MB dolu. Yayımlanan katalog
+            fotoğrafların bu alana sayılmaz.
+          </p>
+        )}
         <Resource state={photos}>
           {(d) =>
             d.length ? (

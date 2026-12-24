@@ -1,12 +1,12 @@
 import { KPI_INFO } from "../kpiInfo";
-import React from "react";
+import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import {
   collectionHref,
   chartValue,
   packagingLabels,
 } from "../collectionFilters";
-import { money } from "../lib";
+import { money, details } from "../lib";
 import {
   Car,
   Layers,
@@ -58,6 +58,8 @@ function SuperHuntIcon() {
 export default function Stats() {
   const { revision } = useApp();
   const state = useResource("/statistics", revision);
+  // Charts are closed on phones to keep the page short; larger screens show them.
+  const [wide] = useState(() => matchMedia("(min-width: 760px)").matches);
   return (
     <>
       <div className="page-heading">
@@ -120,7 +122,7 @@ export default function Stats() {
                         ? "—"
                         : Number(d.totals[k]).toLocaleString("tr-TR")}
                     </strong>
-                    <small>Araçları gör ↗</small>
+                    <small>Araçları gör</small>
                   </a>
                   <button
                     type="button"
@@ -151,7 +153,7 @@ export default function Stats() {
                       href={collectionHref("spending", s.currency)}
                     >
                       <strong>{money(s.amount, s.currency)}</strong>
-                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı ↗</p>
+                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı</p>
                     </a>
                   ))
                 ) : (
@@ -175,7 +177,11 @@ export default function Stats() {
                 ["monthly", "Aylık edinimler", CalendarRange],
                 ["yearly", "Yıllık edinimler", CalendarClock],
               ].map(([key, title, Icon]) => (
-                <details className="panel stat-panel stat-disclosure" key={key}>
+                <details
+                  className="panel stat-panel stat-disclosure"
+                  key={key}
+                  open={wide}
+                >
                   <summary className="panel-title">
                     <span className="panel-icon" aria-hidden="true">
                       <Icon size={18} />
@@ -211,9 +217,7 @@ export default function Stats() {
                         {s.name}
                       </a>
                     </h3>
-                    <p>
-                      {s.year} · {s.segment}
-                    </p>
+                    <p>{details(s.year, s.segment) || "Kategori bilinmiyor"}</p>
                     <a
                       className="series-progress-link"
                       href={collectionHref("seriesScope", s.name, {
@@ -227,7 +231,7 @@ export default function Stats() {
                         <>
                           <progress value={s.owned} max={s.total} />
                           <p>
-                            {Math.round((s.owned / s.total) * 100)}% · {s.owned}
+                            %{Math.round((s.owned / s.total) * 100)} · {s.owned}
                             /{s.total}
                           </p>
                         </>
@@ -254,8 +258,8 @@ export default function Stats() {
                           "#catalog?" +
                           new URLSearchParams({
                             series: s.name,
-                            year: s.year,
-                            type: s.segment,
+                            ...(s.year != null ? { year: s.year } : {}),
+                            ...(s.segment ? { type: s.segment } : {}),
                             owned: "no",
                           })
                         }
@@ -290,7 +294,13 @@ function Bars({ data, kind }) {
             href={collectionHref(kind, x.label)}
             aria-label={`${chartValue(kind === "packaging" ? packagingLabels[x.label] || x.label : x.label)}: ${x.count} araç`}
           >
-            <span title={chartValue(x.label)}>
+            <span
+              title={chartValue(
+                kind === "packaging"
+                  ? packagingLabels[x.label] || x.label
+                  : x.label,
+              )}
+            >
               {kind === "packaging"
                 ? packagingLabels[x.label] || chartValue(x.label)
                 : chartValue(x.label)}

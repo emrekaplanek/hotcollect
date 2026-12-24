@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ScanSearch } from "lucide-react";
 import { useApp, go } from "../App";
-import { request } from "../lib";
+import { request, details, variantDetails } from "../lib";
 import { Modal, VehicleCard } from "../components";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import ScanMethod from "./ScanMethod";
+import { ScanNotice } from "./AiFeatures";
 
 async function hasCatalogPhoto(detail) {
   if (detail.photo_id) return true;
@@ -388,7 +389,7 @@ export default function CardedScan({ image, onBusy, replace }) {
               onChange={(e) => setConsent(e.target.checked)}
             />
             Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine
-            izin veriyorum.
+            izin veriyorum. <ScanNotice />
           </label>
           {stage === "done" && !matches.length && !manual && (
             <>
@@ -400,7 +401,11 @@ export default function CardedScan({ image, onBusy, replace }) {
               </button>
             </>
           )}
-          {session.mock && <p className="warning">AI demo modu.</p>}
+          {session.mock && (
+            <p className="warning">
+              Demo modu: Görseller gerçek yapay zekâ ile analiz edilmez.
+            </p>
+          )}
           <div className="actions">
             <button disabled={working} onClick={startManual}>
               Elle ara
@@ -536,10 +541,7 @@ export default function CardedScan({ image, onBusy, replace }) {
           title="Seçtiğim Çeşidi Koleksiyona Ekle"
           close={() => setAdd(null)}
         >
-          <p>
-            {add.catalog.title} · {add.catalog.body_color} ·{" "}
-            {add.catalog.wheel_types}
-          </p>
+          <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
           <InstanceForm
             busy={busy}
             submit={async (instance) => {

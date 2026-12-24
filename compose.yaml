@@ -1,13 +1,30 @@
 name: hotcollect
 services:
+  # Runs once before the app: applies migrations and refreshes the app role's limited rights.
+  # Only this short-lived step receives the database owner's connection.
+  migrate:
+    build: .
+    image: hotcollect-app
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Catalog: ${ConnectionStrings__Catalog:?Run python3 scripts/configure-local.py first}
+      ConnectionStrings__Migrations: ${ConnectionStrings__Migrations:-}
+    restart: "no"
   app:
     build: .
+    image: hotcollect-app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${HOTCOLLECT_PORT:-3000}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__Catalog: ${ConnectionStrings__Catalog:?Run python3 scripts/configure-local.py first}
+      # Nothing is left to apply after the migrate step; a missing migration stops the app instead of being ignored.
       Database__AutoMigrate: "true"
+      # Encrypts the session keys on the data volume. Losing it only signs everyone out.
+      DataProtection__KeySecret: ${DataProtection__KeySecret:-}
       Development__LoginEnabled: ${Development__LoginEnabled:-true}
       Gemini__ApiKey: ${Gemini__ApiKey:-}
       Gemini__Model: ${Gemini__Model:-gemini-2.5-flash}
@@ -19,6 +36,11 @@ services:
       Authentication__Google__Enabled: ${Authentication__Google__Enabled:-false}
       Authentication__Google__ClientId: ${Authentication__Google__ClientId:-}
       Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}
+      Authentication__Apple__Enabled: ${Authentication__Apple__Enabled:-false}
+      Authentication__Apple__ClientId: ${Authentication__Apple__ClientId:-}
+      Authentication__Apple__TeamId: ${Authentication__Apple__TeamId:-}
+      Authentication__Apple__KeyId: ${Authentication__Apple__KeyId:-}
+      Authentication__Apple__PrivateKey: ${Authentication__Apple__PrivateKey:-}
       Authentication__AdminUserIds: ${Authentication__AdminUserIds:-}
       Authentication__OwnerAdminEmail: ${Authentication__OwnerAdminEmail:-}
       Authentication__AdminEmails: ${Authentication__AdminEmails:-}
@@ -27,7 +49,13 @@ services:
       Community__PostsPerHour: ${Community__PostsPerHour:-12}
       Community__ReportsPerHour: ${Community__ReportsPerHour:-10}
       Community__SocialTargetsPerHour: ${Community__SocialTargetsPerHour:-60}
+      Photos__UserQuotaMb: ${Photos__UserQuotaMb:-200}
       TrustedProxies: ${TrustedProxies:-}
+      # Host names the app answers to; add the public domain when it is deployed.
+      AllowedHosts: ${AllowedHosts:-localhost;127.0.0.1;[::1]}
+      RateLimits__UserPerMinute: ${RateLimits__UserPerMinute:-1200}
+      RateLimits__AnonymousPerMinute: ${RateLimits__AnonymousPerMinute:-300}
+      RateLimits__ConcurrentWrites: ${RateLimits__ConcurrentWrites:-8}
       Matcher__MinimumScore: ${Matcher__MinimumScore:-25}
       Matcher__Weights__sku: ${Matcher__Weights__sku:-35}
       Matcher__Weights__title: ${Matcher__Weights__title:-30}

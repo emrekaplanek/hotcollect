@@ -12,3 +12,20 @@ artifacts
 userasset
 tests
 docs
+# The image holds only the web client and the backend; the mobile app has its own build.
+mobile
+.github
+contracts
+scripts
+**/*.apk
+**/*.aab
+**/*.ipa
+**/*.xcarchive
+**/*.jks
+**/*.keystore
+**/*.p8
+**/*.p12
+**/*.pem
+**/*.key
+**/*.mobileprovision
+**/*service-account*.json

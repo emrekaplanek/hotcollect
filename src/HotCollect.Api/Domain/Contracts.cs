@@ -7,8 +7,8 @@ public record InstanceInput(string Condition = "Unknown", string Packaging = "Un
 {
     public void Validate()
     {
-        if (Condition is not ("Mint" or "Good" or "Worn" or "Unknown") || Packaging is not ("Carded" or "Loose" or "Unknown") || PurchasePrice < 0 || PurchasePrice > 999999999999 || !System.Text.RegularExpressions.Regex.IsMatch(Currency ?? "", "^[A-Z]{3}$") || Notes is null || Notes.Length > 4000 || Version < 1)
-            throw new AppError(400, "Fiziksel araç bilgilerini kontrol edin.");
+        if (Condition is not ("Mint" or "Good" or "Worn" or "Unknown") || Packaging is not ("Carded" or "Loose" or "Unknown") || PurchasePrice < 0 || PurchasePrice > 999999999999 || !System.Text.RegularExpressions.Regex.IsMatch(Currency ?? "", @"\A[A-Z]{3}\z") || Notes is null || Notes.Length > 4000 || Version < 1)
+            throw new AppError(400, "Fiziksel araç bilgilerini kontrol et.");
     }
 }
 public record CollectionInput(Guid VariantId, InstanceInput Instance, bool AddCopy = false);

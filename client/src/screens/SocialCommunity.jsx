@@ -116,6 +116,13 @@ export function GarageCard({ garage: g, currency }) {
     </a>
   );
 }
+const postTypes = {
+  Update: "Koleksiyon hikâyesi",
+  Vehicle: "Yeni araç",
+  Showcase: "Vitrin",
+  Question: "Soru",
+  Guide: "Rehber",
+};
 export function TopicCard({ post, open }) {
   const { session, act, busy } = useApp();
   return (
@@ -149,7 +156,9 @@ export function TopicCard({ post, open }) {
             })}
           </small>
         </div>
-        <span className="social-type">Topluluk konusu</span>
+        <span className="social-type">
+          {postTypes[post.post_type] || "Konu"}
+        </span>
       </header>
       <h3>{post.title}</h3>
       <p className="social-post-body">{post.body}</p>
@@ -198,15 +207,11 @@ export function TopicCard({ post, open }) {
           }
         >
           <Heart size={18} />
-          {post.likes || 0} Beğeni
+          {post.likes || 0} beğeni
         </button>
         <button onClick={() => open(post.id)}>
           <MessageCircle size={18} />
           Sohbete katıl
-        </button>
-        <button onClick={() => open(post.id)}>
-          <ArrowUpRight size={18} />
-          Konuyu aç
         </button>
       </footer>
     </article>
@@ -591,17 +596,25 @@ export default function SocialCommunity({ Forum, MyContent }) {
                 picture={session.authenticated ? session.picture : null}
               />
               <div>
-                <h2>Senin profilin</h2>
+                <h2>
+                  {session.authenticated ? "Senin profilin" : "Sen de katıl"}
+                </h2>
                 <small>Koleksiyonunun sosyal yüzü</small>
               </div>
             </div>
             <p>
-              Profilini düzenle, vitrindeki araçlarını seç ve koleksiyoncularla
-              buluş.
+              {session.authenticated
+                ? "Profilini düzenle, vitrindeki araçlarını seç ve koleksiyoncularla buluş."
+                : "Giriş yaparak kendi garajını oluştur ve koleksiyoncularla buluş."}
             </p>
             <a
               className="button"
-              href={session.authenticated ? "#profile" : "/auth/google"}
+              href={
+                session.authenticated
+                  ? "#profile"
+                  : "/auth/google?returnUrl=" +
+                    encodeURIComponent("/#community")
+              }
             >
               <Settings size={16} />
               {session.authenticated ? "Profilimi düzenle" : "Topluluğa katıl"}
@@ -643,9 +656,9 @@ export default function SocialCommunity({ Forum, MyContent }) {
             <ShieldCheck size={22} />
             <h2>Ortak tutkuya saygı.</h2>
             <p>
-              Hikâyeni paylaş, kişisel bilgileri koru. Paylaşım ve yorumlar
-              hemen yayımlanır; uygunsuz içerik otomatik engellenir, şikâyet
-              edilenleri moderatörler inceler.
+              Hikâyeni paylaş, kişisel bilgileri koru. Metin paylaşımları hemen,
+              fotoğraflılar incelendikten sonra yayımlanır; uygunsuz içerik
+              otomatik engellenir, şikâyet edilenleri moderatörler inceler.
             </p>
             <a href="#help">
               Topluluk ve gizlilik rehberi <ArrowUpRight size={14} />

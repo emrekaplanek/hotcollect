@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
-import { request } from "../lib";
+import { request, details, variantDetails } from "../lib";
 export default function PhotoContributions() {
   const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1),
@@ -24,10 +24,7 @@ export default function PhotoContributions() {
               {rows.map((p) => (
                 <article className="panel" key={p.id}>
                   <h3>{p.catalog.title}</h3>
-                  <p>
-                    {p.catalog.sku} · {p.catalog.release_year} ·{" "}
-                    {p.catalog.body_color} · {p.catalog.wheel_types}
-                  </p>
+                  <p>{details(p.catalog.sku, variantDetails(p.catalog))}</p>
                   <button
                     onClick={() => {
                       setDecision("Approved");
@@ -61,9 +58,12 @@ export default function PhotoContributions() {
         >
           <h3>{selected.catalog.title}</h3>
           <p>
-            {selected.catalog.sku} · {selected.catalog.release_year} ·{" "}
-            {selected.catalog.series_name} · {selected.catalog.body_color} ·{" "}
-            {selected.catalog.wheel_types} · {selected.catalog.rarity}
+            {details(
+              selected.catalog.sku,
+              selected.catalog.series_name,
+              variantDetails(selected.catalog),
+              selected.catalog.rarity,
+            )}
           </p>
           <a href={"#vehicle/" + selected.variant_id}>Katalog detayını aç</a>
           <img

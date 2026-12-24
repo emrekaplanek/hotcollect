@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.cardocr'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.cardocr"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // The Latin model is bundled with the app, so reading works offline and without a download.
+  implementation "com.google.mlkit:text-recognition:16.0.1"
+}

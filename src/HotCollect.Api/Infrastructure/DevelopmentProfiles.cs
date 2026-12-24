@@ -23,6 +23,8 @@ public static class DevelopmentProfiles
     // Keep the Google identity in the protected ticket. Only the request sees the selected profile.
     public static async Task Apply(HttpContext context, RequestDelegate next)
     {
+        // Profile switching rewrites the web cookie, so it does not exist for mobile sessions.
+        if (MobileAuth.Bearer(context) is not null) { await next(context); return; }
         var config = context.RequestServices.GetRequiredService<IConfiguration>();
         var ticket = (await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme)).Ticket;
         if (ticket?.Principal.Identity is ClaimsIdentity { IsAuthenticated: true } identity &&

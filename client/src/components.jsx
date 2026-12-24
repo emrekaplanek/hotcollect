@@ -20,15 +20,22 @@ import {
 
 import VehicleImage from "./VehicleImage";
 import { useApp } from "./App";
+import { swatch } from "./bodyColor";
 
 export function Modal({ title, children, close, wide = false }) {
   const ref = useRef();
+  // The key listener is added once, so it reads the current close handler from here.
+  const latest = useRef(close);
+  latest.current = close;
   useEffect(() => {
     const prev = document.activeElement;
     const node = ref.current;
     node.focus();
     const key = (e) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        latest.current();
+      }
       if (e.key !== "Tab") return;
       const items = [
         ...node.querySelectorAll(
@@ -36,7 +43,10 @@ export function Modal({ title, children, close, wide = false }) {
         ),
       ].filter((x) => !x.disabled);
       if (!items.length) return;
-      if (e.shiftKey && document.activeElement === items[0]) {
+      if (
+        e.shiftKey &&
+        (document.activeElement === items[0] || document.activeElement === node)
+      ) {
         e.preventDefault();
         items.at(-1).focus();
       } else if (!e.shiftKey && document.activeElement === items.at(-1)) {
@@ -78,6 +88,12 @@ export function Modal({ title, children, close, wide = false }) {
       </section>
     </div>
   );
+}
+export function ColorDot({ name }) {
+  const background = swatch(name);
+  return background ? (
+    <i className="color-dot" style={{ background }} aria-hidden="true" />
+  ) : null;
 }
 export function Empty({
   title = "Henüz araç yok.",
@@ -174,16 +190,15 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           )}
         </div>
         <div className="vehicle-copy">
-          <small>
-            {c.oem || "Marka belirtilmemiş"} ·{" "}
-            {c.release_year ?? "Yıl bilinmiyor"}
-          </small>
           <h3>{c.title || "Model belirtilmemiş"}</h3>
-          <p>{c.series_name || "Seri belirtilmemiş"}</p>
-          <span>
-            {c.body_color ?? "Renk bilinmiyor"}
-            {c.scale ? ` · ${c.scale}` : ""}
-          </span>
+          <p className="vehicle-color">
+            <ColorDot name={c.body_color} />
+            {c.body_color || "Renk bilinmiyor"}
+          </p>
+          <p>
+            {[c.release_year, c.series_name].filter(Boolean).join(", ") ||
+              "Seri belirtilmemiş"}
+          </p>
         </div>
       </button>
       <footer>
@@ -270,8 +285,10 @@ export function pageNumbers(page, pages) {
 }
 export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
   const pages = Math.max(1, Math.ceil(Number(total || 0) / size));
-  if (!total || (pages <= 1 && (!setSize || total <= PAGE_SIZES[0])))
-    return null;
+  // Removing the last item of the last page leaves an empty page; step back to one that exists.
+  useEffect(() => {
+    if (total && page > pages) setPage(pages);
+  }, [total, page, pages]);
   const goTo = (p) => {
     setPage(p);
     // A list lower on the page scrolls to its own heading instead of the page top.
@@ -279,6 +296,8 @@ export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
       anchor.current.scrollIntoView({ behavior: "smooth", block: "start" });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  if (!total || (pages <= 1 && (!setSize || total <= PAGE_SIZES[0])))
+    return null;
   return (
     <nav className="pager" aria-label="Sayfalama">
       {pages > 1 && (

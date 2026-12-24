@@ -1,6 +1,6 @@
 # API sözleşmesi
 
-Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit,502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
+Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit (`Retry-After` ile),502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
 
 ## Oturum ve katalog
 
@@ -9,8 +9,16 @@ Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. 
 | GET | `/health` (prefix yok) | DB bağlantı kontrolü; anahtar dizini startup'ta doğrulanır |
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
 | POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
-| POST | `/logout` | Cookie kapat |
-| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize1–60 |
+| POST | `/logout` | Web veya Bearer oturumunu sunucudan sil |
+| GET | `/sessions` | Kendi açık oturumları: `[{id,kind:"web"/"mobile",device,created_at,last_used_at,current}]`. `device` boş olabilir |
+| DELETE | `/sessions/{id}` | Kendi oturumunu uzaktan kapat; yoksa 404 |
+| POST | `/sessions/revoke-others` | Bu oturum dışındaki tüm web ve mobil oturumları kapat → `{ended}` |
+| GET | `/photo-storage` | `{used,limit}` bayt. Alan dolunca fotoğraf yüklemeleri 409 alır |
+| GET | `/auth/mobile` (prefix yok) | Mobil giriş. `state` (16–128 karakter) ve `code_challenge` (S256, 43 karakter) zorunlu. Google hesap seçicisi, sonra `Mobile:CallbackUri` adresine `code`+`state` veya `error=google`+`state` |
+| POST | `/account/delete` | `{confirmation:"HESABIMI SİL"}` → 204. Kendi hesabını kalıcı siler ve bütün oturumlarını kapatır. Kısıtlı hesap da çağırabilir. Kurucu 403 |
+| POST | `/auth/mobile/apple` (prefix yok) | iOS. `{code,nonce,name}` → `{token}`. Kodu backend Apple ile değiştirir. Kapalıysa 503. `/session` yanıtındaki `apple` alanı açık olduğunu bildirir |
+| POST | `/auth/mobile/token` | `{code,verifier}` → `{token}`. Kod 2 dakika geçerli ve tek kullanımlık. Sonraki isteklerde `Authorization: Bearer` |
+| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize 1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |
 | GET | `/catalog/{variantId}` | JSONB görünümü+source/ownership/fotoğraf katkı durumu |
 
@@ -44,6 +52,7 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 |---|---|---|
 | POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true}`;1–4görsel,4MB/adet,14MB toplam JSON |
 | POST | `/verifications` | `{analysisId,description}`; tamamlanmış sahibi olunan analiz gerekir |
+| GET | `/recognitions?page=1` | Saklanan kendi taramaları `{items,total,page,pageSize}`; fotoğraf içermez. `expires_at` null ise açık talep bekliyor. Silme ucu yoktur |
 | GET | `/recognitions/{id}` | Kendi analizi; admin yalnız talebe bağlı analizleri açabilir |
 | POST | `/verifications/{id}/supplements` | `{analysisId,description,version}`; ek analiz/açıklama aynı talepte tutulur |
 | GET | `/verifications?page=1` | Kendi talepleri,24'lü |
@@ -118,6 +127,13 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 - `POST /api/v1/lists/{id}/items/bulk`: `{ "variantIds": ["uuid", "uuid"] }`. 1–200 farklı kimlik, hedef listenin ve seçilen koleksiyon kayıtlarının sahipliği kontrol edilir. Tek transaction; mevcut üyelik tekrar eklenmez. Koleksiyondan çıkarmaz.
 - `PUT /api/v1/instances/bulk`: `{ "instances": [{"id":"uuid","version":1}], "condition": "Good", "packaging": null }`. 1–200 farklı fiziksel kopya; null alan korunur. En az bir alan gerekir. Mevcut kondisyon/ambalaj enumları geçerlidir. Sabit sırada satır kilitleri, ownership ve optimistic version kontrolü; herhangi bir kopya bulunamaz/değişmişse tüm işlem rollback (404/409). Diğer kopya alanlarına dokunulmaz.
 - `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
+
+### Teknik sorun bildirimi
+
+- `POST /problem-reports` body `{message,client?:"web"|"ios"|"android",appVersion?}`. Oturum gerekir. Metin 10–2000 karakterdir. Hesap başına saatte en çok 5 bildirim alınır, fazlası 429 döner. Yanıt `{id,status}`.
+- `GET /admin/problem-reports?status=Open|Resolved&page=1`: Admin rolü ve ModerationReview. `{items,total,page,pageSize}`. Kullanıcının adı döner, kimliği ve e-postası dönmez.
+- `GET /admin/scans?q=&page=1` ve `GET /admin/scans/{id}`: Admin rolü ve ScansRead. `q` ad veya kullanıcı adında arar. Liste fotoğraf içermez; tek tarama fotoğrafları ve sonucu döner ve her çağrı işlem geçmişine `scan.view` yazar. Kimlik ve e-posta dönmez.
+- `PUT /admin/problem-reports/{id}` body `{resolution?}` (en çok 1000 karakter). Bildirimi sonuçlandırır ve kullanıcıya bildirim gönderir. İkinci karar 409 döner. İşlem geçmişine yalnız durum ve yönetici yanıtı yazılır.
 
 ## Topluluk ve kullanıcı yönetimi
 

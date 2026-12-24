@@ -35,13 +35,27 @@ Kaynak `images` URL'leri DB'de korunur. API görünümünden çıkarılır ve in
 ## Güvenlik ve işletim
 Cookie HttpOnly/SameSite, production Secure; özel header + Origin ile CSRF kontrolü, CSP/nosniff ve özel verilerde no-store uygulanır. Admin rolü sunucu config'indeki kullanıcı kimlikleriyle verilir. Yerel profil geçişi Development ortamında etkinleştirildiğinde yalnız Google tarafından doğrulanmış, yönetici rolü ve özel sahip izni bulunan asıl oturuma açılır; Compose portu yalnız 127.0.0.1'e bağlıdır. Çok kullanıcılı/production ortamında Development modu kullanılmaz.
 
+Oturum 7 gün kullanılmazsa, her durumda girişten 30 gün sonra kapanır. `AllowedHosts` dışındaki Host başlığı 400 alır; uygulama yeni bir alan adıyla sunulacaksa adı bu ayara ekleyin. Tüm API istekleri hesap başına, oturumsuzlarda IP başına sınırlanır (`RateLimits__UserPerMinute`, `RateLimits__AnonymousPerMinute`, aynı anda yazma için `RateLimits__ConcurrentWrites`); topluluk ve tarama sınırları ayrıca geçerlidir. Development dışında HSTS gönderilir. CSP `data:` fontları engellediği için Vite font dosyalarını CSS içine gömmez.
+
+**Oturumlar (`UserSessions`, migration 018):** Web çerezi rastgele bir oturum anahtarı taşır; sunucu yalnız SHA-256 özetini `web_sessions` tablosunda tutar ve her `/api` isteğinde satırı arar. Mobil oturumlar `mobile_sessions` tablosundadır. Kullanıcı Ayarlarım > Açık oturumlar bölümünden ikisini de görür ve kapatır; kapatma sonraki istekte geçerlidir. Kaydı olmayan eski çerezler kabul edilmez. Cihaz adı tarayıcı ve sistem adından üretilir; IP ve tam user agent saklanmaz.
+
+**Oturum anahtarları (`KeyProtection`):** `/data/keys` dosyaları `DataProtection__KeySecret` ile AES-256-GCM şifrelenir. Önceden şifresiz yazılmış dosyalar açılışta yerinde şifrelenir. Gizli değer kaybolursa kayıt kaybı olmaz, herkes yeniden giriş yapar. Production bu değer olmadan başlamaz; Development yalnız uyarı yazar.
+
+**DB rolleri (`DatabaseSetup`):** Compose önce tek seferlik `migrate` adımını (`--migrate`) sahip bağlantısıyla (`ConnectionStrings__Migrations`) çalıştırır; migration'ları uygular ve uygulama rolünün yetkilerini yeniden yazar. Çalışan uygulama yalnız `hotcollect_app` rolünü bilir: katalogda okuma ve ekleme, geçmiş/ödül tablolarında yalnız ekleme, silme ise yalnız `Deletable` listesindeki tablolarda. Şema değiştiremez. Yeni bir özellik bir tablodan satır silecekse tabloyu bu listeye ekleyin.
+
+**Fotoğraf alanı (`PhotoStorage`):** Hesap başına varsayılan 200 MB (`Photos__UserQuotaMb`). Kişisel fotoğraflar, incelemedeki katkılar ve topluluk fotoğrafları sayılır; yayımlanan katalog fotoğrafları sayılmaz. Başarısız taramaların fotoğrafları saklanmaz.
+
+Bilinen açık işler: tamamlanmış tarama fotoğrafları için otomatik saklama süresi yoktur (günlük tarama sınırı büyümeyi yavaşlatır).
+
 Admin rolü ayrıca `Authentication__AdminEmails` izin listesiyle verilebilir: `GoogleAdminAuthorization`, yalnız Google OAuth backchannel yanıtındaki doğrulanmış e-postayı, mapped e-postayla ve Google subject ile eşleştirir. İstemci e-postası/rolü kabul edilmez. Başarılı admin callback `/#admin` açar. İzin listeleri kaynakta kişisel veri tutmaz; özel config'dedir. Rol değişiklikleri yeniden Google oturum açıldığında uygulanır. Admin talepleri status ile SQL'de filtrelenir; `/admin/verifications/options` yalnız yöneticiye açık hafif ilişkilendirme adaylarını sunar. Açık ilişkilendirme kayıtları/varyantları birleştirmez.
 
 Yeni görsellerde imza+MIME doğrulaması, 4 MB/adet, 20 MP üst sınır, minimum160px, tam decoding, yön düzeltme, maksimum1600px ve metadata içermeyen yeniden JPEG encoding uygulanır. Dosya adı kullanıcıdan alınmaz. EXIF/GPS saklanmaz. HEIC kabul edilmez; istemcide güvenli dönüştürülmüş JPEG/PNG/WebP gerekir. Backend toplam istek sınırı14MB; dört büyük görseli aynı anda yüklemek bu sınırı aşabilir.
 
 AI API key sadece sunucuda header üzerinden gönderilir. Fotoğraf, key, connection string ve provider ham yanıtı loglanmaz. Model/token/süre logu ve `HotCollect.AI` Meter ölçümleri vardır. OpenTelemetry exporter/cost dashboard henüz bağlı değildir. Retry sayısı sıfırdır: belirsiz ağ hatasında ikinci ücretli inference otomatik tetiklenmez. Kullanıcı/gün sınırı DB'de, kısa rate limit process belleğindedir. Çok replikalı dağıtımda ortak kısa süreli rate limit gerekir.
 
-Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, en az yetkili DB rolü ve migration rolü ayrımı, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.
+Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.
+
+Mobil uygulama aynı Google web istemcisini kullanır. `MobileAuth` doğrulanmış kimliği tek kullanımlık PKCE koduna, sonra sunucudan silinebilen bearer oturumuna çevirir; web cookie'si değişmez. Migration 017 yalnız `mobile_auth_codes` ve `mobile_sessions` tablolarını ekler, kod/token SHA-256 özetiyle, kimlik bileti Data Protection ile şifreli saklanır. Ayrıntı: [MOBILE_ARCHITECTURE](MOBILE_ARCHITECTURE.md).
 
 ## Yayın öncesi ek kontroller
 

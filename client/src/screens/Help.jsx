@@ -1,5 +1,6 @@
 import React from "react";
 import GettingStarted from "./GettingStarted";
+import { ReportProblem } from "./Problems";
 export default function Help() {
   return (
     <>
@@ -32,36 +33,34 @@ export default function Help() {
       <section className="panel">
         <h2>Fotoğrafların ve verilerin</h2>
         <p>
-          Koleksiyonun, listelerin ve kişisel fotoğrafların hesabına özeldir.
-          Görsel analiz için Google Gemini’ye gönderim ayrı onay ister.
+          Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir.
+          Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür.
+          Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Bu
+          fotoğraflar 30 gün saklanır, kötüye kullanımı önlemek için yetkili
+          yöneticiler inceleyebilir ve sonra silinir. Hepsini Taramalarım
+          sayfasında görürsün.
           Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici
           onayı gerekir.
         </p>
         <p>
-          Profil → Fotoğraflarım üzerinden fotoğrafını silebilir ve paylaşım
+          Ayarlarım → Fotoğraflarım üzerinden fotoğrafını silebilir ve paylaşım
           iznini geri çekebilirsin. Bu işlem katalog aracını veya koleksiyon
           kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.
         </p>
         <p>
-          Otomatik hesap silme henüz sunulmuyor. Bu sayfa mevcut uygulama
-          davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.
+          Hesabını Ayarlarım → Hesap ve veri bölümündeki Hesabımı Sil düğmesiyle
+          silebilirsin; mobil uygulamada da aynı düğme vardır. Koleksiyonun,
+          listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı
+          olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.
+        </p>
+        <p>
+          Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış
+          kullanım sözleşmesi değildir.
         </p>
       </section>
       <section className="panel">
         <h2>Destek ve kullanım bilgisi</h2>
-        <p>
-          Bir sorun bildirirken hangi ekranda olduğunu, beklediğin sonucu ve
-          hata metnini belirt. Fotoğraf, hesap bilgisi veya kişisel notlarını
-          herkese açık sorun kaydına ekleme.
-        </p>
-        <a
-          className="button"
-          href="https://github.com/emrekaplanek/hotcollect/issues"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Teknik sorun bildir
-        </a>
+        <ReportProblem />
         <p>
           HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri
           ve markalar ilgili hak sahiplerine aittir.
