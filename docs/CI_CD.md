@@ -29,7 +29,7 @@ Dal korumasında yalnız **CI sonucu** işini zorunlu yapın. Bu iş her zaman �
 | `web.yml` | `npm ci`, birim testleri, derleme, sahte API yanıtlarıyla masaüstü ve telefon boyutunda ekran testleri | Safari, gerçek backend |
 | `image.yml` | Ortak imaj, içerik denetimi, boş veritabanında `--migrate`, kısıtlı rolle açılış, `/health`, web ve API yanıtı | Var olan verinin yükseltilmesi |
 | `mobile.yml` JS işi | TypeScript, Jest, iki platform için JS paketleme | Yerel derleme |
-| `mobile.yml` Android işi | JDK 17, `expo prebuild`, `assembleRelease` (arm64), [deneme APK'sı](RELEASES.md#deneme-paketleri) | Mağaza imzası, cihazda çalıştırma |
+| `mobile.yml` Android işi | JDK 17, `expo prebuild`, `assembleRelease` (arm64, x86_64), [deneme APK'sı](RELEASES.md#deneme-paketleri) | Mağaza imzası, cihazda çalıştırma |
 | `mobile.yml` iOS işi | macOS 26, Xcode 26.3, `pod install`, Release simülatör derlemesi, [deneme paketi](RELEASES.md#deneme-paketleri) | Apple imzası, iPhone derlemesi, cihazda çalıştırma |
 
 Web'de lint veya tür denetimi komutu yoktur, bu yüzden CI'da da yoktur.

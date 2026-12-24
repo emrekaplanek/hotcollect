@@ -68,8 +68,9 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       # A release build carries its own JS, so it opens without Metro. It is signed with the public debug key of the
-      # Expo template: it installs on a phone but is not a store package. arm64 covers phones and Apple silicon emulators.
-      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --console=plain
+      # Expo template: it installs on a phone but is not a store package. arm64 covers phones,
+      # x86_64 covers emulators on Intel Macs.
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --console=plain
         working-directory: mobile/android
       - run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HotCollect-android.apk"
       - uses: actions/upload-artifact@v7
@@ -106,10 +107,10 @@ jobs:
       - run: pod install
         working-directory: mobile/ios
       # An IPA for a real iPhone needs an Apple signature; until then only the simulator app is packaged.
-      # The ad hoc signature ("-") needs no account.
+      # The ad hoc signature ("-") needs no account. Both architectures, so that it also opens on Intel Macs.
       - run: >-
           xcodebuild -workspace HotCollect.xcworkspace -scheme HotCollect -configuration Release -sdk iphonesimulator
-          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO
           CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO -quiet build
         working-directory: mobile/ios
       - run: ditto -c -k --keepParent "$RUNNER_TEMP/ios/Build/Products/Release-iphonesimulator/HotCollect.app" "$RUNNER_TEMP/HotCollect-ios-simulator.zip"

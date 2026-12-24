@@ -51,8 +51,8 @@ Hesap gerektirmez. CI yerel projeyi derlediğinde (`Mobil` işleri) iki dosyayı
 
 | Dosya | Nerede çalışır |
 |---|---|
-| `HotCollect-android.apk` | arm64 Android telefon ve Apple silicon Mac'teki öykünücü |
-| `HotCollect-ios-simulator.zip` | Yalnız Apple silicon Mac'teki iOS simülatörü. iPhone'a kurulmaz |
+| `HotCollect-android.apk` | arm64 Android telefon ve öykünücü |
+| `HotCollect-ios-simulator.zip` | Yalnız Mac'teki iOS simülatörü (Intel ve Apple silicon). iPhone'a kurulmaz |
 
 iPhone'a kurulan IPA, Apple imzası ister ve CI'da üretilmez. APK herkesçe bilinen Expo hata ayıklama anahtarıyla imzalıdır: mağazaya gönderilemez, imzalı sürüme geçerken önce silinmelidir.
 
