@@ -45,6 +45,33 @@ git tag mobile-v1.0.0 && git push origin mobile-v1.0.0
 
 Paket üretilir, mağazaya gönderilmez. Gönderim ayrı ve elle yapılır. **İmzalı derleme bugüne kadar hiç çalıştırılmadı**, aşağıdaki erişimler eksiktir. Eksik değer varsa iş açık bir hatayla durur. Expo hesabı kullanılmayacaksa yerel imzalı derleme: [yayın kontrol listesi](MOBILE_RELEASE_CHECKLIST.md#üretim-derlemesi).
 
+### Deneme paketleri
+
+Hesap gerektirmez. CI yerel projeyi derlediğinde (`Mobil` işleri) iki dosyayı çalışmanın **Artifacts** bölümüne koyar. İndirmek için GitHub'a giriş gerekir, dosyalar 30 gün sonra silinir. Depo herkese açıkken GitHub hesabı olan herkes indirebilir.
+
+| Dosya | Nerede çalışır |
+|---|---|
+| `HotCollect-android.apk` | arm64 Android telefon ve Apple silicon Mac'teki öykünücü |
+| `HotCollect-ios-simulator.zip` | Yalnız Apple silicon Mac'teki iOS simülatörü. iPhone'a kurulmaz |
+
+iPhone'a kurulan IPA, Apple imzası ister ve CI'da üretilmez. APK herkesçe bilinen Expo hata ayıklama anahtarıyla imzalıdır: mağazaya gönderilemez, imzalı sürüme geçerken önce silinmelidir.
+
+Paketler `EXPO_PUBLIC_API_URL` depo değişkenindeki adrese bağlanır. Değişken yoksa adres `http://localhost:3000` olur. Bu durumda APK'nın yerel backend'e ulaşması için telefonu USB hata ayıklama açık olarak Mac'e bağlayın:
+
+```bash
+adb install HotCollect-android.apk
+```
+
+```bash
+adb reverse tcp:3000 tcp:3000
+```
+
+iOS simülatörü için zip'i açın, simülatörü başlatın:
+
+```bash
+xcrun simctl install booted HotCollect.app
+```
+
 Uygulama içi JS güncellemesi (OTA) kapalıdır, `expo-updates` kurulu değildir. Açılırsa `runtimeVersion` için `fingerprint` politikası kullanın; farklı yerel koda güncelleme gitmemelidir.
 
 ## GitHub ayarları

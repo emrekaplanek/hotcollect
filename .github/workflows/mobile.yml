@@ -18,8 +18,8 @@ defaults:
   run:
     working-directory: mobile
 env:
-  # A placeholder: these builds are never installed or published.
-  EXPO_PUBLIC_API_URL: http://localhost:3000
+  # Written into the trial packages. Set the repository variable once the backend has a public HTTPS address.
+  EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'http://localhost:3000' }}
   EXPO_NO_TELEMETRY: "1"
 jobs:
   js:
@@ -41,7 +41,7 @@ jobs:
       - run: npm test -- --ci
       - run: npx expo export --platform ios --platform android --output-dir ../artifacts/mobile-bundle
   android:
-    name: Android yerel derleme (debug, imzasız mağaza)
+    name: Android deneme paketi (APK)
     if: inputs.native
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -67,11 +67,19 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-jdk17-
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
-      # One architecture is enough to prove that the native project compiles.
-      - run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+      # A release build carries its own JS, so it opens without Metro. It is signed with the public debug key of the
+      # Expo template: it installs on a phone but is not a store package. arm64 covers phones and Apple silicon emulators.
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --console=plain
         working-directory: mobile/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HotCollect-android.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/HotCollect-android.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
   ios:
-    name: iOS yerel derleme (simülatör, imzasız)
+    name: iOS deneme paketi (yalnız simülatör)
     if: inputs.native
     runs-on: macos-26
     timeout-minutes: 60
@@ -97,7 +105,17 @@ jobs:
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: mobile/ios
+      # An IPA for a real iPhone needs an Apple signature; until then only the simulator app is packaged.
+      # The ad hoc signature ("-") needs no account.
       - run: >-
-          xcodebuild -workspace HotCollect.xcworkspace -scheme HotCollect -configuration Debug -sdk iphonesimulator
-          -destination "generic/platform=iOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build
+          xcodebuild -workspace HotCollect.xcworkspace -scheme HotCollect -configuration Release -sdk iphonesimulator
+          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO -quiet build
         working-directory: mobile/ios
+      - run: ditto -c -k --keepParent "$RUNNER_TEMP/ios/Build/Products/Release-iphonesimulator/HotCollect.app" "$RUNNER_TEMP/HotCollect-ios-simulator.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/HotCollect-ios-simulator.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30

@@ -53,6 +53,7 @@ const config: ExpoConfig = {
     ["expo-camera", { cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false, recordAudioAndroid: false }],
     ["expo-image-picker", { photosPermission: "Seçtiğin araç fotoğrafını kullanmak için galeri açılır.", cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
+    ["./plugins/with-local-http", { enabled: !production }],
   ],
   experiments: { typedRoutes: false },
   // Written by "eas init" output into the environment; without it EAS commands stop, local builds do not need it.
