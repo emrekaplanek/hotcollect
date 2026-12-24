@@ -1,15 +1,18 @@
 name: CI
-# Runs only the parts a change needs. "CI sonucu" always finishes, so it is the one check to require.
+# Started by hand only: a push or a pull request never starts it. Runs only the parts that differ from main.
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      all:
+        description: Değişmeyen bölümleri de çalıştır
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Starting it again on the same branch replaces the older run.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   changes:
     name: Değişen alanlar
@@ -29,15 +32,14 @@ jobs:
       - run: python3 scripts/test-ci-changes.py
       - id: parts
         env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.sha }}
+          ALL: ${{ inputs.all }}
+          REF: ${{ github.ref_name }}
         run: |
-          # A manual run, or a push without a usable starting point, checks everything.
-          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          # main has nothing to be compared with, so it is checked as a whole.
+          if [ "$ALL" = true ] || [ "$REF" = main ]; then
             python3 scripts/ci-changes.py --all
           else
-            python3 scripts/ci-changes.py "$BASE" "$HEAD"
+            python3 scripts/ci-changes.py origin/main HEAD
           fi | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
   backend:
     name: Backend

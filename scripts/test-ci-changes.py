@@ -5,7 +5,8 @@ spec = importlib.util.spec_from_file_location('ci', Path(__file__).with_name('ci
 ci = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ci)
 CASES = [
-    (['mobile/src/app/help.tsx'], {'mobile'}),
+    (['mobile/src/app/help.tsx'], {'mobile', 'native'}),
+    (['mobile/__tests__/rules.test.ts'], {'mobile'}),
     (['mobile/package-lock.json'], {'mobile', 'native'}),
     (['mobile/modules/card-ocr/ios/CardOcrModule.swift'], {'mobile', 'native'}),
     (['client/src/App.jsx'], {'web', 'image'}),
@@ -18,7 +19,7 @@ CASES = [
     (['README.md', 'docs/API.md', 'mobile/README.md', 'AGENTS.md'], set()),
     (['.env.example', 'scripts/configure-local.py'], set()),
     (['.github/workflows/ci.yml'], set(ci.PARTS)),
-    (['mobile/src/a.ts', 'client/src/b.js'], {'mobile', 'web', 'image'}),
+    (['mobile/src/a.ts', 'client/src/b.js'], {'mobile', 'native', 'web', 'image'}),
 ]
 for files, expected in CASES:
     assert ci.parts(files) == expected, (files, ci.parts(files), expected)

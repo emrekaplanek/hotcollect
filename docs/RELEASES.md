@@ -47,7 +47,7 @@ Paket üretilir, mağazaya gönderilmez. Gönderim ayrı ve elle yapılır. **İ
 
 ### Deneme paketleri
 
-Hesap gerektirmez. CI yerel projeyi derlediğinde (`Mobil` işleri) iki dosyayı çalışmanın **Artifacts** bölümüne koyar. İndirmek için GitHub'a giriş gerekir, dosyalar 30 gün sonra silinir. Depo herkese açıkken GitHub hesabı olan herkes indirebilir.
+Apple veya Google hesabı gerektirmez. Elle başlatılan [CI](CI_CD.md#elle-çalıştırma), mobil uygulama değiştiyse iki dosyayı çalışmanın **Artifacts** bölümüne koyar. İndirmek için GitHub'a giriş gerekir, dosyalar 30 gün sonra silinir. Depo herkese açıkken GitHub hesabı olan herkes indirebilir.
 
 | Dosya | Nerede çalışır |
 |---|---|

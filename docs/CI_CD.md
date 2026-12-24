@@ -1,6 +1,6 @@
 # CI
 
-`ci.yml` pull request'lerde ve `main` push'larında çalışır. Önce değişen dosyalara bakar, sonra yalnız gereken işleri başlatır. Kurallar `scripts/ci-changes.py` içindedir, denetimi `python3 scripts/test-ci-changes.py`.
+CI yalnız elle başlatılır. Push, pull request veya `main` birleştirmesi hiçbir iş başlatmaz. `ci.yml` başlatılan dalı `main` ile karşılaştırır ve yalnız gereken işleri çalıştırır. Kurallar `scripts/ci-changes.py` içindedir, denetimi `python3 scripts/test-ci-changes.py`.
 
 | Değişen yer | Backend | Web | Ortak imaj | Mobil JS | Android ve iOS derleme |
 |---|---|---|---|---|---|
@@ -8,8 +8,7 @@
 | `tests/` | ✓ | | `tests/fixtures/` ise | | |
 | `client/` | | ✓ | ✓ (`client/tests/` hariç) | | |
 | `Dockerfile`, `.dockerignore`, `compose*` | | | ✓ | | |
-| `mobile/src`, `mobile/__tests__` | | | | ✓ | |
-| `mobile/package*.json`, `app.config.ts`, `eas.json`, `modules/`, `assets/` | | | | ✓ | ✓ |
+| `mobile/` | | | | ✓ | ✓ (`mobile/__tests__/` hariç) |
 | `contracts/` | ✓ | | | ✓ | |
 | Bir alanın kendi iş akışı | o alan | o alan | o alan | o alan | mobil ise ✓ |
 | `ci.yml`, `scripts/ci-changes.py` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -19,7 +18,7 @@ Backend değişince eski mobil istemci uyumu backend işinin içinde denenir. Mo
 
 ## Zorunlu denetim
 
-Dal korumasında yalnız **CI sonucu** işini zorunlu yapın. Bu iş her zaman çalışır ve biter: atlanan iş sorun sayılmaz, başarısız veya iptal edilen iş engeller. Tek tek işleri zorunlu yapmayın, atlandıklarında beklemede kalabilirler. `main` dalında şu an koruma yoktur.
+Birleştirmeden önce CI'ı dalın son commit'inde başlatın. Dal koruması kurulursa yalnız **CI sonucu** işini zorunlu yapın. CI başlatıldığında bu iş her zaman biter: atlanan iş sorun sayılmaz, başarısız veya iptal edilen iş engeller. Tek tek işleri zorunlu yapmayın, atlandıklarında beklemede kalabilirler. `main` dalında şu an koruma yoktur.
 
 ## İşler ne yapar?
 
@@ -38,7 +37,11 @@ Katalog tablosu HotMigrator'a aittir. CI, `tests/fixtures/catalog.sql` ile sente
 
 ## Elle çalıştırma
 
-Actions sekmesinde **CI**, sonra **Run workflow**: bütün işleri çalıştırır. Backend, Web, Mobil ve Ortak imaj ayrıca kendi başına başlatılabilir. Düğme, iş akışı `main` dalına girdikten sonra görünür.
+Actions sekmesinde **CI**, sonra **Run workflow** ve dal seçimi. Bütün işler için "Değişmeyen bölümleri de çalıştır" seçeneğini açın. `main` her zaman bütünüyle denetlenir. Aynı dalda yeniden başlatmak süren çalışmayı iptal eder. Backend, Web, Mobil ve Ortak imaj ayrıca kendi başına başlatılabilir. Düğme, iş akışı `main` dalına girdikten sonra görünür. Komutla:
+
+```bash
+gh workflow run ci.yml --ref <dal>
+```
 
 ## Önbellek ve çıktı
 

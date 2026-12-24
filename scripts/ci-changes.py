@@ -14,8 +14,8 @@ RULES = [
     # Everything that ends up in, or describes, the shared web+backend image.
     (r'(src/|migrations/|client/(?!tests/)|Dockerfile$|\.dockerignore$|compose.*\.ya?ml$|tests/fixtures/|scripts/check-image\.sh$)', {'image'}),
     (r'mobile/', {'mobile'}),
-    # Inputs of the native projects; screens and logic in mobile/src cannot break them.
-    (r'mobile/(package(-lock)?\.json$|app\.config\.ts$|eas\.json$|modules/|assets/|plugins/)', {'native'}),
+    # The trial packages carry the screens and logic too, so every change of the app gives new ones.
+    (r'mobile/(?!__tests__/)', {'native'}),
     # The contract is shared: the backend must still honour it and the app must stay inside it.
     (r'contracts/', {'backend', 'mobile'}),
     (r'\.github/workflows/backend\.yml$', {'backend'}),
