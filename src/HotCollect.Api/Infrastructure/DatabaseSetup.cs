@@ -11,7 +11,7 @@ public static class DatabaseSetup
     // History and ledgers: the application may add rows but never change or remove them.
     static readonly string[] AppendOnly = ["audit", "access_history", "verification_history", "community_history", "photo_rewards", "ai_usage", "owner_identity"];
     // Only these tables have rows the application deletes. Add a table here when a feature needs it.
-    static readonly string[] Deletable = ["collection_items", "instances", "lists", "list_items", "garage_spaces", "garage_space_items", "community_blocks", "content_likes", "content_media", "mobile_auth_codes", "mobile_sessions", "web_sessions", "apple_tokens"];
+    static readonly string[] Deletable = ["collection_items", "instances", "lists", "list_items", "garage_spaces", "garage_space_items", "community_blocks", "content_likes", "content_media", "mobile_auth_codes", "mobile_sessions", "web_sessions", "apple_tokens", "analyses"];
 
     public static async Task Run(IConfiguration config, CancellationToken ct)
     {

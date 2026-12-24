@@ -38,7 +38,7 @@ public sealed class RecognitionService(Database database, IVehicleAnalyzer analy
                 id = (Guid)old[0]["id"]!;
                 if ((string)old[0]["status"]! == "Complete") return new { id, result = old[0]["result"], cached = true };
                 if ((string)old[0]["status"]! == "Processing" && (DateTime)old[0]["created_at"]! > DateTime.UtcNow.AddMinutes(-3)) throw new AppError(409, "Bu fotoğraflar zaten analiz ediliyor.");
-                await Database.Execute(db, "UPDATE hotcollect.analyses SET status='Processing',created_at=now(),photos=@photos::jsonb WHERE id=@id", ct, ("id", id), ("photos", photos));
+                await Database.Execute(db, "UPDATE hotcollect.analyses SET status='Processing',created_at=now(),admin_visible=true,photos=@photos::jsonb WHERE id=@id", ct, ("id", id), ("photos", photos));
             }
             else await Database.Execute(db, "INSERT INTO hotcollect.analyses(id,user_id,request_hash,scan_type,photos) VALUES(@id,@u,@hash,@type,@photos::jsonb)", ct, ("id", id), ("u", user), ("hash", hash), ("type", input.ScanType), ("photos", photos));
             await tx.CommitAsync(ct);

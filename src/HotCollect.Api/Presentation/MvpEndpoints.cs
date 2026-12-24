@@ -23,6 +23,7 @@ public static class MvpEndpoints
             client.MaxResponseContentBufferSize = 12 * 1024 * 1024;
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         b.Services.AddScoped<NotificationService>(); b.Services.AddScoped<GarageService>(); b.Services.AddScoped<ProfileService>(); b.Services.AddScoped<CommunityContentService>(); b.Services.AddScoped<AccessService>(); b.Services.AddScoped<AdminCatalogService>(); b.Services.AddScoped<CatalogChangeService>(); b.Services.AddScoped<ProblemReportService>(); b.Services.AddSingleton<Database>(); b.Services.AddScoped<CatalogService>(); b.Services.AddScoped<CollectionService>(); b.Services.AddScoped<ListService>();
+        b.Services.AddScoped<ScanService>(); if (!b.Environment.IsEnvironment("Testing")) b.Services.AddHostedService<ScanCleanup>();
         b.Services.AddScoped<StatisticsService>(); b.Services.AddScoped<CatalogMatcher>(); b.Services.AddScoped<RecognitionService>(); b.Services.AddScoped<VerificationService>(); b.Services.AddScoped<PhotoService>(); b.Services.AddSingleton<PhotoStorage>(); b.Services.AddScoped<AiUsage>(); b.Services.AddScoped<IVehicleAnalyzer, GeminiAnalyzer>();
     }
     public static void MapMvp(this WebApplication app)
@@ -98,6 +99,7 @@ public static class MvpEndpoints
         api.MapPost("/lists/{id:guid}/purchase", async (Guid id, CollectionInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => Results.Ok(new { id = await s.Add(User(u), i, id, ct) }));
         api.MapGet("/statistics", (ClaimsPrincipal u, StatisticsService s, CancellationToken ct) => s.Read(User(u), ct));
         api.MapPost("/recognitions", (RecognitionInput i, ClaimsPrincipal u, RecognitionService s, CancellationToken ct) => s.Analyze(User(u), i, ct)).RequireRateLimiting("scan");
+        api.MapGet("/recognitions", (int? page, ClaimsPrincipal u, ScanService s, CancellationToken ct) => s.Mine(User(u), page, ct));
         api.MapGet("/recognitions/{id:guid}", async (Guid id, ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db,"SELECT id,result,photos,scan_type,status FROM hotcollect.analyses a WHERE id=@id AND (user_id=@u OR (@admin AND EXISTS(SELECT 1 FROM hotcollect.verification_analyses va WHERE va.analysis_id=a.id)))",ct,("id",id),("u",User(u)),("admin",Reviewer(u))); return rows.Count==0?Results.NotFound():Results.Ok(rows[0]); });
         api.MapPost("/verifications", async (VerificationInput i, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => Results.Ok(new { id = await s.Create(User(u), i, ct) }));
         api.MapGet("/verifications", (int? page, string? status, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => s.Read(User(u), false, page ?? 1, ct,status));
@@ -122,6 +124,8 @@ public static class MvpEndpoints
         admin.MapPut("/photo-contributions/{id:guid}/review", (Guid id, PhotoReviewInput i, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => s.Review(User(u),id,i,ct));
         admin.MapGet("/catalog-changes", (int? page, CatalogChangeService s, CancellationToken ct) => s.Pending(page, ct));
         admin.MapPut("/catalog-changes/{id:guid}/review", (Guid id, CatalogChangeReviewInput i, ClaimsPrincipal u, CatalogChangeService s, CancellationToken ct) => s.Review(User(u), id, i, ct));
+        admin.MapGet("/scans", (string? q, int? page, ScanService s, CancellationToken ct) => s.All(q, page, ct));
+        admin.MapGet("/scans/{id:guid}", (Guid id, ClaimsPrincipal u, ScanService s, CancellationToken ct) => s.Review(User(u), id, ct));
         admin.MapGet("/problem-reports", (string? status, int? page, ProblemReportService s, CancellationToken ct) => s.List(status, page, ct));
         admin.MapPut("/problem-reports/{id:guid}", async (Guid id, ProblemResolutionInput i, ClaimsPrincipal u, ProblemReportService s, CancellationToken ct) => { await s.Resolve(User(u), id, i, ct); return Results.NoContent(); });
         admin.MapGet("/photo-reports", async (Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT r.id,r.photo_id,r.reason,r.notes,r.created_at,p.status,p.variant_id,p.source,p.created_at AS photo_created_at,p.moderation->>'reviewedAt' AS reviewed_at,p.moderation->>'reason' AS review_reason,owner.display_name AS photo_owner_name,reporter.display_name AS reporter_name,reviewer.display_name AS reviewer_name,v.catalog - 'images' AS catalog FROM hotcollect.photo_reports r JOIN hotcollect.photos p ON p.id=r.photo_id JOIN hotcollect.catalog_effective v ON v.variant_id=p.variant_id LEFT JOIN hotcollect.users owner ON owner.id=p.user_id LEFT JOIN hotcollect.users reporter ON reporter.id=r.user_id LEFT JOIN hotcollect.users reviewer ON reviewer.id=p.moderation->>'reviewedBy' ORDER BY r.created_at DESC LIMIT 100", ct); });

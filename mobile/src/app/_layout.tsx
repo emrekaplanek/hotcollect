@@ -118,6 +118,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="lists/index" options={{ title: "Listelerim" }} />
         <Stack.Screen name="lists/[id]" options={{ title: "Liste" }} />
         <Stack.Screen name="stats" options={{ title: "İstatistikler" }} />
+        <Stack.Screen name="scans" options={{ title: "Taramalarım" }} />
         <Stack.Screen name="requests" options={{ title: "Doğrulama Taleplerim" }} />
         <Stack.Screen name="notifications" options={{ title: "Bildirimler" }} />
         <Stack.Screen name="settings" options={{ title: "Ayarlarım" }} />
@@ -127,6 +128,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="admin/users" options={{ title: "Kullanıcılar" }} />
         <Stack.Screen name="admin/admins" options={{ title: "Yöneticiler" }} />
         <Stack.Screen name="admin/problems" options={{ title: "Teknik sorun bildirimleri" }} />
+        <Stack.Screen name="admin/scans" options={{ title: "Üye taramaları" }} />
         <Stack.Screen name="admin/moderation" options={{ title: "Topluluk moderasyonu" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

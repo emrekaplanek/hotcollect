@@ -15,7 +15,7 @@ import {
   details,
   variantDetails,
 } from "../lib";
-import AiFeatures from "./AiFeatures";
+import AiFeatures, { ScanNotice } from "./AiFeatures";
 const AUDIT_PAGE = 20;
 const auditActions = {
   "verification.review": "Doğrulama talebi incelendi",
@@ -25,6 +25,7 @@ const auditActions = {
   "catalog.model.create": "Araç modeli oluşturuldu",
   "catalog.variant.create": "Kataloğa çeşit eklendi",
   "problem.resolve": "Teknik sorun bildirimi sonuçlandırıldı",
+  "scan.view": "Üye taraması görüntülendi",
   "catalog.change.review": "Bilgi düzeltme önerisi incelendi",
   "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı",
   "photo.correct.result": "Fotoğraf taşıma işlemi sonuçlandı",
@@ -400,6 +401,9 @@ function Review({ id, admin, close }) {
           <>
             <span className="status-badge">{statuses[r.status]}</span>
             <p>{r.description}</p>
+            {!r.photos.length && (
+              <p className="muted">Saklama süresi dolan fotoğraflar silindi.</p>
+            )}
             <div className="comparison">
               {r.photos.map((p, i) => (
                 <img
@@ -679,6 +683,7 @@ function Supplement({ requestData: r, close }) {
           <label className="checkbox">
             <input type="checkbox" required />
             Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum.
+            <ScanNotice />
           </label>
         )}
         <button className="primary" disabled={busy}>

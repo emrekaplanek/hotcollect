@@ -6,6 +6,7 @@ import { Modal, VehicleCard } from "../components";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import ScanMethod from "./ScanMethod";
+import { ScanNotice } from "./AiFeatures";
 
 async function hasCatalogPhoto(detail) {
   if (detail.photo_id) return true;
@@ -388,7 +389,7 @@ export default function CardedScan({ image, onBusy, replace }) {
               onChange={(e) => setConsent(e.target.checked)}
             />
             Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine
-            izin veriyorum.
+            izin veriyorum. <ScanNotice />
           </label>
           {stage === "done" && !matches.length && !manual && (
             <>

@@ -1,5 +1,5 @@
 import { type Href, useRouter } from "expo-router";
-import { Bell, ChartNoAxesCombined, ChevronRight, CircleHelp, ClipboardCheck, Heart, LogOut, type LucideIcon, Settings, Shield, User, Warehouse } from "lucide-react-native";
+import { Bell, ChartNoAxesCombined, ChevronRight, CircleHelp, ClipboardCheck, Heart, LogOut, type LucideIcon, ScanLine, Settings, Shield, User, Warehouse } from "lucide-react-native";
 import React from "react";
 import { View } from "react-native";
 import { useApp, useColors } from "@/lib/state";
@@ -34,6 +34,7 @@ export default function Menu() {
       <Panel style={{ gap: 2 }}>
         <Item icon={Heart} title="Listelerim" to="/lists" />
         <Item icon={ChartNoAxesCombined} title="İstatistikler" to="/stats" />
+        <Item icon={ScanLine} title="Taramalarım" to="/scans" />
         <Item icon={ClipboardCheck} title="Doğrulama Taleplerim" to="/requests" />
         <Item icon={Bell} title="Bildirimler" to="/notifications" />
         <Item icon={CircleHelp} title="Yardım ve Gizlilik" to="/help" />

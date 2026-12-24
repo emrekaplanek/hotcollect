@@ -23,7 +23,7 @@ import {
   readStored,
   writeStored,
 } from "../lib";
-import AiFeatures from "./AiFeatures";
+import AiFeatures, { ScanNotice } from "./AiFeatures";
 import { InstanceForm } from "./Collection";
 import ScanArtwork from "../ScanArtwork";
 import CardedScan from "./CardedScan";
@@ -310,7 +310,7 @@ export default function Scan() {
                     Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye
                     gönderilmesini onaylıyorum. Kişisel bilgi içermeyen
                     görseller kullanacağım. Genel katalogda yayımlama izni
-                    vermiyorum.
+                    vermiyorum. <ScanNotice />
                   </label>
                   {session.mock && (
                     <p className="warning">

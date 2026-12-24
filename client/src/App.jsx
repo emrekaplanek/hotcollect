@@ -12,6 +12,7 @@ import {
   Home,
   Library,
   Car,
+  ScanLine,
   User,
   Heart,
   ChartNoAxesCombined,
@@ -85,6 +86,7 @@ const Lists = lazy(() => import("./screens/Lists"));
 const Scan = lazy(() => import("./screens/Scan"));
 const Stats = lazy(() => import("./screens/Stats"));
 const Requests = lazy(() => import("./screens/Requests"));
+const Scans = lazy(() => import("./screens/Scans"));
 const Profile = lazy(() => import("./screens/Profile"));
 const Detail = lazy(() => import("./screens/Detail"));
 export const Context = createContext();
@@ -146,6 +148,7 @@ const nav = [
   ["community", "Topluluk", Users],
   ["lists", "Listelerim", Heart],
   ["stats", "İstatistikler", ChartNoAxesCombined],
+  ["scans", "Taramalarım", ScanLine],
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
   ["profile", "Ayarlarım", User],
@@ -570,12 +573,16 @@ function AppScreens() {
                 <Scan />
               ) : base === "stats" ? (
                 <Stats />
+              ) : base === "scans" ? (
+                <Scans />
               ) : base === "requests" ? (
                 <Requests />
               ) : base === "admin" ? (
                 <AdminHome />
               ) : base === "admin-review" ? (
                 <Requests admin />
+              ) : base === "admin-scans" ? (
+                <Scans admin />
               ) : base === "admin-problems" ? (
                 <AdminProblems />
               ) : base === "admin-users" ? (

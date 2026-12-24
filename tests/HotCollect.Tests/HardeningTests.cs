@@ -168,10 +168,12 @@ public sealed class HardeningTests
         try
         {
             await DatabaseSetup.Grant(db, role, password, default); await DatabaseSetup.Grant(db, role, password, default);
-            await using var source = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(owner) { Username = role, Password = password, Pooling = false }.ConnectionString); await using var app = await source.OpenConnectionAsync();
+            var restricted = new NpgsqlConnectionStringBuilder(owner) { Username = role, Password = password, Pooling = false }.ConnectionString; await using var source = NpgsqlDataSource.Create(restricted); await using var app = await source.OpenConnectionAsync();
             foreach (var allowed in new[] { "SELECT 1 FROM public.catalog_variants LIMIT 1", "SELECT 1 FROM hotcollect.catalog_effective LIMIT 1", "UPDATE hotcollect.lists SET name=name WHERE false", "DELETE FROM hotcollect.web_sessions WHERE false" }) await Database.Execute(app, allowed, default);
             foreach (var denied in new[] { "UPDATE public.catalog_variants SET catalog=catalog WHERE false", "DELETE FROM public.catalog_variants WHERE false", "DELETE FROM hotcollect.users WHERE false", "UPDATE hotcollect.audit SET reason='' WHERE false", "DELETE FROM hotcollect.access_history WHERE false", "UPDATE hotcollect.photo_rewards SET points=points WHERE false", "INSERT INTO hotcollect.schema_versions(version) VALUES(9999)", "CREATE TABLE hotcollect.x(id int)", "CREATE TABLE public.x(id int)", "DROP TABLE hotcollect.lists", "CREATE ROLE hc_test_other", "COPY (SELECT 1) TO PROGRAM 'true'" })
                 Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => Database.Execute(app, denied, default))).SqlState);
+            // The hourly cleanup runs with this role; a missing right would leave expired scans in place without anyone noticing.
+            await using var limited = new Database(new Microsoft.Extensions.Configuration.ConfigurationManager { ["ConnectionStrings:Catalog"] = restricted }); await new HotCollect.Application.ScanService(limited).Purge(default);
             await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseSetup.Grant(db, new NpgsqlConnectionStringBuilder(owner).Username!, password, default));
         }
         finally { await Database.Execute(db, $"DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='{role}') THEN DROP OWNED BY {role}; DROP ROLE {role}; END IF; END $$", default); }

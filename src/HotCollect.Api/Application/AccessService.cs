@@ -9,7 +9,7 @@ namespace HotCollect.Application;
 public sealed class AccessService(Database database, IConfiguration config, IWebHostEnvironment environment)
 {
     public const string VerifiedEmail = "hotcollect:verified-email";
-    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead"];
+    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead", "ScansRead"];
     public bool OwnerConfigured => !string.IsNullOrWhiteSpace(config["Authentication:OwnerAdminEmail"]);
     public static string User(ClaimsPrincipal p) => p.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new AppError(401,"Giriş yap.");
     bool TrustedOwner(ClaimsPrincipal p) => OwnerConfigured &&
@@ -72,7 +72,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
             throw new AppError(403,"Hesabın kısıtlanmış. Gerekçeyi ve itiraz seçeneğini hesap durumunda görebilirsin.");
         if(path.StartsWith("/api/v1/admin/",StringComparison.Ordinal))
         {
-            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":"ModerationReview";
+            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":path.StartsWith("/api/v1/admin/scans",StringComparison.Ordinal)?"ScansRead":"ModerationReview";
             Require(ctx.User,permission);
         }
         await next(ctx);

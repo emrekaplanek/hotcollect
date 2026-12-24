@@ -133,8 +133,9 @@ export default function Profile() {
           <h2>Hesap ve veri</h2>
           <p>
             Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller
-            onayınla Google Gemini’ye gönderilir. Katalog katkılarını yönetici
-            inceler.
+            onayınla Google Gemini’ye gönderilir, 30 gün saklanır ve kötüye
+            kullanımı önlemek için yetkili yöneticiler inceleyebilir. Katalog
+            katkılarını yönetici inceler.
           </p>
           <p>
             {session.mock

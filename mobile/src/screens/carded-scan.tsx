@@ -170,7 +170,7 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace }: { im
       {!matches.length ? (
         <>
           <Button kind="primary" icon={ScanSearch} title="Fotoğrafı Analiz Et" disabled={working || manual} onPress={() => void run()} />
-          <Check2 label="Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine izin veriyorum." value={consent} disabled={working || usedGemini} onChange={setConsent} />
+          <Check2 label="Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine izin veriyorum. Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." value={consent} disabled={working || usedGemini} onChange={setConsent} />
           {stage === "done" && !manual ? <Button title="Gemini ile dene" disabled={!consent || usedGemini} onPress={() => void run(true)} /> : null}
           {session?.mock ? <T kind="small">Demo modu: Görseller gerçek yapay zekâ ile analiz edilmez.</T> : null}
           <Disclosure title="Tarama ayarları"><Select label="Okuma alanı" disabled={working} options={opts([["label", "Otomatik"], ["full", "Tam fotoğraf"]])} value={region} onChange={(v) => setRegion(v as "label" | "full")} /></Disclosure>

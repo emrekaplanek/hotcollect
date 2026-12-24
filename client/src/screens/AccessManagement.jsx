@@ -13,6 +13,7 @@ const permissionLabels = {
   CommunityManage: "Topluluk kategorilerini yönet",
   ModerationReview: "Moderasyon",
   AuditRead: "İşlem geçmişini gör",
+  ScansRead: "Üye taramalarını incele",
 };
 const roleLabels = {
   Owner: "Kurucu Admin",
@@ -63,11 +64,12 @@ export function AdminHome() {
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
           ["admin-problems", "Teknik sorun bildirimleri", "ModerationReview"],
+          ["admin-scans", "Üye taramaları", "ScansRead"],
         ]
           .filter(
             ([route, , p]) =>
-              // Vehicle review and problem reports also need the Admin role; moderators only handle the community.
-              (!["admin-review", "admin-problems"].includes(route) ||
+              // Vehicle review, problem reports and scans also need the Admin role; moderators only handle the community.
+              (!["admin-review", "admin-problems", "admin-scans"].includes(route) ||
                 session.admin) &&
               (session.owner || session.permissions?.includes(p)),
           )

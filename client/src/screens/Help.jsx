@@ -35,7 +35,10 @@ export default function Help() {
         <p>
           Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir.
           Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür.
-          Görsel analiz için Google Gemini’ye gönderim ayrı onay ister.
+          Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Bu
+          fotoğraflar 30 gün saklanır, kötüye kullanımı önlemek için yetkili
+          yöneticiler inceleyebilir ve sonra silinir. Hepsini Taramalarım
+          sayfasında görürsün.
           Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici
           onayı gerekir.
         </p>

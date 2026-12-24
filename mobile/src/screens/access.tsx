@@ -6,7 +6,7 @@ import { moment } from "@/lib/tools";
 import { Badge, Button, Check2, DateField, Field, opts, Panel, Resource, Row, Screen, SearchBox, Select, Sheet, Steps, T, Toggle } from "@/ui/kit";
 import { Disclosure } from "./saved-filters";
 
-const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör" };
+const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör", ScansRead: "Üye taramalarını incele" };
 const roleLabels: Record<string, string> = { Owner: "Kurucu Admin", Admin: "Admin", Moderator: "Moderatör", User: "Kullanıcı" };
 const accountLabels: Record<string, string> = { Active: "Aktif", Inactive: "Pasif", Suspended: "Askıda", Banned: "Kullanıma kapalı", Deleted: "Silinmiş" };
 const historyLabels: Record<string, string> = {

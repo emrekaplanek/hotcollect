@@ -11,7 +11,7 @@
 
 Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz. `Verified`, iOS simülatöründe veya Android öykünücüsünde, sentetik hesapla ve test veritabanıyla görüldü demektir; gerçek cihaz denemesi değildir.
 
-Son durum (2026-12-24): 154 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 25, Android'de 29 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
+Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 27, Android'de 31 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
 
 
 ## 0. Oturum, hesap ve uygulama kabuğu
@@ -200,6 +200,7 @@ Son durum (2026-12-24): 154 satır, 3 satır iki platformda da `Not Applicable`.
 | REQ-01 | Doğrulama taleplerim, durum süzgeci, sayfalama | Requests | `/verifications` | Kullanıcı | Taleplerim | Implemented | Implemented | - | - |
 | REQ-02 | Talep detayı, geçmiş ve önceki analizler | Requests | `/verifications/{id}`, `/recognitions/{id}` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
 | REQ-03 | Ek bilgi ve fotoğraf gönderme | Requests | POST `/verifications/{id}/supplements` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
+| SCN-17 | Taramalarım: saklanan taramalar, silinme tarihi, silme yok | Scans | GET `/recognitions`, `/recognitions/{id}` | Kullanıcı | Taramalarım | Verified | Verified | ScanTests, scans.spec, screens.test | - |
 | NOT-01 | Uygulama bildirimleri ve okundu | Notifications | `/notifications` | Kullanıcı | Bildirimler | Implemented | Implemented | - | - |
 | NOT-02 | Topluluk bildirimleri, tümünü okundu, hedefe gitme | CommunityNotices | `/community/notices` | Kullanıcı | Bildirimler | Implemented | Implemented | screens.test | - |
 | NOT-03 | Anlık bildirim (push) | Web'de yok | - | - | Yok | Not Applicable | Not Applicable | - | istekte isteğe bağlı, web'de yok, APNs ve FCM hesabı gerekir |
@@ -223,6 +224,7 @@ Son durum (2026-12-24): 154 satır, 3 satır iki platformda da `Not Applicable`.
 | ADM-11 | Hesap işlem geçmişi | AccessHistory | `/access/users/{id}/history` | UsersRead | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
 | ADM-12 | Hesap itirazlarını sonuçlandırma | Appeals | `/access/appeals*` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
 | ADM-13 | Teknik sorun bildirimlerini görme ve sonuçlandırma | AdminProblems | `/admin/problem-reports*` | Admin + ModerationReview | Yönetim / Teknik sorun bildirimleri | Verified | Verified | ProblemReportTests, problem-reports.spec, screens.test | - |
+| ADM-14 | Üye taramalarını arama ve inceleme, görüntüleme kaydı | Scans admin | `/admin/scans*` | Admin + ScansRead | Yönetim / Üye taramaları | Verified | Verified | ScanTests, scans.spec, screens.test | - |
 | MOD-01 | Topluluk moderasyon kuyruğu ve kararlar | CommunityModeration | `/community/moderation*` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | screens.test (menü) | - |
 | MOD-02 | Kilitleme, yeniden incelemeye alma, şikâyet geçmişi | CommunityModeration | `/community/moderation/{id}` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | - | - |
 | MOD-03 | Kategori yönetimi | CategoryEditor | PUT `/community/categories/{id}` | CommunityManage | Topluluk moderasyonu | Implemented | Implemented | - | - |

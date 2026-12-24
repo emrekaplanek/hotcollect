@@ -23,7 +23,7 @@ export default function Settings() {
   const storage = useResource<Data>("/photo-storage", revision);
   const links = ([
     ["/garage-settings", "Garaj ayarları", true], ["/community", "Topluluk", true], ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")], ["/lists", "Listelerim", true], ["/stats", "İstatistikler", true],
-    ["/requests", "Doğrulama Taleplerim", true], ["/notifications", "Bildirimler", true], ["/help", "Yardım ve Gizlilik", true], ["/admin", "Admin Paneli", !!(session?.admin || session?.moderator)],
+    ["/scans", "Taramalarım", true], ["/requests", "Doğrulama Taleplerim", true], ["/notifications", "Bildirimler", true], ["/help", "Yardım ve Gizlilik", true], ["/admin", "Admin Paneli", !!(session?.admin || session?.moderator)],
   ] as [string, string, boolean][]).filter(([, , show]) => show);
   return (
     <Screen title="Ayarlarım" subtitle={session?.name ?? undefined}>
@@ -69,7 +69,7 @@ export default function Settings() {
       </Resource>
       <Panel>
         <T kind="h2">Hesap ve veri</T>
-        <T>Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller onayınla Google Gemini’ye gönderilir. Katalog katkılarını yönetici inceler.</T>
+        <T>Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller onayınla Google Gemini’ye gönderilir, 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir. Katalog katkılarını yönetici inceler.</T>
         <T>{session?.mock ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez." : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}</T>
         <Button title="Oturumu Kapat" disabled={busy} onPress={() => confirm("Oturumu kapat", "Bu cihazdaki oturumun kapatılsın mı?", "Oturumu kapat", () => void signOut())} />
         <DeleteAccount />

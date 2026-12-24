@@ -6,9 +6,9 @@ Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
 
 | Kontrol | Sonuç |
 |---|---|
-| Mobil testler (`npx jest`) | 48 / 48 geçti |
+| Mobil testler (`npx jest`) | 50 / 50 geçti |
 | TypeScript (`npx tsc --noEmit`) | Hatasız |
-| Backend testleri | GitHub Actions'ta tümü geçti; yerelde yalnız ilgili testler (46 / 46) |
+| Backend testleri | GitHub Actions'ta tümü geçti; yerelde yalnız ilgili testler (61 / 61) |
 | iOS simülatör derlemesi (Debug, sıfırdan) | Başarılı, bu bilgisayarda ve GitHub Actions'ta |
 | Android debug APK (sıfırdan) | Başarılı, GitHub Actions'ta |
 | Android yayın derlemesi (Release, x86_64, geliştirme imzası) | Başarılı, öykünücüde denendi |
@@ -40,6 +40,7 @@ Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
 - Yönetici: fotoğraf katkısını gerekçeyle reddetme (üyeye bildirim gitti), topluluk yorumunu gerekçeyle reddetme.
 - Hesap silme: onay yazısı, silme, giriş ekranına dönüş. Aynı kimlik yeniden girince boş bir hesap açılıyor.
 - Seri kartı ve seri detayı.
+- Taramalarım: kartonetsiz tarama gönderildi, listede silinme tarihiyle göründü, detayı açıldı, silme düğmesi yok. Yönetici aynı taramayı Üye taramaları ekranında açtı ve görüntüleme işlem geçmişine yazıldı.
 
 ## Android öykünücüsünde görülenler
 
@@ -58,6 +59,7 @@ Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
 - Bağlantı yokken açılış: hata mesajı ve "Yeniden dene".
 - Teknik sorun bildirme, yönetici listesi, yanıt yazıp sonuçlandırma.
 - Katalog fotoğrafı katkısı: iki onay verilmeden gönderilmiyor; konum ve cihaz bilgisi taşıyan fotoğraf sunucuya bu bilgiler olmadan ulaştı.
+- Taramalarım listesi ve detayı, üyeye kapalı yönetici ekranı, yöneticinin Üye taramaları ekranı ve görüntüleme kaydı. Tarama iPhone simülatöründen gönderilmişti; Android'de yeni tarama gönderilmedi.
 - Yayın sürümü: 8 soğuk açılış, giriş, bozuk bağlantılar.
 
 ## Bilgi güvenliği kontrolü (2026-12-24)
@@ -95,5 +97,6 @@ Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.
 
 - `CODE_SIGNING_ALLOWED=NO` ile yapılan iOS derlemesi yalnız derleme kontrolüdür: uygulama açılır, ama anahtar zincirine yazamadığı için giriş tamamlanmaz. Simülatörde denemek için `CODE_SIGN_IDENTITY=-` kullanın.
 - Android geliştirme sürümü, öykünücü ağır yük altındayken bir kez React Native içinde çöktü (`MountingCoordinator`, SIGSEGV). Nedeni bulunamadı. Yayın sürümünde 8 açılışta tekrarlanmadı.
+- Android 12L öykünücüsünün çekirdeği denemede bir kez çöküp yeniden başladı (`kernel_panic`). Uygulama hatası bulunmadı, aynı adım sonra çalıştı.
 - Bir pencere açıkken gelen bağlantının ekranı, pencere kapatılana kadar arkada kalıyor.
 - Android'de kamera ekranında durum çubuğu simgeleri koyu kalıyor, siyah zeminde zor seçiliyor.

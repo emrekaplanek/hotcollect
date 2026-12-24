@@ -83,7 +83,7 @@ function Review({ id, admin, close }: { id: string; admin: boolean; close: () =>
           <>
             <Badge text={statuses[r.status]} tone="accent" />
             {r.description ? <T>{r.description}</T> : null}
-            <PhotoStrip photos={r.photos} label="Kullanıcının yüklediği fotoğraf" />
+            {r.photos.length ? <PhotoStrip photos={r.photos} label="Kullanıcının yüklediği fotoğraf" /> : <T kind="muted">Saklama süresi dolan fotoğraflar silindi.</T>}
             <T kind="h3">Yapay zekânın gözlemleri{r.result.ai.isMock ? " · Demo" : ""}</T>
             <AiFeatures features={r.result.ai.features} />
             <T kind="h3">Gemini aday önerileri (doğrulanmış katalog değildir)</T>
@@ -131,7 +131,7 @@ function Supplement({ r, close }: { r: Data; close: () => void }) {
       }} />
       {images.length ? <><PhotoStrip photos={images} label="Ek fotoğraf" /><Button compact title="Fotoğrafları kaldır" onPress={() => (setImages([]), setConsent(false))} /></> : null}
       <Field label="Açıklama" multiline maxLength={4000} value={description} onChangeText={setDescription} />
-      {images.length ? <Check2 label="Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum." value={consent} onChange={setConsent} /> : null}
+      {images.length ? <Check2 label="Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum. Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." value={consent} onChange={setConsent} /> : null}
       <Button kind="primary" title="Aynı Talebe Ekle" loading={busy} disabled={!description.trim() || (images.length > 0 && !consent)} onPress={async () => {
         const sent = await act(async () => {
           let analysisId = r.analysis_id;

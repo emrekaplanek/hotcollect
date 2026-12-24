@@ -21,7 +21,7 @@ export default function Help() {
         {signedIn ? <Button title="Puan ve katkı geçmişimi gör" onPress={() => router.push("/settings")} /> : null}
       </Box>
       <Box title="Fotoğrafların ve verilerin">
-        <T>Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir. Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür. Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici onayı gerekir.</T>
+        <T>Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir. Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür. Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Bu fotoğraflar 30 gün saklanır, kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir ve sonra silinir. Hepsini Taramalarım ekranında görürsün. Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici onayı gerekir.</T>
         <T>Ayarlarım ekranındaki Fotoğraflarım bölümünden fotoğrafını silebilir ve paylaşım iznini geri çekebilirsin. Bu işlem katalog aracını veya koleksiyon kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.</T>
         <T>Hesabını Ayarlarım ekranının sonundaki Hesabımı Sil düğmesiyle silebilirsin; web uygulamasında da aynı düğme vardır. Koleksiyonun, listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.</T>
         <T>Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.</T>

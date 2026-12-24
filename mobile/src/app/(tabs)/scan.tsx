@@ -152,7 +152,7 @@ function LooseScan({ images, consent, setConsent, onBusy, askAngle }: { images: 
   const angles: string[] = result?.result.ai.features?.suggestedAngles ?? [];
   return (
     <>
-      <Check2 label="Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye gönderilmesini onaylıyorum. Kişisel bilgi içermeyen görseller kullanacağım. Genel katalogda yayımlama izni vermiyorum." value={consent} disabled={analyzing} onChange={setConsent} />
+      <Check2 label="Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye gönderilmesini onaylıyorum. Kişisel bilgi içermeyen görseller kullanacağım. Genel katalogda yayımlama izni vermiyorum. Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." value={consent} disabled={analyzing} onChange={setConsent} />
       {session?.mock ? <T kind="small">Demo modu: API anahtarı yok. Gerçek görsel tanıma yapılmayacak ve eşleşme üretilmeyecek.</T> : null}
       <Button kind="primary" icon={ScanSearch} title={analyzing ? "Fotoğraf ve katalog analizi sürüyor…" : "Fotoğrafları Analiz Et"} loading={analyzing} disabled={!consent} onPress={() => void analyze()} />
       {analyzing ? <Panel><ScanMethod method="ai" title="AI taraması · Gemini" detail="İzin verdiğin fotoğrafların analiz yanıtı bekleniyor." working /><T kind="small">Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme yüzdesi gösterilmez.</T></Panel> : null}

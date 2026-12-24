@@ -15,6 +15,13 @@ const labels = {
   additionalVisualAttributes: "Diğer görsel ayrıntılar",
   confidenceIndicators: "Güven notları",
 };
+// Part of every consent text for image analysis; the backend keeps scans for the same 30 days.
+export const ScanNotice = () => (
+  <>
+    Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili
+    yöneticiler inceleyebilir.
+  </>
+);
 // Readable list of what the photo analysis noticed; empty fields are left out.
 export default function AiFeatures({ features = {} }) {
   const rows = Object.entries(labels)

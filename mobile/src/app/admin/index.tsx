@@ -5,6 +5,7 @@ import type { Row as Data } from "@/lib/api";
 import { can, useApp, useColors, useResource } from "@/lib/state";
 import { moment } from "@/lib/tools";
 import { seesProblems } from "@/screens/problems";
+import { seesScans } from "@/screens/scans";
 import { Badge, Panel, Resource, Row, Screen, T, Tap } from "@/ui/kit";
 
 export default function AdminHome() {
@@ -22,6 +23,7 @@ export default function AdminHome() {
     ["/admin/admins", "Adminler", can(session, "AdminsRead")],
     ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")],
     ["/admin/problems", "Teknik sorun bildirimleri", seesProblems(session)],
+    ["/admin/scans", "Üye taramaları", seesScans(session)],
   ] as [string, string, boolean][]).filter(([, , open]) => open);
   return (
     <Screen title="Admin Paneli">

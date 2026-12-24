@@ -52,6 +52,7 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 |---|---|---|
 | POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true}`;1–4görsel,4MB/adet,14MB toplam JSON |
 | POST | `/verifications` | `{analysisId,description}`; tamamlanmış sahibi olunan analiz gerekir |
+| GET | `/recognitions?page=1` | Saklanan kendi taramaları `{items,total,page,pageSize}`; fotoğraf içermez. `expires_at` null ise açık talep bekliyor. Silme ucu yoktur |
 | GET | `/recognitions/{id}` | Kendi analizi; admin yalnız talebe bağlı analizleri açabilir |
 | POST | `/verifications/{id}/supplements` | `{analysisId,description,version}`; ek analiz/açıklama aynı talepte tutulur |
 | GET | `/verifications?page=1` | Kendi talepleri,24'lü |
@@ -131,6 +132,7 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 
 - `POST /problem-reports` body `{message,client?:"web"|"ios"|"android",appVersion?}`. Oturum gerekir. Metin 10–2000 karakterdir. Hesap başına saatte en çok 5 bildirim alınır, fazlası 429 döner. Yanıt `{id,status}`.
 - `GET /admin/problem-reports?status=Open|Resolved&page=1`: Admin rolü ve ModerationReview. `{items,total,page,pageSize}`. Kullanıcının adı döner, kimliği ve e-postası dönmez.
+- `GET /admin/scans?q=&page=1` ve `GET /admin/scans/{id}`: Admin rolü ve ScansRead. `q` ad veya kullanıcı adında arar. Liste fotoğraf içermez; tek tarama fotoğrafları ve sonucu döner ve her çağrı işlem geçmişine `scan.view` yazar. Kimlik ve e-posta dönmez.
 - `PUT /admin/problem-reports/{id}` body `{resolution?}` (en çok 1000 karakter). Bildirimi sonuçlandırır ve kullanıcıya bildirim gönderir. İkinci karar 409 döner. İşlem geçmişine yalnız durum ve yönetici yanıtı yazılır.
 
 ## Topluluk ve kullanıcı yönetimi
