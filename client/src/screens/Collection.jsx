@@ -1,7 +1,14 @@
 import PostComposer from "./PostComposer";
 import React, { useEffect, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
-import { Search, SlidersHorizontal, Trash2, X, Settings } from "lucide-react";
+import {
+  Search,
+  Settings,
+  Share2,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
 import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
@@ -428,6 +435,27 @@ export default function Collection() {
                                 </span>
                               </label>
                             )}
+                            {item.matching_quantity != null &&
+                              item.matching_quantity !== item.quantity && (
+                                <small>
+                                  Bu filtrede {item.matching_quantity}/
+                                  {item.quantity} kopya
+                                </small>
+                              )}
+                            <button
+                              className="copies-button"
+                              onClick={() => setSelected(item)}
+                            >
+                              Kopyalar · {item.quantity}
+                            </button>
+                            <button
+                              className="icon-button card-share"
+                              aria-label="Toplulukta paylaş"
+                              title="Toplulukta paylaş"
+                              onClick={() => setShare(item.variant_id)}
+                            >
+                              <Share2 size={18} aria-hidden="true" />
+                            </button>
                             <button
                               className="icon-button danger"
                               disabled={busy}
@@ -438,19 +466,6 @@ export default function Collection() {
                               onClick={() => setDrop(item)}
                             >
                               <Trash2 size={18} aria-hidden="true" />
-                            </button>
-                            {item.matching_quantity != null &&
-                              item.matching_quantity !== item.quantity && (
-                                <small>
-                                  Bu filtrede {item.matching_quantity}/
-                                  {item.quantity} kopya
-                                </small>
-                              )}
-                            <button onClick={() => setShare(item.variant_id)}>
-                              Toplulukta paylaş
-                            </button>
-                            <button onClick={() => setSelected(item)}>
-                              Kopyalar · {item.quantity}
                             </button>
                           </div>
                         }

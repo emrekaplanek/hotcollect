@@ -1,5 +1,5 @@
 import { KPI_INFO } from "../kpiInfo";
-import React from "react";
+import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import {
   collectionHref,
@@ -58,6 +58,8 @@ function SuperHuntIcon() {
 export default function Stats() {
   const { revision } = useApp();
   const state = useResource("/statistics", revision);
+  // Charts are closed on phones to keep the page short; larger screens show them.
+  const [wide] = useState(() => matchMedia("(min-width: 760px)").matches);
   return (
     <>
       <div className="page-heading">
@@ -120,7 +122,7 @@ export default function Stats() {
                         ? "—"
                         : Number(d.totals[k]).toLocaleString("tr-TR")}
                     </strong>
-                    <small>Araçları gör ↗</small>
+                    <small>Araçları gör</small>
                   </a>
                   <button
                     type="button"
@@ -151,7 +153,7 @@ export default function Stats() {
                       href={collectionHref("spending", s.currency)}
                     >
                       <strong>{money(s.amount, s.currency)}</strong>
-                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı ↗</p>
+                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı</p>
                     </a>
                   ))
                 ) : (
@@ -175,7 +177,11 @@ export default function Stats() {
                 ["monthly", "Aylık edinimler", CalendarRange],
                 ["yearly", "Yıllık edinimler", CalendarClock],
               ].map(([key, title, Icon]) => (
-                <details className="panel stat-panel stat-disclosure" key={key}>
+                <details
+                  className="panel stat-panel stat-disclosure"
+                  key={key}
+                  open={wide}
+                >
                   <summary className="panel-title">
                     <span className="panel-icon" aria-hidden="true">
                       <Icon size={18} />

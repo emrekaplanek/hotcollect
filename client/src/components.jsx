@@ -20,6 +20,7 @@ import {
 
 import VehicleImage from "./VehicleImage";
 import { useApp } from "./App";
+import { swatch } from "./bodyColor";
 
 export function Modal({ title, children, close, wide = false }) {
   const ref = useRef();
@@ -87,6 +88,12 @@ export function Modal({ title, children, close, wide = false }) {
       </section>
     </div>
   );
+}
+export function ColorDot({ name }) {
+  const background = swatch(name);
+  return background ? (
+    <i className="color-dot" style={{ background }} aria-hidden="true" />
+  ) : null;
 }
 export function Empty({
   title = "Henüz araç yok.",
@@ -183,16 +190,15 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           )}
         </div>
         <div className="vehicle-copy">
-          <small>
-            {c.oem || "Marka belirtilmemiş"} ·{" "}
-            {c.release_year ?? "Yıl bilinmiyor"}
-          </small>
           <h3>{c.title || "Model belirtilmemiş"}</h3>
-          <p>{c.series_name || "Seri belirtilmemiş"}</p>
-          <span>
-            {c.body_color ?? "Renk bilinmiyor"}
-            {c.scale ? ` · ${c.scale}` : ""}
-          </span>
+          <p className="vehicle-color">
+            <ColorDot name={c.body_color} />
+            {c.body_color || "Renk bilinmiyor"}
+          </p>
+          <p>
+            {[c.release_year, c.series_name].filter(Boolean).join(", ") ||
+              "Seri belirtilmemiş"}
+          </p>
         </div>
       </button>
       <footer>

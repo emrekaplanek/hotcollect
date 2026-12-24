@@ -8,7 +8,7 @@ React ekranları client/src/screens altında, ana menü App.jsx içindedir.
 `light`, `dark`, `system`; ilk tercih OS. localStorage yalnız tema/rehber tercihi içindir; yeni koleksiyon sunucudadır. Tema Profil'den değişir, üst bardan hızlı geçiş yapılır. Her iki tema için renkler token'lardan gelir.
 
 ## Responsive ve navigasyon
-<360px tek katalog sütunu, 360–639px iki sütun, 640px üç sütun, 1280px dört sütun. 1024px'de sidebar. Ana Sayfa, Katalog, Araç Ara, Koleksiyonum ve Listelerim ana bağlantılardır. Diğer menüsü masaüstünde sol çubukta, mobilde üst çubuktadır.
+<360px tek katalog sütunu, 360–639px iki sütun, 640px üç sütun, 1280px dört sütun. 1024px'de sidebar. Ana Sayfa, Katalog, Araç Tara, Koleksiyonum ve Listelerim ana bağlantılardır. Diğer menüsü masaüstünde sol çubukta, mobilde üst çubuktadır.
 
 ## Bileşenler
 `VehicleCard`: fotoğraf alanı, placeholder, model/yıl/seri, kaynak nadirlik rozeti, sahiplik onayı, hızlı istek listesi. Fotoğrafsız tüm araçlar aynı markasız temsili görseli kullanır. `Modal`: dialog semantiği, Escape, focus trap ve focus restore; mobil bottom sheet, desktop modal. `Empty`, `Skeleton`, `Pager`, `InstanceForm`, `Resource` ortak bileşenlerdir. Loading/error/empty/success durumları ayrılır. Altın rozet yalnız kaynağın özel nadirlik etiketine bağlıdır. Katalog ve koleksiyon kartlarında onaylı fotoğraf önceliklidir. Koleksiyonun kişisel fotoğrafları yalnız sahibine gösterilir. VehicleImage, kayıtlı fotoğraf yoksa veya yüklenemezse yerel arşiv eşlemesini dener. Son seçenek ortak temsili görseldir.
@@ -66,7 +66,7 @@ Gövde metni Inter, başlıklar Plus Jakarta Sans (her ikisi variable, `@fontsou
 İstatistik kartları, grafik satırlarının tamamı (etiket/çubuk/adet), para birimiyle harcama, bilinmeyen fiyat/tarih sayıları ve seri ilerlemesi koleksiyonda ilgili filtreyi açar. Tüm koleksiyonu temsil eden toplam kartları filtresiz açılır. Eksik seri araçları katalogda kalır. Aktif ambalaj/nadirlik/istatistik/arama filtreleri Koleksiyonum’da ayrı × düğmeli etiketler ve “Tüm filtreleri temizle” eylemiyle görünür; bir etiketi kaldırmak diğerlerini ve görünüm tercihini korur. Filtreler URL’ye yazılır, yenileme/geri/ileri çalışır; kaldırma/temizleme ilk sayfaya döner. Çok kopyalı araçta gerekiyorsa filtreye uyan/toplam kopya sayısı açıklanır. `collectionFilters.js` link ve etiket sözlüğünü paylaşır; filtre iş kuralları backend `CollectionService` içindedir.
 
 ## Katalog kartları
-Fotoğraf kartın içinde 8px iç boşlukla ve yuvarlatılmış köşeyle durur. Alt kısımda turuncu "Koleksiyonuma Ekle" (sahip olunan araçta "Kopya Ekle", dar kartlarda "Ekle") düğmesi kondisyon/ambalaj formunu açar; yanındaki kare + düğmesi kullanıcının listelerini gösteren "Listeme Ekle" penceresini açar. Koleksiyon ve liste kartlarında yalnız + düğmesi vardır. Üzerine gelince kenarlık yavaşça parlayan neon turuncuya döner.
+Fotoğraf doğrudan kart zemininde durur; altında ad, gövde rengi (renk noktasıyla), yıl ve seri yazar. Alt kısımda turuncu "Koleksiyonuma Ekle" (sahip olunan araçta "Kopya Ekle", dar kartlarda "Ekle") düğmesi kondisyon/ambalaj formunu açar; yanındaki kare + düğmesi kullanıcının listelerini gösteren "Listeme Ekle" penceresini açar. Koleksiyon ve liste kartlarında yalnız + düğmesi vardır. Üzerine gelince kenarlık yavaşça parlayan neon turuncuya döner.
 
 ## Sayfalama
 Katalog, Koleksiyonum ve liste detayında numaralı sayfalama vardır: ilk ve son sayfa ile seçili sayfanın iki yanındaki sayfalar gösterilir, araya "…" konur. Telefonda Önceki/Sonraki yalnız ok simgesiyle görünür. "Sayfa başına" seçimi (30, 50, 80, 100, 200 araç) üç ekranda ortaktır, tarayıcıda hatırlanır ve değişince ilk sayfaya dönülür.
@@ -146,3 +146,8 @@ Silinmiş hesapta da açıklama yazılınca İtiraz gönder açılır. Hesap sil
 
 
 Hesap yönetimi güncel: Hesabı sil kaldırılmıştır; Pasife al / Yeniden aç veri koruyan durum işlemleridir. Pasife alma formu korunan veriyi açıklar. İtiraz modalında ayrı Kabul et ve hesabı aç / Reddet düğmeleri ve zorunlu açıklama vardır. Kullanıcı geçmişi Kabul edildi / Reddedildi / eski Yanıtlandı ayrımını gösterir. Eski yalnız metin yanıtları admin kuyruğunda yeniden karar bekler. Hesap durumu ekranındaki public hesap kimliği, eski anonimleştirilmiş kaydı güvenli eşleştirmeye yardımcı olur. Google provider subject veya başka hesapların kişisel verileri gösterilmez.
+
+## Vitrin görünümü (web)
+`client/src/vitrin.css`, `garage.css` üstüne gelen görünüm katmanıdır. Sol menü iki temada da antrasittir. Ürün fotoğraflarının beyaz zemini `mix-blend-mode: multiply` ile kart zeminine karışır. `bodyColor.js` katalogdaki renk adını renk noktasına çevirir; tanınmayan renkte nokta gösterilmez, renk adı her zaman yazıyla da verilir.
+
+Üst çubuk sabittir ve masaüstünde Katalog dışındaki ekranlarda araç araması içerir; telefonda arama Ana Sayfa'dadır. Koleksiyon ve liste kartlarında ana eylemler üstte, simgeler altta, silme en sondadır. İstatistik dağılımları 760px ve üstünde açık gelir.

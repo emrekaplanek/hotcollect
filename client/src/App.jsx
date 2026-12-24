@@ -22,6 +22,9 @@ import {
   Sun,
   Moon,
   ArrowUpRight,
+  ChevronDown,
+  Menu,
+  Search,
   Users,
 } from "lucide-react";
 import {
@@ -38,6 +41,7 @@ import {
   VehicleCard,
 } from "./components";
 import "./garage.css";
+import "./vitrin.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
@@ -143,7 +147,7 @@ export const go = (page) => {
 const nav = [
   ["home", "Ana Sayfa", Home],
   ["catalog", "Katalog", Library],
-  ["scan", "Araç Ara", Camera],
+  ["scan", "Araç Tara", Camera],
   ["collection", "Koleksiyonum", Car],
   ["community", "Topluluk", Users],
   ["lists", "Listelerim", Heart],
@@ -220,7 +224,9 @@ function MoreMenu({ base, admin, mobile = false }) {
       }}
     >
       <summary className={links.some(([id]) => base === id) ? "active" : ""}>
-        Diğer
+        {mobile && <Menu size={20} aria-hidden="true" />}
+        <span>Diğer</span>
+        {!mobile && <ChevronDown size={18} aria-hidden="true" />}
       </summary>
       <div>
         {links.map(([id, label, Icon]) => (
@@ -236,6 +242,36 @@ function MoreMenu({ base, admin, mobile = false }) {
         ))}
       </div>
     </details>
+  );
+}
+// Finds a vehicle from any screen; the catalog has its own, live search field.
+function QuickSearch({ className = "" }) {
+  const [q, setQ] = useState("");
+  return (
+    <form
+      role="search"
+      className={"quick-search " + className}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const term = q.trim();
+        if (!term) return;
+        setQ("");
+        go("catalog?" + new URLSearchParams({ q: term }));
+      }}
+    >
+      <Search size={18} aria-hidden="true" />
+      <input
+        type="search"
+        enterKeyHint="search"
+        aria-label="Araç arama"
+        placeholder="Model, marka veya ürün kodu"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <button type="submit" disabled={!q.trim()}>
+        Ara
+      </button>
+    </form>
   );
 }
 export default function App() {
@@ -530,6 +566,7 @@ function AppScreens() {
               <Logo alt="" />
             </a>
 
+            {base !== "catalog" && <QuickSearch className="topbar-search" />}
             <div className="top-actions">
               <button
                 className="icon-button"
@@ -623,7 +660,7 @@ function AppScreens() {
           {[
             ["home", "Ana Sayfa", Home],
             ["catalog", "Katalog", Library],
-            ["scan", "Araç Ara", Camera],
+            ["scan", "Araç Tara", Camera],
             ["collection", "Koleksiyonum", Car],
             ["community", "Topluluk", Users],
           ].map(([id, label, Icon]) => (
@@ -787,39 +824,28 @@ function HomePage() {
       <div className="page-heading">
         <div>
           <h1>Ana Sayfa</h1>
+          {t?.physical_count > 0 && (
+            <p>
+              Koleksiyonunda {Number(t.physical_count).toLocaleString("tr-TR")}{" "}
+              araç
+              {t.variant_count > 0 &&
+                `, ${Number(t.variant_count).toLocaleString("tr-TR")} farklı çeşit`}{" "}
+              var. <a href="#stats">İstatistiklerini gör</a>
+            </p>
+          )}
         </div>
         <a className="button primary desktop-only" href="#scan">
           <Camera size={18} />
           Araç Tara
         </a>
       </div>
+      <QuickSearch className="page-search" />
       <GettingStarted count={t?.physical_count} />
       <HomeSpotlight />
-      <section className="scan-banner">
-        <div>
-          <h2>Fotoğrafla araç ara</h2>
-          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
-          <a className="button primary" href="#scan">
-            <Camera size={18} /> Aracını Tara
-          </a>
-        </div>
-        <div className="scan-banner-arts">
-          <ScanArtwork
-            type="Carded"
-            className="scan-banner-art"
-            sizes="(max-width: 639px) 45vw, 260px"
-          />
-          <ScanArtwork
-            type="Loose"
-            className="scan-banner-art"
-            sizes="(max-width: 639px) 45vw, 260px"
-          />
-        </div>
-      </section>
       <section>
         <div className="section-heading">
           <h2>Garajına son eklenenler</h2>
-          <a href="#collection">Garajını gör ↗</a>
+          <a href="#collection">Tüm koleksiyonun</a>
         </div>
         <Resource state={recent}>
           {(d) =>
@@ -846,6 +872,27 @@ function HomePage() {
           }
         </Resource>
       </section>
+      <section className="scan-banner">
+        <div>
+          <h2>Fotoğrafla araç ara</h2>
+          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
+          <a className="button primary" href="#scan">
+            <Camera size={18} /> Aracını Tara
+          </a>
+        </div>
+        <div className="scan-banner-arts">
+          <ScanArtwork
+            type="Carded"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+          <ScanArtwork
+            type="Loose"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+        </div>
+      </section>
       <CollectionSeries title="Seri vitrinin" />
       <WishlistPreview />
       <section>
@@ -853,7 +900,7 @@ function HomePage() {
           <div>
             <h2>Katalogdan araç ekle</h2>
           </div>
-          <a href="#catalog">Tüm katalog ↗</a>
+          <a href="#catalog">Tüm katalog</a>
         </div>
         <p className="muted">
           Tüm katalogdan rastgele seçilir; sayfayı her açtığında değişir.
@@ -926,7 +973,7 @@ function WishlistPreview() {
     <section>
       <div className="section-heading">
         <h2>İstek listen</h2>
-        <a href={list ? "#lists/" + list.id : "#lists"}>Almak İstediklerim ↗</a>
+        <a href={list ? "#lists/" + list.id : "#lists"}>Tüm istek listen</a>
       </div>
       {state.data?.items?.length ? (
         <div className="vehicle-grid horizontal-mobile">
