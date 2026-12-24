@@ -151,3 +151,5 @@ Hesap yönetimi güncel: Hesabı sil kaldırılmıştır; Pasife al / Yeniden a�
 `client/src/vitrin.css`, `garage.css` üstüne gelen görünüm katmanıdır. Sol menü iki temada da antrasittir. Ürün fotoğraflarının beyaz zemini `mix-blend-mode: multiply` ile kart zeminine karışır. `bodyColor.js` katalogdaki renk adını renk noktasına çevirir; tanınmayan renkte nokta gösterilmez, renk adı her zaman yazıyla da verilir.
 
 Üst çubuk sabittir ve masaüstünde Katalog dışındaki ekranlarda araç araması içerir; telefonda arama Ana Sayfa'dadır. Koleksiyon ve liste kartlarında ana eylemler üstte, simgeler altta, silme en sondadır. İstatistik dağılımları 760px ve üstünde açık gelir.
+
+Mobil uygulama aynı görünümü kullanır: renkler `mobile/src/ui/theme.ts`, araç kartı ve fotoğraf zemini `mobile/src/ui/vehicle.tsx`, renk noktası tablosu `mobile/src/lib/body-color.ts` (web'deki `bodyColor.js` ile aynı kalmalı). Tarama sekmesi ortada turuncu düğmedir, liste görünümünde kart eylemleri tek satırdadır.

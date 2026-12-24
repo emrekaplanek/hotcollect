@@ -1,9 +1,10 @@
-import { ArrowLeftRight, Check, Plus } from "lucide-react-native";
+import { ArrowLeftRight, Check, Plus, Trash2 } from "lucide-react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { AppState, type ImageStyle, type StyleProp, View } from "react-native";
+import { AppState, type ImageStyle, type StyleProp, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { apiImage, request, type Row as Data } from "@/lib/api";
+import { swatch } from "@/lib/body-color";
 import { useApp, useColors } from "@/lib/state";
 import { initials } from "@/lib/tools";
 import { Badge, Button, IconButton, Row, T, Tap } from "./kit";
@@ -36,9 +37,36 @@ async function lookup() {
 export const galleryPaths = (id: string, hashes: unknown): string[] =>
   Array.isArray(hashes) ? [...new Set(hashes)].filter((h): h is string => typeof h === "string" && HASH.test(h)).map((h) => `/local-images/${id}/${h}`) : [];
 
+/** Product photos have a white backdrop; multiplying blends it into the display colour. */
+export function PhotoStage({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  return (
+    <View style={[{ width: "100%", height: "100%", backgroundColor: c.photo, isolation: "isolate" }, style]}>
+      <View style={{ flex: 1, mixBlendMode: "multiply" }}>{children}</View>
+    </View>
+  );
+}
+/** Body colour as a dot. The colour name always stands next to it. */
+export function ColorDot({ name, size = 13 }: { name: unknown; size?: number }) {
+  const { dark } = useApp();
+  const [first, second = first] = swatch(name);
+  if (!first) return null;
+  return (
+    <View importantForAccessibility="no" style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", flexDirection: "row", transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: dark ? "#7d828b" : "rgba(128,132,138,0.6)" }}>
+      <View style={{ flex: 1, backgroundColor: first }} />
+      <View style={{ flex: 1, backgroundColor: second }} />
+    </View>
+  );
+}
+export const BodyColor = ({ name, kind = "muted" }: { name: unknown; kind?: "muted" | "body" }) => {
+  const c = useColors();
+  return <Row gap={7}><ColorDot name={name} /><T kind={kind} color={c.text} style={{ flexShrink: 1 }}>{String(name || "Renk bilinmiyor")}</T></Row>;
+};
+
 /** Approved photo, then the local catalog image, then a drawing that is labelled as one. */
 export function VehicleImage({ item, style, publicView = false }: { item: Data; style?: StyleProp<ImageStyle>; publicView?: boolean }) {
   const { session } = useApp();
+  const c = useColors();
   const guest = publicView || !session?.authenticated;
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const [found, setFound] = useState<{ id: string; hash: string } | null>(null);
@@ -62,47 +90,55 @@ export function VehicleImage({ item, style, publicView = false }: { item: Data; 
   const title = item.catalog?.title || item.title || "Araç";
   const fill: StyleProp<ImageStyle> = [{ width: "100%", height: "100%" }, style];
   if (usePhoto)
-    return <Image accessibilityLabel={`${title} fotoğrafı`} style={fill} contentFit="contain" transition={150} recyclingKey={item.photo_id} cachePolicy="memory"
-      source={apiImage(`${guest ? "/community" : ""}/photos/${item.photo_id}`)} onError={() => setFailedPhoto(item.photo_id)} />;
+    return <PhotoStage><Image accessibilityLabel={`${title} fotoğrafı`} style={fill} contentFit="contain" transition={150} recyclingKey={item.photo_id} cachePolicy="memory"
+      source={apiImage(`${guest ? "/community" : ""}/photos/${item.photo_id}`)} onError={() => setFailedPhoto(item.photo_id)} /></PhotoStage>;
   if (hash)
-    return <Image accessibilityLabel={`${title} görseli`} style={fill} contentFit="contain" transition={150} recyclingKey={hash} cachePolicy="memory-disk"
-      source={apiImage(`/local-images/${id}/${hash}`)} onError={() => (setRetry(true), setFound(null))} />;
+    return <PhotoStage><Image accessibilityLabel={`${title} görseli`} style={fill} contentFit="contain" transition={150} recyclingKey={hash} cachePolicy="memory-disk"
+      source={apiImage(`/local-images/${id}/${hash}`)} onError={() => (setRetry(true), setFound(null))} /></PhotoStage>;
   return (
-    <View accessible accessibilityLabel="Temsili araç görseli" style={{ width: "100%", height: "100%" }}>
+    <View accessible accessibilityLabel="Temsili araç görseli" style={{ width: "100%", height: "100%", backgroundColor: c.photo }}>
       <Image source={placeholder} style={[fill, { opacity: 0.55 }]} contentFit="contain" />
-      <T kind="small" style={{ position: "absolute", bottom: 4, alignSelf: "center" }}>Temsili görsel</T>
+      <T kind="small" color={c.photoInk} style={{ position: "absolute", bottom: 4, alignSelf: "center" }}>Temsili görsel</T>
     </View>
   );
 }
-export function VehicleCard({ item, collect, pickList, extra, onOpen }: { item: Data; collect?: boolean; pickList?: boolean; extra?: React.ReactNode; onOpen?: () => void }) {
+/** Photo, name, body colour, year and series. Main actions first, tools below them, removal last. */
+export function VehicleCard({ item, collect, pickList, extra, remove, wide, onOpen }: {
+  item: Data; collect?: boolean; pickList?: boolean; extra?: React.ReactNode; remove?: { label: string; onPress: () => void; disabled?: boolean }; wide?: boolean; onOpen?: () => void;
+}) {
   const c = useColors();
   const router = useRouter();
   const app = useApp();
+  const { fontScale } = useWindowDimensions();
   const v = item.catalog || {};
   const owned = item.owned || item.quantity;
   const compared = app.comparisonIds.includes(item.variant_id);
+  // A full-width card has room for every action on one line, unless the text is very large.
+  const line = !!wide && fontScale <= 1.3;
   const summary = [v.title || "Model belirtilmemiş", v.oem, v.release_year, v.series_name, v.body_color, v.rarity, owned ? `Koleksiyonunda${item.quantity ? `, ${item.quantity} adet` : ""}` : ""].filter(Boolean).join(", ");
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.l, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>
-      <Tap label={`${summary}. Detayları aç`} onPress={onOpen ?? (() => router.push(`/vehicle/${item.variant_id}`))} style={{ flex: 1 }}>
-        <View style={{ aspectRatio: 4 / 3, backgroundColor: c.photo, padding: 6 }}>
-          <VehicleImage item={item} />
-          {v.rarity ? <View style={{ position: "absolute", top: 8, left: 8, right: 8 }}><Badge text={String(v.rarity)} tone={v.rarity === "Super Treasure Hunt" ? "gold" : "accent"} /></View> : null}
+    <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.m, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>
+      <Tap label={`${summary}. Detayları aç`} onPress={onOpen ?? (() => router.push(`/vehicle/${item.variant_id}`))} style={wide ? { flexDirection: "row" } : { flex: 1 }}>
+        <View style={[{ backgroundColor: c.photo, padding: 6 }, wide ? { width: 132, minHeight: 108 } : { aspectRatio: 1.4 }]}>
+          {/* Absolute, so the photo follows the row height instead of stretching it. */}
+          <View style={wide ? { position: "absolute", top: 6, bottom: 6, left: 6, right: 6 } : { flex: 1 }}><VehicleImage item={item} /></View>
+          {owned ? <View style={{ position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.owned, borderWidth: 2, borderColor: "#ffffff", alignItems: "center", justifyContent: "center" }}><Check size={14} strokeWidth={3.5} color="#ffffff" /></View> : null}
+          {v.rarity && !wide ? <View style={{ position: "absolute", top: 8, left: 8, right: owned ? 40 : 8 }}><Badge text={String(v.rarity)} tone={v.rarity === "Super Treasure Hunt" ? "gold" : "accent"} /></View> : null}
         </View>
-        <View style={{ padding: 12, gap: 3 }}>
-          <T kind="small">{v.oem || "Marka belirtilmemiş"} · {v.release_year ?? "Yıl bilinmiyor"}</T>
+        <View style={{ padding: 12, paddingBottom: 10, gap: 4, flexShrink: 1, flexGrow: 1 }}>
           <T kind="h3">{v.title || "Model belirtilmemiş"}</T>
-          <T kind="small">{v.series_name || "Seri belirtilmemiş"}</T>
-          <T kind="small">{v.body_color ?? "Renk bilinmiyor"}{v.scale ? ` · ${v.scale}` : ""}</T>
-          {owned ? <Row gap={4}><Check size={15} strokeWidth={3} color={c.success} /><T kind="small" color={c.success} style={{ fontFamily: fonts.medium, flexShrink: 1 }}>Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}</T></Row> : null}
+          <BodyColor name={v.body_color} />
+          <T kind="small">{[v.release_year ?? "Yıl bilinmiyor", v.series_name || "Seri belirtilmemiş"].join(", ")}</T>
+          {v.rarity && wide ? <Badge text={String(v.rarity)} tone={v.rarity === "Super Treasure Hunt" ? "gold" : "accent"} /> : null}
         </View>
       </Tap>
-      <View style={{ padding: 10, paddingTop: 0, gap: 8 }}>
-        {extra}
-        {collect ? <Button kind="primary" compact title={owned ? "Kopya" : "Ekle"} label={`${v.title || "Araç"} ${owned ? "için kopya ekle" : "koleksiyonuma ekle"}`} onPress={() => app.collect(item)} /> : null}
-        <Row gap={6}>
-          <IconButton icon={ArrowLeftRight} size={18} selected={compared} label={`${v.title || "Araç"} ${compared ? "karşılaştırmadan çıkar" : "karşılaştırmaya ekle"}`} onPress={() => app.toggleComparison(item.variant_id)} style={{ flex: 1 }} />
-          {pickList ? <IconButton icon={Plus} size={19} label={`${v.title || "Araç"} listelerime ekle`} onPress={() => app.chooseList(item)} style={{ flex: 1 }} /> : null}
+      <View style={[{ padding: 8, paddingTop: wide ? 8 : 0, gap: 6 }, line && { flexDirection: "row", alignItems: "flex-end", gap: 4 }]}>
+        {line && extra ? <View style={{ flex: 1 }}>{extra}</View> : extra}
+        <Row gap={4} wrap={!line}>
+          {collect ? <Button kind="primary" compact title="Ekle" label={`${v.title || "Araç"} ${owned ? "için kopya ekle" : "koleksiyonuma ekle"}`} onPress={() => app.collect(item)} style={{ flexGrow: 1, flexBasis: 44 * Math.max(1, fontScale), paddingHorizontal: 4 }} /> : null}
+          <IconButton plain icon={ArrowLeftRight} size={18} selected={compared} label={`${v.title || "Araç"} ${compared ? "karşılaştırmadan çıkar" : "karşılaştırmaya ekle"}`} onPress={() => app.toggleComparison(item.variant_id)} style={compared ? { backgroundColor: c.accentSoft } : undefined} />
+          {pickList ? <IconButton icon={Plus} size={19} label={`${v.title || "Araç"} listelerime ekle`} onPress={() => app.chooseList(item)} /> : null}
+          {remove ? <IconButton plain icon={Trash2} size={18} color={c.muted} label={remove.label} disabled={remove.disabled} onPress={remove.onPress} style={{ marginLeft: "auto" }} /> : null}
         </Row>
       </View>
     </View>

@@ -51,7 +51,7 @@ export function ScansScreen({ admin }: { admin?: boolean }) {
           </>
         ) : (
           <Empty title={term ? "Bu aramaya uygun tarama yok." : "Saklanan tarama yok."}
-            text={admin ? "Üyelerin görsel analize gönderdiği taramalar burada görünür." : "Araç Ara ekranında görsel analize gönderdiğin fotoğraflar burada görünür."}
+            text={admin ? "Üyelerin görsel analize gönderdiği taramalar burada görünür." : "Araç Tara ekranında görsel analize gönderdiğin fotoğraflar burada görünür."}
             action={admin ? undefined : "Araç Tara"} onAction={() => router.navigate("/scan")} />
         )}
       </Resource>

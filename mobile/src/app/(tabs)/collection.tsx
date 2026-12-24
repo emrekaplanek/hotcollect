@@ -1,5 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
-import { Plus, Settings, SlidersHorizontal, Trash2 } from "lucide-react-native";
+import { Plus, Settings, Share2, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { query, request, type Row as Data } from "@/lib/api";
@@ -62,6 +62,7 @@ export default function Collection() {
     ...collectionChips(filters).map((c) => ({ id: c.id, label: c.label, remove: () => setFilters(c.without) })),
     ...(term ? [{ id: "q", label: `Arama: ${term}`, remove: () => (setQ(""), set((s) => ({ ...s, term: "", page: 1 }))) }] : []),
   ];
+  const active = chips.length - (term ? 1 : 0);
   const items: Data[] = data.data?.items ?? [];
   const close = () => setSheet(null);
   const views = <Segments label="Görünüm" value={view} onChange={(v) => (set((s) => ({ ...s, view: v })), v === "series" && setSelecting(false))} items={[["cards", "Kart"], ["table", "Liste"], ["series", "Serilerim"]]} />;
@@ -79,11 +80,11 @@ export default function Collection() {
       {views}
       <SearchBox label="Koleksiyonumda ara" placeholder="Garajında ara…" value={q} onChange={setQ} />
       <Row>
-        <Button icon={SlidersHorizontal} title="Filtreler" onPress={() => setDrawer(true)} style={{ flex: 1 }} />
+        <Button icon={SlidersHorizontal} title={active ? `Filtreler (${active})` : "Filtreler"} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
         <Button title={selecting ? "Seçimi kapat" : "Toplu seçim"} selected={selecting} onPress={() => setSelecting(!selecting)} style={{ flex: 1 }} />
       </Row>
       <Chips items={chips} clear={clear} />
-      <SavedFilters page="collection" query={encodeFilters({ ...filters, ...(term ? { q: term } : {}) })} apply={apply} />
+      <SavedFilters page="collection" query={encodeFilters({ ...filters, ...(term ? { q: term } : {}) })} active={!!chips.length} apply={apply} />
       {selecting && items.length ? (
         <View style={{ gap: 8 }}>
           <Check2 label={`Bu sayfadaki çeşitleri seç · ${selection.length} seçildi`} value={selection.length === items.length} onChange={(on) => setSelection(on ? items : [])} />
@@ -103,14 +104,13 @@ export default function Collection() {
           ? <Empty title="Bu filtrede araç bulunamadı." text="Filtreyi kaldırarak tüm koleksiyonunu görebilirsin." action="Tüm filtreleri temizle" onAction={clear} />
           : <Empty title="Henüz araç yok." text="İlk aracını tara veya katalogdan bir çeşit seç." action="İlk Aracını Tara" onAction={() => router.navigate("/scan")} />}
         render={(i) => (
-          <VehicleCard item={i} pickList extra={
+          <VehicleCard item={i} pickList wide={view === "table"} remove={{ label: `${i.catalog.title} koleksiyondan çıkar`, disabled: busy, onPress: () => setSheet({ kind: "drop", item: i }) }} extra={
             <View style={{ gap: 6 }}>
               {selecting ? <Check2 label="Seç" value={selection.some((s) => s.id === i.id)} onChange={(on) => setSelection((old) => (on ? [...old, i] : old.filter((s) => s.id !== i.id)))} /> : null}
               {i.matching_quantity != null && i.matching_quantity !== i.quantity ? <T kind="small">Bu filtrede {i.matching_quantity}/{i.quantity} kopya</T> : null}
-              <Button compact title={`Kopyalar · ${i.quantity}`} label={`${i.catalog.title} fiziksel kopyaları, ${i.quantity} adet`} onPress={() => setSheet({ kind: "copies", item: i })} />
-              <Row gap={6}>
-                <Button compact title="Paylaş" label={`${i.catalog.title} toplulukta paylaş`} onPress={() => setSheet({ kind: "share", item: i })} style={{ flex: 1 }} />
-                <IconButton icon={Trash2} size={18} label={`${i.catalog.title} koleksiyondan çıkar`} disabled={busy} onPress={() => setSheet({ kind: "drop", item: i })} />
+              <Row gap={4}>
+                <Button compact title={`Kopyalar · ${i.quantity}`} label={`${i.catalog.title} fiziksel kopyaları, ${i.quantity} adet`} onPress={() => setSheet({ kind: "copies", item: i })} style={{ flex: 1, paddingHorizontal: 4 }} />
+                <IconButton plain icon={Share2} size={18} label={`${i.catalog.title} toplulukta paylaş`} onPress={() => setSheet({ kind: "share", item: i })} />
               </Row>
             </View>
           } />

@@ -42,7 +42,7 @@ export function Button({ title, onPress, icon: Icon, kind = "plain", disabled, l
       accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!off, busy: !!loading, selected }}
       disabled={off} onPress={onPress}
       style={({ pressed }) => [
-        { minHeight: TOUCH, paddingHorizontal: kind === "link" ? 4 : compact ? 12 : 16, paddingVertical: 9, borderRadius: radius.m, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+        { minHeight: TOUCH, paddingHorizontal: kind === "link" ? 4 : compact ? 12 : 16, paddingVertical: 9, borderRadius: radius.s, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
         kind === "primary" ? { backgroundColor: c.accent } : kind !== "link" ? { backgroundColor: selected ? c.accentSoft : c.surface, borderWidth: 1, borderColor: selected ? c.accent : c.line } : null,
         { opacity: off ? 0.5 : pressed ? 0.75 : 1 }, style,
       ]}
@@ -60,7 +60,7 @@ export function IconButton({ icon: Icon, label, onPress, disabled, selected, col
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected }} disabled={disabled} onPress={onPress} hitSlop={4}
       style={({ pressed }) => [
-        { width: TOUCH, height: TOUCH, borderRadius: radius.m, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.65 : 1 },
+        { width: TOUCH, height: TOUCH, borderRadius: radius.s, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.65 : 1 },
         plain ? null : { borderWidth: 1, borderColor: selected ? c.accent : c.line, backgroundColor: selected ? c.accentSoft : c.surface }, style,
       ]}
     >
@@ -200,7 +200,7 @@ export function Field({ label, hint, multiline, style, ...rest }: TextInputProps
         accessibilityLabel={label} accessibilityHint={hint} multiline={multiline} placeholderTextColor={c.muted} {...rest}
         onFocus={(e) => (setFocused(true), rest.onFocus?.(e))} onBlur={(e) => (setFocused(false), rest.onBlur?.(e))}
         style={[{
-          minHeight: multiline ? 96 : 48, borderWidth: 1, borderColor: focused ? c.accent : c.line, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 11,
+          minHeight: multiline ? 96 : 48, borderWidth: 1, borderColor: focused ? c.accent : c.line, borderRadius: radius.s, paddingHorizontal: 14, paddingVertical: 11,
           color: c.text, backgroundColor: c.surface, fontFamily: fonts.regular, fontSize: 16, textAlignVertical: multiline ? "top" : "center", opacity: rest.editable === false ? 0.6 : 1,
         }, style]}
       />
@@ -208,15 +208,15 @@ export function Field({ label, hint, multiline, style, ...rest }: TextInputProps
     </View>
   );
 }
-export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+export function SearchBox({ value, onChange, placeholder, label, onSubmit }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; onSubmit?: (text: string) => void }) {
   const c = useColors();
   // Android wraps a long hint and cuts its second line.
   const large = useWindowDimensions().fontScale > 1.3;
   return (
-    <Row style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: radius.m, paddingLeft: 12, minHeight: 48 }}>
+    <Row style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: radius.s, paddingLeft: 12, minHeight: 48 }}>
       <Search size={19} color={c.muted} />
       <TextInput
-        accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={large ? "Ara…" : placeholder} placeholderTextColor={c.muted} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+        accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={large ? "Ara…" : placeholder} placeholderTextColor={c.muted} returnKeyType="search" onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)} autoCorrect={false} autoCapitalize="none"
         style={{ flex: 1, color: c.text, fontFamily: fonts.regular, fontSize: 16, paddingVertical: 11 }}
       />
       {value ? <IconButton plain icon={X} size={18} label="Aramayı temizle" onPress={() => onChange("")} /> : null}
@@ -278,7 +278,7 @@ export function Select({ label, options, value, onChange, multi, placeholder = "
       {hideLabel ? null : <T kind="small" color={c.text} style={{ fontFamily: fonts.medium }}>{label}</T>}
       <Pressable
         accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} accessibilityHint="Seçenekleri açar" disabled={disabled} onPress={() => (setFind(""), setOpen(true))}
-        style={{ minHeight: 48, borderWidth: 1, borderColor: selected.length && multi ? c.accent : c.line, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, opacity: disabled ? 0.5 : 1 }}
+        style={{ minHeight: 48, borderWidth: 1, borderColor: selected.length && multi ? c.accent : c.line, borderRadius: radius.s, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, opacity: disabled ? 0.5 : 1 }}
       >
         <T style={{ flexGrow: 1, flexShrink: 1 }} numberOfLines={hideLabel ? 1 : 2}>{text}</T>
         <ChevronDown size={18} color={c.muted} />

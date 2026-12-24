@@ -11,7 +11,7 @@ import { SPEC_GROUPS, has } from "@/lib/tools";
 import { CatalogChangeRequest, PhotoContribution, PhotoReport } from "@/ui/forms";
 import { Badge, Button, IconButton, Panel, Resource, Row, Screen, T, Tap } from "@/ui/kit";
 import { fonts, radius } from "@/ui/theme";
-import { galleryPaths, placeholder } from "@/ui/vehicle";
+import { BodyColor, galleryPaths, PhotoStage, placeholder } from "@/ui/vehicle";
 
 function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
   const c = useColors();
@@ -54,13 +54,13 @@ function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item: path, index: i }) => (
-              <Image source={apiImage(path)} style={{ width, height: "100%" }} contentFit="contain" transition={150} cachePolicy={path === approved ? "memory" : "memory-disk"}
-                accessibilityLabel={`${item.catalog.title} · fotoğraf ${i + 1}`} onError={() => setFailed((f) => [...f, path])} />
+              <PhotoStage style={{ width }}><Image source={apiImage(path)} style={{ width, height: "100%" }} contentFit="contain" transition={150} cachePolicy={path === approved ? "memory" : "memory-disk"}
+                accessibilityLabel={`${item.catalog.title} · fotoğraf ${i + 1}`} onError={() => setFailed((f) => [...f, path])} /></PhotoStage>
             )} />
         ) : (
           <View accessible accessibilityLabel="Temsili araç görseli" style={{ flex: 1 }}>
             <Image source={placeholder} style={{ flex: 1, opacity: 0.55 }} contentFit="contain" />
-            <T kind="small" style={{ position: "absolute", bottom: 8, alignSelf: "center" }}>Temsili görsel</T>
+            <T kind="small" color={c.photoInk} style={{ position: "absolute", bottom: 8, alignSelf: "center" }}>Temsili görsel</T>
           </View>
         )}
         {item.catalog.rarity ? <View style={{ position: "absolute", top: 10, left: 10 }}><Badge tone="gold" text={String(item.catalog.rarity)} /></View> : null}
@@ -93,7 +93,7 @@ export default function Detail() {
             <>
               <Gallery key={item.variant_id} item={item} onReport={() => setSheet("report")} />
               <View style={{ gap: 8 }}>
-                <T kind="eyebrow">{v.oem || "MARKA BİLİNMİYOR"} · {v.release_year ?? "YIL BİLİNMİYOR"}</T>
+                <T kind="strong" color={c.accentText}>{v.oem || "Marka bilinmiyor"}, {v.release_year ?? "yıl bilinmiyor"}</T>
                 <T kind="h1">{v.title}</T>
                 {item.owned ? (
                   <Tap label={copies ? `Bu çeşitten koleksiyonunda ${copies} fiziksel kopya var. Kopyalarını gör` : "Bu çeşit koleksiyonunda. Gör"} onPress={() => router.navigate(collectionRoute("q=" + encodeURIComponent(v.title || "")) as Href)}
@@ -103,7 +103,8 @@ export default function Detail() {
                   </Tap>
                 ) : null}
                 <Row wrap gap={6}>
-                  {[v.series_name, v.body_color, v.scale].filter(Boolean).map((x) => <Badge key={String(x)} text={String(x)} />)}
+                  {v.body_color ? <View style={{ backgroundColor: c.hover, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><BodyColor name={v.body_color} /></View> : null}
+                  {[v.series_name, v.scale].filter(Boolean).map((x) => <Badge key={String(x)} text={String(x)} />)}
                   {v.rarity ? <Badge tone="gold" text={String(v.rarity)} /> : null}
                 </Row>
               </View>

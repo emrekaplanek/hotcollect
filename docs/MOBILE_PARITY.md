@@ -34,7 +34,7 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 | AUTH-14 | Fotoğraf alanı bilgisi | Profile.jsx | GET `/photo-storage` | Kullanıcı | Ayarlarım | Verified | Verified | HardeningTests | - |
 | AUTH-15 | Hesabı kalıcı silme | DeleteAccount.jsx (Ayarlarım, Hesap durumu) | POST `/account/delete` | Kullanıcı, kısıtlı hesap. Kurucu hariç | Ayarlarım, Hesap durumu | Verified | Verified | AccountDeletionTests, delete-account.spec, screens.test | - |
 | AUTH-16 | Apple ile giriş | Web'de yok | POST `/auth/mobile/apple` | Herkes | Karşılama | Blocked | Not Applicable | AccountDeletionTests, lib.test (sahte Apple) | Apple Developer hesabı gerekir. Android'de Google yeterli |
-| APP-01 | Ana gezinme (Ana sayfa, Katalog, Araç Ara, Koleksiyon, Topluluk) | App.jsx | - | Kullanıcı | Alt sekmeler | Verified | Verified | - | - |
+| APP-01 | Ana gezinme (Ana sayfa, Katalog, Araç Tara, Koleksiyon, Topluluk) | App.jsx | - | Kullanıcı | Alt sekmeler | Verified | Verified | - | - |
 | APP-02 | Diğer menüsü ve yetkiye bağlı yönetim girişi | App.jsx, AccountMenu | `/session` permissions | Kullanıcı | Diğer ekranı | Verified | Verified | - | - |
 | APP-03 | Hot Point rozeti (toplam 0 ise gizli) | App.jsx | `/hot-points` | Kullanıcı | Başlık rozeti | Implemented | Implemented | - | - |
 | APP-04 | Açık, Koyu, Sistem teması | tokens.css, Profile | - | Hepsi | Tema sağlayıcı | Verified | Verified | - | - |
@@ -49,7 +49,7 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 |---|---|---|---|---|---|---|---|---|---|
 | HOME-01 | Başlangıç adımları ve kapatma | GettingStarted | `/collection` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-02 | Vitrin (otomatik geçiş, duraklat, azaltılmış hareket) | HomeSpotlight | `/catalog?year&rarity&pageSize=8` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
-| HOME-03 | Araç Ara bağlantısı | App.jsx | - | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
+| HOME-03 | Araç arama kutusu ve Araç Tara bağlantısı | App.jsx | - | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-04 | Son eklenen araçlar | App.jsx | `/collection` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-05 | Seri ilerlemesi | CollectionSeries | `/collection/series` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-06 | İstek listesi önizlemesi | WishlistPreview | `/lists/{id}/items` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
@@ -125,11 +125,11 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 | STA-04 | Karttan ve grafikten filtreli koleksiyona geçiş, geri temizleme | collectionHref | `/collection?stat=` | Kullanıcı | İstatistikler, Koleksiyon | Implemented | Implemented | lib.test, screens.test | - |
 | STA-05 | Seri tablosu: sahip olunan ve eksik araçlar | Stats | `stat=seriesScope`, seri uçları | Kullanıcı | İstatistikler | Implemented | Implemented | lib.test | - |
 
-## G. Araç Ara (tarama)
+## G. Araç Tara (tarama)
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| SCN-01 | Kartonetli ve kartonetsiz yöntem seçimi | ScanMethod | - | Kullanıcı | Araç Ara | Verified | Verified | - | - |
+| SCN-01 | Kartonetli ve kartonetsiz yöntem seçimi | ScanMethod | - | Kullanıcı | Araç Tara | Verified | Verified | - | - |
 | SCN-02 | Kamera, galeri, kamera değiştirme, fener | CameraModal | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | iOS simülatöründe kamera yok. Android öykünücüsünde çekim denendi, fener ve kamera değiştirme gerçek cihaz ister |
 | SCN-03 | Rehber çizgileri ve bilgi ekranı; temiz fotoğraf | Scan, ScanArtwork | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | - |
 | SCN-04 | Kamera izni reddinde galeri | Scan | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | Gerçek cihaz gerekir |

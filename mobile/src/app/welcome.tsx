@@ -31,7 +31,7 @@ export default function Welcome() {
   const c = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const Info = ({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) => <Panel><Row gap={12}><Icon size={24} color={c.accentText} /><T kind="h3" style={{ flex: 1 }}>{title}</T></Row><T kind="muted">{text}</T></Panel>;
+  const Info = ({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) => <Row gap={14} style={{ alignItems: "flex-start" }}><Icon size={24} color={c.accentText} /><View style={{ flex: 1, gap: 4 }}><T kind="h3">{title}</T><T kind="muted">{text}</T></View></Row>;
   const Login = () => session?.google || session?.apple
     ? <View style={{ gap: 10 }}>
         {session.google ? <Button kind="primary" title="Google ile giriş yap" loading={signingIn} onPress={() => void signIn()} /> : null}
@@ -43,7 +43,7 @@ export default function Welcome() {
       <Row><Logo height={42} /><View style={{ flex: 1 }} /><IconButton plain icon={dark ? Sun : Moon} label="Temayı değiştir" onPress={() => setTheme(dark ? "light" : "dark")} /></Row>
       <View accessibilityRole="header" accessible accessibilityLabel="Küçük araçlar. Büyük bir tutku.">
         <T kind="h1" style={{ fontSize: 34, lineHeight: 42 }}>Küçük araçlar.</T>
-        <T kind="h1" color={c.accentText} style={{ fontSize: 34, lineHeight: 42 }}>Büyük bir tutku.</T>
+        <T kind="h1" style={{ fontSize: 34, lineHeight: 42 }}>Büyük bir tutku.</T>
       </View>
       <T>Katalogda araç ara, fiziksel kopyalarını kaydet ve listelerini düzenle.</T>
       <Login />

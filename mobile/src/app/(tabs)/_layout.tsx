@@ -1,14 +1,15 @@
 import { Tabs } from "expo-router";
 import { Camera, Car, House, Library, Users } from "lucide-react-native";
 import React from "react";
+import { View } from "react-native";
 import { useColors } from "@/lib/state";
 import { TopBar } from "@/screens/topbar";
-import { fonts } from "@/ui/theme";
+import { fonts, radius } from "@/ui/theme";
 
 const tabs = [
   ["index", "Ana Sayfa", House],
   ["catalog", "Katalog", Library],
-  ["scan", "Araç Ara", Camera],
+  ["scan", "Araç Tara", Camera],
   ["collection", "Koleksiyon", Car],
   ["community", "Topluluk", Users],
 ] as const;
@@ -22,7 +23,9 @@ export default function TabLayout() {
       tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line }, tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
       tabBarLabelPosition: "below-icon", sceneStyle: { backgroundColor: c.bg },
     }}>
-      {tabs.map(([name, title, Icon]) => <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color }) => <Icon size={23} color={color} /> }} />)}
+      {tabs.map(([name, title, Icon]) => <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color }) => name === "scan"
+        ? <View style={{ width: 52, height: 44, marginTop: -16, borderRadius: radius.m, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Icon size={23} color={c.onAccent} /></View>
+        : <Icon size={23} color={color} /> }} />)}
     </Tabs>
   );
 }

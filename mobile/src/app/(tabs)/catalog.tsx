@@ -65,7 +65,7 @@ export default function Catalog() {
         </Row>
       </Row>
       <Chips items={chips} clear={chips.length > 1 ? () => setView((v) => ({ ...v, filters: {}, page: 1 })) : undefined} />
-      <SavedFilters page="catalog" query={encodeFilters({ ...filters, q: view.term, sort: view.sort })} apply={apply} />
+      <SavedFilters page="catalog" query={encodeFilters({ ...filters, q: view.term, sort: view.sort })} active={!!chips.length || !!view.term} apply={apply} />
     </>
   );
   return (

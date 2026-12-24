@@ -25,11 +25,13 @@ export function Disclosure({ title, children, open: initial = false }: { title: 
     </Panel>
   );
 }
-export function SavedFilters({ page, query, apply }: { page: "catalog" | "collection"; query: string; apply: (query: string) => void }) {
+export function SavedFilters({ page, query, active, apply }: { page: "catalog" | "collection"; query: string; active: boolean; apply: (query: string) => void }) {
   const { session } = useApp();
   const [stored, save] = usePreference<Saved[]>(accountKey(session?.publicId, "saved-filters-" + page), []);
   const [name, setName] = useState("");
   const saved = validFilters(stored);
+  // Nothing to apply and nothing worth saving yet.
+  if (!saved.length && !active) return null;
   return (
     <Disclosure title={`Kayıtlı filtreler (${saved.length})`}>
       <T kind="small">Bu hesap için yalnız bu cihazda saklanır.</T>

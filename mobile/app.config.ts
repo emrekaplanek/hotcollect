@@ -49,7 +49,7 @@ const config: ExpoConfig = {
     "expo-font",
     "expo-web-browser",
     ["expo-secure-store", { faceIDPermission: false }],
-    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#f7f6f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
+    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
     ["expo-camera", { cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false, recordAudioAndroid: false }],
     ["expo-image-picker", { photosPermission: "Seçtiğin araç fotoğrafını kullanmak için galeri açılır.", cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false }],
     "@react-native-community/datetimepicker",

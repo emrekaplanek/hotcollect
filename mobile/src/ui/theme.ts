@@ -3,12 +3,12 @@ import { AccessibilityInfo } from "react-native";
 
 /** The same tokens as client/src/tokens.css. */
 const light = {
-  bg: "#f7f6f2", surface: "#ffffff", text: "#1c1f24", muted: "#62636c", line: "#e4e3df", hover: "#efeee9", photo: "#efeeea",
+  bg: "#eef0f2", surface: "#ffffff", text: "#1c1f24", muted: "#595e67", line: "#d9dde1", hover: "#e7eaed", photo: "#ffffff", photoInk: "#595e67",
   accent: "#f97316", accentText: "#ae4205", accentSoft: "#fff0e5", onAccent: "#25170e", gold: "#d4af37", goldInk: "#7b5b00", goldSoft: "#fbf3d9",
   success: "#197b3c", owned: "#15803d", error: "#bd2323", errorSoft: "#fdeaea", shade: "rgba(20,22,26,0.45)",
 };
 const dark: typeof light = {
-  bg: "#15171b", surface: "#1c1f24", text: "#f3f2ee", muted: "#a5a6ae", line: "#34373e", hover: "#282c33", photo: "#20242a",
+  bg: "#15171b", surface: "#1c1f24", text: "#f3f2ee", muted: "#a5a6ae", line: "#34373e", hover: "#282c33", photo: "#e6e8eb", photoInk: "#4f545c",
   accent: "#f97316", accentText: "#ffa46b", accentSoft: "#36261e", onAccent: "#25170e", gold: "#d4af37", goldInk: "#e9c95b", goldSoft: "#332c17",
   success: "#69d68d", owned: "#15803d", error: "#ff9292", errorSoft: "#3a2224", shade: "rgba(0,0,0,0.6)",
 };

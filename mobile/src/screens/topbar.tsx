@@ -31,7 +31,7 @@ export function TopBar() {
   const points = useResource<Data>("/hot-points", revision);
   const total = Number(points.data?.total) || 0;
   return (
-    <Row gap={2} style={{ paddingTop: insets.top + 4, paddingBottom: 4, paddingLeft: 14 + insets.left, paddingRight: 8 + insets.right, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line }}>
+    <Row gap={2} style={{ paddingTop: insets.top + 4, paddingBottom: 4, paddingLeft: 14 + insets.left, paddingRight: 8 + insets.right, backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Tap label="HotCollect ana sayfa" onPress={() => router.navigate("/")} style={{ marginRight: "auto" }}><Logo /></Tap>
       {total > 0 ? <Tap label={`${number(total)} Hot Point kazandın`} onPress={() => router.push("/settings")}><PointsBadge total={total} /></Tap> : null}
       <IconButton plain icon={dark ? Sun : Moon} label="Temayı değiştir" onPress={() => setTheme(dark ? "light" : "dark")} />

@@ -1,7 +1,7 @@
 import { type Href, useRouter } from "expo-router";
 import { Info } from "lucide-react-native";
 import React from "react";
-import { Alert, View } from "react-native";
+import { Alert, useWindowDimensions, View } from "react-native";
 import type { Row as Data } from "@/lib/api";
 import { chartValue, collectionStat, encodeFilters, type Filters, packagingLabels } from "@/lib/filters";
 import { KPI_INFO } from "@/lib/kpi";
@@ -24,6 +24,8 @@ export default function Stats() {
   const { revision } = useApp();
   const c = useColors();
   const router = useRouter();
+  // Closed on phones so the page stays short; open where there is room, as on the web.
+  const roomy = useWindowDimensions().width >= 760;
   const state = useResource<Data>("/statistics", revision);
   const open = (filters: Filters) => router.navigate(collectionRoute(encodeFilters(filters)) as Href);
   return (
@@ -53,7 +55,7 @@ export default function Stats() {
               <T kind="small">Bilinmeyen fiyat sıfır kabul edilmedi. Para birimleri birleştirilmez. Piyasa değeri hesaplanmaz.</T>
             </Panel>
             {CHARTS.map(([key, title]) => (
-              <Disclosure key={key} title={title}>
+              <Disclosure key={key} title={title} open={roomy}>
                 <Bars kind={key} data={d.charts[key]} open={(label) => open(collectionStat(key, label))} />
                 {["monthly", "yearly"].includes(key) ? (
                   <>

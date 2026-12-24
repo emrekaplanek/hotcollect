@@ -97,7 +97,7 @@ export function SpaceCard({ space: s, children }: { space: Data; children?: Reac
     <Panel>
       <Tap label={`${s.name}, ${s.vehicles} araç, ${s.public ? "herkese açık" : "özel"}. Garajı aç`} onPress={() => router.push(`/garaj/${s.id}`)} style={{ gap: 10 }}>
         <Row gap={6} style={{ height: 96, backgroundColor: c.photo, borderRadius: radius.m, justifyContent: "center", padding: 6 }}>
-          {s.preview?.length ? s.preview.map((v: Data) => <View key={v.variant_id} style={{ flex: 1, height: 84 }}><VehicleImage publicView={!session?.authenticated} item={{ ...v, catalog: { title: v.title } }} /></View>) : <Car size={52} strokeWidth={1} color={c.muted} />}
+          {s.preview?.length ? s.preview.map((v: Data) => <View key={v.variant_id} style={{ flex: 1, height: 84 }}><VehicleImage publicView={!session?.authenticated} item={{ ...v, catalog: { title: v.title } }} /></View>) : <Car size={52} strokeWidth={1} color={c.photoInk} />}
         </Row>
         <T kind="h3">{s.name}</T>
         {s.description ? <T kind="muted">{s.description}</T> : null}

@@ -1,5 +1,5 @@
 import { type Href, useRouter } from "expo-router";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, MessageCircle, Pause, Play, Sparkles, Users } from "lucide-react-native";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, MessageCircle, Pause, Play, Users } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AppState, PanResponder, View } from "react-native";
 import { query, type Row as Data } from "@/lib/api";
@@ -8,8 +8,8 @@ import { useApp, useColors, useResource } from "@/lib/state";
 import { accountKey, usePreference } from "@/lib/storage";
 import { details } from "@/lib/tools";
 import { Badge, Button, Empty, IconButton, Panel, Resource, Row, Section, T, Tap } from "@/ui/kit";
-import { fonts, radius, useReducedMotion } from "@/ui/theme";
-import { Avatar, RemoteImage, VehicleImage } from "@/ui/vehicle";
+import { fonts, useReducedMotion } from "@/ui/theme";
+import { Avatar, BodyColor, RemoteImage, VehicleImage } from "@/ui/vehicle";
 
 export function GettingStarted({ count, force = false }: { count?: number; force?: boolean }) {
   const { session } = useApp();
@@ -38,9 +38,9 @@ export function GettingStarted({ count, force = false }: { count?: number; force
 
 const YEAR = 2027;
 const selections = [
-  { label: "Super Treasure Hunt", short: "STH", tag: "Özel detayların peşinde", gold: true },
-  { label: "Treasure Hunt", short: "TH", tag: "Küçük detay, büyük keşif", gold: false },
-  { label: "Chase", short: "CHASE", tag: "Seçkinin farklı yüzü", gold: false },
+  { label: "Super Treasure Hunt", short: "STH", gold: true },
+  { label: "Treasure Hunt", short: "TH", gold: false },
+  { label: "Chase", short: "CHASE", gold: false },
 ];
 export function HomeSpotlight() {
   const { revision, wish, busy } = useApp();
@@ -69,7 +69,6 @@ export function HomeSpotlight() {
   if (!current)
     return (
       <Panel>
-        <T kind="eyebrow">{YEAR} SEÇKİSİ</T>
         <T kind="h2">Keşfetmeye değer detaylar.</T>
         <T kind="muted">{states.some((s) => s.loading) ? "Vitrin hazırlanıyor…" : states.some((s) => s.error) ? "Vitrin şu anda yüklenemedi." : "Bu seçkide henüz katalog kaydı yok."}</T>
         <Button icon={ArrowUpRight} title={`${YEAR} kataloğuna göz at`} onPress={() => router.navigate(catalogRoute(`year=${YEAR}`) as Href)} />
@@ -80,25 +79,25 @@ export function HomeSpotlight() {
   const open = () => router.push(`/vehicle/${item.variant_id}`);
   return (
     <View {...pan.panHandlers} accessibilityLabel={`${YEAR} nadir araç vitrini`}>
-      <Panel style={{ borderColor: selection.gold ? c.gold : c.line }}>
-        <Row>
-          <Sparkles size={15} color={c.accentText} />
-          <T kind="eyebrow" style={{ flex: 1 }}>{YEAR} KATALOG SEÇKİSİ</T>
-          <Button kind="link" title="Garaj istatistikleri" onPress={() => router.push("/stats")} />
+      <Panel style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+        <Row style={{ paddingHorizontal: 16, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.line }}>
+          <T kind="h3" style={{ flex: 1 }}>{YEAR} kataloğundan nadir araçlar</T>
+          <Button kind="link" title="Tümü" label={`${YEAR} kataloğunun tümü`} onPress={() => router.navigate(catalogRoute(`year=${YEAR}`) as Href)} />
         </Row>
-        <Tap label={`${v.title || "Araç"} detayları`} onPress={open} style={{ aspectRatio: 16 / 10, backgroundColor: c.photo, borderRadius: radius.m, overflow: "hidden" }}><VehicleImage key={item.variant_id} item={item} /></Tap>
+        <Tap label={`${v.title || "Araç"} detayları`} onPress={open} style={{ aspectRatio: 1.75, backgroundColor: c.photo, padding: 10 }}><VehicleImage key={item.variant_id} item={item} /></Tap>
+        <View style={{ padding: 16, gap: 12 }}>
         <Row wrap gap={6}>
           <Badge tone={selection.gold ? "gold" : "accent"} text={selection.label} />
           {item.owned ? <Badge tone="owned" text="✓ Koleksiyonumda" /> : null}
         </Row>
-        <View style={{ gap: 3, minHeight: 92 }}>
-          <T kind="small">{selection.tag}</T>
-          <T kind="h2">{v.title || "Katalog aracı"}</T>
-          <T kind="muted">{details(v.series_name, v.body_color, v.wheel_types)}</T>
+        <View style={{ gap: 4, minHeight: 116 }}>
+          <T kind="h1">{v.title || "Katalog aracı"}</T>
+          <BodyColor name={v.body_color} />
+          <T kind="muted">{[v.series_name, v.wheel_types].filter(Boolean).join(", ")}</T>
           {v.sku ? <T kind="small">{details(v.sku, v.series_index)}</T> : null}
         </View>
         <Row wrap>
-          <Button kind="primary" icon={ArrowUpRight} title="Aracı keşfet" onPress={open} style={{ flexGrow: 1 }} />
+          <Button kind="primary" title="Aracı incele" onPress={open} style={{ flexGrow: 1 }} />
           <Button icon={Heart} title="İstek listeme" disabled={busy} onPress={() => void wish(item)} style={{ flexGrow: 1 }} />
         </Row>
         <Row wrap style={{ justifyContent: "space-between" }}>
@@ -116,6 +115,7 @@ export function HomeSpotlight() {
           </Row>
         </Row>
         <T kind="small">{YEAR} kataloğu kısmi; kayıtlar güncellendikçe vitrin değişir.</T>
+        </View>
       </Panel>
     </View>
   );
