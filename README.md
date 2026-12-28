@@ -376,3 +376,6 @@ Hesap itirazında açıklama yazıp **Kabul et ve hesabı aç** veya **Reddet** 
 Migration 013 yeni Inactive durumunu, itiraz decision/version alanlarını ekler. Eski Deleted kayıtlar kendiliğinden açılmaz. Eski silinmiş bir hesap açıkça kabul edilirse yalnız boş temel hesap alanları oluşturulur; silinmiş araç/fotoğraf geri getirilemez. Silinmiş e-postası olmayan kayıt rastgele e-postayla eşleştirilmez. İlgili kullanıcı Google hesabıyla giriş yapıp Hesap durumu ekranındaki hesap kimliğini paylaşabilir.
 
 Güncelleme: `docker compose up -d --build --wait app`; mevcut AutoMigrate yalnız eksik sürümü uygular. Yeni ortam değişkeni yoktur. İlgili test sınıfları AccountLifecycleTests/AccountAppealTests/AccountAppealReviewTests ve kurucu korumasıdır; arayüz account-deactivation.spec.js/account-appeal-review.spec.js/account-appeal.spec.js. Tam test grubu gerekmedikçe çalıştırılmaz.
+
+### OCR testlerinde teşhis
+Kartonetli tarama web ve mobilde fotoğraf/metin içermeyen teşhis özeti gönderir. Docker kayıtları mevcut volume içinde `/data/ocr-diagnostics/` altında kalır. İnceleme komutları, saklama sınırları ve Gemini çağırmadan örneklerle test akışı: [OCR_DIAGNOSTICS](docs/OCR_DIAGNOSTICS.md). Ek migration veya secret gerekmez. Mobilde bu davranış için güncel mobil development/store build'i gerekir; backend'i güncellemek eski mobil binary'ye kod eklemez.

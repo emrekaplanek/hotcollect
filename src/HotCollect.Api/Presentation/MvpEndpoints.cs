@@ -14,6 +14,7 @@ public static class MvpEndpoints
     static bool Reviewer(ClaimsPrincipal user) => user.IsInRole("Owner") || user.IsInRole("Admin") && user.HasClaim("hc:permission", "ModerationReview");
     public static void AddMvp(this WebApplicationBuilder b)
     {
+        b.Services.AddSingleton<OcrDiagnostics>();
         b.Services.AddSingleton<LocalImages>();
         b.Services.AddHostedService(sp => sp.GetRequiredService<LocalImages>());
         b.Services.AddHttpClient("local-images", client =>
@@ -52,6 +53,7 @@ public static class MvpEndpoints
         });
         var api = app.MapGroup("/api/v1").RequireAuthorization();
         api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted, context.HttpContext.User.FindFirstValue(ClaimTypes.Name), GooglePicture(context.HttpContext.User.FindFirstValue("picture"))); return await next(context); });
+        api.MapPost("/ocr-diagnostics", async (OcrDiagnostic input, OcrDiagnostics diagnostics, CancellationToken ct) => { await diagnostics.Save(input, ct); return Results.NoContent(); }).RequireRateLimiting("ocr-diagnostics");
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });
         api.MapGet("/sessions", (ClaimsPrincipal u, UserSessions s, HttpContext c, CancellationToken ct) => s.Read(User(u), c, ct));
         api.MapDelete("/sessions/{id:guid}", async (Guid id, ClaimsPrincipal u, UserSessions s, CancellationToken ct) => { await s.Revoke(User(u), id, ct); return Results.NoContent(); });

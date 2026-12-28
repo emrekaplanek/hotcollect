@@ -6,6 +6,7 @@ import { Modal, VehicleCard } from "../components";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import ScanMethod from "./ScanMethod";
+import { startOcrDiagnostic } from "../ocr/diagnostics";
 import { ScanNotice } from "./AiFeatures";
 
 async function hasCatalogPhoto(detail) {
@@ -91,58 +92,15 @@ export default function CardedScan({ image, onBusy, replace }) {
       controller.abort();
     };
   }, [query, manual]);
-  async function lookup(candidates, signal, searched) {
-    // Exact code/name first; then name prefixes, for names OCR cut short
-    // ("'67 CHEVY" for "'67 Chevy C10").
-    const prefixes = candidates.models.filter(
-      (m) => m.toLowerCase().replace(/[^a-z0-9]/g, "").length >= 6,
-    );
-    for (const [field, values, extra] of [
-      ["ocrSku", candidates.codes, ""],
-      ["ocrModel", candidates.models, ""],
-      ["ocrModel", prefixes, "&ocrPrefix=true"],
-    ]) {
-      for (const value of values) {
-        const key = field + "=" + value + extra;
-        if (searched.has(key)) continue;
-        searched.add(key);
-        setStage("catalog");
-        setMessage("Katalog aranıyor…");
-        const result = await request(
-          "/catalog?" +
-            field +
-            "=" +
-            encodeURIComponent(value) +
-            extra +
-            "&pageSize=5",
-          undefined,
-          undefined,
-          signal,
-        );
-        if (result.items.length) return result.items.slice(0, 5);
-      }
-    }
-    // Last step: a partly read line around one confident word.
-    // Longer lines carry more of the name, so they go first.
-    const lines = [...(candidates.lines || [])].sort(
-      (a, b) => b.text.length - a.text.length,
-    );
-    for (const line of lines) {
-      const key = "ocrFuzzy=" + line.text;
-      if (searched.has(key)) continue;
-      searched.add(key);
+  // Runs the prepared searches in order until one finds something.
+  async function lookup(steps, signal, searched, diagnostic) {
+    for (const { mode, params } of steps) {
+      const path = "/catalog?" + new URLSearchParams(params) + "&pageSize=5";
+      if (searched.has(path)) continue;
+      searched.add(path);
       setStage("catalog");
       setMessage("Katalog aranıyor…");
-      const result = await request(
-        "/catalog?ocrFuzzy=" +
-          encodeURIComponent(line.text) +
-          "&ocrAnchor=" +
-          encodeURIComponent(line.anchor) +
-          "&pageSize=5",
-        undefined,
-        undefined,
-        signal,
-      );
+      const result = await diagnostic.query(mode, path, signal);
       if (result.items.length) return result.items.slice(0, 5);
     }
     return [];
@@ -206,6 +164,9 @@ export default function CardedScan({ image, onBusy, replace }) {
     onBusy(true);
     const controller = new AbortController();
     current.current = controller;
+    const diagnostic = onlyGemini ? null : startOcrDiagnostic(region);
+    let diagnosticOutcome = "ocr_error",
+      timedOut = false;
     let reader, timer, ocr;
     let hasText = false,
       ocrFailed = false,
@@ -222,27 +183,45 @@ export default function CardedScan({ image, onBusy, replace }) {
           once: true,
         });
         const work = async () => {
-          const { createCardReader } = await import("../ocr/carded");
+          const [{ createCardReader }, { catalogSteps, lastSteps }] =
+            await Promise.all([
+              import("../ocr/carded"),
+              import("../ocr/cardText"),
+            ]);
           reader = await createCardReader(ocr.signal, (value) => {
             if (!ocr.signal.aborted) setMessage(value);
           });
           const searched = new Set();
-          for (const full of region === "full" ? [true] : [false, true]) {
-            if (ocr.signal.aborted) return [];
-            setStage("ocr");
-            setMessage(full ? "Yazı okunuyor…" : "Yazı okunuyor…");
-            const text = await reader.read(image, full);
-            hasText ||= text.codes.length > 0 || text.models.length > 0;
-            let found;
+          const passes = [];
+          const search = async (steps) => {
             try {
-              found = await lookup(text, ocr.signal, searched);
+              return await lookup(steps, ocr.signal, searched, diagnostic);
             } catch (error) {
               if (!ocr.signal.aborted) catalogFailed = true;
               throw error;
             }
+          };
+          for (const pass of region === "full"
+            ? ["full", "deep"]
+            : ["label", "full", "deep"]) {
+            if (ocr.signal.aborted) return [];
+            setStage("ocr");
+            setMessage("Yazı okunuyor…");
+            const text =
+              pass === "deep"
+                ? await reader.deep(image)
+                : await reader.read(image, pass === "full");
+            diagnostic.read(text);
+            hasText ||=
+              text.codes.length > 0 ||
+              text.models.length > 0 ||
+              (text.lines?.length || 0) > 0 ||
+              (text.loose || []).some((l) => l.score >= 60);
+            passes.push(text);
+            const found = await search(catalogSteps(text));
             if (found.length) return found;
           }
-          return [];
+          return search(lastSteps(passes));
         };
         let found = [];
         try {
@@ -250,6 +229,7 @@ export default function CardedScan({ image, onBusy, replace }) {
             work(),
             new Promise((_, reject) => {
               timer = setTimeout(() => {
+                timedOut = true;
                 ocr.abort();
                 reject(new Error("OCR zaman aşımı"));
               }, 60000);
@@ -263,6 +243,18 @@ export default function CardedScan({ image, onBusy, replace }) {
           reader?.close();
         }
         if (controller.signal.aborted) return;
+        diagnosticOutcome = found.length
+          ? "matched"
+          : timedOut
+            ? "timeout"
+            : catalogFailed
+              ? "catalog_error"
+              : ocrFailed
+                ? "ocr_error"
+                : hasText
+                  ? "nomatch"
+                  : "notext";
+        diagnostic.finish(diagnosticOutcome);
         if (found.length) {
           setMatches(found);
           setMessage("Doğru aracı seç.");
@@ -282,6 +274,9 @@ export default function CardedScan({ image, onBusy, replace }) {
       }
       if (!catalogFailed) await gemini(controller.signal);
     } finally {
+      diagnostic?.finish(
+        controller.signal.aborted ? "cancelled" : diagnosticOutcome,
+      );
       clearTimeout(timer);
       reader?.close();
       if (!controller.signal.aborted) {

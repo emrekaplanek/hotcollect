@@ -36,12 +36,14 @@ async function setup(
     cached = false,
     recognitionGate = null,
     exactModel = null,
+    allowFuzzyPhoto = false,
     contributionReserved = false,
     archivePhoto = false,
     labelFallbackText = null,
   } = {},
 ) {
   const observed = {
+    diagnostics: [],
     analyses: [],
     lookups: [],
     writes: [],
@@ -75,6 +77,10 @@ async function setup(
     }
     if (!url.pathname.startsWith("/api/v1/")) return route.continue();
     const path = url.pathname;
+    if (path === "/api/v1/ocr-diagnostics") {
+      observed.diagnostics.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
     if (path.endsWith("/session"))
       return route.fulfill({
         json: { authenticated: true, name: "OCR test", mock: false },
@@ -118,9 +124,19 @@ async function setup(
           });
     }
     if (path.endsWith("/catalog")) {
+      const normalized = (v) =>
+        (v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const photoMatch =
+        allowFuzzyPhoto &&
+        exactModel &&
+        url.searchParams.has("ocrFuzzy") &&
+        normalized(url.searchParams.get("ocrFuzzy")).includes(
+          normalized(exactModel).replace(/^\d{2}/, ""),
+        );
       observed.lookups.push(Object.fromEntries(url.searchParams));
       const found =
         url.searchParams.has("q") ||
+        photoMatch ||
         (ocrMatch &&
           (exactModel
             ? (url.searchParams.get("ocrModel") || "")
@@ -212,6 +228,14 @@ test("OCR keeps same-SKU variants separate, caps five and never uploads the phot
   expect(observed.lookups[0]).toEqual({ ocrSku: "CFH97", pageSize: "5" });
   expect(observed.analyses).toHaveLength(0);
   expect(observed.writes).toHaveLength(0);
+  await expect.poll(() => observed.diagnostics.length).toBe(1);
+  expect(observed.diagnostics[0].outcome).toBe("matched");
+  expect(observed.diagnostics[0].searches[0]).toEqual({
+    mode: "sku",
+    status: 200,
+    count: 5,
+  });
+  expect(JSON.stringify(observed.diagnostics)).not.toContain("CFH97");
   expect(observed.external).toHaveLength(0);
 });
 test("carded camera capture uses one clean photo and follows the same local OCR path", async ({
@@ -289,7 +313,9 @@ test("unreadable card uses exactly the same photo once with consent, including a
     },
   ]);
   await start(page);
-  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Fotoğrafı Analiz Et" }),
+  ).toBeEnabled();
   expect(observed.analyses).toHaveLength(1);
   expect(observed.writes).toHaveLength(0);
 });
@@ -350,9 +376,9 @@ test("loose scan keeps the original Gemini flow and Base follow-up without OCR",
 }) => {
   const { observed, upload } = await setup(page);
   await upload("Loose");
-  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: "Fotoğrafı Analiz Et" }),
+  ).toHaveCount(0);
   // Gemini consent comes pre-ticked, so the analyse button is ready straight away.
   await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(
@@ -468,6 +494,7 @@ test.describe("local private photo diagnosis", () => {
     const { observed } = await setup(page, {
       realOcr: true,
       exactModel: expected,
+      allowFuzzyPhoto: true,
     });
     await page
       .locator(".scan-type")
@@ -486,7 +513,16 @@ test.describe("local private photo diagnosis", () => {
       observed.lookups.some(
         (q) =>
           (q.ocrModel || "").toLowerCase().replace(/[^a-z0-9]/g, "") ===
-          expected.toLowerCase().replace(/[^a-z0-9]/g, ""),
+            expected.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+          (q.ocrFuzzy || "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .includes(
+              expected
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "")
+                .replace(/^\d{2}/, ""),
+            ),
       ),
     ).toBe(true);
     expect(observed.analyses.length).toBe(0);

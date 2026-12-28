@@ -25,3 +25,4 @@ Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Taramalar 30 gün saklanır (`ScanService`); üyenin silme düğmesi bilinçli olarak yoktur, yönetici incelemesi `ScansRead` ister ve kaydedilir.
 - Hesap silme tek yerdedir: `hotcollect.erase_account` (son hali migration 020). Kullanıcıya bağlı yeni tablo eklerseniz yeni migration ile bu işlevi de güncelleyin.
 - iOS/Android uygulaması `mobile/` (React Native + Expo); önce [mobile/AGENTS.md](mobile/AGENTS.md). Web özelliği değişirse [MOBILE_PARITY](docs/MOBILE_PARITY.md) satırını güncelleyin.
+- Kartonet OCR teşhisi `OcrDiagnostics` ile özel günlük JSONL'ye gider; fotoğraf/ham OCR/sorgu değeri loglanmaz. [OCR_DIAGNOSTICS](docs/OCR_DIAGNOSTICS.md). AI kotasından ayrı limit kullanılır; örnek testlerde Gemini çağırmayın.

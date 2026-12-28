@@ -135,8 +135,8 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 | SCN-04 | Kamera izni reddinde galeri | Scan | - | Kullanıcı | Kamera ekranı | Implemented | Implemented | - | Gerçek cihaz gerekir |
 | SCN-05 | Döndürme ve ortadan kırpma | ImageEditor | - | Kullanıcı | Fotoğraf düzenleme | Implemented | Implemented | - | - |
 | SCN-06 | Düşük çözünürlük ve ışık uyarısı | lib.js | - | Kullanıcı | Fotoğraf düzenleme | Implemented | Implemented | - | - |
-| SCN-07 | Cihaz içi OCR (etiket alanı, sonra tam fotoğraf, 60 sn sınır) | ocr/carded | yok | Kullanıcı | Kartonetli tarama | Verified | Verified | card-text.test, carded-scan.test (OCR sahte) | Yerel OCR modülü |
-| SCN-08 | SKU, tam ad, ön ek, bulanık arama sırası | CardedScan | `/catalog?ocr*` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test (kod sorgusu) | - |
+| SCN-07 | Cihaz içi OCR (etiket alanı, tam fotoğraf, büyütülmüş bölümler, dikey ad; 60 sn sınır, 40 sn sonra yeni okuma yok) | ocr/carded | yok | Kullanıcı | Kartonetli tarama | Verified | Verified | card-text.test, carded-scan.test (OCR sahte) | Yerel OCR modülü; ölçümler [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) |
+| SCN-08 | SKU, tam ad, ön ek, tam ad karşılaştırması, bulanık arama sırası | ocr/cardText | `/catalog?ocr*` (`ocrLoose` için güncel sunucu gerekir) | Kullanıcı | Kartonetli tarama | Verified | Verified | card-text.test, carded-scan.test | - |
 | SCN-09 | OCR eşleşirse 0 yükleme ve 0 Gemini çağrısı | CardedScan | - | Kullanıcı | Kartonetli tarama | Verified | Verified | carded-scan.test | - |
 | SCN-10 | İzinli tek Gemini denemesi, izin yoksa gönderim yok | CardedScan | POST `/recognitions` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | carded-scan.test | Canlı Gemini çağrısı yapılmadı |
 | SCN-11 | Elle ara, atla, fotoğrafı değiştir, yeniden tara | CardedScan | `/catalog?q=` | Kullanıcı | Kartonetli tarama | Implemented | Implemented | - | - |
@@ -243,3 +243,8 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 ## Mobil için gereken backend değişikliği
 
 Gerekçe geliştirmeden önce yazıldı: web oturumu `HttpOnly` cookie ile tarayıcıya bağlıdır. Sistem tarayıcısında açılan Google girişi, cookie'yi uygulamaya aktarmaz; Google gömülü WebView girişine izin vermez. Bu yüzden sınırlı bir mobil oturum uzantısı gerekir. Web cookie akışı, mevcut uçlar ve yetki kuralları değişmez. Ayrıntı: [MOBILE_ARCHITECTURE](MOBILE_ARCHITECTURE.md).
+
+### OCR teşhisi
+Web ve mobil kartonetli akışa fotoğraf/metin içermeyen tek denemelik teşhis özeti eklendi (`POST /ocr-diagnostics`). Durum: Implemented; Jest/tip kontrolleri gerçek iOS/Android cihaz doğrulaması değildir. Mevcut mobil binary'ler güncellenmeden kayıt göndermez. [Kapsam ve sınırlar](OCR_DIAGNOSTICS.md).
+
+Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullanır; okuma adımları farklıdır, çünkü web'de Tesseract, iPhone'da Vision, Android'de ML Kit okur ([ayrıntı](UI_UX.md#mobil-okuma-adımları)). Vision ve ML Kit adımları simülatör ve öykünücüde, uygulamanın kendi okuyucusuyla ölçüldü; gerçek telefon denemesi bekliyor. Web testindeki mobil Chrome boyutu native cihaz testi değildir.

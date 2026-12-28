@@ -1,22 +1,22 @@
 # Mobil test sonuçları
 
-Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
+Tarih: 2026-12-24, kartonet okuma 2026-12-28. Kod: `codex/monorepo-independent-pipelines` dalı.
 
 ## Özet
 
 | Kontrol | Sonuç |
 |---|---|
-| Mobil testler (`npx jest`) | 50 / 50 geçti |
+| Mobil testler (`npx jest`) | 59 / 59 geçti (2026-12-28) |
 | TypeScript (`npx tsc --noEmit`) | Hatasız |
-| Backend testleri | GitHub Actions'ta tümü geçti; yerelde yalnız ilgili testler (61 / 61) |
-| iOS simülatör derlemesi (Debug, sıfırdan) | Başarılı, bu bilgisayarda ve GitHub Actions'ta |
-| Android debug APK (sıfırdan) | Başarılı, GitHub Actions'ta |
+| Backend testleri | 191 / 191 geçti (yerelde, `hotmigrator_test`, 2026-12-28) |
+| iOS simülatör derlemesi (Debug, sıfırdan) | Başarılı, bu bilgisayarda (yeni okuyucuyla 2026-12-28) ve GitHub Actions'ta |
+| Android debug APK (sıfırdan) | Başarılı, GitHub Actions'ta ve yeni okuyucuyla bu bilgisayarda (2026-12-28) |
 | Android yayın derlemesi (Release, x86_64, geliştirme imzası) | Başarılı, öykünücüde denendi |
 | iOS yayın derlemesi, mağaza imzası | Blocked: geliştirici hesapları ve sertifikalar yok |
 | Gerçek iPhone ve Android cihaz | Blocked: bağlı cihaz yok |
 | Gerçek Google hesabıyla giriş | Yapılmadı |
 | Gerçek Gemini çağrısı | Yapılmadı (izin verilmedi) |
-| Web ekran testleri (Playwright) | GitHub Actions'ta masaüstü ve mobil boyutta geçti |
+| Web ekran testleri (Playwright) | GitHub Actions'ta masaüstü ve mobil boyutta geçti; kartonet testleri yerelde yeniden 19 / 19 ve 19 / 19 (2026-12-28) |
 | Yayın iş akışları (`release-*.yml`) | Çalıştırılmadı |
 
 ## Ortam
@@ -61,6 +61,20 @@ Tarih: 2026-12-24. Kod: `codex/monorepo-independent-pipelines` dalı.
 - Katalog fotoğrafı katkısı: iki onay verilmeden gönderilmiyor; konum ve cihaz bilgisi taşıyan fotoğraf sunucuya bu bilgiler olmadan ulaştı.
 - Taramalarım listesi ve detayı, üyeye kapalı yönetici ekranı, yöneticinin Üye taramaları ekranı ve görüntüleme kaydı. Tarama iPhone simülatöründen gönderilmişti; Android'de yeni tarama gönderilmedi.
 - Yayın sürümü: 8 soğuk açılış, giriş, bozuk bağlantılar.
+
+## Kartonet okuma denemesi (2026-12-28)
+
+Uygulamanın kendi okuma ve arama kodu (`scanCard`), geliştirme sürümü içinde iki kaynaktan fotoğraflarla çalıştırıldı: 26 kullanıcı fotoğrafı ve katalogdan seçilen 144 kartonet (üç kez 48; hepsi 421×631 piksele küçültülmüş). Katalog aramaları, sunucu kurallarının 17.940 çeşitlik tam katalog kopyası üzerindeki benzetimiyle yanıtlandı. "Bulundu", doğru adın ilk beş öneride olmasıdır.
+
+| Cihaz | Kullanıcı fotoğrafı | Katalog kartoneti | Yanlış öneri | Ortalama / en uzun süre |
+|---|---|---|---|---|
+| iPhone 17 Pro simülatörü (Vision) | 24 / 26 | 46 + 48 + 43 = 137 / 144 | 1 (Custom '77 Dodge Van yerine Dodge Van) | 1,7 sn / 30 sn |
+| Android 16 öykünücüsü (ML Kit) | 24 / 26 | 45 + 48 + 42 = 135 / 144 | 1 (Deora II yerine Deora) | 0,6 sn / 5,7 sn |
+
+- Bulunamayan iki kullanıcı fotoğrafındaki araçlar (Racing Convoy, Fiat 500 Topolino 1936) katalogda yok.
+- Bulunamayan katalog kartonetlerinin çoğunda yazı bu boyutta 3-5 piksel ve koyu zemindedir veya kart çoklu pakettir.
+- Tarama ekranı iki platformda ayrı test sunucusunun gerçek API'siyle de denendi: iPhone'da 1999 Nissan Maxima, Android'de '83 Chevy Silverado bulundu, tanıma isteği gönderilmedi.
+- Süreler bu bilgisayardaki simülatöre aittir. Gerçek telefon, kamera çekimi, parlama ve bulanıklık denenmedi.
 
 ## Bilgi güvenliği kontrolü (2026-12-24)
 

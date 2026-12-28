@@ -8,8 +8,8 @@ public class CardOcrModule: Module {
   public func definition() -> ModuleDefinition {
     Name("CardOcr")
 
-    AsyncFunction("recognize") { (base64: String, top: Double, bottom: Double, scale: Double) -> [[String: Any]] in
-      let image = try prepare(try decode(base64), top: top, bottom: bottom, scale: scale)
+    AsyncFunction("recognize") { (base64: String, area: [Double], scale: Double, mode: String) -> [[String: Any]] in
+      let image = try prepare(try decode(base64), area: area, scale: scale, mode: mode)
       let request = VNRecognizeTextRequest()
       request.recognitionLevel = .accurate
       // Model names and product codes are not dictionary words.
@@ -46,18 +46,42 @@ private func decode(_ base64: String) throws -> CGImage {
   return image
 }
 
-private func prepare(_ image: CGImage, top: Double, bottom: Double, scale: Double) throws -> CGImage {
-  let height = Double(image.height)
-  let y = (height * top).rounded(.down)
-  let band = CGRect(x: 0, y: y, width: Double(image.width), height: max(1, (height * bottom).rounded() - y))
-  guard let cut = image.cropping(to: band) else { throw CardOcrException() }
-  if scale <= 1 { return cut }
-  let size = CGSize(width: (Double(cut.width) * scale).rounded(), height: (Double(cut.height) * scale).rounded())
-  guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw CardOcrException() }
+private func prepare(_ image: CGImage, area: [Double], scale: Double, mode: String) throws -> CGImage {
+  guard area.count == 4 else { throw CardOcrException() }
+  let (width, height) = (Double(image.width), Double(image.height))
+  let (left, top) = ((width * area[0]).rounded(.down), (height * area[1]).rounded(.down))
+  let part = CGRect(x: left, y: top, width: max(1, (width * area[2]).rounded() - left), height: max(1, (height * area[3]).rounded() - top))
+  guard let cut = image.cropping(to: part) else { throw CardOcrException() }
+  if scale <= 1 && mode == "plain" { return cut }
+  let turned = mode == "turned"
+  let size = CGSize(width: max(1, (Double(cut.width) * scale).rounded()), height: max(1, (Double(cut.height) * scale).rounded()))
+  let (columns, rows) = turned ? (Int(size.height), Int(size.width)) : (Int(size.width), Int(size.height))
+  guard let context = CGContext(data: nil, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw CardOcrException() }
   context.interpolationQuality = .high
+  if turned {
+    context.translateBy(x: 0, y: size.width)
+    context.rotate(by: -.pi / 2)
+  }
   context.draw(cut, in: CGRect(origin: .zero, size: size))
+  if mode == "light" { try darken(context) }
   guard let result = context.makeImage() else { throw CardOcrException() }
   return result
+}
+
+/// Inverts the brightest channel: white, but also red print on black becomes dark on white.
+private func darken(_ context: CGContext) throws {
+  guard let data = context.data else { throw CardOcrException() }
+  let row = context.bytesPerRow
+  let pixels = data.bindMemory(to: UInt8.self, capacity: row * context.height)
+  for y in 0..<context.height {
+    for x in 0..<context.width {
+      let i = y * row + x * 4
+      let value = 255 - max(pixels[i], pixels[i + 1], pixels[i + 2])
+      pixels[i] = value
+      pixels[i + 1] = value
+      pixels[i + 2] = value
+    }
+  }
 }
 
 /// Vision reports three levels (0.3, 0.5, 1.0). They are mapped to the 0-100 scale of the shared text rules.

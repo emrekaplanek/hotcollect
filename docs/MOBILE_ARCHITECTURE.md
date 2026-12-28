@@ -36,7 +36,7 @@ Oturum yükleniyor/hata, kısıtlı hesap, kullanıcı adı seçimi, uygulama. O
 
 ## Kartonetli tarama
 
-Fotoğraf kodlanıp EXIF'i silinir (en uzun kenar 1600 px). iOS'ta Apple Vision, Android'de uygulamayla gelen ML Kit Latin modeli okur; model indirilmez. Önce alt %42, sonra tam fotoğraf, bulunmazsa 2 kat büyütülmüş üç bant denenir. Aday sırası web ile aynıdır: ürün kodu, tam ad, ad ön eki, bulanık arama. Tüm okuma 60 saniyeyle sınırlıdır.
+Fotoğraf kodlanıp EXIF'i silinir (en uzun kenar 1600 px). iOS'ta Apple Vision, Android'de uygulamayla gelen ML Kit Latin modeli okur; model indirilmez. Önce alt %42, sonra tam fotoğraf okunur. Bulunmazsa alt bölüm 3 kat büyütülerek ve açık yazı için renkleri ters çevrilerek, en son orta bantlar 2 kat büyütülerek ve sağ kenar döndürülerek okunur. Adımlar ve katalog arama sırası: [UI_UX](UI_UX.md#mobil-okuma-adımları). Tüm okuma 60 saniyeyle sınırlıdır, 40 saniyeden sonra yeni adım başlamaz.
 
 Eşleşme varsa fotoğraf cihazdan çıkmaz. Eşleşme yoksa, katalog erişilebilir ve izin açıksa, fotoğraf başına en çok bir `/recognitions` isteği yapılır.
 

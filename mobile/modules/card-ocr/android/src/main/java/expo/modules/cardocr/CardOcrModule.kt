@@ -3,6 +3,7 @@ package expo.modules.cardocr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.util.Base64
 import com.google.android.gms.tasks.Tasks
@@ -21,8 +22,8 @@ class CardOcrModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("CardOcr")
 
-    AsyncFunction("recognize") { base64: String, top: Double, bottom: Double, scale: Double ->
-      val image = prepare(decode(base64), top, bottom, scale)
+    AsyncFunction("recognize") { base64: String, area: List<Double>, scale: Double, mode: String ->
+      val image = prepare(decode(base64), area, scale, mode)
       val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
       try {
         Tasks.await(recognizer.process(InputImage.fromBitmap(image, 0))).textBlocks.flatMap { it.lines }.map(::line)
@@ -48,15 +49,35 @@ class CardOcrModule : Module() {
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw PhotoException()
   }
 
-  private fun prepare(source: Bitmap, top: Double, bottom: Double, scale: Double): Bitmap {
-    val y = (source.height * top).toInt().coerceIn(0, source.height - 1)
-    val height = max(1, (source.height * bottom).roundToInt().coerceAtMost(source.height) - y)
-    val cut = Bitmap.createBitmap(source, 0, y, source.width, height)
+  private fun prepare(source: Bitmap, area: List<Double>, scale: Double, mode: String): Bitmap {
+    if (area.size != 4) throw PhotoException()
+    val x = (source.width * area[0]).toInt().coerceIn(0, source.width - 1)
+    val y = (source.height * area[1]).toInt().coerceIn(0, source.height - 1)
+    val width = max(1, (source.width * area[2]).roundToInt().coerceAtMost(source.width) - x)
+    val height = max(1, (source.height * area[3]).roundToInt().coerceAtMost(source.height) - y)
+    val matrix = Matrix()
+    if (scale > 1) matrix.postScale(scale.toFloat(), scale.toFloat())
+    if (mode == "turned") matrix.postRotate(90f)
+    val cut = Bitmap.createBitmap(source, x, y, width, height, matrix, true)
     if (cut !== source) source.recycle()
-    if (scale <= 1) return cut
-    val large = Bitmap.createScaledBitmap(cut, (cut.width * scale).roundToInt(), max(1, (cut.height * scale).roundToInt()), true)
-    if (large !== cut) cut.recycle()
-    return large
+    if (mode != "light") return cut
+    return darken(cut)
+  }
+
+  /** Inverts the brightest channel: white, but also red print on black becomes dark on white. */
+  private fun darken(source: Bitmap): Bitmap {
+    val result = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    val row = IntArray(source.width)
+    for (y in 0 until source.height) {
+      source.getPixels(row, 0, source.width, 0, y, source.width, 1)
+      for (x in row.indices) {
+        val value = 255 - maxOf(Color.red(row[x]), Color.green(row[x]), Color.blue(row[x]))
+        row[x] = Color.rgb(value, value, value)
+      }
+      result.setPixels(row, 0, source.width, 0, y, source.width, 1)
+    }
+    source.recycle()
+    return result
   }
 
   private fun line(line: Text.Line): Map<String, Any?> = mapOf(

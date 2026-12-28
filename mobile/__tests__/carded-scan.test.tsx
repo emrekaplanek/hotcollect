@@ -25,6 +25,11 @@ test("a match read on the device uploads nothing and asks Gemini nothing", async
   expect(screen.getByText("Bu araç")).toBeTruthy();
   expect(api.sent("POST", "/recognitions")).toHaveLength(0);
   expect(photoSent(api.calls)).toBe(false);
+  const report = api.sent("POST", "/ocr-diagnostics");
+  expect(report).toHaveLength(1);
+  expect(report[0].body.outcome).toBe("matched");
+  expect(report[0].body.searches).toEqual([{ mode: "sku", status: 200, count: 1 }]);
+  expect(JSON.stringify(report[0].body)).not.toContain("CFH97");
   expect(api.sent("GET", "/catalog")[0].path).toContain("ocrSku=CFH97");
 });
 test("without consent the photo is never sent", async () => {
@@ -54,4 +59,35 @@ test("an unreachable catalog does not fall back to Gemini", async () => {
   await analyze();
   expect(screen.getByText("Kataloğa ulaşılamadı.")).toBeTruthy();
   expect(api.sent("POST", "/recognitions")).toHaveLength(0);
+});
+test("a hard card is read again enlarged and as light print, all on the device", async () => {
+  const read = CardOcr.recognize as jest.Mock;
+  read.mockReset();
+  read.mockImplementation(async (_photo: string, _area: number[], _scale: number, mode: string) => (mode === "light" ? [{ text: "CFH97", words: [{ text: "CFH97", confidence: 95 }] }] : []));
+  const api = fakeBackend({ ...base, "GET /catalog": { items: [car] } });
+  await show(<Host />);
+  await analyze();
+  expect(screen.getByText("Bu araç")).toBeTruthy();
+  expect(read.mock.calls.map((c) => c[3])).toEqual(["plain", "plain", "plain", "light"]);
+  expect(read.mock.calls.every((c) => c[2] >= 1 && c[2] <= 3)).toBe(true);
+  expect(photoSent(api.calls)).toBe(false);
+});
+test("a slow phone stops reading in time and still compares what it read", async () => {
+  const read = CardOcr.recognize as jest.Mock;
+  read.mockReset();
+  const real = Date.now.bind(Date);
+  let spent = 0;
+  const clock = jest.spyOn(Date, "now").mockImplementation(() => real() + spent);
+  read.mockImplementation(async () => {
+    spent += 15_000;
+    return [{ text: "SCOGPA DI FUES0", words: ["SCOGPA", "DI", "FUES0"].map((text) => ({ text, confidence: 40 })) }];
+  });
+  const api = fakeBackend({ ...base, "GET /catalog": { items: [car] } });
+  await show(<Host />);
+  await analyze();
+  clock.mockRestore();
+  // Label, whole photo and the enlarged step; the last step would start after 60 seconds.
+  expect(read).toHaveBeenCalledTimes(4);
+  expect(api.sent("GET", "/catalog").map((c) => decodeURIComponent(c.path))).toEqual([expect.stringContaining("ocrLoose=SCOGPA DI FUES0")]);
+  expect(screen.getByText("Bu araç")).toBeTruthy();
 });
