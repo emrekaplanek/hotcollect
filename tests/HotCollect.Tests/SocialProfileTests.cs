@@ -76,7 +76,7 @@ public class SocialProfileTests
     {
         using var f=new MvpFactory();using var first=f.Client("test-username-a-"+Guid.NewGuid());using var second=f.Client("test-username-b-"+Guid.NewGuid());
         Assert.True((bool)(await Mine(first))["generated"]!);
-        var name="koleksiyoncu-"+Guid.NewGuid().ToString("N")[..10];
+        var name="koleksiyoncu-"+Unique.Word(10);
         Assert.Equal(HttpStatusCode.BadRequest,(await first.PutAsJsonAsync("/api/v1/community/mine/username",new UsernameInput("ab"))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent,(await first.PutAsJsonAsync("/api/v1/community/mine/username",new UsernameInput("@"+name))).StatusCode);
         var mine=await Mine(first);Assert.False((bool)mine["generated"]!);Assert.Equal(name,(string)mine["username"]!);
@@ -86,7 +86,7 @@ public class SocialProfileTests
     [PostgresFact] public async Task PrivateProfileShowsOnlyThePostingIdentityAndPostsLinkToIt()
     {
         using var f=new MvpFactory();using var owner=f.Client("test-private-"+Guid.NewGuid());using var guest=f.CreateClient();
-        var mine=await Mine(owner);var name="gizli-"+Guid.NewGuid().ToString("N")[..10];
+        var mine=await Mine(owner);var name="gizli-"+Unique.Word(10);
         (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Gizli Kişi","Garaj","Özel bio","",false,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
         var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);
         Assert.NotEqual(HttpStatusCode.InternalServerError,(await guest.GetAsync("/u/"+name)).StatusCode);Assert.True((bool)profile!["private"]!);Assert.Equal(name,(string)profile["username"]!);Assert.Null(profile["public_id"]);Assert.Null(profile["bio"]);
@@ -97,7 +97,7 @@ public class SocialProfileTests
     [PostgresFact] public async Task CollectionTabIsOptInAndListsTabCanBeHidden()
     {
         using var f=new MvpFactory();using var owner=f.Client("test-sections-"+Guid.NewGuid());using var guest=f.CreateClient();
-        var mine=await Mine(owner);var id=(Guid)mine["public_id"]!;var name="bolum-"+Guid.NewGuid().ToString("N")[..10];
+        var mine=await Mine(owner);var id=(Guid)mine["public_id"]!;var name="bolum-"+Unique.Word(10);
         var input=new GarageInput(name,name,"Bölüm","Garaj","","",true,false,false,false,false,false,false,true,[],(int)mine["version"]!);
         (await owner.PutAsJsonAsync("/api/v1/community/mine",input)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound,(await guest.GetAsync($"/api/v1/community/profiles/{id}/collection")).StatusCode);
@@ -110,7 +110,7 @@ public class SocialProfileTests
     {
         using var f=new MvpFactory();using var owner=f.Client("test-cover-"+Guid.NewGuid());using var guest=f.CreateClient();
         var mine=await Mine(owner);Assert.Contains((string)mine["cover"]!,HotCollect.Application.GarageService.Covers);
-        var name="kapak-"+Guid.NewGuid().ToString("N")[..10];
+        var name="kapak-"+Unique.Word(10);
         (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Kapak","Garaj","","",true,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.BadRequest,(await owner.PutAsJsonAsync("/api/v1/community/mine/cover",new{cover="../evil"})).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent,(await owner.PutAsJsonAsync("/api/v1/community/mine/cover",new{cover="le-mans"})).StatusCode);

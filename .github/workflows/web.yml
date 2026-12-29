@@ -1,0 +1,58 @@
+name: Web
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: client
+jobs:
+  build:
+    name: Derleme ve birim testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  screens:
+    # Every answer of the backend is synthetic here; no server, account or Gemini call is involved.
+    name: Ekran testleri (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chrome, mobile-chrome]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: Ekran testleri
+        run: |
+          npx vite --port 5199 --strictPort > vite.log 2>&1 &
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:5199/
+          npx playwright test --project=${{ matrix.project }} --trace off
+        env:
+          HOTCOLLECT_URL: http://localhost:5199
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: web-screens-${{ matrix.project }}
+          path: artifacts/frontend-results.json
+          retention-days: 7

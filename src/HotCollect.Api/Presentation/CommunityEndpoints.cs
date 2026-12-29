@@ -71,7 +71,7 @@ public static class CommunityEndpoints
         if(kind=="garaj" && Guid.TryParse(address,out _)) { var spa=Path.Combine(environment.WebRootPath??Path.Combine(environment.ContentRootPath,"wwwroot"),"index.html");return File.Exists(spa)?Results.Content(await File.ReadAllTextAsync(spa,ct),"text/html; charset=utf-8"):Results.NotFound(); }
         var profile=(Dictionary<string,object?>)(kind=="u"?await profiles.Profile(address,Viewer(context.User),ct):await service.ByAddress(kind,address,Viewer(context.User),ct));
         var canonical="/u/"+(string)profile["username"]!;
-        if(context.Request.Path!=canonical)return Results.Redirect(canonical+context.Request.QueryString,permanent:true);
+        if(context.Request.Path!=canonical)return Results.Redirect(canonical+context.Request.QueryString,permanent:false);
         var file=Path.Combine(environment.WebRootPath??Path.Combine(environment.ContentRootPath,"wwwroot"),"index.html");
         if(!File.Exists(file))return Results.NotFound();
         var html=await File.ReadAllTextAsync(file,ct);

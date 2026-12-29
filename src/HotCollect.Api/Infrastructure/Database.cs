@@ -6,7 +6,8 @@ namespace HotCollect.Infrastructure;
 public sealed class Database : IAsyncDisposable
 {
     readonly NpgsqlDataSource source;
-    public Database(IConfiguration config) { source = NpgsqlDataSource.Create(config.GetConnectionString("Catalog") ?? throw new InvalidOperationException("ConnectionStrings__Catalog gerekli.")); }
+    public Database(IConfiguration config) : this(config.GetConnectionString("Catalog") ?? throw new InvalidOperationException("ConnectionStrings__Catalog gerekli.")) { }
+    internal Database(string connection) => source = NpgsqlDataSource.Create(connection);
     public Task<NpgsqlConnection> Open(CancellationToken ct) => source.OpenConnectionAsync(ct).AsTask();
     public static NpgsqlCommand Command(NpgsqlConnection db, string sql, params (string, object?)[] args)
     {
@@ -29,6 +30,8 @@ public sealed class Database : IAsyncDisposable
     }
     public static async Task<int> Execute(NpgsqlConnection db, string sql, CancellationToken ct, params (string, object?)[] args)
     { await using var cmd = Command(db, sql, args); return await cmd.ExecuteNonQueryAsync(ct); }
+    /// <summary>Search text for ILIKE: user input never acts as a wildcard.</summary>
+    public static string Like(string? value) => (value ?? "").Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
     public async Task Migrate(CancellationToken ct)
     {
         await using var db = await Open(ct); await using var tx = await db.BeginTransactionAsync(ct);

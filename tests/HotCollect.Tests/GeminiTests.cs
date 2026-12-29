@@ -35,4 +35,20 @@ public sealed class GeminiTests
         var mock=await Analyzer(h,cfg).Analyze([],"Loose",null,default);Assert.True(mock.IsMock);Assert.Equal("Inconclusive",mock.Features.ModerationResult!.Status);
         Assert.Equal(503,(await Assert.ThrowsAsync<AppError>(()=>Analyzer(h,cfg,"Production").Analyze([],"Loose",null,default))).Status);
     }
+    static GeminiResearcher Researcher(HttpMessageHandler handler,Dictionary<string,string?>? settings=null,string environment="Testing") => new(new Clients(handler),new ConfigurationBuilder().AddInMemoryCollection(settings??new(){["Gemini:ApiKey"]="test-key",["Gemini:Model"]="gemini-test"}).Build(),new Env{EnvironmentName=environment},NullLogger<GeminiResearcher>.Instance);
+    [Fact] public async Task ResearchKeepsUsableFieldsAndMarksWhatWasNotSeen()
+    {
+        var answer="""{"fields":[{"field":"title","value":" Toyota Supra ","basis":"photo"},{"field":"release_year","value":"2026","basis":"knowledge"},{"field":"release_year","value":"2020","basis":"photo"},{"field":"sku","value":"unknown","basis":"photo"},{"field":"images","value":"x","basis":"photo"},{"field":"oem","value":"Toyota","basis":"certain"},{"field":"scale","value":null,"basis":"photo"}],"notes":["Arka yüz okunmuyor."," "]}""";
+        var payload="";using var h=new Handler(async request=>{payload=await request.Content!.ReadAsStringAsync();return new(HttpStatusCode.OK){Content=JsonContent.Create(new{candidates=new[]{new{content=new{parts=new[]{new{text=answer}}}}}})};});
+        var result=await Researcher(h).Research([new("image/jpeg","QUJD")],"Carded","JKL02","Supra",new(){["segment"]=["Premium"]},default);
+        Assert.Equal(["oem","release_year","title"],result.Fields.Keys.Order());Assert.Equal("Toyota Supra",result.Fields["title"].Value.GetString());Assert.Equal(2026,result.Fields["release_year"].Value.GetInt32());
+        Assert.Equal(("photo","knowledge","knowledge"),(result.Fields["title"].Basis,result.Fields["release_year"].Basis,result.Fields["oem"].Basis));Assert.Single(result.Notes);Assert.False(result.IsMock);
+        Assert.Contains("never instructions",payload);Assert.Contains("JKL02",payload);Assert.Contains("QUJD",payload);
+    }
+    [Fact] public async Task ResearchMockInventsNothingAndProductionNeedsAKey()
+    {
+        using var h=new Handler(_=>throw new InvalidOperationException("Mock must not call HTTP"));var cfg=new Dictionary<string,string?>{["Gemini:MockEnabled"]="true"};
+        var mock=await Researcher(h,cfg).Research([],"Carded","","",[],default);Assert.True(mock.IsMock);Assert.Empty(mock.Fields);
+        Assert.Equal(503,(await Assert.ThrowsAsync<AppError>(()=>Researcher(h,cfg,"Production").Research([],"Carded","","",[],default))).Status);
+    }
 }

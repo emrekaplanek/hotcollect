@@ -1,0 +1,25 @@
+name: Ortak web ve backend imajı
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    name: Docker imajı ve migration başlangıcı
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: hotcollect-app:ci
+          build-args: REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=app-image
+          cache-to: type=gha,scope=app-image,mode=max
+      - run: scripts/check-image.sh hotcollect-app:ci

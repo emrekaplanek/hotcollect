@@ -19,6 +19,7 @@ async function setup(page, admin = false) {
         authenticated: true,
         name: "Test",
         admin,
+        owner: admin,
         permissions: admin ? ["ModerationReview"] : [],
         mock: false,
       };

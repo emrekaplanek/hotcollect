@@ -12,18 +12,28 @@ import {
   Home,
   Library,
   Car,
+  ScanLine,
   User,
   Heart,
   ChartNoAxesCombined,
   Bell,
   ClipboardCheck,
+  Crown,
   Shield,
   Sun,
   Moon,
   ArrowUpRight,
+  ChevronDown,
+  Menu,
+  Search,
   Users,
 } from "lucide-react";
-import { request, addCollectionWithGarages } from "./lib";
+import {
+  request,
+  addCollectionWithGarages,
+  readStored,
+  writeStored,
+} from "./lib";
 import {
   Empty,
   LoadingOverlay,
@@ -32,6 +42,8 @@ import {
   VehicleCard,
 } from "./components";
 import "./garage.css";
+import "./vitrin.css";
+import "./membership.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
@@ -54,6 +66,8 @@ const CommunityModeration = lazy(() =>
 const CommunityNotices = lazy(() =>
   import("./screens/Community").then((m) => ({ default: m.CommunityNotices })),
 );
+const AdminProblems = lazy(() => import("./screens/Problems"));
+const AdminMissing = lazy(() => import("./screens/AdminMissing"));
 const AccessManagement = lazy(() => import("./screens/AccessManagement"));
 const AdminHome = lazy(() =>
   import("./screens/AccessManagement").then((m) => ({ default: m.AdminHome })),
@@ -69,6 +83,11 @@ const HomeSpotlight = lazy(() => import("./screens/HomeSpotlight"));
 const HomeCommunity = lazy(() => import("./screens/HomeCommunity"));
 const Compare = lazy(() => import("./screens/Compare"));
 const Help = lazy(() => import("./screens/Help"));
+const Pro = lazy(() => import("./screens/Pro"));
+const AdminPlans = lazy(() => import("./screens/AdminPlans"));
+const AdminAds = lazy(() =>
+  import("./screens/AdminPlans").then((m) => ({ default: m.AdminAds })),
+);
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -79,6 +98,7 @@ const Lists = lazy(() => import("./screens/Lists"));
 const Scan = lazy(() => import("./screens/Scan"));
 const Stats = lazy(() => import("./screens/Stats"));
 const Requests = lazy(() => import("./screens/Requests"));
+const Scans = lazy(() => import("./screens/Scans"));
 const Profile = lazy(() => import("./screens/Profile"));
 const Detail = lazy(() => import("./screens/Detail"));
 export const Context = createContext();
@@ -121,17 +141,26 @@ export function Resource({ state, children }) {
     );
   return children(state.data);
 }
+// A malformed address shows "not found" instead of breaking the page.
+const safeDecode = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 export const go = (page) => {
   location.hash = page;
 };
 const nav = [
   ["home", "Ana Sayfa", Home],
   ["catalog", "Katalog", Library],
-  ["scan", "Araç Ara", Camera],
+  ["scan", "Araç Tara", Camera],
   ["collection", "Koleksiyonum", Car],
   ["community", "Topluluk", Users],
   ["lists", "Listelerim", Heart],
   ["stats", "İstatistikler", ChartNoAxesCombined],
+  ["scans", "Taramalarım", ScanLine],
   ["requests", "Doğrulama Taleplerim", ClipboardCheck],
   ["notifications", "Bildirimler", Bell],
   ["profile", "Ayarlarım", User],
@@ -183,7 +212,7 @@ function GoldWheel() {
     </svg>
   );
 }
-function MoreMenu({ base, admin, mobile = false }) {
+function MoreMenu({ base, admin, pro, mobile = false }) {
   const links = mobile
     ? [nav.find(([id]) => id === "lists"), ...nav.slice(6)]
     : nav.slice(6);
@@ -202,14 +231,24 @@ function MoreMenu({ base, admin, mobile = false }) {
         }
       }}
     >
-      <summary className={links.some(([id]) => base === id) ? "active" : ""}>
-        Diğer
+      <summary
+        className={
+          base === "pro" || links.some(([id]) => base === id) ? "active" : ""
+        }
+      >
+        {mobile && <Menu size={20} aria-hidden="true" />}
+        <span>Diğer</span>
+        {!mobile && <ChevronDown size={18} aria-hidden="true" />}
       </summary>
       <div>
-        {links.map(([id, label, Icon]) => (
+        {[
+          ["pro", pro ? "Pro üyeliğim" : "Pro'ya yükselt", Crown],
+          ...links,
+        ].map(([id, label, Icon]) => (
           <a
             key={id}
             href={"#" + id}
+            className={id === "pro" && !pro ? "menu-upgrade" : undefined}
             aria-current={base === id ? "page" : undefined}
             onClick={(e) => (e.currentTarget.closest("details").open = false)}
           >
@@ -219,6 +258,36 @@ function MoreMenu({ base, admin, mobile = false }) {
         ))}
       </div>
     </details>
+  );
+}
+// Finds a vehicle from any screen; the catalog has its own, live search field.
+function QuickSearch({ className = "" }) {
+  const [q, setQ] = useState("");
+  return (
+    <form
+      role="search"
+      className={"quick-search " + className}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const term = q.trim();
+        if (!term) return;
+        setQ("");
+        go("catalog?" + new URLSearchParams({ q: term }));
+      }}
+    >
+      <Search size={18} aria-hidden="true" />
+      <input
+        type="search"
+        enterKeyHint="search"
+        aria-label="Araç arama"
+        placeholder="Model, marka veya ürün kodu"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <button type="submit" disabled={!q.trim()}>
+        Ara
+      </button>
+    </form>
   );
 }
 export default function App() {
@@ -265,8 +334,13 @@ function AppScreens() {
     );
   };
   const [theme, setTheme] = useState(
-    () => localStorage.getItem("hotcollect-theme") || "system",
+    () => readStored("hotcollect-theme") || "system",
   );
+  const [systemDark, setSystemDark] = useState(
+    () => matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  // What is on screen now; the theme button switches away from this.
+  const dark = theme === "system" ? systemDark : theme === "dark";
   const refresh = () => setRevision((v) => v + 1);
   async function loadSession() {
     try {
@@ -289,12 +363,14 @@ function AppScreens() {
   }, []);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () =>
-      (document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "dark" : "light") : theme);
+    const apply = () => {
+      setSystemDark(media.matches);
+      document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
     apply();
     media.addEventListener("change", apply);
-    localStorage.setItem("hotcollect-theme", theme);
+    writeStored("hotcollect-theme", theme);
     return () => media.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => {
@@ -308,6 +384,15 @@ function AppScreens() {
   const lists = useResource(signedIn ? "/lists" : "/session", revision);
   // Own profile: @username for the account menu and the first-sign-in step.
   const mine = useResource(signedIn ? "/community/mine" : "/session", revision);
+  // Plan, remaining AI scans and subscription; the server decides, this only shows it.
+  const plan = useResource(signedIn ? "/membership" : "/session", revision);
+  const membership = signedIn && plan.data?.plan ? plan.data : null;
+  const pro = (membership?.plan || session?.plan) === "Pro";
+  // The plan can change while the page is open; ads must stop or start with it.
+  useEffect(() => {
+    if (membership && session?.plan && membership.plan !== session.plan)
+      loadSession();
+  }, [membership?.plan, session?.plan]);
   const spaces = useResource(
     signedIn && collecting ? "/community/spaces?page=1" : "/session",
     revision,
@@ -339,7 +424,7 @@ function AppScreens() {
     const list = lists.data?.find?.((l) => l.kind === "wishlist");
     if (!list)
       return setToast(
-        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenileyin.",
+        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.",
       );
     await act(
       () => request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
@@ -357,11 +442,14 @@ function AppScreens() {
     busy,
     lists: lists.data || [],
     mine: signedIn ? mine.data : null,
+    membership,
+    pro,
     wish,
     open,
     chooseList: setListPicker,
     collect: setCollecting,
     theme,
+    dark,
     setTheme,
     comparisonIds,
     toggleComparison,
@@ -397,20 +485,18 @@ function AppScreens() {
           {publicMatch ? (
             <PublicGarage
               kind={publicMatch[1]}
-              address={decodeURIComponent(publicMatch[2])}
+              address={safeDecode(publicMatch[2])}
             />
           ) : (
             <main className="public-garage">
-              <a href="/">← HotCollect</a>
+              <a className="back-link" href="/">
+                ← HotCollect
+              </a>
               <Community />
             </main>
           )}
         </Suspense>
-        {toast && (
-          <div role="status" className="toast">
-            {toast}
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
       </Context.Provider>
     );
   if (
@@ -423,11 +509,7 @@ function AppScreens() {
         <Suspense fallback={<Skeleton />}>
           <RestrictedAccount />
         </Suspense>
-        {toast && (
-          <div role="status" className="toast">
-            {toast}
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
       </Context.Provider>
     );
   if (signedIn && !mine.data && mine.loading)
@@ -461,10 +543,12 @@ function AppScreens() {
             </main>
           }
         >
-          {page.split(/[/?]/)[0] === "help" ? (
+          {["help", "pro"].includes(page.split(/[/?]/)[0]) ? (
             <main className="public-help">
-              <a href="#home">← HotCollect ana sayfa</a>
-              <Help />
+              <a className="back-link" href="#home">
+                ← HotCollect ana sayfa
+              </a>
+              {page.startsWith("pro") ? <Pro /> : <Help />}
             </main>
           ) : (
             <LandingPage notice={toast} dismissNotice={() => setToast("")} />
@@ -496,7 +580,11 @@ function AppScreens() {
                 {label}
               </a>
             ))}
-            <MoreMenu base={base} admin={session.admin || session.moderator} />
+            <MoreMenu
+              base={base}
+              admin={session.admin || session.moderator}
+              pro={pro}
+            />
           </nav>
         </aside>
         <div className="workspace">
@@ -509,22 +597,25 @@ function AppScreens() {
               <Logo alt="" />
             </a>
 
+            {base !== "catalog" && <QuickSearch className="topbar-search" />}
             <div className="top-actions">
               <button
                 className="icon-button"
                 aria-label="Temayı değiştir"
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                onClick={() => setTheme(dark ? "light" : "dark")}
               >
-                {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+                {dark ? <Sun size={20} /> : <Moon size={20} />}
               </button>
               <HotPoints revision={revision} />
               <MoreMenu
                 base={base}
                 admin={session.admin || session.moderator}
+                pro={pro}
                 mobile
               />
               <AccountMenu
                 session={session}
+                pro={pro}
                 mine={mine.data}
                 signOut={signOut}
                 busy={busy}
@@ -552,12 +643,20 @@ function AppScreens() {
                 <Scan />
               ) : base === "stats" ? (
                 <Stats />
+              ) : base === "scans" ? (
+                <Scans />
               ) : base === "requests" ? (
                 <Requests />
               ) : base === "admin" ? (
                 <AdminHome />
               ) : base === "admin-review" ? (
                 <Requests admin />
+              ) : base === "admin-scans" ? (
+                <Scans admin />
+              ) : base === "admin-missing" ? (
+                <AdminMissing id={page.split("/")[1]} />
+              ) : base === "admin-problems" ? (
+                <AdminProblems />
               ) : base === "admin-users" ? (
                 <AccessManagement />
               ) : base === "admin-admins" ? (
@@ -572,12 +671,18 @@ function AppScreens() {
                 <Notifications />
               ) : base === "help" ? (
                 <Help />
+              ) : base === "pro" ? (
+                <Pro key={page} />
+              ) : base === "admin-plans" ? (
+                <AdminPlans />
+              ) : base === "admin-ads" ? (
+                <AdminAds />
               ) : base === "profile" ? (
                 <Profile />
               ) : (
                 <Empty
                   title="Bu sayfa bulunamadı."
-                  text="Ana sayfaya dönerek devam edebilirsiniz."
+                  text="Ana sayfaya dönerek devam edebilirsin."
                   action={
                     <a className="button primary" href="#home">
                       Ana Sayfa
@@ -589,6 +694,7 @@ function AppScreens() {
           </main>
           <footer className="app-footer">
             <Logo className="logo-footer" />
+            <a href="#pro">Fiyatlandırma</a>
             <a href="#help">Yardım ve Gizlilik</a>
           </footer>
         </div>
@@ -596,7 +702,7 @@ function AppScreens() {
           {[
             ["home", "Ana Sayfa", Home],
             ["catalog", "Katalog", Library],
-            ["scan", "Araç Ara", Camera],
+            ["scan", "Araç Tara", Camera],
             ["collection", "Koleksiyonum", Car],
             ["community", "Topluluk", Users],
           ].map(([id, label, Icon]) => (
@@ -616,18 +722,7 @@ function AppScreens() {
             </a>
           ))}
         </nav>
-        {toast && (
-          <div className="toast" role="status">
-            {toast}
-            <button
-              className="icon-button"
-              onClick={() => setToast("")}
-              aria-label="Bildirimi kapat"
-            >
-              ×
-            </button>
-          </div>
-        )}
+        <Toast text={toast} close={() => setToast("")} />
         {comparisonIds.length > 0 && (
           <aside
             className="comparison-tray"
@@ -740,6 +835,21 @@ function AppScreens() {
     </Context.Provider>
   );
 }
+function Toast({ text, close }) {
+  if (!text) return null;
+  return (
+    <div className="toast" role="status">
+      {text}
+      <button
+        className="icon-button"
+        onClick={close}
+        aria-label="Bildirimi kapat"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 function HomePage() {
   const { revision, open, collect, chooseList } = useApp();
   const stats = useResource("/statistics", revision),
@@ -756,39 +866,28 @@ function HomePage() {
       <div className="page-heading">
         <div>
           <h1>Ana Sayfa</h1>
+          {t?.physical_count > 0 && (
+            <p>
+              Koleksiyonunda {Number(t.physical_count).toLocaleString("tr-TR")}{" "}
+              araç
+              {t.variant_count > 0 &&
+                `, ${Number(t.variant_count).toLocaleString("tr-TR")} farklı çeşit`}{" "}
+              var. <a href="#stats">İstatistiklerini gör</a>
+            </p>
+          )}
         </div>
         <a className="button primary desktop-only" href="#scan">
           <Camera size={18} />
           Araç Tara
         </a>
       </div>
+      <QuickSearch className="page-search" />
       <GettingStarted count={t?.physical_count} />
       <HomeSpotlight />
-      <section className="scan-banner">
-        <div>
-          <h2>Fotoğrafla araç ara</h2>
-          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
-          <a className="button primary" href="#scan">
-            <Camera size={18} /> Aracını Tara
-          </a>
-        </div>
-        <div className="scan-banner-arts">
-          <ScanArtwork
-            type="Carded"
-            className="scan-banner-art"
-            sizes="(max-width: 639px) 45vw, 260px"
-          />
-          <ScanArtwork
-            type="Loose"
-            className="scan-banner-art"
-            sizes="(max-width: 639px) 45vw, 260px"
-          />
-        </div>
-      </section>
       <section>
         <div className="section-heading">
           <h2>Garajına son eklenenler</h2>
-          <a href="#collection">Garajını gör ↗</a>
+          <a href="#collection">Tüm koleksiyonun</a>
         </div>
         <Resource state={recent}>
           {(d) =>
@@ -815,6 +914,27 @@ function HomePage() {
           }
         </Resource>
       </section>
+      <section className="scan-banner">
+        <div>
+          <h2>Fotoğrafla araç ara</h2>
+          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
+          <a className="button primary" href="#scan">
+            <Camera size={18} /> Aracını Tara
+          </a>
+        </div>
+        <div className="scan-banner-arts">
+          <ScanArtwork
+            type="Carded"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+          <ScanArtwork
+            type="Loose"
+            className="scan-banner-art"
+            sizes="(max-width: 639px) 45vw, 260px"
+          />
+        </div>
+      </section>
       <CollectionSeries title="Seri vitrinin" />
       <WishlistPreview />
       <section>
@@ -822,7 +942,7 @@ function HomePage() {
           <div>
             <h2>Katalogdan araç ekle</h2>
           </div>
-          <a href="#catalog">Tüm katalog ↗</a>
+          <a href="#catalog">Tüm katalog</a>
         </div>
         <p className="muted">
           Tüm katalogdan rastgele seçilir; sayfayı her açtığında değişir.
@@ -884,54 +1004,6 @@ export function Kpi({
     </div>
   );
 }
-function SeriesPreview({ data }) {
-  return (
-    <section>
-      <div className="section-heading">
-        <h2>Seri ilerlemesi</h2>
-        <a href="#stats">Detaylar ↗</a>
-      </div>
-      {data?.length ? (
-        <div className="series-grid">
-          {data.slice(0, 3).map((s, i) => (
-            <a
-              href={
-                "#catalog?" +
-                new URLSearchParams({
-                  series: s.name,
-                  year: s.year,
-                  type: s.segment,
-                })
-              }
-              className="series-card"
-              key={i}
-            >
-              <h3>{s.name}</h3>
-              <p>
-                {s.year} · {s.segment}
-              </p>
-              <strong>{s.owned} çeşit koleksiyonunda</strong>
-              {s.completeness_verified ? (
-                <>
-                  <progress value={s.owned} max={s.total} />
-                  <small>
-                    {Math.round((s.owned / s.total) * 100)}% · {s.total} çeşit
-                  </small>
-                </>
-              ) : (
-                <small>
-                  Katalog kapsamı doğrulanmadı; kesin yüzde hesaplanmaz.
-                </small>
-              )}
-            </a>
-          ))}
-        </div>
-      ) : (
-        <p className="soft-empty">Araç ekledikçe serilerin burada görünecek.</p>
-      )}
-    </section>
-  );
-}
 function WishlistPreview() {
   const { lists, revision, open, collect, chooseList } = useApp();
   const list = lists.find?.((l) => l.kind === "wishlist");
@@ -943,7 +1015,7 @@ function WishlistPreview() {
     <section>
       <div className="section-heading">
         <h2>İstek listen</h2>
-        <a href={list ? "#lists/" + list.id : "#lists"}>Almak İstediklerim ↗</a>
+        <a href={list ? "#lists/" + list.id : "#lists"}>Tüm istek listen</a>
       </div>
       {state.data?.items?.length ? (
         <div className="vehicle-grid horizontal-mobile">

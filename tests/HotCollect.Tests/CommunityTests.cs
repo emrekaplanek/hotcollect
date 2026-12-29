@@ -17,7 +17,7 @@ public class CommunityTests
     [Fact] public void AddressesNormalizeAndRejectReservedNames(){Assert.Equal("cagri-isik",CommunityRules.Address("Çağrı Işık",60));Assert.Throws<AppError>(()=>CommunityRules.Address("ADMIN",60));Assert.Throws<AppError>(()=>CommunityRules.Text("https://example.org",1,100));Assert.Equal("Piccolo modeli",CommunityRules.Text("Piccolo modeli",1,100));}
     [PostgresFact] public async Task PrivateDefaultAliasesAndSocialAreSafe()
     {
-        using var f=new MvpFactory();using var owner=f.Client();using var other=f.Client("test-social-"+Guid.NewGuid());using var guest=f.CreateClient();var suffix=Guid.NewGuid().ToString("N");var p=Profile(suffix);
+        using var f=new MvpFactory();using var owner=f.Client();using var other=f.Client("test-social-"+Guid.NewGuid());using var guest=f.CreateClient();var suffix=Unique.Word();var p=Profile(suffix);
         Assert.Equal(HttpStatusCode.NoContent,(await owner.PutAsJsonAsync("/api/v1/community/mine",p)).StatusCode);var id=await PublicId(owner);
         Assert.Equal(HttpStatusCode.NotFound,(await guest.GetAsync("/api/v1/community/garages/"+id)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent,(await owner.PutAsJsonAsync("/api/v1/community/mine",p with{Public=true,Version=1})).StatusCode);
@@ -33,7 +33,7 @@ public class CommunityTests
     }
     [PostgresFact] public async Task TextPublishesAtOnceProfanityIsBlockedAndRemovedEditsNeedReview()
     {
-        using var f=new MvpFactory();using var author=f.Client();using var admin=f.Client("test-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();var p=Profile(Guid.NewGuid().ToString("N"),true);await author.PutAsJsonAsync("/api/v1/community/mine",p);var garage=await PublicId(author);
+        using var f=new MvpFactory();using var author=f.Client();using var admin=f.Client("test-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();var p=Profile(Unique.Word(),true);await author.PutAsJsonAsync("/api/v1/community/mine",p);var garage=await PublicId(author);
         var created=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Çok güzel bir koleksiyon.",Garage:garage));Assert.Equal(HttpStatusCode.OK,created.StatusCode);var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         async Task<JsonArray> Comments()=> (await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?garage="+garage))!["items"]!.AsArray();Assert.Single(await Comments());
         Assert.Equal(HttpStatusCode.BadRequest,(await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Siiiktir git buradan.",Garage:garage))).StatusCode);
@@ -78,7 +78,7 @@ public class CommunityTests
         await Database.Execute(db,"UPDATE hotcollect.users SET verified_email='collector@example.test' WHERE id=@u",default,("u",f.UserId));
         var variants=await target.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=CFH97");var variant=(Guid)variants!["items"]![0]!["variant_id"]!;
         Assert.Equal(HttpStatusCode.OK,(await target.PostAsJsonAsync("/api/v1/collection",new CollectionInput(variant,new(Notes:"private target note")))).StatusCode);
-        await target.PutAsJsonAsync("/api/v1/community/mine",Profile(Guid.NewGuid().ToString("N"),true));
+        await target.PutAsJsonAsync("/api/v1/community/mine",Profile(Unique.Word(),true));
         await service.Delete(actor,id,new(id.ToString(),"Synthetic deletion test",1),default);
         Assert.Equal(HttpStatusCode.Forbidden,(await target.GetAsync("/api/v1/collection")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,(await f.CreateClient().GetAsync("/api/v1/community/garages/"+id)).StatusCode);

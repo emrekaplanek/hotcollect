@@ -35,3 +35,18 @@ wwwroot/
 artifacts/
 test-results/
 playwright-report/
+
+# İmzalama dosyaları ve mobil derleme çıktıları
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+# Apple'ın herkese açık kök sertifikası; gizli değildir
+!src/HotCollect.Api/Infrastructure/AppleRootCA-G3.cer
+*service-account*.json
+*.apk
+*.aab
+*.ipa
+*.xcarchive

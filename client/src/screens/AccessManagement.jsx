@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
 import AdminBack from "./AdminBack";
+import { MemberSummary } from "./AdminPlans";
 import { Modal } from "../components";
 import "../community.css";
+import DeleteAccount from "./DeleteAccount";
 const permissionLabels = {
   UsersRead: "Kullanıcıları gör",
   UsersRestrict: "Kullanıcıları kısıtla",
@@ -11,27 +13,98 @@ const permissionLabels = {
   CatalogManage: "Katalog yönetimi",
   CommunityManage: "Topluluk kategorilerini yönet",
   ModerationReview: "Moderasyon",
-  AuditRead: "Audit kayıtları",
+  AuditRead: "İşlem geçmişini gör",
+  ScansRead: "Üye taramalarını incele",
+  PlansManage: "Üyeleri Pro veya Standart yap",
+  AdsManage: "Reklamları yönet",
+  PaymentsManage: "Fiyat ve ödeme ayarlarını yönet",
+};
+const roleLabels = {
+  Owner: "Kurucu Admin",
+  Admin: "Admin",
+  Moderator: "Moderatör",
+  User: "Kullanıcı",
+};
+const accountLabels = {
+  Active: "Aktif",
+  Inactive: "Pasif",
+  Suspended: "Askıda",
+  Banned: "Kullanıma kapalı",
+  Deleted: "Silinmiş",
+};
+const historyLabels = {
+  "plan.Pro": "Pro plana geçirildi",
+  "plan.Standard": "Standart plana geçirildi",
+  "admin.grant": "Yönetici yetkileri değiştirildi",
+  "account.Warning": "Uyarı gönderildi",
+  "account.Inactive": "Hesap pasife alındı",
+  "account.Suspended": "Hesap askıya alındı",
+  "account.Banned": "Hesap kullanıma kapatıldı",
+  "account.Active": "Hesap yeniden açıldı",
+  "account.Deleted": "Hesap silindi",
+  "account.CommunityRestrict": "Topluluk faaliyetleri durduruldu",
+  "account.CommunityRestore": "Topluluk kısıtı kaldırıldı",
+  "account.appeal": "Hesap itirazı gönderildi",
+  "appeal.Approved": "Hesap itirazı kabul edildi",
+  "appeal.Rejected": "Hesap itirazı reddedildi",
+  "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
 export function AdminHome() {
-  const { session } = useApp();
+  const { session, revision } = useApp();
+  const problems = useResource(
+    session.admin &&
+      (session.owner || session.permissions?.includes("ModerationReview"))
+      ? "/admin/problem-reports"
+      : "/session",
+    revision,
+  );
+  const missing = useResource(
+    session.admin &&
+      (session.owner || session.permissions?.includes("CatalogManage"))
+      ? "/admin/catalog/missing-vehicles"
+      : "/session",
+    revision,
+  );
+  const waiting = {
+    "admin-problems": Number(problems.data?.total) || 0,
+    "admin-missing": Number(missing.data?.total) || 0,
+  };
   return (
     <>
-      <h1>Yönetim</h1>
+      <h1>Admin Paneli</h1>
       {session.owner && <FounderStatus />}
       <div className="community-grid">
         {[
           ["admin-review", "Araç ve fotoğraf doğrulama", "ModerationReview"],
-          ["admin-users", "Kullanıcılar", "UsersRead"],
+          ["admin-missing", "Eksik araç bildirimleri", "CatalogManage"],
+          ["admin-users", "Kullanıcılar ve planlar", "UsersRead"],
+          ["admin-plans", "Üyelik ve ödeme", "PaymentsManage"],
+          ["admin-ads", "Reklamlar", "AdsManage"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
+          ["admin-problems", "Teknik sorun bildirimleri", "ModerationReview"],
+          ["admin-scans", "Üye taramaları", "ScansRead"],
         ]
           .filter(
-            ([, , p]) => session.owner || session.permissions?.includes(p),
+            ([route, , p]) =>
+              // Vehicle review, problem reports and scans also need the Admin role; moderators only handle the community.
+              (![
+                "admin-review",
+                "admin-missing",
+                "admin-problems",
+                "admin-scans",
+                "admin-plans",
+                "admin-ads",
+              ].includes(route) ||
+                session.admin) &&
+              (session.owner || session.permissions?.includes(p)),
           )
           .map(([route, title]) => (
             <a className="panel garage-card" href={"#" + route} key={route}>
               <h2>{title}</h2>
+              {waiting[route] > 0 && (
+                <p>{waiting[route]} bekleyen bildirim</p>
+              )}
             </a>
           ))}
       </div>
@@ -47,6 +120,7 @@ export default function AccessManagement({ admins = false }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [visibility, setVisibility] = useState("");
+  const [plan, setPlan] = useState("");
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const [history, setHistory] = useState(null);
@@ -62,6 +136,7 @@ export default function AccessManagement({ admins = false }) {
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
         ...(visibility ? { visibility } : {}),
+        ...(plan ? { plan } : {}),
       }),
     revision,
   );
@@ -77,6 +152,7 @@ export default function AccessManagement({ admins = false }) {
           yetkilerini yalnız Kurucu Admin değiştirir.
         </p>
       )}
+      {!admins && <MemberSummary />}
       <form
         className="community-toolbar"
         onSubmit={(e) => {
@@ -93,6 +169,22 @@ export default function AccessManagement({ admins = false }) {
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
+        {!admins && (
+          <label>
+            Plan
+            <select
+              value={plan}
+              onChange={(e) => {
+                setPlan(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tümü</option>
+              <option value="Standard">Standart</option>
+              <option value="Pro">Pro</option>
+            </select>
+          </label>
+        )}
         <label>
           Hesap durumu
           <select
@@ -105,7 +197,9 @@ export default function AccessManagement({ admins = false }) {
             <option value="">Tümü</option>
             {["Active", "Inactive", "Suspended", "Banned", "Deleted"].map(
               (s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {accountLabels[s]}
+                </option>
               ),
             )}
           </select>
@@ -121,7 +215,9 @@ export default function AccessManagement({ admins = false }) {
           >
             <option value="">Tümü</option>
             {["Owner", "Admin", "Moderator", "User"].map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {roleLabels[r]}
+              </option>
             ))}
           </select>
         </label>
@@ -174,6 +270,7 @@ export default function AccessManagement({ admins = false }) {
             setFrom("");
             setTo("");
             setVisibility("");
+            setPlan("");
             setPage(1);
           }}
         >
@@ -194,10 +291,11 @@ export default function AccessManagement({ admins = false }) {
                   {u.protected_owner
                     ? "Kurucu Admin · Korunan hesap"
                     : u.active
-                      ? u.role
+                      ? roleLabels[u.role] || u.role
                       : "Kullanıcı"}{" "}
-                  · {u.account_status}
+                  · {accountLabels[u.account_status] || u.account_status}
                 </p>
+                {!admins && <MemberStats user={u} />}
                 {u.added_at && (
                   <p>
                     Ekleyen: {u.added_by_name || "Yönetici"} ·{" "}
@@ -208,6 +306,16 @@ export default function AccessManagement({ admins = false }) {
                 {u.community_restricted && <p>Topluluk faaliyetleri kısıtlı</p>}
                 <div className="actions">
                   <button onClick={() => setHistory(u)}>Geçmiş</button>
+                  {!admins &&
+                    !u.protected_owner &&
+                    u.account_status !== "Deleted" &&
+                    !(u.pro && !u.plan_source) &&
+                    (session.owner ||
+                      session.permissions?.includes("PlansManage")) && (
+                      <button onClick={() => setEdit({ ...u, mode: "plan" })}>
+                        {u.pro ? "Standart yap" : "Pro yap"}
+                      </button>
+                    )}
                   {!u.protected_owner && u.account_status !== "Deleted" && (
                     <>
                       <button
@@ -256,7 +364,7 @@ export default function AccessManagement({ admins = false }) {
                 Önceki
               </button>
               <span>
-                {page} · {d.total} kayıt
+                Sayfa {page} · {d.total} kayıt
               </span>
               <button
                 disabled={page * 24 >= d.total}
@@ -289,6 +397,45 @@ export default function AccessManagement({ admins = false }) {
     </>
   );
 }
+const planSources = {
+  iyzico: "web aboneliği",
+  apple: "App Store",
+  google: "Google Play",
+  admin: "yönetici açtı",
+};
+function MemberStats({ user: u }) {
+  const day = (v) => (v ? new Date(v).toLocaleDateString("tr-TR") : "–");
+  return (
+    <>
+      <p>
+        <span className={"plan-badge" + (u.pro ? " pro" : "")}>
+          {u.pro ? "Pro" : "Standart"}
+        </span>{" "}
+        {u.pro &&
+          (u.plan_source
+            ? planSources[u.plan_source] +
+              (u.plan_until ? ` · ${day(u.plan_until)} tarihine kadar` : "")
+            : "yönetici hesabı")}
+      </p>
+      <dl className="member-stats">
+        {[
+          ["Kayıt günü", day(u.created_at)],
+          ["AI taraması", u.pro ? u.ai_used : `${Math.min(u.ai_used, 5)}/5`],
+          ["Cihazda tarama", u.device_scans],
+          ["Kullandığı gün", u.days_used],
+          ["Son kullanım", day(u.last_day)],
+          ["Koleksiyonda araç", `${u.vehicles} (${u.copies} kopya)`],
+          ["Listelerde araç", `${u.list_vehicles} (${u.lists} liste)`],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
 function AccessHistory({ id }) {
   const state = useResource("/access/users/" + id + "/history");
   return (
@@ -298,7 +445,7 @@ function AccessHistory({ id }) {
           {rows.length === 0 && <p>İşlem kaydı yok.</p>}
           {rows.map((r) => (
             <article key={r.id}>
-              <strong>{r.action}</strong>
+              <strong>{historyLabels[r.action] || r.action}</strong>
               <p>{r.reason}</p>
               <small>
                 {r.actor_name || "Yönetici"} ·{" "}
@@ -322,13 +469,44 @@ function AccessEditor({ target: t, close, act, busy }) {
   const [until, setUntil] = useState("");
   return (
     <Modal
-      title={t.mode === "admin" ? "Admin yetkileri" : "Hesap faaliyetleri"}
+      title={
+        t.mode === "plan"
+          ? t.pro
+            ? "Standart plana geçir"
+            : "Pro plana geçir"
+          : t.mode === "admin"
+            ? "Admin yetkileri"
+            : "Hesap faaliyetleri"
+      }
       close={close}
     >
       <form
         className="community-form"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (t.mode === "plan") {
+            const plan = t.pro ? "Standard" : "Pro";
+            const body = {
+              plan,
+              reason,
+              version: t.access_version,
+              // The chosen day itself still belongs to the membership.
+              until:
+                plan === "Pro" && until
+                  ? new Date(until + "T23:59:59").toISOString()
+                  : null,
+            };
+            if (
+              await act(
+                () => request(`/access/users/${t.public_id}/plan`, body, "PUT"),
+                plan === "Pro"
+                  ? "Üye Pro plana geçirildi."
+                  : "Üye Standart plana geçirildi.",
+              )
+            )
+              close();
+            return;
+          }
           const endpoint =
             t.mode === "admin"
               ? "/access/admins/" + t.public_id
@@ -348,7 +526,26 @@ function AccessEditor({ target: t, close, act, busy }) {
             close();
         }}
       >
-        <h3>{t.display_name || t.verified_email}</h3>
+        <h3>{t.display_name || t.verified_email || "İsimsiz hesap"}</h3>
+        {t.mode === "plan" &&
+          (t.pro ? (
+            <p>
+              Üyenin Pro özellikleri hemen kapanır; koleksiyonu aynen kalır. Web
+              aboneliği varsa iptal edilir. Para iadesi gerekiyorsa iyzico
+              panelinden ayrıca yapılır.
+            </p>
+          ) : (
+            <label>
+              Bitiş günü (isteğe bağlı)
+              <input
+                type="date"
+                value={until}
+                min={new Date().toLocaleDateString("sv")}
+                onChange={(e) => setUntil(e.target.value)}
+              />
+              <small>Boş bırakırsan süresiz olur. Ücret alınmaz.</small>
+            </label>
+          ))}
         {t.mode === "admin" && (
           <>
             <label>
@@ -361,8 +558,8 @@ function AccessEditor({ target: t, close, act, busy }) {
                     setPermissions(["ModerationReview"]);
                 }}
               >
-                <option>Admin</option>
-                <option>Moderator</option>
+                <option value="Admin">Admin</option>
+                <option value="Moderator">Moderatör</option>
               </select>
             </label>
             <label className="community-check">
@@ -459,14 +656,7 @@ function AccessEditor({ target: t, close, act, busy }) {
 }
 function AppealIdentity({ appeal: a, compact = false }) {
   const deleted = a.account_status === "Deleted";
-  const status =
-    {
-      Active: "Aktif",
-      Suspended: "Askıda",
-      Banned: "Kullanıma kapalı",
-      Inactive: "Pasif",
-      Deleted: "Silinmiş",
-    }[a.account_status] || a.account_status;
+  const status = accountLabels[a.account_status] || a.account_status;
   const date = (value) =>
     value ? new Date(value).toLocaleString("tr-TR") : "Belirtilmemiş";
   const email =
@@ -792,6 +982,9 @@ export function RestrictedAccount() {
           Çıkış yap
         </button>
       </div>
+      {state.data && state.data.account.account_status !== "Deleted" && (
+        <DeleteAccount />
+      )}
     </main>
   );
 }

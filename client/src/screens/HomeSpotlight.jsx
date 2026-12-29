@@ -5,12 +5,12 @@ import {
   ChevronRight,
   Heart,
   Check,
-  Sparkles,
   Pause,
   Play,
 } from "lucide-react";
 import { useApp, useResource } from "../App";
 import VehicleImage from "../VehicleImage";
+import { ColorDot } from "../components";
 const selections = [
   {
     label: "Super Treasure Hunt",
@@ -97,7 +97,6 @@ export default function HomeSpotlight() {
         className="spotlight-empty panel"
         aria-label="2027 nadir araç vitrini"
       >
-        <span className="eyebrow">2027 SEÇKİSİ</span>
         <h2>Keşfetmeye değer detaylar.</h2>
         <p role="status">
           {loading
@@ -126,13 +125,8 @@ export default function HomeSpotlight() {
       }}
     >
       <div className="spotlight-topline">
-        <span>
-          <Sparkles size={14} aria-hidden="true" />
-          2027 KATALOG SEÇKİSİ
-        </span>
-        <a href="#stats">
-          Garaj istatistikleri <ArrowUpRight size={14} />
-        </a>
+        <strong>2027 kataloğundan nadir araçlar</strong>
+        <a href="#catalog?year=2027">2027 kataloğu</a>
       </div>
       <div
         className="spotlight-main"
@@ -160,9 +154,13 @@ export default function HomeSpotlight() {
           <p className="spotlight-kicker">{selection.tag}</p>
           <h2>{c.title || "Katalog aracı"}</h2>
           <p className="spotlight-details">
-            {[c.series_name, c.body_color, c.wheel_types]
-              .filter(Boolean)
-              .join(" · ")}
+            {c.body_color && (
+              <span className="vehicle-color">
+                <ColorDot name={c.body_color} />
+                {c.body_color}
+              </span>
+            )}
+            {[c.series_name, c.wheel_types].filter(Boolean).join(", ")}
           </p>
           {c.sku && (
             <small>
@@ -172,7 +170,7 @@ export default function HomeSpotlight() {
           )}
           <div className="actions">
             <button className="spotlight-primary" onClick={() => open(item)}>
-              Aracı keşfet <ArrowUpRight size={18} />
+              Aracı incele
             </button>
             <button
               className="spotlight-wish"

@@ -107,3 +107,30 @@ test("empty gallery refreshes and skips corrupt images", async ({ page }) => {
   await page.clock.fastForward(31000);
   await expect(region.getByText("Temsili görsel")).toBeVisible();
 });
+
+test("extra catalog photos follow the cover and are reported by their own id", async ({
+  page,
+}) => {
+  const region = await setup(page, []);
+  let reported;
+  await page.route("**/api/v1/catalog/" + id, (route) =>
+    route.fulfill({
+      json: {
+        variant_id: id,
+        photo_id: "cover",
+        gallery: ["extra"],
+        catalog: { title: "Retro Rig" },
+      },
+    }),
+  );
+  await page.route("**/api/v1/photos/*/reports", (route) => {
+    reported = new URL(route.request().url()).pathname;
+    return route.fulfill({ status: 204 });
+  });
+  await page.reload();
+  await expect(region.locator(".gallery-controls span")).toHaveText("1 / 2");
+  await region.getByRole("button", { name: "Sonraki fotoğraf" }).click();
+  await region.getByRole("button", { name: "Fotoğrafı Şikâyet Et" }).click();
+  await page.getByRole("dialog").locator("button.primary, button[type=submit]").last().click();
+  await expect.poll(() => reported).toBe("/api/v1/photos/extra/reports");
+});

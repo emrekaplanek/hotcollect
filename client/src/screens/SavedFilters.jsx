@@ -24,6 +24,11 @@ export default function SavedFilters({ page, query }) {
       notify("Tarayıcı filtreyi saklayamadı. Depolama izinlerini kontrol et.");
     setSaved(next);
   };
+  // Nothing saved and nothing to save: the row would only push the vehicles down.
+  const active = [...new URLSearchParams(query)].some(
+    ([k, v]) => v && k !== "sort",
+  );
+  if (!saved.length && !active) return null;
   return (
     <details className="saved-filters">
       <summary>Kayıtlı filtreler ({saved.length})</summary>

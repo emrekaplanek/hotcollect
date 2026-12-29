@@ -9,8 +9,9 @@ import {
   Plus,
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
+import AdSlot from "../AdSlot";
 import VehicleGallery from "./VehicleGallery";
-import { Modal } from "../components";
+import { ColorDot, Modal } from "../components";
 import {
   request,
   addCollectionWithGarages,
@@ -102,7 +103,7 @@ export default function Detail({ id }) {
                 <VehicleGallery
                   key={item.variant_id}
                   item={item}
-                  onReport={() => setReport(true)}
+                  onReport={setReport}
                 />
                 <div className="detail-helpers">
                   <aside className="detail-contribute">
@@ -151,9 +152,9 @@ export default function Detail({ id }) {
                 </div>
               </div>
               <section className="detail-info">
-                <p className="eyebrow">
-                  {c.oem || "MARKA BİLİNMİYOR"} ·{" "}
-                  {c.release_year ?? "YIL BİLİNMİYOR"}
+                <p className="detail-origin">
+                  {[c.oem, c.release_year].filter(Boolean).join(", ") ||
+                    "Marka ve yıl bilinmiyor"}
                 </p>
                 <div className="detail-title">
                   <h1>{c.title}</h1>
@@ -161,7 +162,12 @@ export default function Detail({ id }) {
                 </div>
                 <div className="detail-chips">
                   {c.series_name && <span>{c.series_name}</span>}
-                  {c.body_color && <span>{c.body_color}</span>}
+                  {c.body_color && (
+                    <span className="vehicle-color">
+                      <ColorDot name={c.body_color} />
+                      {c.body_color}
+                    </span>
+                  )}
                   {c.scale && <span>{c.scale}</span>}
                   {c.rarity && <span className="chip-gold">{c.rarity}</span>}
                 </div>
@@ -225,6 +231,7 @@ export default function Detail({ id }) {
                 </div>
               </section>
             </div>
+            <AdSlot placement="detail" />
             {add && (
               <Modal
                 title={
@@ -285,7 +292,7 @@ export default function Detail({ id }) {
                     if (
                       await act(
                         () =>
-                          request(`/photos/${item.photo_id}/reports`, {
+                          request(`/photos/${report}/reports`, {
                             reason: f.get("reason"),
                             notes: f.get("notes"),
                           }),

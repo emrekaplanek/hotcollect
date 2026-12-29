@@ -31,13 +31,15 @@ export default function Lists({ id }) {
               : "Hayalindeki araçlardan takas için ayırdıklarına."}
           </p>
         </div>
-        <button
-          className="primary"
-          onClick={() => setEditor({ name: "", description: "" })}
-        >
-          <Plus size={18} />
-          Yeni Liste Oluştur
-        </button>
+        {!id && (
+          <button
+            className="primary"
+            onClick={() => setEditor({ name: "", description: "" })}
+          >
+            <Plus size={18} />
+            Yeni Liste Oluştur
+          </button>
+        )}
       </div>
       {id && (
         <div className="actions">
@@ -140,10 +142,11 @@ export default function Lists({ id }) {
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             onChange={async (e) => {
+                              const file = e.target.files[0];
+                              e.target.value = "";
+                              if (!file) return;
                               try {
-                                const image = await readImage(
-                                  e.target.files[0],
-                                );
+                                const image = await readImage(file);
                                 await act(
                                   () =>
                                     request("/photos", {
@@ -244,8 +247,12 @@ export default function Lists({ id }) {
           close={() => setRemove(null)}
         >
           <p>
-            {remove.item ? remove.item.catalog.title : remove.name}{" "}
-            kaldırılacak. Koleksiyonun ve katalog etkilenmez.
+            <strong>
+              {remove.item ? remove.item.catalog.title : remove.name}
+            </strong>{" "}
+            {remove.item
+              ? "bu listeden çıkarılacak. Koleksiyonun ve katalog etkilenmez."
+              : "listesi kalıcı olarak silinecek. İçindeki araçlar yalnız bu listeden çıkar; koleksiyonun ve katalog etkilenmez."}
           </p>
           <button
             className="danger"
@@ -261,7 +268,7 @@ export default function Lists({ id }) {
                       undefined,
                       "DELETE",
                     ),
-                  "Kaldırıldı.",
+                  remove.item ? "Araç listeden çıkarıldı." : "Liste silindi.",
                 )
               ) {
                 setRemove(null);
@@ -269,7 +276,7 @@ export default function Lists({ id }) {
               }
             }}
           >
-            Kaldır
+            {remove.item ? "Listeden Çıkar" : "Listeyi Sil"}
           </button>
         </Modal>
       )}

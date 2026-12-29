@@ -12,12 +12,13 @@ export async function request(path, body, method, signal) {
       new Error(
         data.error ||
           (response.status === 401
-            ? "Devam etmek için giriş yapın."
+            ? "Devam etmek için giriş yap."
             : response.status === 429
-              ? "Kullanım sınırına ulaştınız. Daha sonra deneyin."
+              ? "Kullanım sınırına ulaştın. Daha sonra tekrar dene."
               : "İşlem tamamlanamadı."),
       ),
-      { status: response.status },
+      // "pro_required" marks a limit that only the Pro plan lifts.
+      { status: response.status, code: data.code },
     );
   return data;
 }
@@ -44,7 +45,7 @@ export const money = (v, c) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: c }).format(v);
 export async function readImage(file) {
   if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
-    throw Error("JPEG, PNG veya WebP seçin. HEIC dosyasını önce dönüştürün.");
+    throw Error("JPEG, PNG veya WebP biçiminde bir fotoğraf seç. HEIC dosyasını önce dönüştür.");
   if (file.size > 4_000_000) throw Error("Fotoğraf en fazla 4 MB olabilir.");
   const url = await new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -54,6 +55,32 @@ export async function readImage(file) {
   });
   return { mimeType: file.type, data: url.split(",")[1] };
 }
+// Small enough that several photos fit in one request; the server scales to the same size anyway.
+export async function shrinkImage(image) {
+  try {
+    const picture = new Image();
+    picture.src = imageUrl(image);
+    await picture.decode();
+    const ratio = Math.min(
+      1,
+      1600 / Math.max(picture.naturalWidth, picture.naturalHeight),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(picture.naturalWidth * ratio);
+    canvas.height = Math.round(picture.naturalHeight * ratio);
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL("image/jpeg", 0.88).split(",")[1];
+    return data ? { mimeType: "image/jpeg", data } : image;
+  } catch {
+    return image;
+  }
+}
+// Codes printed on a card: CFH97, X1616 or 57185.
+export const isProductCode = (text) =>
+  /^([A-Z]{3}\d{2}|[A-Z]\d{4}|\d{5})(-[A-Z0-9]{1,5})?$/i.test(text);
 export const imageUrl = (image) =>
   `data:${image.mimeType};base64,${image.data}`;
 export const defaultInstance = {
@@ -77,9 +104,31 @@ export const statuses = {
   Inconclusive: "Belirsiz",
   Failed: "Başarısız",
   Removed: "Kaldırıldı",
+  Replaced: "Yenisiyle değiştirildi",
+  Gallery: "Katalogda yayımlandı",
 };
+// Joins only the known details, so a missing year or colour never shows as "null" or a loose dot.
+export const details = (...values) => values.filter(Boolean).join(" · ");
+export const variantDetails = (c = {}) =>
+  details(c.release_year, c.body_color, c.wheel_types);
 
 // Session key for the last catalog view (search, filters, sort, page) the "Kataloğa dön" link returns to.
 export const LAST_CATALOG = "hotcollect-last-catalog";
 // A vehicle opened from a garage or profile remembers where to go back to.
 export const VEHICLE_RETURN = "hotcollect-vehicle-return";
+
+// Browser storage can be blocked; the app then simply starts from its defaults.
+export function readStored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+export function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The choice still applies to this visit.
+  }
+}

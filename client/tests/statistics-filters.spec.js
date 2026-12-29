@@ -213,7 +213,7 @@ test("removing one filter preserves others, clearing resets pagination, reload a
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Tablo", exact: true }).click();
+  await page.getByRole("button", { name: "Liste", exact: true }).click();
   await chips
     .getByRole("button", {
       name: "Marka: Porsche & Co filtresini kaldır",
@@ -227,7 +227,7 @@ test("removing one filter preserves others, clearing resets pagination, reload a
     }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Tablo", exact: true }),
+    page.getByRole("button", { name: "Liste", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => queries.at(-1)?.stat).toBeUndefined();
   expect(queries.at(-1).packaging).toBe("Carded");

@@ -11,14 +11,35 @@ import {
   Crop,
   Trash2,
   ScanSearch,
+  RotateCcw,
 } from "lucide-react";
 import { useApp } from "../App";
 import { Modal, VehicleCard } from "../components";
-import { request, readImage, imageUrl, defaultInstance } from "../lib";
+import {
+  request,
+  readImage,
+  imageUrl,
+  details,
+  variantDetails,
+  readStored,
+  writeStored,
+} from "../lib";
+import AiFeatures, {
+  AiConsent,
+  canUseAi,
+  paysWithPoint,
+  startingConsent,
+} from "./AiFeatures";
+import { AiRights, NotRead } from "./Pro";
+import AdSlot from "../AdSlot";
+import { readLoose } from "../ocr/loose";
 import { InstanceForm } from "./Collection";
 import ScanArtwork from "../ScanArtwork";
 import CardedScan from "./CardedScan";
 import ScanMethod from "./ScanMethod";
+import MissingVehicle from "./MissingVehicle";
+import ScanOutcome, { IDENTIFIED } from "./ScanOutcome";
+import ScanOptions, { ScanOption } from "./ScanOptions";
 const angleLabels = {
   Front: "Sağ ön çapraz · 45°",
   Base: "Alt yüz",
@@ -32,25 +53,47 @@ const angleLabels = {
 // Up to three photos; the previews share the row equally (100%, 50/50, 33/33/33).
 const MAX_PHOTOS = 3;
 export default function Scan() {
-  const { notify, act, busy, open, chooseList, session } = useApp();
+  const { notify, act, busy, open, chooseList, session, membership, refresh } =
+    useApp();
   const [type, setType] = useState(null),
     [guide, setGuide] = useState(false),
     [camera, setCamera] = useState(false),
     [images, setImages] = useState([]),
     [result, setResult] = useState(null),
-    [consent, setConsent] = useState(true),
+    [consent, setConsent] = useState(startingConsent),
     [analyzing, setAnalyzing] = useState(false),
+    // What reading the photo on this device led to: "ocr" and "ai" while working, then
+    // "found", "consent" (AI not allowed by the member), "locked" (no AI scans left) or "failed".
+    [step, setStep] = useState(""),
+    [progress, setProgress] = useState(""),
+    [read, setRead] = useState([]),
     [description, setDescription] = useState(""),
+    [requested, setRequested] = useState(null),
     [add, setAdd] = useState(null),
     [editing, setEditing] = useState(null),
     [angle, setAngle] = useState("Front"),
     [quality, setQuality] = useState("");
   const fileRef = useRef(),
-    nativeRef = useRef();
+    nativeRef = useRef(),
+    reading = useRef(null),
+    outcome = useRef(null);
+  // New photos or another vehicle type make earlier results meaningless.
+  useEffect(() => {
+    setStep("");
+    setRead([]);
+    return () => reading.current?.abort();
+  }, [type, images]);
+  // The analyse button is the next step after a photo, so it must be in sight.
+  useEffect(() => {
+    if (images.length)
+      document
+        .querySelector(".scan-analyze")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [images, quality]);
   function select(t, source) {
     setType(t);
     setResult(null);
-    if (localStorage.getItem("hotcollect-guide-" + t) !== "done") {
+    if (readStored("hotcollect-guide-" + t) !== "done") {
       setGuide(source);
       return;
     }
@@ -69,26 +112,71 @@ export default function Scan() {
       notify(e.message);
     }
   }
+  // The photo is read on this device first. AI is asked only when that finds nothing or
+  // the member says none of the results is right.
   async function analyze() {
     if (analyzing) return;
-    if (!consent) return notify("Gemini veri işleme onayını işaretleyin.");
+    const allowed = canUseAi(membership);
     setAnalyzing(true);
+    setResult(null);
+    setRead([]);
+    setStep("ocr");
+    setProgress("");
+    reading.current = new AbortController();
+    const { signal } = reading.current;
+    try {
+      const found = await readLoose(images, {
+        thorough: !consent || !allowed,
+        signal,
+        progress: setProgress,
+      });
+      if (signal.aborted) return;
+      if (found.length) {
+        setRead(found);
+        setStep("found");
+      } else if (!allowed) setStep("locked");
+      else if (!consent) setStep("consent");
+      else await askAi();
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+  // The outcome appears below the photos, on a phone often out of sight.
+  useEffect(() => {
+    if (result || ["found", "consent", "locked", "failed"].includes(step))
+      outcome.current?.scrollIntoView({ block: "nearest" });
+  }, [step, result]);
+  async function askAi() {
+    if (!canUseAi(membership) || !consent) {
+      setRead([]);
+      return setStep(canUseAi(membership) ? "consent" : "locked");
+    }
+    setAnalyzing(true);
+    setStep("ai");
     try {
       const r = await request("/recognitions", {
         scanType: type,
         images,
         aiConsent: consent,
+        useHotPoint: paysWithPoint(membership),
       });
       setResult(r);
+      setRead([]);
+      setStep("");
       notify(
         r.result.ai.isMock
-          ? "Mock sonuç: fotoğraflar Gemini tarafından analiz edilmedi."
+          ? "Demo sonucu: Fotoğraflar Gemini tarafından analiz edilmedi."
           : "Analiz tamamlandı. Doğru çeşidi sen onaylamalısın.",
       );
     } catch (e) {
+      const locked = e.code === "pro_required";
+      if (locked) setRead([]);
+      setStep(locked ? "locked" : "failed");
       notify(e.message);
     } finally {
       setAnalyzing(false);
+      // The number of scans left has changed.
+      refresh();
     }
   }
   const hiddenInputs = (
@@ -291,34 +379,56 @@ export default function Scan() {
                       Galeriden Ekle
                     </button>
                   </div>
-                  <label className="checkbox consent">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />
-                    Fotoğraflarımın araç tanıma amacıyla Google Gemini'ye
-                    gönderilmesini onaylıyorum. Kişisel bilgi içermeyen
-                    görseller kullanacağım. Genel katalogda yayımlama izni
-                    vermiyorum.
-                  </label>
+                  <AiConsent
+                    value={consent}
+                    onChange={setConsent}
+                    disabled={analyzing}
+                  >
+                    Taban yazısı okunamazsa fotoğraflarımın araç tanıma amacıyla
+                    Google Gemini'ye gönderilmesini onaylıyorum. Kişisel bilgi
+                    içermeyen görseller kullanacağım. Genel katalogda yayımlama
+                    izni vermiyorum.
+                  </AiConsent>
                   {session.mock && (
                     <p className="warning">
-                      MOCK MODU · API anahtarı yok. Gerçek görsel tanıma
+                      Demo modu: API anahtarı yok. Gerçek görsel tanıma
                       yapılmayacak ve eşleşme üretilmeyecek.
                     </p>
                   )}
                   <button
                     className="primary scan-analyze"
-                    disabled={analyzing || !images.length || !consent}
+                    disabled={analyzing || !images.length}
                     onClick={analyze}
                   >
-                    <ScanSearch size={20} aria-hidden="true" />
+                    <ScanSearch size={26} aria-hidden="true" />
                     {analyzing
                       ? "Fotoğraf ve katalog analizi sürüyor…"
-                      : "Fotoğrafları Analiz Et"}
+                      : "Analizi Başlat"}
                   </button>
-                  {analyzing && (
+                  <AiRights />
+                  {step === "ocr" && (
+                    <ScanMethod
+                      method="ocr"
+                      title="Görsel tarama"
+                      detail={
+                        progress || "Araçtaki yazılar cihazında okunuyor…"
+                      }
+                      working
+                    />
+                  )}
+                  {step === "consent" && (
+                    <ScanOutcome
+                      ref={outcome}
+                      title="Eşleşme bulunamadı"
+                      text="Araçtaki yazılardan sonuç çıkmadı. Yapay zekâ ile aramak için yukarıdaki izni işaretleyip yeniden dene."
+                    />
+                  )}
+                  {step === "locked" && (
+                    <div ref={outcome}>
+                      <NotRead />
+                    </div>
+                  )}
+                  {step === "ai" && (
                     <ScanMethod
                       method="ai"
                       title="AI taraması · Gemini"
@@ -326,7 +436,7 @@ export default function Scan() {
                       working
                     />
                   )}
-                  {analyzing && (
+                  {step === "ai" && (
                     <p role="status" className="analysis-status">
                       Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog
                       adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme
@@ -356,8 +466,103 @@ export default function Scan() {
               </div>
             </div>
           )}
+          {type === "Loose" &&
+            images.length > 0 &&
+            !read.length &&
+            !result &&
+            ["consent", "locked", "failed"].includes(step) && (
+              <>
+                {step === "failed" && (
+                  <ScanOutcome
+                    ref={outcome}
+                    problem
+                    title="AI taraması tamamlanamadı"
+                    text="Sorun geçici olabilir. Bu tarama hakkından düşmedi; biraz sonra yeniden deneyebilirsin."
+                  />
+                )}
+                <ScanOptions title="Nasıl devam edelim?">
+                  <MissingVehicle images={images} packaging="Loose" look="tile" />
+                </ScanOptions>
+              </>
+            )}
+          {read.length > 0 && (
+            <section className="recognition-result" ref={outcome}>
+              <ScanMethod
+                method="ocr"
+                title="Görsel tarama · Eşleşme bulundu"
+                detail="Araçtaki yazı cihazında okundu. Yapay zekâ hakkın kullanılmadı."
+              />
+              <h2>Aracını seç</h2>
+              <div className="vehicle-grid">
+                {read.map((item) => (
+                  <VehicleCard
+                    key={item.variant_id}
+                    item={item}
+                    open={open}
+                    extra={
+                      <>
+                        <button
+                          onClick={() =>
+                            setAdd({
+                              variantId: item.variant_id,
+                              catalog: item.catalog,
+                            })
+                          }
+                        >
+                          Koleksiyonuma Ekle
+                        </button>
+                        <button onClick={() => chooseList(item)}>
+                          Listeme Ekle
+                        </button>
+                      </>
+                    }
+                  />
+                ))}
+              </div>
+              {!analyzing && (
+                <ScanOptions
+                  title="Aradığın araç bunlar değil mi?"
+                  text="Sonuç istediğin gibi değilse biriyle devam et."
+                >
+                  <ScanOption
+                    icon={RotateCcw}
+                    title="Yeniden tara"
+                    hint={
+                      paysWithPoint(membership)
+                        ? "Bu kez yapay zekâ incelesin (1 Hot Point)"
+                        : "Bu kez yapay zekâ incelesin"
+                    }
+                    onClick={askAi}
+                  />
+                  <MissingVehicle images={images} packaging="Loose" look="tile" />
+                </ScanOptions>
+              )}
+            </section>
+          )}
+          {(result || read.length > 0) && <AdSlot placement="scan" />}
           {result && (
-            <section className="recognition-result">
+            <section className="recognition-result" ref={outcome}>
+              {!result.result.matches.length && !result.result.ai.isMock && (
+                <ScanOutcome
+                  title={
+                    result.result.ai.features?.modelName
+                      ? IDENTIFIED
+                      : "Eşleşme bulunamadı"
+                  }
+                  text={
+                    result.result.ai.features?.modelName
+                      ? `Yapay zekâya göre bu araç: ${result.result.ai.features.modelName}. Bildir, inceleyip ekleyelim.`
+                      : "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık."
+                  }
+                >
+                  <MissingVehicle
+                    images={images}
+                    packaging="Loose"
+                    ai={result.result.ai.features}
+                    look="now"
+                  />
+                </ScanOutcome>
+              )}
               <ScanMethod
                 method="ai"
                 title={
@@ -383,12 +588,12 @@ export default function Scan() {
               </div>
               <p>
                 {result.result.ai.isMock
-                  ? "Mock analiz; fotoğraftan özellik çıkarılmadı."
+                  ? "Demo sonucu; fotoğraftan özellik çıkarılmadı."
                   : "Bu puanlar eşleştirme kurallarının sonucudur; doğruluk olasılığı değildir."}
               </p>
               <details>
                 <summary>Yapay zekânın gözlemlerini incele</summary>
-                <pre>{JSON.stringify(result.result.ai.features, null, 2)}</pre>
+                <AiFeatures features={result.result.ai.features} />
               </details>
               {result.result.matches.length ? (
                 <div className="vehicle-grid">
@@ -417,7 +622,7 @@ export default function Scan() {
                         }
                       />
                       <p className="match-evidence">
-                        {m.score} puan · {m.reasons.join(" · ")}
+                        {details(m.score + " puan", ...m.reasons)}
                       </p>
                     </div>
                   ))}
@@ -443,21 +648,36 @@ export default function Scan() {
                   />
                 </label>
                 <button
-                  disabled={busy}
-                  onClick={() =>
-                    act(
-                      () =>
-                        request("/verifications", {
-                          analysisId: result.id,
-                          description,
-                        }),
-                      "Doğrulama talebin oluşturuldu. Taleplerim ekranından takip edebilirsin.",
+                  disabled={busy || requested === result.id}
+                  onClick={async () => {
+                    if (
+                      await act(
+                        () =>
+                          request("/verifications", {
+                            analysisId: result.id,
+                            description,
+                          }),
+                        "Doğrulama talebin oluşturuldu. Doğrulama Taleplerim ekranından takip edebilirsin.",
+                      )
                     )
-                  }
+                      setRequested(result.id);
+                  }}
                 >
-                  Hiçbiri · Doğrulama Talebi Oluştur
+                  {requested === result.id
+                    ? "Doğrulama talebin gönderildi"
+                    : "Hiçbiri · Doğrulama Talebi Oluştur"}
                 </button>
               </details>
+              {(result.result.matches.length > 0 ||
+                result.result.ai.isMock) && (
+                <MissingVehicle
+                  images={images}
+                  packaging="Loose"
+                  ai={
+                    result.result.ai.isMock ? null : result.result.ai.features
+                  }
+                />
+              )}
               {result.result.ai.features.suggestedAngles?.length > 0 && (
                 <div className="panel">
                   <h3>Ek açı eşleşmeyi iyileştirebilir</h3>
@@ -491,7 +711,7 @@ export default function Scan() {
           close={() => setGuide(false)}
           complete={() => {
             const source = guide;
-            localStorage.setItem("hotcollect-guide-" + type, "done");
+            writeStored("hotcollect-guide-" + type, "done");
             setGuide(false);
             if (source === "camera" || source === "extra") setCamera(true);
             if (source === "gallery") fileRef.current.click();
@@ -514,10 +734,7 @@ export default function Scan() {
           title="Seçtiğim Çeşidi Koleksiyona Ekle"
           close={() => setAdd(null)}
         >
-          <p>
-            {add.catalog.title} · {add.catalog.body_color} ·{" "}
-            {add.catalog.wheel_types}
-          </p>
+          <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
           <InstanceForm
             busy={busy}
             submit={async (instance) => {
@@ -542,6 +759,7 @@ export default function Scan() {
 }
 function Guide({ type, angle, close, complete }) {
   const carded = type === "Carded";
+  const side = !carded && ["Left", "Right"].includes(angle);
   return (
     <Modal
       title={carded ? "Kartonetli Çekim Rehberi" : "Kartonetsiz Çekim Rehberi"}
@@ -550,7 +768,7 @@ function Guide({ type, angle, close, complete }) {
       {angle === "Front" ? (
         <ScanArtwork type={type} className="scan-guide-artwork" />
       ) : (
-        <ScanArtwork type={angle === "Side" ? "Side" : type} />
+        <ScanArtwork type={side ? "Side" : type} />
       )}
       <h3>
         {carded
@@ -560,7 +778,7 @@ function Guide({ type, angle, close, complete }) {
       <div className="guide-grid">
         <div className="good-example">
           <span>✓ DOĞRU</span>
-          <ScanArtwork type={angle === "Side" ? "Side" : type} />
+          <ScanArtwork type={side ? "Side" : type} />
           <p>
             {carded
               ? "Telefon kartonete paralel; tüm kenarlar ve yazılar kadrajda."
@@ -570,7 +788,7 @@ function Guide({ type, angle, close, complete }) {
         <div className="bad-example">
           <span>× KAÇIN</span>
           <div className="glare-example">
-            <ScanArtwork type={angle === "Side" ? "Side" : type} />
+            <ScanArtwork type={side ? "Side" : type} />
             <div />
           </div>
           <p>
@@ -655,10 +873,13 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
     start();
     const stop = () => {
       stream.current?.getTracks().forEach((t) => t.stop());
+      stream.current = null;
       setReady(false);
     };
+    // The camera is released in the background and reopened on return.
     const hidden = () => {
       if (document.hidden) stop();
+      else if (!stream.current) start();
     };
     document.addEventListener("visibilitychange", hidden);
     return () => {
@@ -702,7 +923,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
         </button>
         <span>
           {type === "Carded" ? "Kartonetli" : "Kartonetsiz"} ·{" "}
-          {angleLabels[angle]}
+          {type === "Carded" ? "Tam üstten" : angleLabels[angle]}
         </span>
         <button
           className="icon-button"

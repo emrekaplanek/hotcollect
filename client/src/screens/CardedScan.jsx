@@ -1,11 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ScanSearch } from "lucide-react";
+import {
+  ImagePlus,
+  RotateCcw,
+  ScanSearch,
+  Search,
+  SkipForward,
+} from "lucide-react";
 import { useApp, go } from "../App";
-import { request } from "../lib";
+import { request, details, variantDetails } from "../lib";
 import { Modal, VehicleCard } from "../components";
 import { InstanceForm } from "./Collection";
 import PhotoContribution from "./PhotoContribution";
 import ScanMethod from "./ScanMethod";
+import { startOcrDiagnostic } from "../ocr/diagnostics";
+import {
+  AiConsent,
+  canUseAi,
+  paysWithPoint,
+  startingConsent,
+} from "./AiFeatures";
+import ScanOutcome, { IDENTIFIED } from "./ScanOutcome";
+import { AiRights, NotRead } from "./Pro";
+import AdSlot from "../AdSlot";
+import MissingVehicle from "./MissingVehicle";
+import ScanOptions, { ScanOption } from "./ScanOptions";
 
 async function hasCatalogPhoto(detail) {
   if (detail.photo_id) return true;
@@ -17,24 +35,53 @@ async function hasCatalogPhoto(detail) {
   }
 }
 
+// What to tell when the scan ended without a car.
+function noMatch({ message, aiState, seen }) {
+  const title = message.replace(/\.$/, "");
+  if (aiState?.status === "complete")
+    return {
+      title: seen?.modelName ? IDENTIFIED : title,
+      text: seen?.modelName
+        ? `Yapay zekâya göre bu araç: ${seen.modelName}. Bildir, inceleyip ekleyelim.`
+        : "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık.",
+    };
+  if (aiState?.status === "failed")
+    return {
+      title,
+      text: "Sorun geçici olabilir. Bu tarama hakkından düşmedi.",
+      problem: true,
+    };
+  return { title, problem: !/eşleşme|okunamadı/i.test(title) };
+}
+
 export default function CardedScan({ image, onBusy, replace }) {
-  const { act, busy, open, chooseList, session } = useApp();
-  const [region, setRegion] = useState("label"),
-    [stage, setStage] = useState("idle"),
+  const { act, busy, open, chooseList, session, membership, refresh } =
+    useApp();
+  const [stage, setStage] = useState("idle"),
     [message, setMessage] = useState(""),
     [matches, setMatches] = useState([]),
-    [consent, setConsent] = useState(true),
+    [consent, setConsent] = useState(startingConsent),
     [usedGemini, setUsedGemini] = useState(false),
     [source, setSource] = useState("ocr"),
     [aiState, setAiState] = useState(null),
     [manual, setManual] = useState(false),
     [query, setQuery] = useState(""),
+    // What the scans read, offered as a start when the member reports a missing car.
+    [readCode, setReadCode] = useState(""),
+    [seen, setSeen] = useState(null),
+    // The device has read this photo, so another try may go straight to AI.
+    [scanned, setScanned] = useState(false),
     [selected, setSelected] = useState(null),
     [add, setAdd] = useState(null),
     [share, setShare] = useState(null);
   const lock = useRef(false),
     attempted = useRef(false),
-    current = useRef(null);
+    current = useRef(null),
+    panel = useRef(null);
+  // The outcome appears below the photo, on a phone often out of sight.
+  useEffect(() => {
+    if (stage === "done") panel.current?.scrollIntoView({ block: "nearest" });
+  }, [stage]);
   const working = ["ocr", "catalog", "gemini"].includes(stage);
   useEffect(() => {
     setStage("idle");
@@ -42,10 +89,13 @@ export default function CardedScan({ image, onBusy, replace }) {
     setMatches([]);
     setSource("ocr");
     setAiState(null);
+    setReadCode("");
+    setSeen(null);
+    setScanned(false);
     setUsedGemini(false);
     setManual(false);
     setQuery("");
-    setConsent(true);
+    setConsent(startingConsent());
     attempted.current = false;
     return () => {
       current.current?.abort();
@@ -90,64 +140,24 @@ export default function CardedScan({ image, onBusy, replace }) {
       controller.abort();
     };
   }, [query, manual]);
-  async function lookup(candidates, signal, searched) {
-    // Exact code/name first; then name prefixes, for names OCR cut short
-    // ("'67 CHEVY" for "'67 Chevy C10").
-    const prefixes = candidates.models.filter(
-      (m) => m.toLowerCase().replace(/[^a-z0-9]/g, "").length >= 6,
-    );
-    for (const [field, values, extra] of [
-      ["ocrSku", candidates.codes, ""],
-      ["ocrModel", candidates.models, ""],
-      ["ocrModel", prefixes, "&ocrPrefix=true"],
-    ]) {
-      for (const value of values) {
-        const key = field + "=" + value + extra;
-        if (searched.has(key)) continue;
-        searched.add(key);
-        setStage("catalog");
-        setMessage("Katalog aranıyor…");
-        const result = await request(
-          "/catalog?" +
-            field +
-            "=" +
-            encodeURIComponent(value) +
-            extra +
-            "&pageSize=5",
-          undefined,
-          undefined,
-          signal,
-        );
-        if (result.items.length) return result.items.slice(0, 5);
-      }
-    }
-    // Last step: a partly read line around one confident word.
-    // Longer lines carry more of the name, so they go first.
-    const lines = [...(candidates.lines || [])].sort(
-      (a, b) => b.text.length - a.text.length,
-    );
-    for (const line of lines) {
-      const key = "ocrFuzzy=" + line.text;
-      if (searched.has(key)) continue;
-      searched.add(key);
+  // Runs the prepared searches in order until one finds something.
+  async function lookup(steps, signal, searched, diagnostic) {
+    for (const { mode, params } of steps) {
+      const path = "/catalog?" + new URLSearchParams(params) + "&pageSize=5";
+      if (searched.has(path)) continue;
+      searched.add(path);
       setStage("catalog");
       setMessage("Katalog aranıyor…");
-      const result = await request(
-        "/catalog?ocrFuzzy=" +
-          encodeURIComponent(line.text) +
-          "&ocrAnchor=" +
-          encodeURIComponent(line.anchor) +
-          "&pageSize=5",
-        undefined,
-        undefined,
-        signal,
-      );
+      const result = await diagnostic.query(mode, path, signal);
       if (result.items.length) return result.items.slice(0, 5);
     }
     return [];
   }
   async function gemini(signal) {
-    if (!consent || attempted.current) return;
+    if (attempted.current) return;
+    // Comes before the permission: without scans left, giving it would change nothing.
+    if (!canUseAi(membership)) return setAiState({ status: "pro" });
+    if (!consent) return;
     // Set before the request; failures and empty results must never trigger a retry.
     attempted.current = true;
     setUsedGemini(true);
@@ -158,7 +168,7 @@ export default function CardedScan({ image, onBusy, replace }) {
     try {
       const data = await request(
         "/recognitions",
-        { scanType: "Carded", images: [image], aiConsent: true },
+        { scanType: "Carded", images: [image], aiConsent: true, useHotPoint: paysWithPoint(membership) },
         undefined,
         signal,
       );
@@ -166,6 +176,7 @@ export default function CardedScan({ image, onBusy, replace }) {
       if (typeof data.result.ai?.isMock !== "boolean")
         throw new Error("Geçersiz analiz yanıtı.");
       const mock = data.result.ai.isMock;
+      if (!mock) setSeen(data.result.ai.features);
       setAiState({
         status: mock ? "mock" : "complete",
         cached: data.cached === true,
@@ -190,14 +201,21 @@ export default function CardedScan({ image, onBusy, replace }) {
       );
     } catch (error) {
       if (!signal.aborted) {
-        setAiState({ status: error.status === 429 ? "quota" : "failed" });
+        const locked = error.code === "pro_required";
+        setAiState({
+          status: locked ? "pro" : error.status === 429 ? "quota" : "failed",
+        });
         setMessage(
-          error.status === 429
-            ? "AI kullanım sınırı doldu."
-            : "AI taraması tamamlanamadı.",
+          locked
+            ? "Yapay zekâ tarama hakkın doldu."
+            : error.status === 429
+              ? "AI kullanım sınırı doldu."
+              : "AI taraması tamamlanamadı.",
         );
       }
     }
+    // The number of scans left has changed.
+    if (!signal.aborted) refresh();
   }
   async function run(onlyGemini = false) {
     if (lock.current || (onlyGemini && (!consent || attempted.current))) return;
@@ -205,6 +223,9 @@ export default function CardedScan({ image, onBusy, replace }) {
     onBusy(true);
     const controller = new AbortController();
     current.current = controller;
+    const diagnostic = onlyGemini ? null : startOcrDiagnostic("label");
+    let diagnosticOutcome = "ocr_error",
+      timedOut = false;
     let reader, timer, ocr;
     let hasText = false,
       ocrFailed = false,
@@ -221,27 +242,44 @@ export default function CardedScan({ image, onBusy, replace }) {
           once: true,
         });
         const work = async () => {
-          const { createCardReader } = await import("../ocr/carded");
+          const [{ createCardReader }, { catalogSteps, lastSteps }] =
+            await Promise.all([
+              import("../ocr/carded"),
+              import("../ocr/cardText"),
+            ]);
           reader = await createCardReader(ocr.signal, (value) => {
             if (!ocr.signal.aborted) setMessage(value);
           });
           const searched = new Set();
-          for (const full of region === "full" ? [true] : [false, true]) {
-            if (ocr.signal.aborted) return [];
-            setStage("ocr");
-            setMessage(full ? "Yazı okunuyor…" : "Yazı okunuyor…");
-            const text = await reader.read(image, full);
-            hasText ||= text.codes.length > 0 || text.models.length > 0;
-            let found;
+          const passes = [];
+          const search = async (steps) => {
             try {
-              found = await lookup(text, ocr.signal, searched);
+              return await lookup(steps, ocr.signal, searched, diagnostic);
             } catch (error) {
               if (!ocr.signal.aborted) catalogFailed = true;
               throw error;
             }
+          };
+          for (const pass of ["label", "full", "deep"]) {
+            if (ocr.signal.aborted) return [];
+            setStage("ocr");
+            setMessage("Yazı okunuyor…");
+            const text =
+              pass === "deep"
+                ? await reader.deep(image)
+                : await reader.read(image, pass === "full");
+            diagnostic.read(text);
+            if (text.codes[0]) setReadCode((old) => old || text.codes[0]);
+            hasText ||=
+              text.codes.length > 0 ||
+              text.models.length > 0 ||
+              (text.lines?.length || 0) > 0 ||
+              (text.loose || []).some((l) => l.score >= 60);
+            passes.push(text);
+            const found = await search(catalogSteps(text));
             if (found.length) return found;
           }
-          return [];
+          return search(lastSteps(passes));
         };
         let found = [];
         try {
@@ -249,6 +287,7 @@ export default function CardedScan({ image, onBusy, replace }) {
             work(),
             new Promise((_, reject) => {
               timer = setTimeout(() => {
+                timedOut = true;
                 ocr.abort();
                 reject(new Error("OCR zaman aşımı"));
               }, 60000);
@@ -262,6 +301,19 @@ export default function CardedScan({ image, onBusy, replace }) {
           reader?.close();
         }
         if (controller.signal.aborted) return;
+        setScanned(!catalogFailed);
+        diagnosticOutcome = found.length
+          ? "matched"
+          : timedOut
+            ? "timeout"
+            : catalogFailed
+              ? "catalog_error"
+              : ocrFailed
+                ? "ocr_error"
+                : hasText
+                  ? "nomatch"
+                  : "notext";
+        diagnostic.finish(diagnosticOutcome);
         if (found.length) {
           setMatches(found);
           setMessage("Doğru aracı seç.");
@@ -281,6 +333,9 @@ export default function CardedScan({ image, onBusy, replace }) {
       }
       if (!catalogFailed) await gemini(controller.signal);
     } finally {
+      diagnostic?.finish(
+        controller.signal.aborted ? "cancelled" : diagnosticOutcome,
+      );
       clearTimeout(timer);
       reader?.close();
       if (!controller.signal.aborted) {
@@ -300,13 +355,15 @@ export default function CardedScan({ image, onBusy, replace }) {
       title:
         aiState.status === "mock"
           ? "AI yapılmadı · Demo sonucu"
-          : aiState.status === "quota"
-            ? "AI taraması · Kullanım sınırı"
-            : aiState.status === "failed"
-              ? "AI taraması · Tamamlanamadı"
-              : aiState.cached
-                ? "AI taraması · Önceki sonuç"
-                : "AI taraması · Tamamlandı",
+          : aiState.status === "pro"
+            ? "AI taraması · Hakkın doldu"
+            : aiState.status === "quota"
+              ? "AI taraması · Kullanım sınırı"
+              : aiState.status === "failed"
+                ? "AI taraması · Tamamlanamadı"
+                : aiState.cached
+                  ? "AI taraması · Önceki sonuç"
+                  : "AI taraması · Tamamlandı",
     };
   else if (stage === "catalog")
     method = { method: "catalog", title: "Katalog aranıyor" };
@@ -318,21 +375,38 @@ export default function CardedScan({ image, onBusy, replace }) {
         : "Görsel tarama · Sonuç yok",
     };
   const hasResults = matches.length > 0;
+  const finished = stage === "done" || manual;
   const startManual = () => {
     setManual(true);
     setMatches([]);
     setSource("manual");
     setMessage("Model adı veya ürün kodunu yaz.");
   };
-  const resetSearch = () => {
+  // Reading the same photo again finds the same, so with permission AI takes the second look.
+  const aiNext = scanned && consent && !usedGemini && canUseAi(membership);
+  const again = () => {
     setManual(false);
     setMatches([]);
-    setStage("idle");
-    setSource("ocr");
-    setMessage("");
+    run(aiNext);
   };
+  const outcome = noMatch({ message, aiState, seen });
+  const identified = !hasResults && !manual && outcome.title === IDENTIFIED;
+  const report = (look) => (
+    <MissingVehicle
+      images={[image]}
+      packaging="Carded"
+      query={manual ? query : ""}
+      code={readCode}
+      ai={seen}
+      look={look}
+    />
+  );
   return (
-    <section className="panel carded-scan" aria-label="Kartonet yazısını oku">
+    <section
+      className="panel carded-scan"
+      aria-label="Kartonet yazısını oku"
+      ref={panel}
+    >
       {hasResults ? (
         <header className="carded-result-heading" aria-live="polite">
           <h2>Aracını seç</h2>
@@ -351,67 +425,47 @@ export default function CardedScan({ image, onBusy, replace }) {
           />
         </header>
       ) : (
-        <ScanMethod {...method} working={working} />
+        // Before the scan there is nothing to report yet.
+        (working || manual) && (
+          <ScanMethod {...method} working={working} />
+        )
       )}
       {!hasResults && (
         <>
-          <details>
-            <summary>Tarama ayarları</summary>
-            <label>
-              Okuma alanı
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                disabled={working}
-              >
-                <option value="label">Otomatik</option>
-                <option value="full">Tam fotoğraf</option>
-              </select>
-            </label>
-          </details>
-          <button
-            className="primary scan-analyze"
-            onClick={() => run()}
-            disabled={working || manual}
-          >
-            <ScanSearch size={20} aria-hidden="true" />
-            Fotoğrafı Analiz Et
-          </button>
-          <p role="status" aria-live="polite">
-            {message}
-          </p>
-          <label className="checkbox consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              disabled={working || usedGemini}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine
-            izin veriyorum.
-          </label>
-          {stage === "done" && !matches.length && !manual && (
-            <>
-              <button
-                disabled={!consent || working || usedGemini}
-                onClick={() => run(true)}
-              >
-                Gemini ile dene
-              </button>
-            </>
+          {stage === "done" && !manual && aiState?.status === "pro" && (
+            <NotRead />
           )}
-          {session.mock && <p className="warning">AI demo modu.</p>}
-          <div className="actions">
-            <button disabled={working} onClick={startManual}>
-              Elle ara
+          {stage === "done" && !manual && aiState?.status !== "pro" && (
+            <ScanOutcome {...outcome} note={method.title}>
+              {identified && report("now")}
+            </ScanOutcome>
+          )}
+          {message && (manual || stage !== "done") && (
+            <p role="status" aria-live="polite">
+              {message}
+            </p>
+          )}
+          {!manual && !usedGemini && (
+            <AiConsent value={consent} onChange={setConsent} disabled={working}>
+              Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz
+              edilmesine izin veriyorum.
+            </AiConsent>
+          )}
+          {!manual && stage !== "done" && (
+            <button
+              className="primary scan-analyze"
+              onClick={() => run()}
+              disabled={working}
+            >
+              <ScanSearch size={26} aria-hidden="true" />
+              {working ? "Analiz sürüyor…" : "Analizi Başlat"}
             </button>
-            <button disabled={working} onClick={() => go("catalog")}>
-              Atla
-            </button>
-            <button disabled={working} onClick={replace}>
-              Fotoğrafı değiştir
-            </button>
-          </div>
+          )}
+          {session.mock && (
+            <p className="warning">
+              Demo modu: Görseller gerçek yapay zekâ ile analiz edilmez.
+            </p>
+          )}
         </>
       )}
       {manual && (
@@ -452,29 +506,60 @@ export default function CardedScan({ image, onBusy, replace }) {
               />
             ))}
           </div>
-          <div className="carded-result-options">
-            <button disabled={working} onClick={startManual}>
-              Hiçbiri · Elle ara
-            </button>
-            <details>
-              <summary>
-                Diğer seçenekler <ChevronDown size={16} aria-hidden="true" />
-              </summary>
-              <div className="actions">
-                <button disabled={working} onClick={resetSearch}>
-                  Yeniden tara
-                </button>
-                <button disabled={working} onClick={replace}>
-                  Fotoğrafı değiştir
-                </button>
-                <button disabled={working} onClick={() => go("catalog")}>
-                  Atla
-                </button>
-              </div>
-            </details>
-          </div>
         </>
       )}
+      {!hasResults && <AiRights />}
+      {!working && (
+        <ScanOptions
+          title={
+            finished
+              ? hasResults
+                ? "Aradığın araç bunlar değil mi?"
+                : "Nasıl devam edelim?"
+              : "Başka bir yol seç"
+          }
+          text={finished && "Sonuç istediğin gibi değilse biriyle devam et."}
+        >
+          {!manual && (
+            <ScanOption
+              icon={Search}
+              title="Elle ara"
+              hint="Model adı veya kodla bul"
+              onClick={startManual}
+            />
+          )}
+          {finished && (
+            <ScanOption
+              icon={RotateCcw}
+              title="Yeniden tara"
+              hint={
+                aiNext
+                  ? paysWithPoint(membership)
+                    ? "Bu kez yapay zekâ incelesin (1 Hot Point)"
+                    : "Bu kez yapay zekâ incelesin"
+                  : "Aynı fotoğrafı bir kez daha oku"
+              }
+              onClick={again}
+            />
+          )}
+          <ScanOption
+            icon={ImagePlus}
+            title="Fotoğrafı değiştir"
+            hint="Daha net bir fotoğraf seç"
+            onClick={replace}
+          />
+          {stage === "done" && !identified && (!manual || query.trim() || seen) && (
+            report("tile")
+          )}
+          <ScanOption
+            icon={SkipForward}
+            title="Atla"
+            hint="Taramayı bırak, kataloğa git"
+            onClick={() => go("catalog")}
+          />
+        </ScanOptions>
+      )}
+      {matches.length > 0 && !manual && <AdSlot placement="scan" />}
       {selected && (
         <Modal title="Seçtiğin araç" close={() => setSelected(null)}>
           <h3>{selected.catalog.title}</h3>
@@ -536,10 +621,7 @@ export default function CardedScan({ image, onBusy, replace }) {
           title="Seçtiğim Çeşidi Koleksiyona Ekle"
           close={() => setAdd(null)}
         >
-          <p>
-            {add.catalog.title} · {add.catalog.body_color} ·{" "}
-            {add.catalog.wheel_types}
-          </p>
+          <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
           <InstanceForm
             busy={busy}
             submit={async (instance) => {

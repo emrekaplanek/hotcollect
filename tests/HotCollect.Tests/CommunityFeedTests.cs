@@ -21,7 +21,7 @@ public class CommunityFeedTests
     }
     [PostgresFact] public async Task DiscoveryIncludesOnlyExplicitPublicGaragesAndListsOfActivePublicProfiles()
     {
-        using var f=new MvpFactory();using var owner=f.Client();using var guest=f.CreateClient();var term="Discover"+Guid.NewGuid().ToString("N");
+        using var f=new MvpFactory();using var owner=f.Client();using var guest=f.CreateClient();var term="Discover"+Unique.Word();
         var profile=await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/mine");
         var space=(Guid)(await (await owner.PostAsJsonAsync("/api/v1/community/spaces",new SpaceInput(term))).Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         var list=(Guid)(await (await owner.PostAsJsonAsync("/api/v1/lists",new ListInput(term))).Content.ReadFromJsonAsync<JsonObject>())!["id"]!;

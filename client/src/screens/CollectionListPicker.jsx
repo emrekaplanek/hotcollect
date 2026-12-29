@@ -56,7 +56,7 @@ export default function CollectionListPicker({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Model, marka veya ürün kodu"
+          placeholder="Model adı veya ürün kodu"
         />
       </label>
       <Resource state={state}>

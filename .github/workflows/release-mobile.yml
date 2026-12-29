@@ -1,0 +1,76 @@
+name: Mobil sürüm
+# Independent of web and backend. Builds signed apps on EAS and never sends them to a store.
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, android, ios]
+        default: all
+      profile:
+        description: preview iç dağıtım, production mağaza paketi
+        type: choice
+        options: [preview, production]
+        default: preview
+permissions:
+  contents: read
+concurrency:
+  group: release-mobile
+jobs:
+  version:
+    name: Sürüm denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/test-release-check.py
+      - env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 scripts/release-check.py mobile ${TAG:+"$TAG"} | tee -a "$GITHUB_STEP_SUMMARY"
+  checks:
+    needs: version
+    uses: ./.github/workflows/mobile.yml
+    with:
+      native: false
+  build:
+    name: İmzalı derleme (EAS)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: mobile-release
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      HOTCOLLECT_IOS_BUNDLE: ${{ vars.HOTCOLLECT_IOS_BUNDLE }}
+      HOTCOLLECT_ANDROID_PACKAGE: ${{ vars.HOTCOLLECT_ANDROID_PACKAGE }}
+      PLATFORM: ${{ inputs.platform || 'all' }}
+      PROFILE: ${{ inputs.profile || 'production' }}
+    steps:
+      - name: Gerekli erişimler
+        working-directory: .
+        run: |
+          missing=()
+          for name in EXPO_TOKEN EAS_PROJECT_ID EXPO_PUBLIC_API_URL HOTCOLLECT_IOS_BUNDLE HOTCOLLECT_ANDROID_PACKAGE; do [ -n "${!name}" ] || missing+=("$name"); done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::İmzalı derleme yapılmadı. mobile-release ortamında eksik: ${missing[*]} (docs/RELEASES.md)"; exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      # Signing keys stay in EAS; they are neither in the repository nor in GitHub.
+      - run: npx --yes eas-cli@latest build --non-interactive --platform "$PLATFORM" --profile "$PROFILE"

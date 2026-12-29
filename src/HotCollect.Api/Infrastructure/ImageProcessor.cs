@@ -28,7 +28,7 @@ public static class ImageProcessor
         if (!signature) throw new AppError(400, "Dosya içeriği ve formatı uyuşmuyor.");
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data) ?? throw new AppError(400, "Görsel dosyası bozuk.");
-        if (codec.FrameCount>1) throw new AppError(400,"Animasyonlu görseller desteklenmiyor; tek kare fotoğraf seçin.");
+        if (codec.FrameCount>1) throw new AppError(400,"Animasyonlu görseller desteklenmiyor; tek kare fotoğraf seç.");
         var w = codec.Info.Width; var h = codec.Info.Height;
         if ((long)w*h > 20_000_000 || w < 160 || h < 160) throw new AppError(400, "Görsel en az 160×160 ve en fazla 20 megapiksel olmalı.");
         using var bitmap = new SKBitmap(new SKImageInfo(w,h,SKColorType.Rgba8888,SKAlphaType.Premul));

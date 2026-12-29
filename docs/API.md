@@ -1,6 +1,6 @@
 # API sözleşmesi
 
-Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit,502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
+Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. UserId body/query'den alınmaz. Yazmalarda `Content-Type: application/json`, `X-HotCollect: 1` ve aynı Origin gerekir. Hatalar `{error,traceId}`; 400 validation,401 oturumsuz,403 rol/CSRF,404 sahiplik/kayıt,409 duplicate/concurrency,429 limit (`Retry-After` ile),502 provider geçersizliği,503 config,504 provider timeout. Özel yanıtlar no-store'dur.
 
 ## Oturum ve katalog
 
@@ -9,8 +9,16 @@ Yeni endpoint prefix'i `/api/v1`. `/session` dışında cookie oturumu gerekir. 
 | GET | `/health` (prefix yok) | DB bağlantı kontrolü; anahtar dizini startup'ta doğrulanır |
 | GET | `/session` | Oturum/rol/mock/dev-login göstergeleri; googleEnabled bayrağı, google yalnız iki OAuth değeri de hazırsa true; secret içermez |
 | POST | `/development-login/{collector,second,admin,owner}` | Yalnız Development ve etkin profil seçimi ile izin verilen doğrulanmış Google yöneticisi. owner asıl oturuma döner. |
-| POST | `/logout` | Cookie kapat |
-| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize1–60 |
+| POST | `/logout` | Web veya Bearer oturumunu sunucudan sil |
+| GET | `/sessions` | Kendi açık oturumları: `[{id,kind:"web"/"mobile",device,created_at,last_used_at,current}]`. `device` boş olabilir |
+| DELETE | `/sessions/{id}` | Kendi oturumunu uzaktan kapat; yoksa 404 |
+| POST | `/sessions/revoke-others` | Bu oturum dışındaki tüm web ve mobil oturumları kapat → `{ended}` |
+| GET | `/photo-storage` | `{used,limit}` bayt. Alan dolunca fotoğraf yüklemeleri 409 alır |
+| GET | `/auth/mobile` (prefix yok) | Mobil giriş. `state` (16–128 karakter) ve `code_challenge` (S256, 43 karakter) zorunlu. Google hesap seçicisi, sonra `Mobile:CallbackUri` adresine `code`+`state` veya `error=google`+`state` |
+| POST | `/account/delete` | `{confirmation:"HESABIMI SİL"}` → 204. Kendi hesabını kalıcı siler ve bütün oturumlarını kapatır. Kısıtlı hesap da çağırabilir. Kurucu 403 |
+| POST | `/auth/mobile/apple` (prefix yok) | iOS. `{code,nonce,name}` → `{token}`. Kodu backend Apple ile değiştirir. Kapalıysa 503. `/session` yanıtındaki `apple` alanı açık olduğunu bildirir |
+| POST | `/auth/mobile/token` | `{code,verifier}` → `{token}`. Kod 2 dakika geçerli ve tek kullanımlık. Sonraki isteklerde `Authorization: Bearer` |
+| GET | `/catalog` | q,brand,model,year,series,color,type,rarity,owned=yes/no,wishlist=true,sort=name/year/brand,page,pageSize 1–60 |
 | GET | `/catalog/facets` | Kaynaktaki filtre etiketleri |
 | GET | `/catalog/{variantId}` | JSONB görünümü+source/ownership/fotoğraf katkı durumu |
 
@@ -42,8 +50,9 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true}`;1–4görsel,4MB/adet,14MB toplam JSON |
+| POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true,useHotPoint?:bool}`;1–4görsel,4MB/adet,14MB toplam JSON |
 | POST | `/verifications` | `{analysisId,description}`; tamamlanmış sahibi olunan analiz gerekir |
+| GET | `/recognitions?page=1` | Saklanan kendi taramaları `{items,total,page,pageSize}`; fotoğraf içermez. `expires_at` null ise açık talep bekliyor. Silme ucu yoktur |
 | GET | `/recognitions/{id}` | Kendi analizi; admin yalnız talebe bağlı analizleri açabilir |
 | POST | `/verifications/{id}/supplements` | `{analysisId,description,version}`; ek analiz/açıklama aynı talepte tutulur |
 | GET | `/verifications?page=1` | Kendi talepleri,24'lü |
@@ -52,6 +61,36 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 | PUT | `/notifications/{id}/read` | Sahiplik denetimli okundu |
 
 Recognition cevabı `{id,result:{ai:{features,isMock,model,tokens},matches:[{variantId,catalog,score,reasons,photoId}],catalogVerified:false,requiresUserConfirmation:true},cached}`. Maksimum5 ilgili matcher adayı. Gemini'nin candidateSuggestions değerleri ayrı features içindedir. Kullanıcı/fotoğraf/type hash bazında dedup. Mock hiçbir aday uydurmaz. Match puanı olasılık değildir.
+
+## Eksik araç bildirimi
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| POST | `/missing-vehicles` | `{packaging,sku,modelName,note,images[1–3],reviewConsent:true,shareConsent:true}`; iki izin de zorunlu. Saatte 5, açık 10 bildirim. Gemini çağrılmaz |
+| GET | `/admin/catalog/missing-vehicles?status=Open&page=1` | `CatalogManage`; liste |
+| GET | `/admin/catalog/missing-vehicles/{id}` | Bildirim, fotoğraf kimlikleri ve varsa Gemini önerisi |
+| GET, POST, DELETE | `/admin/catalog/missing-vehicles/{id}/photos[/{photo}]` | Fotoğrafı gösterir, yönetici ek fotoğraf ekler veya kendi eklediğini siler; toplam 8 |
+| POST | `/admin/catalog/missing-vehicles/{id}/evaluate` | Fotoğrafları Gemini'ye gönderen **tek** uç; yalnız yönetici düğmesiyle çalışır. Günlük sınır `Gemini:DailyAdminLimit` (50) |
+| PUT | `/admin/catalog/missing-vehicles/{id}/review` | `decision`: Approved (yeni çeşit), Matched (var olan araç) veya Rejected. Bildirimin fotoğrafları karardan sonra silinir; seçilenler önce kataloğa kopyalanır |
+
+## Üyelik, ödeme ve reklam
+
+Kurallar: [MEMBERSHIP](MEMBERSHIP.md). `POST /recognitions` hakkı biten Standart üyede 402 ve `{error, code:"pro_required"}` döner. `/session` ek olarak `plan`, `ads` (Pro'da ve kapalıyken `null`) ve `aiTrial` verir. Ücretsiz hak bitince `useHotPoint:true` gönderilirse 1 Hot Point harcanır; gönderilmezse veya puan yoksa 402 sürer. `/membership` bakiyeyi `hotPoints` ile verir.
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/pricing` | Oturumsuz. `amount`, `listAmount`, `currency`, `percent`, `showOldPrice`, `termsUrl`, `privacyUrl` |
+| GET | `/membership` | `plan`, `staff`, `subscription`, `aiLimit`, `aiUsed`, `aiLeft` (Pro'da `null`), `price`, `accountToken`, `stores {web, ios, android}` |
+| PUT | `/membership/renewal` | `{autoRenew}`; yalnız web aboneliği |
+| POST | `/membership/checkout` | Fatura bilgileri ve `acceptTerms`; ödeme sayfasının adresini döner. Bilgiler saklanmaz |
+| POST | `/membership/store` | `{store:"apple"|"google", token}`; satın alma mağazayla doğrulanır, güncel üyelik döner |
+| POST | `/ads/events` | `{platform, placement, kind:"impression"|"click"}`; yalnız günlük toplam tutulur |
+| GET | `/access/summary` | Üye özeti (`UsersRead`) |
+| GET | `/access/users?plan=Pro|Standard` | Plan süzgeci; satırlarda plan, AI kullanımı, kullanılan gün, araç ve liste sayıları |
+| PUT | `/access/users/{id}/plan` | `{plan, reason, version, until}` (`PlansManage`) |
+| GET/PUT | `/admin/ads`, `/admin/pricing`, `/admin/payments` | `{value, version}`; gizli anahtarlar geri dönmez. Eski `version` 409 alır |
+
+API dışındaki yollar: `GET /odeme/{id}` (iyzico formu), `POST /webhooks/iyzico|apple|google`, `GET /ads.txt`, `GET /app-ads.txt`.
 
 ## Fotoğraflar
 
@@ -62,7 +101,7 @@ Recognition cevabı `{id,result:{ai:{features,isMock,model,tokens},matches:[{var
 | GET | `/photos/{id}` | JPEG; yalnız sahibi/admin veya aktif onaylı katalog |
 | DELETE | `/photos/{id}` | Sahibi siler / izni geri çeker; bytes silinir |
 | POST | `/photos/{id}/reports` | `{reason,notes}`; reason: Inappropriate,PersonalData,WrongVehicle,LowQuality,Copyright,Other |
-| GET | `/hot-points` | Yalnız oturum sahibinin `{total}` Hot Point toplamı |
+| GET | `/hot-points` | Yalnız oturum sahibinin kullanılabilir `{total}` puanı (kazanılan − harcanan) |
 | GET | `/my-photos` | Son100 fotoğrafın durumu; bytes içermez |
 
 MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar metadata'sız JPEG'e çevrilir. Mock/unknown/servis hatası yayımlama yapmaz. Varyant başına tek aktif veya processing katalog katkısı DB partial unique index ile korunur.
@@ -96,7 +135,13 @@ GET /api/v1/local-images/gallery/{id} oturum gerektirir. Tek araç çeşidine ai
 
 ### Kartonet OCR katalog sorgusu
 
-Mevcut yetkili `GET /api/v1/catalog` isteğinde isteğe bağlı `ocrSku=CFH97` veya `ocrModel=...` kullanılır. Tam ad eşleşmezse istemci `ocrModel=...&ocrPrefix=true` ile ikinci adımda normalleştirilmiş başlığın ön ekini arar (en az 6 karakter; kısa başlık ve yeni yıl önce, en çok 5 aday, kullanıcı onayı gerekir). Son adım `ocrFuzzy=<kısmen okunan satır>&ocrAnchor=<emin okunan 4+ harfli kelime>`: başlığında anchor geçen kayıtlar, benzer karakterlerin (6/8, 0/o, 1/l…) yarım maliyet sayıldığı düzenleme mesafesine göre sıralanır; eşiği aşanlar elenir, en çok 5 aday döner. Fotoğraf veya tam OCR çıktısı kabul edilmez/gönderilmez. `ocrSku` üç harf + iki rakam biçiminde tam kodu eşleştirir ve modele önceliklidir. `ocrModel` normalleştirilmiş tam başlığı arar; genel Hot Wheels/seri/telif/sayı girdileri reddedilir. OCR sorguları ilk sayfada en fazla beş çeşidi, kalıcı kimlikleri ayrı olarak döndürür. Gemini çağrısı, analiz kaydı veya koleksiyon kaydı oluşturmaz. Elle arama mevcut `q` parametresini kullanmayı sürdürür. Veritabanı şeması değişmez.
+Mevcut yetkili `GET /api/v1/catalog` isteğinde isteğe bağlı `ocrSku=CFH97` veya `ocrModel=...` kullanılır. Tam ad eşleşmezse istemci `ocrModel=...&ocrPrefix=true` ile ikinci adımda normalleştirilmiş başlığın ön ekini arar (en az 6 karakter; kısa başlık ve yeni yıl önce, en çok 5 aday, kullanıcı onayı gerekir). Son adım `ocrFuzzy=<kısmen okunan satır>&ocrAnchor=<emin okunan 4+ harfli kelime>`: başlığında anchor geçen kayıtlar, benzer karakterlerin (6/8, 0/o, 1/l…) yarım maliyet sayıldığı düzenleme mesafesine göre sıralanır; eşiği aşanlar elenir, en çok 5 aday döner. Fotoğraf veya tam OCR çıktısı kabul edilmez/gönderilmez. `ocrSku` üç harf + iki rakam biçiminde tam kodu eşleştirir ve modele önceliklidir. `ocrModel` normalleştirilmiş tam başlığı arar; genel Hot Wheels/telif/sayı girdileri ve yalnız seri olan satırlar ("SILVER SERIES") reddedilir, "HW ARMORED TRUCK" veya "... BLACK SERIES" kabul edilir. OCR sorguları ilk sayfada en fazla beş çeşidi, kalıcı kimlikleri ayrı olarak döndürür. Gemini çağrısı, analiz kaydı veya koleksiyon kaydı oluşturmaz. Elle arama mevcut `q` parametresini kullanmayı sürdürür. Veritabanı şeması değişmez.
+
+OCR aramalarında başlıktaki aksanlar yok sayılır (`COUPE` = `Coupé`) ve sonuçlar yeniden eskiye sıralanır. `ocrModel` tam eşleşmesi 1–4 sonuç verirse ve ad en az 6 karakterse liste aynı adla başlayan daha uzun adlarla beşe tamamlanır. `ocrAnchor` 3–30 harftir; 3 harfli olanlarda satır en az 6 karakter olmalıdır. Tek kelimelik satırda benzerlik eşiği daha sıkıdır ("FIAT", "Fiat 500" önermez).
+
+Harfle başlayan `ocrModel`, `ocrPrefix=true` iken başında yıl olan başlığı da bulur ("PAGANI ZONDA CINQUE", "2009 PAGANI ZONDA CINQUE").
+
+`ocrLoose=satır|satır|...` net okunamamış en fazla 24 kısa satırı (her biri en çok 60 karakter, aşarsa 400) tek istekte tam katalog başlıklarıyla karşılaştırır. Anchor gerekmez, bu yüzden adlar neredeyse aynı olmalıdır: 8 karakter ve üzeri başlıkta fark en çok %22'dir. Daha kısa başlıkta fark yalnız benzer karakterlerdir (0/O, 1/L, H/M); ayrıca bir kez okunmuş çift harf ("DEORA I") ve en az iki rakamı doğru okunmuş 7 karakterlik adda tek harf ("BTW 2002") kabul edilir. Başındaki yıl hiç okunmamış başlık da bulunur ("FORD F-150 RAPTOR"). Katalogdaki bir seri adıyla aynı olan satır, aynı adda araç yoksa atlanır: "STREET BEASTS", "Street Beast" önermez. En yakın beş başlığın en yeni varyantları, en çok 5 kayıt döner; neredeyse eşit yakın başlıklar ('14 ve '64 Corvette Stingray) sırayla listelenir. `ocrLoose` bilmeyen eski sunucu parametreyi yok sayıp rastgele araç döndürür, bu yüzden yeni web ve mobil sürümden önce sunucu güncellenmelidir.
 
 ## Fotoğraf katkısı ve Hot Point
 Katkı yüklemek yayına almaz. Kullanıcı araç eşleşmesi ve ekosistemde kullanım iznini ayrı, başlangıçta boş kutularla doğrular. Pending fotoğrafı yalnız sahibi/admin görebilir. Admin uygun içerik, kişisel veri yokluğu, kalite ve doğru varyantı doğrular. Karar, bildirim, audit ve puan tek transaction'dadır. Aynı onayın tekrarı409 verir. Red/geri çekilmiş izin puan kazandırmaz.
@@ -117,7 +162,14 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 
 - `POST /api/v1/lists/{id}/items/bulk`: `{ "variantIds": ["uuid", "uuid"] }`. 1–200 farklı kimlik, hedef listenin ve seçilen koleksiyon kayıtlarının sahipliği kontrol edilir. Tek transaction; mevcut üyelik tekrar eklenmez. Koleksiyondan çıkarmaz.
 - `PUT /api/v1/instances/bulk`: `{ "instances": [{"id":"uuid","version":1}], "condition": "Good", "packaging": null }`. 1–200 farklı fiziksel kopya; null alan korunur. En az bir alan gerekir. Mevcut kondisyon/ambalaj enumları geçerlidir. Sabit sırada satır kilitleri, ownership ve optimistic version kontrolü; herhangi bir kopya bulunamaz/değişmişse tüm işlem rollback (404/409). Diğer kopya alanlarına dokunulmaz.
-- `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
+- `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri ve harcamaları; yapay zekâ taraması `points:-1`, `variant_id:null` döner; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
+
+### Teknik sorun bildirimi
+
+- `POST /problem-reports` body `{message,client?:"web"|"ios"|"android",appVersion?}`. Oturum gerekir. Metin 10–2000 karakterdir. Hesap başına saatte en çok 5 bildirim alınır, fazlası 429 döner. Yanıt `{id,status}`.
+- `GET /admin/problem-reports?status=Open|Resolved&page=1`: Admin rolü ve ModerationReview. `{items,total,page,pageSize}`. Kullanıcının adı döner, kimliği ve e-postası dönmez.
+- `GET /admin/scans?q=&page=1` ve `GET /admin/scans/{id}`: Admin rolü ve ScansRead. `q` ad veya kullanıcı adında arar. Liste fotoğraf içermez; tek tarama fotoğrafları ve sonucu döner ve her çağrı işlem geçmişine `scan.view` yazar. Kimlik ve e-posta dönmez.
+- `PUT /admin/problem-reports/{id}` body `{resolution?}` (en çok 1000 karakter). Bildirimi sonuçlandırır ve kullanıcıya bildirim gönderir. İkinci karar 409 döner. İşlem geçmişine yalnız durum ve yönetici yanıtı yazılır.
 
 ## Topluluk ve kullanıcı yönetimi
 
@@ -173,3 +225,6 @@ Devam güncellemesi: `/access/users` ve `/access/admins` için `from=YYYY-MM-DD`
 `PUT /access/appeals/{id}` artık `{decision:"Approved"|"Rejected",resolution,version,accountVersion}` ister. Eksik karar/sürüm 400, eşzamanlı/eski karar 409. UsersRestrict + hedef admin/kurucu koruması uygulanır. Karar ve hesap güncellemesi access advisory lock + row lock + transaction ile atomiktir. Kabul Active yapar, hesap/topluluk kısıtlarını temizler; admin grant'ini geri açmaz. Ret durumu değiştirmez. Audit ve kullanıcı bildirimi yazılır.
 
 Queue Pending kayıtlar ve eski Resolved/decision=null metin yanıtlarını içerir; DTO status/decision/version/account_version taşır. Own status appeal geçmişinde decision/version vardır. Eski silinmiş hesabın kabulü boş hazır listeler, özel takma profil ve ana garajı idempotent kurar; geçmiş veriyi geri getirmez. Otomatik toplu geri açma/e-posta atama yoktur. Önceki yalnız resolution gövdesiyle sonuçlandırma davranışı artık geçerli değildir.
+
+## Kartonet OCR teşhisi
+`POST /api/v1/ocr-diagnostics`: oturumlu istemcinin sınırlı sayısal teşhis özeti; başarılı alım 204. Alanlar `id`, `platform`, `region`, `kind` (`Carded` veya `Loose`, isteğe bağlı), `outcome`, `durationMs`, `passes`, `codes`, `models`, `lines`, `searches:[{mode,status,count}]` (`mode`: sku, model, prefix, fuzzy, loose). Beklenmeyen alanlar reddedilir; fotoğraf veya OCR/sorgu metni kabul edilmez. Ayrı limit 20/dakika; Gemini çağrısı/kotası yoktur. İstemci bildirimi ve kalıcı günlük dosyaların sınırları: [OCR_DIAGNOSTICS](OCR_DIAGNOSTICS.md).

@@ -36,12 +36,15 @@ async function setup(
     cached = false,
     recognitionGate = null,
     exactModel = null,
+    allowFuzzyPhoto = false,
+    aiFeatures = {},
     contributionReserved = false,
     archivePhoto = false,
     labelFallbackText = null,
   } = {},
 ) {
   const observed = {
+    diagnostics: [],
     analyses: [],
     lookups: [],
     writes: [],
@@ -75,6 +78,10 @@ async function setup(
     }
     if (!url.pathname.startsWith("/api/v1/")) return route.continue();
     const path = url.pathname;
+    if (path === "/api/v1/ocr-diagnostics") {
+      observed.diagnostics.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
     if (path.endsWith("/session"))
       return route.fulfill({
         json: { authenticated: true, name: "OCR test", mock: false },
@@ -101,7 +108,7 @@ async function setup(
               result: {
                 ai: {
                   isMock: mockResult,
-                  features: { suggestedAngles: ["Base"] },
+                  features: { suggestedAngles: ["Base"], ...aiFeatures },
                 },
                 matches: mockResult
                   ? variants.map((v) => ({
@@ -118,9 +125,19 @@ async function setup(
           });
     }
     if (path.endsWith("/catalog")) {
+      const normalized = (v) =>
+        (v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const photoMatch =
+        allowFuzzyPhoto &&
+        exactModel &&
+        url.searchParams.has("ocrFuzzy") &&
+        normalized(url.searchParams.get("ocrFuzzy")).includes(
+          normalized(exactModel).replace(/^\d{2}/, ""),
+        );
       observed.lookups.push(Object.fromEntries(url.searchParams));
       const found =
         url.searchParams.has("q") ||
+        photoMatch ||
         (ocrMatch &&
           (exactModel
             ? (url.searchParams.get("ocrModel") || "")
@@ -138,6 +155,10 @@ async function setup(
           pageSize: 5,
         },
       });
+    }
+    if (path.endsWith("/missing-vehicles")) {
+      observed.missing = route.request().postDataJSON();
+      return route.fulfill({ json: { id: "report", status: "Open" } });
     }
     if (route.request().method() !== "GET" && !path.includes("/local-images/"))
       observed.writes.push(path);
@@ -187,7 +208,7 @@ async function setup(
   return { observed, upload, firstPhoto };
 }
 const start = (page) =>
-  page.getByRole("button", { name: "Fotoğrafı Analiz Et" }).click();
+  page.getByRole("button", { name: "Analizi Başlat" }).click();
 test("OCR keeps same-SKU variants separate, caps five and never uploads the photo", async ({
   page,
 }) => {
@@ -212,6 +233,14 @@ test("OCR keeps same-SKU variants separate, caps five and never uploads the phot
   expect(observed.lookups[0]).toEqual({ ocrSku: "CFH97", pageSize: "5" });
   expect(observed.analyses).toHaveLength(0);
   expect(observed.writes).toHaveLength(0);
+  await expect.poll(() => observed.diagnostics.length).toBe(1);
+  expect(observed.diagnostics[0].outcome).toBe("matched");
+  expect(observed.diagnostics[0].searches[0]).toEqual({
+    mode: "sku",
+    status: 200,
+    count: 5,
+  });
+  expect(JSON.stringify(observed.diagnostics)).not.toContain("CFH97");
   expect(observed.external).toHaveLength(0);
 });
 test("carded camera capture uses one clean photo and follows the same local OCR path", async ({
@@ -261,8 +290,6 @@ test("model-only OCR sends a normalized-model lookup and ignores branding and se
     nameOnly: true,
   });
   await upload();
-  await page.locator("summary").filter({ hasText: "Tarama ayarları" }).click();
-  await page.getByLabel("Okuma alanı").selectOption("full");
   await start(page);
   await expect(page.locator(".vehicle-card")).toHaveCount(5);
   expect(observed.lookups).toEqual([
@@ -275,21 +302,27 @@ test("unreadable card uses exactly the same photo once with consent, including a
 }) => {
   const { observed, upload, firstPhoto } = await setup(page, { text: [] });
   await upload();
+  const shot = async (name) => {
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png`,
+      });
+  };
+  await shot("scan-idle");
   await page.getByRole("checkbox").check();
   await start(page);
-  await expect(page.getByText("Eşleşme bulunamadı.")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Gemini ile dene", exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Eşleşme bulunamadı" })).toBeVisible();
+  await shot("scan-done");
   expect(observed.analyses).toEqual([
     {
       scanType: "Carded",
       images: [{ mimeType: "image/png", data: firstPhoto }],
       aiConsent: true,
+      useHotPoint: false,
     },
   ]);
-  await start(page);
-  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toBeEnabled();
+  await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
+  await expect(page.getByText("Bu fotoğrafta AI zaten denendi")).toBeVisible();
   expect(observed.analyses).toHaveLength(1);
   expect(observed.writes).toHaveLength(0);
 });
@@ -306,16 +339,15 @@ test("no consent means no upload; explicit Gemini choice reuses the photo", asyn
   await page.getByRole("checkbox").uncheck();
   await start(page);
   await expect(
-    page.getByRole("button", { name: "Gemini ile dene", exact: true }),
-  ).toBeDisabled();
+    page.getByRole("heading", { name: "Eşleşme bulunamadı" }),
+  ).toBeInViewport();
   expect(observed.analyses).toHaveLength(0);
+  // With the permission given later, trying again goes straight to AI.
   await page.getByRole("checkbox").check();
-  await page
-    .getByRole("button", { name: "Gemini ile dene", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Gemini ile dene", exact: true }),
-  ).toBeDisabled();
+  await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
+  await expect(page.locator(".scan-outcome")).toContainText(
+    "AI taraması · Tamamlandı",
+  );
   expect(observed.analyses).toHaveLength(1);
   expect(observed.analyses[0].images[0].data).toBe(firstPhoto);
 });
@@ -330,8 +362,8 @@ for (const provider of [429, 502, 504])
     await expect(
       page.getByText(
         provider === 429
-          ? "AI kullanım sınırı doldu."
-          : "AI taraması tamamlanamadı.",
+          ? "AI kullanım sınırı doldu"
+          : "AI taraması tamamlanamadı",
       ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Elle ara", exact: true }).click();
@@ -341,24 +373,20 @@ for (const provider of [429, 502, 504])
     await expect(page.locator(".vehicle-card")).toHaveCount(5);
     expect(observed.analyses).toHaveLength(1);
     expect(observed.writes).toHaveLength(0);
-    await page.getByText("Diğer seçenekler", { exact: true }).click();
     await page.getByRole("button", { name: "Atla", exact: true }).click();
     await expect(page).toHaveURL(/#catalog$/);
   });
-test("loose scan keeps the original Gemini flow and Base follow-up without OCR", async ({
+test("loose scan without readable text goes on to Gemini and the Base follow-up", async ({
   page,
 }) => {
-  const { observed, upload } = await setup(page);
+  const { observed, upload } = await setup(page, { text: [] });
   await upload("Loose");
-  await expect(page.getByRole("button", { name: "Fotoğrafı Analiz Et" })).toHaveCount(
-    0,
-  );
   // Gemini consent comes pre-ticked, so the analyse button is ready straight away.
   await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(
-    page.getByRole("button", { name: "Fotoğrafları Analiz Et" }),
+    page.getByRole("button", { name: "Analizi Başlat" }),
   ).toBeEnabled();
-  await page.getByRole("button", { name: "Fotoğrafları Analiz Et" }).click();
+  await page.getByRole("button", { name: "Analizi Başlat" }).click();
   await expect(
     page.getByRole("button", { name: "Alt yüz", exact: true }),
   ).toBeVisible();
@@ -368,7 +396,6 @@ test("loose scan keeps the original Gemini flow and Base follow-up without OCR",
   ).toBeVisible();
   expect(observed.analyses).toHaveLength(1);
   expect(observed.analyses[0].scanType).toBe("Loose");
-  expect(observed.assets).toHaveLength(0);
 });
 test("real Tesseract runs locally on the scan screen and caches the English model", async ({
   page,
@@ -377,6 +404,8 @@ test("real Tesseract runs locally on the scan screen and caches the English mode
   const { observed, upload } = await setup(page, { realOcr: true });
   await upload();
   expect(observed.assets).toHaveLength(0);
+  // Without the permission a second look is on this device again.
+  await page.getByRole("checkbox").uncheck();
   await start(page);
   await expect(
     page.getByRole("heading", { name: "Aracını seç", exact: true }),
@@ -387,9 +416,7 @@ test("real Tesseract runs locally on the scan screen and caches the English mode
     p.endsWith("eng.traineddata.gz"),
   ).length;
   expect(models).toBe(1);
-  await page.getByText("Diğer seçenekler", { exact: true }).click();
   await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
-  await start(page);
   await expect(
     page.getByRole("heading", { name: "Aracını seç", exact: true }),
   ).toBeVisible({ timeout: 75000 });
@@ -410,9 +437,10 @@ test("method banner shows AI while waiting and labels an empty real result accur
   });
   const { observed, upload } = await setup(page, { text: [], recognitionGate });
   await upload();
+  // Nothing is running yet, so no method is claimed.
   await expect(
     page.getByRole("region", { name: "Tarama yöntemi" }),
-  ).toContainText("Görsel tarama");
+  ).toHaveCount(0);
   await page.getByRole("checkbox").check();
   await start(page);
   const method = page.getByRole("region", { name: "Tarama yöntemi" });
@@ -422,8 +450,10 @@ test("method banner shows AI while waiting and labels an empty real result accur
     path: `../artifacts/scan-method-${test.info().project.name}-ai-wait.png`,
   });
   release();
-  await expect(method).toContainText("AI taraması · Tamamlandı");
-  await expect(page.getByText("Eşleşme bulunamadı.")).toBeVisible();
+  await expect(page.locator(".scan-outcome")).toContainText(
+    "AI taraması · Tamamlandı",
+  );
+  await expect(page.getByRole("heading", { name: "Eşleşme bulunamadı" })).toBeVisible();
   expect(observed.analyses).toHaveLength(1);
 });
 for (const mockResult of [true, false])
@@ -438,18 +468,14 @@ for (const mockResult of [true, false])
     await upload();
     await page.getByRole("checkbox").check();
     await start(page);
-    const method = page.getByRole("region", { name: "Tarama yöntemi" });
-    await expect(method).toContainText(
+    await expect(page.locator(".scan-outcome")).toContainText(
       mockResult ? "AI yapılmadı · Demo sonucu" : "AI taraması · Önceki sonuç",
     );
     await expect(page.locator(".vehicle-card")).toHaveCount(0);
     if (mockResult)
       await expect(
-        page.getByText("Önceki demo sonucu kullanıldı."),
+        page.getByText("Önceki demo sonucu kullanıldı"),
       ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Gemini ile dene", exact: true }),
-    ).toBeDisabled();
     expect(observed.analyses).toHaveLength(1);
     expect(observed.writes).toHaveLength(0);
   });
@@ -468,6 +494,7 @@ test.describe("local private photo diagnosis", () => {
     const { observed } = await setup(page, {
       realOcr: true,
       exactModel: expected,
+      allowFuzzyPhoto: true,
     });
     await page
       .locator(".scan-type")
@@ -486,7 +513,16 @@ test.describe("local private photo diagnosis", () => {
       observed.lookups.some(
         (q) =>
           (q.ocrModel || "").toLowerCase().replace(/[^a-z0-9]/g, "") ===
-          expected.toLowerCase().replace(/[^a-z0-9]/g, ""),
+            expected.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+          (q.ocrFuzzy || "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .includes(
+              expected
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "")
+                .replace(/^\d{2}/, ""),
+            ),
       ),
     ).toBe(true);
     expect(observed.analyses.length).toBe(0);
@@ -570,8 +606,7 @@ test("matched carded scan shows a simple choice and reveals actions only after s
     page.getByRole("heading", { name: "Aracını seç", exact: true }),
   ).toBeVisible();
   for (const name of [
-    "Fotoğrafı Analiz Et",
-    "Elle ara",
+    "Analizi Başlat",
     "Koleksiyonuma Ekle",
     "Listeme Ekle",
   ])
@@ -581,19 +616,24 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await expect(page.getByText("Tarama ayarları", { exact: true })).toHaveCount(
     0,
   );
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByText("Doğru aracı seç.", { exact: true })).toHaveCount(
     0,
   );
-  await expect(
-    page.getByRole("button", { name: "Atla", exact: true }),
-  ).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Fotoğrafı değiştir", exact: true }),
-  ).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Hiçbiri · Elle ara", exact: true }),
-  ).toBeVisible();
+  // Every way to go on is in sight and equally large.
+  const sizes = [];
+  for (const name of [
+    "Elle ara",
+    "Yeniden tara",
+    "Fotoğrafı değiştir",
+    "Koleksiyonda eksik, bildir",
+    "Atla",
+  ]) {
+    const option = page.getByRole("button", { name, exact: true });
+    await expect(option).toBeVisible();
+    const box = await option.boundingBox();
+    sizes.push(Math.round(box.width) + "x" + Math.round(box.height));
+  }
+  expect(new Set(sizes).size).toBe(1);
   await expect(
     page.getByRole("button", { name: "Bu araç", exact: true }),
   ).toHaveCount(5);
@@ -634,13 +674,113 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   expect(observed.analyses).toHaveLength(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByText("Diğer seçenekler", { exact: true }).click();
+  // The device's matches were wrong, so with permission AI takes the second look.
+  await expect(page.getByText("Bu kez yapay zekâ incelesin")).toBeVisible();
   await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
+  await expect.poll(() => observed.analyses.length).toBe(1);
+  await expect(page.locator(".scan-outcome")).toBeVisible();
+});
+test("a car AI names but the catalog lacks is reported with that name, still editable", async ({
+  page,
+}) => {
+  const { observed, upload } = await setup(page, {
+    text: ["JBY69"],
+    ocrMatch: false,
+    aiFeatures: { modelName: "Fiat 500 Topolino", productCode: null },
+  });
+  await upload();
+  await page.getByRole("checkbox").check();
   await expect(
-    page.getByRole("button", { name: "Fotoğrafı Analiz Et", exact: true }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Koleksiyonda eksik, bildir" }),
+  ).toHaveCount(0);
+  await start(page);
+  const outcome = page.locator(".scan-outcome");
+  await expect(outcome).toContainText("ancak koleksiyonda bulunmuyor");
+  await expect(outcome).toContainText("Fiat 500 Topolino");
+  await expect(outcome).toBeInViewport();
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/scan-identified-${test.info().project.name}.png`,
+    });
+  await outcome.getByRole("button", { name: "Hemen bildir" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Araç adı")).toHaveValue("Fiat 500 Topolino");
+  await expect(dialog.getByLabel("Ürün kodu")).toHaveValue("JBY69");
+  await expect(dialog.getByText("Adı yapay zekâ önerdi")).toBeVisible();
+  await dialog.getByLabel("Araç adı").fill("Fiat 500 Topolino (1936)");
+  const send = dialog.getByRole("button", { name: "Bildir", exact: true });
+  await expect(send).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /incelemesine/ }).check();
   await expect(
-    page.getByText("Tarama ayarları", { exact: true }),
-  ).toBeVisible();
+    dialog.getByRole("button", { name: "Bildir", exact: true }),
+  ).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /herkese/ }).check();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await send.click();
+  await expect(dialog).toBeHidden();
+  expect(observed.missing).toMatchObject({
+    packaging: "Carded",
+    modelName: "Fiat 500 Topolino (1936)",
+    sku: "JBY69",
+    reviewConsent: true,
+    shareConsent: true,
+    client: "web",
+  });
+  expect(observed.missing.images).toHaveLength(1);
+  expect(observed.missing.images[0].mimeType).toBe("image/jpeg");
+  await expect(
+    page.getByRole("button", { name: "Bildirimin gönderildi" }),
+  ).toBeDisabled();
+  // Reporting costs no further AI scan.
+  expect(observed.analyses).toHaveLength(1);
+});
+for (const type of ["Carded", "Loose"])
+  test(`${type}: when AI fails the member types the name and reports the car`, async ({
+    page,
+  }) => {
+    const { observed, upload } = await setup(page, { text: [], provider: 502 });
+    await upload(type);
+    await page.getByRole("checkbox").check();
+    await page.locator(".scan-analyze").click();
+    await page
+      .getByRole("button", { name: "Koleksiyonda eksik, bildir" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("Araç adı")).toHaveValue("");
+    await dialog.getByRole("checkbox", { name: /incelemesine/ }).check();
+    await expect(
+      dialog.getByRole("button", { name: "Bildir", exact: true }),
+    ).toBeDisabled();
+    await dialog.getByRole("checkbox", { name: /herkese/ }).check();
+    const send = dialog.getByRole("button", { name: "Bildir", exact: true });
+    await expect(send).toBeDisabled();
+    await dialog.getByLabel("Araç adı").fill("Fiat 500 Topolino");
+    await send.click();
+    await expect(dialog).toBeHidden();
+    expect(observed.missing).toMatchObject({
+      packaging: type,
+      modelName: "Fiat 500 Topolino",
+      sku: "",
+    });
+  });
+test("a code typed by hand without a result starts the report", async ({
+  page,
+}) => {
+  const { observed, upload } = await setup(page, { ocrMatch: false });
+  await page.route("**/api/v1/catalog?q=**", (route) =>
+    route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 5 } }),
+  );
+  await upload();
+  await page.getByRole("button", { name: "Elle ara" }).click();
+  await page.getByLabel("Model adı veya ürün kodu").fill("jkl02");
+  await page
+    .getByRole("button", { name: "Koleksiyonda eksik, bildir" })
+    .click();
+  await expect(page.getByLabel("Ürün kodu (biliyorsan)")).toHaveValue("JKL02");
+  await expect(page.getByLabel("Araç adı")).toHaveValue("");
   expect(observed.analyses).toHaveLength(0);
 });

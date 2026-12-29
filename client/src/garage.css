@@ -2040,7 +2040,16 @@ a.brand > span.logo,
   display: block;
   width: var(--logo-width, 132px);
   height: auto;
-  clip-path: polygon(0 0, 73% 0, 73% 56%, 77.5% 56%, 77.5% 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(
+    0 0,
+    73% 0,
+    73% 56%,
+    77.5% 56%,
+    77.5% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
 }
 .logo .logo-scanner {
   position: absolute;
@@ -2053,11 +2062,17 @@ a.brand > span.logo,
   animation: logo-sweep 2.2s ease-in-out infinite alternate;
 }
 @keyframes logo-sweep {
-  from { transform: translateX(-135px); }
-  to { transform: translateX(106px); }
+  from {
+    transform: translateX(-135px);
+  }
+  to {
+    transform: translateX(106px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .logo .scan-bar { animation: none; }
+  .logo .scan-bar {
+    animation: none;
+  }
 }
 .logo .logo-dark,
 :root[data-theme="dark"] .logo .logo-light {
@@ -2399,21 +2414,31 @@ a.kpi:focus-visible,
   .scan-previews[data-count] {
     gap: 8px;
   }
+  /* A short photo keeps the analyse button on the first screen. */
+  .scan-previews[data-count="1"] img {
+    height: clamp(200px, 32vh, 300px);
+  }
   .scan-previews[data-count="3"] figcaption {
     flex-direction: column;
     gap: 6px;
     padding: 6px;
   }
 }
-/* The analyse button sits centred with its icon. */
+/* The most important button of the app: nothing else on the scan page is this large. */
 .primary.scan-analyze {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin: 18px auto 0;
-  min-width: min(320px, 100%);
-  min-height: 48px;
+  width: 100%;
+  margin: 18px 0;
+  /* Clear of the fixed top bar and the phone's bottom menu. */
+  scroll-margin: 90px 0 120px;
+  min-height: 72px;
+  border-radius: var(--r-md);
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Koleksiyonum cards: the trash icon sits at the far left of the footer. */
@@ -4170,4 +4195,58 @@ body:has(.comparison-tray) .content {
   .list-share-row input[role="switch"]::before {
     transition: none;
   }
+}
+
+/* Readable list of the photo analysis (scan result and verification request). */
+.ai-features {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+.ai-features > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) 1fr;
+  gap: 12px;
+}
+.ai-features dt {
+  color: var(--muted);
+}
+.ai-features dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Statistic cards: labels wrap between words, never inside one. */
+.stats-kpis .kpi > span {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+@media (min-width: 520px) {
+  .kpi-grid.stats-kpis .kpi {
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 16px 14px;
+  }
+  .kpi-grid.stats-kpis .metric-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .kpi-grid.stats-kpis .kpi > span {
+    padding-right: 24px;
+    font-size: 14px;
+  }
+}
+.stats-kpis .kpi > small {
+  grid-column: 1 / -1;
+}
+.profile-grid .hot-points-badge {
+  margin-bottom: 12px;
+}
+.chart-grid + .panel,
+.chart-grid + details {
+  margin-top: 16px;
+}
+/* The gold accent is unreadable as small text on its own light tint. */
+[data-theme="light"] .spotlight-tabs > button[aria-pressed="true"] {
+  color: var(--series-text);
 }

@@ -1,0 +1,92 @@
+/* Reporting a vehicle that is missing from the catalog, and its admin review. */
+.missing-offer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.missing-offer p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.missing-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.missing-photos.large {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  margin-bottom: 14px;
+}
+.missing-photos figure {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+.missing-photos img,
+.missing-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.missing-photos:not(.large) .icon-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.missing-photos figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.missing-photos figcaption small {
+  color: var(--muted);
+}
+.missing-facts > * {
+  margin: 0 0 6px;
+}
+.missing-similar {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.missing-similar li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.missing-similar a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.missing-similar small {
+  color: var(--muted);
+}
+.missing-similar button {
+  flex: 0 0 auto;
+}
+.change-field .text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  text-decoration: underline;
+  font-size: inherit;
+}
+.missing-facts ~ .form .modal-actions,
+.missing-facts ~ section .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}

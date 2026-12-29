@@ -230,7 +230,8 @@ function ProfileBody({ profile: p }) {
                 : "Engel kaldırıldı.",
         )
       : location.assign(
-          "/auth/google?returnUrl=" + encodeURIComponent(location.pathname),
+          "/auth/google?returnUrl=" +
+            encodeURIComponent(location.pathname + location.search),
         );
   return (
     <>
@@ -288,11 +289,21 @@ function ProfileBody({ profile: p }) {
             <button
               disabled={busy}
               aria-pressed={!!p.voted}
+              aria-label={`${p.voted ? "Beğeniyi geri al" : "Beğen"}, ${p.votes || 0} beğeni`}
               onClick={() => social("vote", !p.voted)}
             >
-              +1 · {p.votes || 0}
+              {p.voted ? "Beğendin" : "Beğen"} · {p.votes || 0}
             </button>
-            <button disabled={busy} onClick={() => social("block", !p.blocked)}>
+            <button
+              disabled={busy}
+              onClick={() =>
+                (p.blocked ||
+                  confirm(
+                    "Bu koleksiyoncu engellensin mi? Birbirinizin profilini ve paylaşımlarını göremezsiniz.",
+                  )) &&
+                social("block", !p.blocked)
+              }
+            >
               {p.blocked ? "Engeli kaldır" : "Engelle"}
             </button>
           </div>
@@ -503,12 +514,17 @@ function SpacePage({ id }) {
   return (
     <main className="public-garage">
       <header className="page-heading">
-        <a href="/#community">← Topluluk</a>
+        <a className="button profile-back" href="/#community">
+          <ArrowLeft size={19} aria-hidden="true" />
+          Topluluğa dön
+        </a>
       </header>
       <Resource state={state}>
         {(g) => (
           <>
-            <a href={"/u/" + g.username}>← @{g.username} profiline dön</a>
+            <a className="back-link" href={"/u/" + g.username}>
+              @{g.username} profilini gör →
+            </a>
             <section className="garage-hero panel">
               <span className="eyebrow">HOTCOLLECT GARAJI</span>
               <h1>{g.name}</h1>
@@ -557,10 +573,19 @@ function SpacePage({ id }) {
                   {!d.items.length && (
                     <section className="social-empty">
                       <Car size={44} />
-                      <h2>Garajın araçlarını bekliyor</h2>
-                      <p>
-                        Koleksiyonundaki araçlar buraya kendiliğinden eklenmez.
-                      </p>
+                      <h2>
+                        {term
+                          ? "Bu aramaya uygun araç yok."
+                          : g.owned
+                            ? "Garajın araçlarını bekliyor"
+                            : "Bu garajda henüz araç yok."}
+                      </h2>
+                      {g.owned && !term && (
+                        <p>
+                          Koleksiyonundaki araçlar buraya kendiliğinden
+                          eklenmez.
+                        </p>
+                      )}
                     </section>
                   )}
                   <Pager page={page} set={setPage} more={d.hasMore} />

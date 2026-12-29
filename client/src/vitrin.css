@@ -1,0 +1,714 @@
+/* "Vitrin" layer, loaded after garage.css.
+   A dark frame (sidebar) around a bright display: vehicle photos sit directly on the
+   card, and body colour is shown as a swatch because it separates one variant from
+   another. Removing this file and its import returns the earlier look. */
+
+/* Frame: the sidebar is dark in both themes. */
+.sidebar {
+  --surface: #1c1f24;
+  --text: #f3f2ee;
+  --muted: #b4b7bf;
+  --line: #34373e;
+  --accent-text: #ffa46b;
+  --accent-soft: #36261e;
+  --focus: #ffa46b;
+  color: var(--text);
+}
+:root[data-theme="light"] .sidebar .logo .logo-light {
+  display: none;
+}
+:root[data-theme="light"] .sidebar .logo .logo-dark {
+  display: block;
+}
+.more-menu summary,
+.saved-filters summary,
+.stat-disclosure > summary {
+  list-style: none;
+}
+.more-menu summary::-webkit-details-marker,
+.saved-filters summary::-webkit-details-marker,
+.stat-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.more-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--r-sm);
+}
+.sidebar .more-menu summary {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 550;
+}
+.sidebar .more-menu summary:hover,
+.sidebar .more-menu summary.active {
+  color: var(--accent-text);
+}
+.more-menu summary > svg:last-child:not(:first-child) {
+  transition: transform var(--motion);
+}
+.more-menu[open] summary > svg:last-child:not(:first-child) {
+  transform: rotate(180deg);
+}
+@media (min-width: 1024px) {
+  .sidebar nav {
+    gap: 4px;
+  }
+}
+
+/* Top bar stays in reach, with search on every screen except the catalog. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 22;
+  background: var(--bg);
+}
+.top-actions {
+  margin-left: auto;
+}
+.quick-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 4px 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.quick-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.quick-search > svg {
+  flex: none;
+  color: var(--muted);
+}
+.quick-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  outline: none;
+  padding-block: 8px;
+}
+.quick-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.quick-search button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+}
+.quick-search button:disabled {
+  visibility: hidden;
+}
+.topbar-search {
+  display: none;
+}
+.page-search {
+  margin-bottom: 20px;
+}
+.page-search input {
+  min-height: 48px;
+}
+@media (min-width: 1024px) {
+  .topbar {
+    padding-inline: 40px;
+  }
+  .topbar-search {
+    display: flex;
+    flex: 0 1 460px;
+  }
+  .page-search {
+    display: none;
+  }
+  .detail-media {
+    top: calc(var(--topbar-height) + 20px);
+  }
+}
+@media (min-width: 1280px) {
+  .topbar {
+    padding-inline: 48px;
+  }
+}
+
+/* Page headings: smaller, so the vehicles start higher on the screen. */
+.page-heading {
+  margin: 0 0 22px;
+}
+.page-heading h1 {
+  font-size: clamp(28px, 3.4vw, 38px);
+  margin-bottom: 4px;
+}
+.page-heading a:not(.button),
+.landing-privacy a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.section-heading {
+  margin: 36px 0 14px;
+}
+.section-heading a,
+.home-community .section-heading a,
+.spotlight-topline > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.section-heading a:hover,
+.spotlight-topline > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Colour swatch */
+.color-dot {
+  display: inline-block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(128 132 138 / 0.6);
+}
+.vehicle-color {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.detail-chips .vehicle-color {
+  display: inline-flex;
+}
+
+[data-theme="dark"] .color-dot {
+  box-shadow: 0 0 0 1.5px #7d828b;
+}
+
+/* Vehicle card: photo on the card itself, then name, colour, year and series,
+   with the actions on one line at the bottom of every card in a row. */
+.vehicle-card {
+  display: flex;
+  flex-direction: column;
+}
+.vehicle-card .vehicle-photo {
+  margin: 0;
+  border-radius: 0;
+  aspect-ratio: 1.4;
+}
+.vehicle-photo,
+.detail-visual,
+.spotlight-visual,
+.series-collection-art {
+  isolation: isolate;
+  background: var(--photo-bg);
+}
+/* Product photos have a white backdrop; blend it into the display. */
+.vehicle-photo img:not(.model-preview),
+.detail-visual img:not(.model-preview),
+.spotlight-visual img:not(.model-preview),
+.series-collection-art img:not(.model-preview) {
+  mix-blend-mode: multiply;
+}
+.vehicle-card .vehicle-copy {
+  padding: 12px 14px 8px;
+}
+.vehicle-card .vehicle-copy h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.vehicle-card .vehicle-copy p {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.vehicle-card .vehicle-copy .vehicle-color {
+  display: block;
+  color: var(--text);
+}
+.vehicle-copy .color-dot {
+  margin-right: 7px;
+  vertical-align: -1.5px;
+}
+.vehicle-card footer {
+  margin-top: auto;
+  padding: 6px 12px 12px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.vehicle-card footer .card-collect,
+.vehicle-card footer .card-list {
+  min-height: 44px;
+  height: 44px;
+}
+.vehicle-card footer .card-list {
+  flex-basis: 44px;
+}
+.rarity {
+  top: 10px;
+  left: 10px;
+}
+@container (max-width: 330px) {
+  .vehicle-card footer .card-collect .label-long {
+    display: none;
+  }
+  .vehicle-card footer .card-collect .label-short {
+    display: inline;
+  }
+}
+@container (max-width: 250px) {
+  .vehicle-card footer .card-collect {
+    flex: 1 1 0;
+  }
+  .rarity {
+    max-width: calc(100% - 52px);
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}
+@container (max-width: 200px) {
+  .vehicle-card .vehicle-copy {
+    padding-inline: 10px;
+  }
+  .vehicle-card footer {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .vehicle-card footer .card-collect {
+    padding-inline: 6px;
+  }
+  .vehicle-card footer .card-collect svg {
+    display: none;
+  }
+}
+
+/* Collection cards: copies first; sharing and tools beside it, removal last. */
+.vehicle-card footer:has(.list-item-actions) {
+  flex-wrap: wrap;
+}
+.vehicle-grid .vehicle-card footer .collection-card-actions {
+  display: contents;
+}
+.vehicle-grid .collection-card-actions .copies-button {
+  flex: 1 1 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+.vehicle-grid .collection-card-actions > small,
+.vehicle-grid .collection-card-actions .bulk-check {
+  order: -1;
+  flex-basis: 100%;
+}
+.vehicle-grid .collection-card-actions .bulk-check {
+  justify-content: flex-start;
+  padding: 0;
+}
+.vehicle-grid footer:has(.collection-card-actions) > .card-list,
+.vehicle-grid footer:has(.collection-card-actions) .icon-button {
+  flex: 1 1 30px;
+  width: auto;
+  min-width: 30px;
+  max-width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.vehicle-grid footer:has(.collection-card-actions) .icon-button.danger {
+  order: 9;
+  margin: 0 0 0 auto;
+  width: auto;
+}
+.vehicle-card footer .icon-button.danger:not(:hover, :focus-visible) {
+  color: var(--muted);
+}
+.vehicle-card footer .card-share:hover,
+.vehicle-card footer .card-share:focus-visible {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.vehicle-list .vehicle-card {
+  flex-direction: row;
+}
+.vehicle-list .vehicle-card footer {
+  margin-top: 0;
+}
+.catalog-toolbar {
+  margin-bottom: 20px;
+}
+.filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.search-field input:focus-visible {
+  outline: none;
+}
+.search-field input::placeholder,
+.quick-search input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Home: the rare-vehicle display is the one loud element. */
+.home-spotlight {
+  padding: 0;
+  display: grid;
+}
+.home-spotlight::before {
+  content: none;
+}
+.spotlight-topline {
+  margin: 0;
+  padding: 8px 24px;
+  font-size: 15px;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--line);
+}
+.spotlight-topline > strong {
+  font-weight: 650;
+}
+.home-spotlight .spotlight-main {
+  min-height: 340px;
+}
+.spotlight-copy {
+  padding: 28px 24px;
+}
+.spotlight-copy h2 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.05;
+  margin: 12px 0;
+}
+.spotlight-rarity,
+.spotlight-copy > small,
+.spotlight-tabs > button,
+.spotlight-tabs > button > span,
+.spotlight-controls > span,
+.spotlight-note {
+  font-size: 13px;
+}
+.spotlight-tabs > button > span {
+  opacity: 1;
+}
+.spotlight-kicker {
+  display: none;
+}
+.spotlight-details {
+  font-size: 15px;
+}
+.spotlight-details .vehicle-color {
+  color: var(--text);
+}
+.spotlight-visual,
+.spotlight-visual:not(:disabled):hover {
+  background: var(--photo-bg);
+  border-radius: 0;
+}
+.spotlight-footer {
+  margin: 0;
+  padding: 10px 24px;
+  border-color: var(--line);
+}
+.spotlight-note {
+  margin: 0;
+  padding: 0 24px 14px;
+}
+@media (max-width: 759px) {
+  .spotlight-topline,
+  .spotlight-footer {
+    padding-inline: 16px;
+  }
+  .home-spotlight .spotlight-main {
+    min-height: 0;
+  }
+  .spotlight-visual {
+    height: 220px;
+  }
+  .spotlight-copy {
+    padding: 236px 16px 20px;
+  }
+  .spotlight-note {
+    padding-inline: 16px;
+  }
+  .spotlight-topline > a {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
+/* Scan banner: a compact shortcut instead of a second hero. */
+.scan-banner {
+  min-height: 0;
+  margin-top: 36px;
+  padding: 20px 28px;
+}
+.scan-banner h2 {
+  font-size: clamp(22px, 2.6vw, 30px);
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.scan-banner > .scan-banner-arts {
+  flex: 0 1 380px;
+}
+@media (max-width: 759px) {
+  .scan-banner {
+    padding: 20px;
+  }
+}
+
+/* Series: the photo replaces the generic icon and no longer sits under the count. */
+.collection-series {
+  margin-block: 36px;
+}
+.collection-series h2 {
+  font-size: 23px;
+}
+.collection-series-track {
+  padding: 0 0 8px;
+}
+.series-collection-card,
+.series-collection-card.complete {
+  min-height: 108px;
+  padding: 0 16px 0 0;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.series-collection-card .series-collection-art {
+  position: relative;
+  flex: 0 0 124px;
+  width: 124px;
+  height: auto;
+  align-self: stretch;
+  opacity: 1;
+  mask-image: none;
+  z-index: 0;
+}
+.series-collection-card .series-collection-art img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.series-collection-card .placeholder-label,
+.series-collection-art ~ .series-collection-icon {
+  display: none;
+}
+.series-collection-card > .series-collection-icon:first-child {
+  margin-left: 16px;
+}
+.series-collection-title {
+  padding-block: 16px;
+}
+.series-collection-title small,
+.series-collection-title > span {
+  font-size: 13px;
+}
+.series-collection-title > span {
+  padding: 0;
+  border: 0;
+  margin-top: 4px;
+}
+.series-collection-card.complete .series-collection-title > span {
+  color: var(--success);
+  font-weight: 600;
+}
+.series-collection-count {
+  align-self: center;
+  padding: 0;
+}
+.series-collection-count > svg {
+  display: none;
+}
+.series-collection-progress {
+  height: 4px;
+}
+
+/* Statistics */
+.stat-disclosure > summary.panel-title {
+  display: flex;
+  align-items: center;
+}
+.stat-disclosure > summary {
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+}
+.stat-disclosure > summary::after,
+.saved-filters summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--motion);
+}
+.stat-disclosure[open] > summary::after,
+.saved-filters[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.stat-disclosure .panel-icon {
+  display: inline-grid;
+  margin-right: 0;
+}
+.saved-filters summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-grid {
+  align-items: start;
+}
+
+/* Vehicle detail */
+.detail-origin {
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.spec-group h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+.spec-group h2 svg {
+  color: var(--accent-text);
+}
+.spec-group .specs dt {
+  font-size: 13px;
+}
+.app-footer {
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* Phones */
+@media (max-width: 639px) {
+  .content {
+    padding: 18px 16px 24px;
+  }
+  .topbar {
+    padding-inline: 16px;
+  }
+  .top-actions {
+    gap: 2px;
+  }
+  .vehicle-grid:not(.horizontal-mobile) {
+    gap: 10px;
+  }
+  .more-menu summary {
+    padding-inline: 8px;
+  }
+  .page-heading {
+    gap: 10px;
+  }
+  .page-heading .counter {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+  }
+  .collection-heading-actions {
+    width: 100%;
+  }
+  .collection-heading-actions > a,
+  .catalog-toolbar .segmented,
+  .catalog-toolbar .segmented button {
+    flex: 1;
+  }
+  .catalog-toolbar {
+    gap: 8px;
+  }
+  .catalog-toolbar .segmented {
+    flex-basis: 100%;
+  }
+  .catalog-toolbar .search-field {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 379px) {
+  .top-actions .more-menu summary > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Lists: the way back sits apart from the cards; each card has two rows of actions. */
+.actions + .back-link {
+  margin-block: 14px 16px;
+}
+.vehicle-grid
+  .vehicle-card
+  footer
+  .list-item-actions:not(.collection-card-actions) {
+  display: contents;
+}
+.vehicle-grid
+  .list-item-actions:not(.collection-card-actions)
+  > button:not(.icon-button),
+.vehicle-grid .list-item-actions:not(.collection-card-actions) > .button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 8px;
+  justify-content: center;
+}
+.vehicle-grid
+  footer:has(.list-item-actions:not(.collection-card-actions))
+  > .card-list,
+.vehicle-grid
+  footer:has(.list-item-actions:not(.collection-card-actions))
+  .icon-button {
+  flex: 0 1 44px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.vehicle-grid
+  footer:has(.list-item-actions:not(.collection-card-actions))
+  .icon-button.danger {
+  order: 9;
+  margin-left: auto;
+}
+@container (max-width: 220px) {
+  .vehicle-grid .list-item-actions:not(.collection-card-actions) > .button {
+    flex-basis: 100%;
+  }
+}
+
+/* Narrow phones: nothing may widen the page. */
+.social-tabbar .social-tabs {
+  min-width: 0;
+  max-width: calc(100% + 8px);
+}
+@media (max-width: 339px) {
+  .topbar .mobile-brand img {
+    width: 90px;
+    height: auto;
+  }
+}

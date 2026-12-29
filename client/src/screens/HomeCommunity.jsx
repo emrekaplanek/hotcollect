@@ -13,12 +13,9 @@ export default function HomeCommunity() {
     <section className="home-community" aria-labelledby="home-community-title">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">AYNI TUTKUYU PAYLAŞ</span>
           <h2 id="home-community-title">Topluluktan</h2>
         </div>
-        <a href="#community?tab=feed">
-          Tümünü gör <ArrowUpRight size={16} />
-        </a>
+        <a href="#community?tab=feed">Tümünü gör</a>
       </div>
       <Resource state={state}>
         {(d) =>
@@ -75,7 +72,7 @@ export default function HomeCommunity() {
                     <p>{p.body}</p>
                     <span>
                       <MessageCircle size={16} />
-                      Sohbete katıl <ArrowUpRight size={16} />
+                      Sohbete katıl
                     </span>
                   </a>
                 </article>
