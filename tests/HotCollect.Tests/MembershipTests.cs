@@ -10,6 +10,7 @@ using HotCollect;
 using HotCollect.Application;
 using HotCollect.Domain;
 using HotCollect.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,7 +52,8 @@ public sealed class MembershipTests
     [PostgresFact] public async Task AHotPointPaysForOneScanAfterTheFreeOnes()
     {
         using var f = new MvpFactory(); f.Analyzer.Result = f.Analyzer.Result with { IsMock = true }; using var c = f.Client(); await c.GetAsync("/api/v1/session");
-        await Sql(f, "INSERT INTO hotcollect.photos(id,user_id,variant_id,bytes,status) SELECT gen_random_uuid(),@u,variant_id,'\\x00'::bytea,'Approved' FROM (SELECT variant_id FROM public.catalog_variants ORDER BY variant_id LIMIT 2) v", ("u", f.UserId));
+        // A withdrawn photo keeps its point, and unlike a published one it cannot collide with other tests.
+        await Sql(f, "INSERT INTO hotcollect.photos(id,user_id,variant_id,bytes,status) SELECT gen_random_uuid(),@u,variant_id,'\\x00'::bytea,'Removed' FROM (SELECT variant_id FROM public.catalog_variants ORDER BY variant_id LIMIT 2) v", ("u", f.UserId));
         await Sql(f, "INSERT INTO hotcollect.photo_rewards(photo_id,user_id,variant_id,image_hash) SELECT id,user_id,variant_id,id::text FROM hotcollect.photos WHERE user_id=@u", ("u", f.UserId));
         Task<HttpResponseMessage> Pay(ScanImage? image = null) => c.PostAsJsonAsync("/api/v1/recognitions", new RecognitionInput("Loose", [image ?? Photo()], true, true));
         async Task<(int Left, int Points)> State() { var m = await Membership(c); Assert.Equal((int)m["hotPoints"]!, (int)(await c.GetFromJsonAsync<JsonObject>("/api/v1/hot-points"))!["total"]!); return ((int)m["aiLeft"]!, (int)m["hotPoints"]!); }
@@ -104,10 +106,13 @@ public sealed class MembershipTests
     [PostgresFact] public async Task SettingsPaymentsAndAds()
     {
         using var root = new MvpFactory(); var fake = new FakeIyzico();
+        var pages = Path.Combine(Path.GetTempPath(), "hotcollect-pages-" + Guid.NewGuid().ToString("N"));
         await Sql(root, "DELETE FROM hotcollect.app_settings");
         try
         {
-            using var f = root.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddHttpClient(Iyzico.Client).ConfigurePrimaryHttpMessageHandler(() => fake)));
+            // Its own small page, so the test does not depend on a built web client.
+            Directory.CreateDirectory(pages); await File.WriteAllTextAsync(Path.Combine(pages, "index.html"), "<!doctype html><html><head><script src=\"/a.js\"></script></head><body></body></html>");
+            using var f = root.WithWebHostBuilder(b => b.UseWebRoot(pages).ConfigureServices(s => s.AddHttpClient(Iyzico.Client).ConfigurePrimaryHttpMessageHandler(() => fake)));
             HttpClient Client(string user, bool admin = false, string? email = null)
             {
                 var c = f.CreateClient(new() { AllowAutoRedirect = false }); c.DefaultRequestHeaders.Add("Test-User", user); c.DefaultRequestHeaders.Add("X-HotCollect", "1"); if (admin) c.DefaultRequestHeaders.Add("Test-Admin", "1"); if (email is not null) c.DefaultRequestHeaders.Add("Test-Email", email); return c;
@@ -185,7 +190,7 @@ public sealed class MembershipTests
             await Sql(root, "INSERT INTO hotcollect.subscriptions(id,user_id,source,external_id,status) VALUES(gen_random_uuid(),@u,'admin',@u,'Active')", ("u", root.UserId + "-uye"));
             Assert.Contains("script-src 'self';", Policy(await member.GetAsync("/"))); Assert.Null((await member.GetFromJsonAsync<JsonObject>("/api/v1/session"))!["ads"]);
         }
-        finally { await Sql(root, "DELETE FROM hotcollect.app_settings"); await Sql(root, "DELETE FROM hotcollect.ad_stats"); }
+        finally { await Sql(root, "DELETE FROM hotcollect.app_settings"); await Sql(root, "DELETE FROM hotcollect.ad_stats"); if (Directory.Exists(pages)) Directory.Delete(pages, true); }
     }
     static readonly CheckoutInput Buyer = new("Sentetik", "Alıcı", "0555 000 00 00", "10000000146", "Deneme Sokak 1", "İstanbul", "34000", true);
 
