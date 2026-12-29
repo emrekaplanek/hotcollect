@@ -11,7 +11,7 @@ const Host = ({ allow = true }) => {
   const [consent, setConsent] = useState(allow);
   return <CardedScan image={photo} consent={consent} setConsent={setConsent} onBusy={() => undefined} replace={() => undefined} />;
 };
-const analyze = async (button = "Fotoğrafı Analiz Et") => {
+const analyze = async (button = "Analizi Başlat") => {
   fireEvent.press(screen.getByText(button));
   await act(async () => void (await new Promise((done) => setTimeout(done, 60))));
 };
@@ -37,9 +37,17 @@ test("without consent the photo is never sent", async () => {
   const api = fakeBackend({ ...base, "GET /catalog": { items: [] } });
   await show(<Host allow={false} />);
   await analyze();
-  await analyze("Gemini ile dene");
+  await analyze("Yeniden tara");
   expect(api.sent("POST", "/recognitions")).toHaveLength(0);
   expect(photoSent(api.calls)).toBe(false);
+});
+test("without scans left the Pro offer appears even before the permission is given", async () => {
+  says("CFH97");
+  const api = fakeBackend({ ...base, "GET /catalog": { items: [] }, "GET /membership": { plan: "Standard", aiLimit: 5, aiUsed: 5, aiLeft: 0, stores: {} } });
+  await show(<Host allow={false} />);
+  await analyze();
+  expect(screen.getByText("Maalesef fotoğraf çözümlenemedi")).toBeTruthy();
+  expect(api.sent("POST", "/recognitions")).toHaveLength(0);
 });
 test("one photo causes at most one Gemini request, even after a failure and a new scan", async () => {
   says("");
@@ -47,17 +55,17 @@ test("one photo causes at most one Gemini request, even after a failure and a ne
   await show(<Host />);
   await analyze();
   expect(screen.getByText("AI taraması · Kullanım sınırı")).toBeTruthy();
-  await analyze();
-  await analyze("Gemini ile dene");
+  await analyze("Yeniden tara");
+  await analyze("Yeniden tara");
   expect(api.sent("POST", "/recognitions")).toHaveLength(1);
-  expect(api.sent("POST", "/recognitions")[0].body).toEqual({ scanType: "Carded", images: [{ mimeType: "image/jpeg", data: photo.data }], aiConsent: true });
+  expect(api.sent("POST", "/recognitions")[0].body).toEqual({ scanType: "Carded", images: [{ mimeType: "image/jpeg", data: photo.data }], aiConsent: true, useHotPoint: false });
 });
 test("an unreachable catalog does not fall back to Gemini", async () => {
   says("CFH97");
   const api = fakeBackend({ ...base, "GET /catalog": { error: "x", status: 400 } });
   await show(<Host />);
   await analyze();
-  expect(screen.getByText("Kataloğa ulaşılamadı.")).toBeTruthy();
+  expect(screen.getByText("Kataloğa ulaşılamadı")).toBeTruthy();
   expect(api.sent("POST", "/recognitions")).toHaveLength(0);
 });
 test("a hard card is read again enlarged and as light print, all on the device", async () => {
@@ -90,4 +98,25 @@ test("a slow phone stops reading in time and still compares what it read", async
   expect(read).toHaveBeenCalledTimes(4);
   expect(api.sent("GET", "/catalog").map((c) => decodeURIComponent(c.path))).toEqual([expect.stringContaining("ocrLoose=SCOGPA DI FUES0")]);
   expect(screen.getByText("Bu araç")).toBeTruthy();
+});
+test("a wrong match is looked at again by AI, only when the member asks", async () => {
+  says("CFH97");
+  const api = fakeBackend({ ...base, "GET /catalog": { items: [car] }, "POST /recognitions": { cached: false, result: { ai: { isMock: false, features: {} }, matches: [] } } });
+  await show(<Host />);
+  expect(screen.queryByText("Görsel tarama")).toBeNull();
+  await analyze();
+  expect(api.sent("POST", "/recognitions")).toHaveLength(0);
+  expect(screen.getByText("Bu kez yapay zekâ incelesin")).toBeTruthy();
+  await analyze("Yeniden tara");
+  expect(api.sent("POST", "/recognitions")).toHaveLength(1);
+  expect(screen.getByText("Eşleşme bulunamadı")).toBeTruthy();
+});
+test("after the free scans a Hot Point pays, and the screen says so first", async () => {
+  says("");
+  const api = fakeBackend({ ...base, "GET /membership": { plan: "Standard", aiLimit: 5, aiUsed: 5, aiLeft: 0, hotPoints: 2, stores: {} }, "POST /recognitions": { cached: false, result: { ai: { isMock: false, features: {} }, matches: [] } } });
+  await show(<Host />);
+  expect(screen.getByText(/1 Hot Point kullanılır; 2 puanın var/)).toBeTruthy();
+  expect(api.sent("POST", "/recognitions")).toHaveLength(0);
+  await analyze();
+  expect(api.sent("POST", "/recognitions")[0].body.useHotPoint).toBe(true);
 });

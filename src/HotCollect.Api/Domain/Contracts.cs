@@ -1,7 +1,8 @@
 using System.Text.Json;
 namespace HotCollect.Domain;
 
-public sealed class AppError(int status, string message) : Exception(message) { public int Status { get; } = status; }
+// Code lets an app react to one exact situation, such as "pro_required", without comparing messages.
+public sealed class AppError(int status, string message, string? code = null) : Exception(message) { public int Status { get; } = status; public string? Code { get; } = code; }
 public record CatalogQuery(string? Q = null, string? Brand = null, string? Model = null, string? Year = null, string? Series = null, string? Color = null, string? Type = null, string? Rarity = null, string? Owned = null, bool Wishlist = false, string Sort = "name", string? Seed = null, int Page = 1, int PageSize = 24, string? OcrSku = null, string? OcrModel = null, bool OcrPrefix = false, string? OcrFuzzy = null, string? OcrAnchor = null, string? OcrLoose = null, bool WithImage = false);
 public record InstanceInput(string Condition = "Unknown", string Packaging = "Unknown", decimal? PurchasePrice = null, string Currency = "TRY", DateOnly? PurchaseDate = null, string Notes = "", int Version = 1)
 {
@@ -15,7 +16,7 @@ public record CollectionInput(Guid VariantId, InstanceInput Instance, bool AddCo
 public record ListInput(string Name, string Description = "");
 public record VariantInput(Guid VariantId);
 public record MoveInput(Guid TargetListId);
-public record RecognitionInput(string ScanType, ScanImage[] Images, bool AiConsent);
+public record RecognitionInput(string ScanType, ScanImage[] Images, bool AiConsent, bool UseHotPoint = false);
 public record VerificationInput(Guid AnalysisId, string Description = "");
 public record SupplementInput(Guid AnalysisId, string Description, int Version);
 public record PhotoCorrectionInput(Guid VariantId, string Reason);
@@ -44,6 +45,9 @@ public record Features
     public Moderation? ModerationResult { get; init; }
 }
 public record Moderation(string Status, bool? Safe, bool? CorrectVariant, bool? SufficientQuality, string[] Reasons);
+public record ResearchField(JsonElement Value, string Basis);
+public record VehicleResearch(Dictionary<string, ResearchField> Fields, string[] Notes, bool IsMock, string Model);
+public interface IVehicleResearcher { Task<VehicleResearch> Research(ScanImage[] images, string packaging, string sku, string modelName, Dictionary<string, string[]> known, CancellationToken ct); }
 public record AiAnalysis(Features Features, bool IsMock, string Model, int? Tokens);
 public record Match(Guid VariantId, JsonElement Catalog, double Score, string[] Reasons, Guid? PhotoId = null);
 public interface IVehicleAnalyzer { Task<AiAnalysis> Analyze(ScanImage[] images, string scanType, JsonElement? expected, CancellationToken ct); }

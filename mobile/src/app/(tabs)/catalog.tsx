@@ -2,12 +2,14 @@ import { useLocalSearchParams } from "expo-router";
 import { Shuffle, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { AdSlot } from "@/lib/ads";
 import { query, type Row as Data } from "@/lib/api";
 import { catalogParams, cleanCatalogFilters, encodeFilters, MULTI, newSeed, SEP, splitValues } from "@/lib/filters";
 import { parseQuery } from "@/lib/links";
 import { useApp, useResource } from "@/lib/state";
 import { number } from "@/lib/tools";
 import { FacetFields } from "@/screens/facets";
+import { MissingVehicle } from "@/screens/missing";
 import { SavedFilters } from "@/screens/saved-filters";
 import { Button, Chips, Empty, Field, Heading, IconButton, opts, Row, SearchBox, Select, Sheet, Toggle } from "@/ui/kit";
 import { usePageSize, VehicleList } from "@/ui/list";
@@ -70,9 +72,12 @@ export default function Catalog() {
   );
   return (
     <>
-      <VehicleList state={state} header={header} page={view.page} setPage={(page) => setView((v) => ({ ...v, page }))} size={size} setSize={setSize}
+      <VehicleList state={state} header={header} footer={<AdSlot placement="catalog" />} page={view.page} setPage={(page) => setView((v) => ({ ...v, page }))} size={size} setSize={setSize}
         render={(item) => <VehicleCard item={item} collect pickList />}
-        empty={<Empty title="Bu aramaya uygun araç yok." text="Aramanı kısalt veya bazı filtreleri kaldır." action="Aramayı Temizle" onAction={reset} />} />
+        empty={<View>
+          <Empty title="Bu aramaya uygun araç yok." text="Aramanı kısalt veya bazı filtreleri kaldır." action="Aramayı Temizle" onAction={reset} />
+          {view.term ? <MissingVehicle key={view.term} typed={view.term} /> : null}
+        </View>} />
       {drawer ? (
         <Sheet title="Kataloğu Filtrele" close={() => setDrawer(false)}>
           <FacetFields facets={facets.data} filters={filters} change={change} />

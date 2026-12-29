@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/scan_widget_background"
+  android:orientation="vertical"
+  android:padding="12dp">
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:text="@string/scan_widget_title"
+    android:textColor="#ffffff"
+    android:textSize="12sp"
+    android:textStyle="bold"
+    android:maxLines="1" />
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal">
+    <LinearLayout
+      android:id="@+id/scan_widget_carded"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:minHeight="48dp"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:background="@drawable/scan_widget_button"
+      android:contentDescription="@string/scan_widget_carded_label"
+      android:layout_marginEnd="10dp">
+      <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_margin="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/scan_widget_carded_art"
+        android:importantForAccessibility="no" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/scan_widget_label"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:text="@string/scan_widget_carded"
+        android:textColor="#25170e"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/scan_widget_loose"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:minHeight="48dp"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:background="@drawable/scan_widget_button"
+      android:contentDescription="@string/scan_widget_loose_label">
+      <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_margin="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/scan_widget_loose_art"
+        android:importantForAccessibility="no" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/scan_widget_label"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:text="@string/scan_widget_loose"
+        android:textColor="#25170e"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:importantForAccessibility="no" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

@@ -13,6 +13,7 @@ import { collectionStatChip, packagingLabels } from "../collectionFilters";
 import VehicleImage from "../VehicleImage";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
 import { request, defaultInstance, readImage, money } from "../lib";
+import AdSlot from "../AdSlot";
 import BulkCollection from "./BulkCollection";
 import SavedFilters from "./SavedFilters";
 import CollectionSeries from "./CollectionSeries";
@@ -472,6 +473,7 @@ export default function Collection() {
                       />
                     ))}
                   </div>
+                  <AdSlot key={"ad" + page} placement="collection" />
                   <Pager
                     page={page}
                     total={d.total}

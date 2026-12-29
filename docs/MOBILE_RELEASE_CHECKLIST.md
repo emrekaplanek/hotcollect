@@ -14,6 +14,18 @@ Mağaza kuralları 2026-12-23 tarihinde resmî kaynaklardan arandı. Göndermede
 - [ ] **HTTPS alan adı.** Üretim derlemesi `https://` adres ister. `AllowedHosts` ve Google `/signin-google` dönüş adresi güncellenmeli.
 - [ ] **Gizlilik politikası adresi.** [PRIVACY](PRIVACY.md) geliştirme taslağıdır.
 
+## Üyelik ve reklam
+
+Kurulum adımları: [MEMBERSHIP](MEMBERSHIP.md).
+
+- [ ] App Store ve Google Play'de yıllık abonelik ürünü, yönetim ekranında ürün kimlikleri. Dijital üyelik uygulama içinde yalnız mağaza ödemesiyle satılır ([3.1.1](https://developer.apple.com/app-store/review/guidelines/)). Web'de alınan Pro telefonda da çalışır.
+- [ ] Abonelik ekranında çalışan kullanım koşulları ve gizlilik politikası bağlantısı.
+- [ ] Sandbox ve Play deneme hesabıyla satın alma, geri yükleme, iptal.
+- [ ] `HOTCOLLECT_ADMOB_IOS` ve `HOTCOLLECT_ADMOB_ANDROID` ile derleme, AdMob izin mesajı.
+- [ ] iOS `SKAdNetworkItems`: Google'ın güncel tam listesi (`app.config.ts` şimdilik yalnız Google'ın kendi kimliğini içerir).
+- [ ] Formlarda "reklam içerir", üçüncü taraf reklam verisi ve satın alma geçmişi. Reklam kimliği kullanılmaz.
+- [ ] iOS widget'ı ikinci bir App ID ister: `<bundle>.scan`. Ücretli hesapta imzalanmalıdır.
+
 ## Kimlikler ve imza
 
 - [ ] `com.hotcollect.app` geçici varsayılandır. Kesin iOS bundle ve Android package kimliğini seçin, yayından sonra değişmez.

@@ -1,6 +1,6 @@
 import CardOcr, { type Area, type Mode } from "../../modules/card-ocr";
 import { isAbort, query, request, type Row } from "./api";
-import { type Candidates, type Step, candidatesFromLines, catalogSteps, lastSteps, mergeCandidates } from "./card-text";
+import { type Candidates, type Step, candidatesFromLines, catalogSteps, lastSteps, mergeCandidates, normalizeName } from "./card-text";
 import { startOcrDiagnostic } from "./ocr-diagnostics";
 import type { Photo } from "./photo";
 
@@ -48,15 +48,17 @@ export async function lookup(steps: Step[], signal: AbortSignal, searched: Set<s
   }
   return [];
 }
-export type CardResult = { found: Row[]; reason: "" | "catalog" | "ocr" | "nomatch" | "notext" };
+/** `code` is a product code read on the card, also when the catalog does not know it. */
+export type CardResult = { code?: string; found: Row[]; reason: "" | "catalog" | "ocr" | "nomatch" | "notext" };
 /** The photo stays on the device during this whole step. */
-export async function scanCard(photo: Photo, region: "label" | "full", outer: AbortSignal, onStage: (stage: "ocr" | "catalog") => void): Promise<CardResult> {
+export async function scanCard(photo: Photo, outer: AbortSignal, onStage: (stage: "ocr" | "catalog") => void): Promise<CardResult> {
   const inner = new AbortController();
   const cancel = () => inner.abort();
   outer.addEventListener("abort", cancel);
-  const diagnostic = startOcrDiagnostic(region);
+  const diagnostic = startOcrDiagnostic("label");
   let outcome = "ocr_error", timedOut = false;
   let hasText = false;
+  let code = "";
   let catalogFailed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const work = async () => {
@@ -71,7 +73,7 @@ export async function scanCard(photo: Photo, region: "label" | "full", outer: Ab
         throw e;
       }
     };
-    for (const shots of region === "full" ? STEPS.slice(1) : STEPS) {
+    for (const shots of STEPS) {
       stop(inner.signal);
       if (passes.length && Date.now() - started > ENOUGH) break;
       onStage("ocr");
@@ -79,6 +81,7 @@ export async function scanCard(photo: Photo, region: "label" | "full", outer: Ab
       diagnostic.read(text);
       hasText ||= !empty(text) || text.lines.length > 0 || text.loose.some((l) => l.score >= 60);
       passes.push(text);
+      code ||= text.codes[0] ?? "";
       const found = await search(catalogSteps(text));
       if (found.length) return found;
     }
@@ -87,10 +90,50 @@ export async function scanCard(photo: Photo, region: "label" | "full", outer: Ab
   try {
     const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error("OCR zaman aşımı")); }, LIMIT)))]);
     outcome = found.length ? "matched" : hasText ? "nomatch" : "notext";
-    return { found, reason: found.length ? "" : hasText ? "nomatch" : "notext" };
+    return { code, found, reason: found.length ? "" : hasText ? "nomatch" : "notext" };
   } catch {
     outcome = timedOut ? "timeout" : catalogFailed ? "catalog_error" : "ocr_error";
-    return { found: [], reason: catalogFailed ? "catalog" : "ocr" };
+    return { code, found: [], reason: catalogFailed ? "catalog" : "ocr" };
+  } finally {
+    diagnostic.finish(outer.aborted ? "cancelled" : outcome);
+    clearTimeout(timer);
+    inner.abort();
+    outer.removeEventListener("abort", cancel);
+  }
+}
+/** A car without its card carries little text: only equal codes and equal names count, as in client/src/ocr/loose.js. */
+export const looseSteps = (text: Candidates) =>
+  catalogSteps(text).filter(({ mode, params }) => mode === "sku" || (mode === "model" && (String(params.ocrModel).trim().includes(" ") || normalizeName(String(params.ocrModel)).length >= 6)));
+const LOOSE: Shot[] = [whole, { area: [0, 0, 1, 1], scale: 2 }];
+/** Raised and light print; slower, so it is used only when no AI scan can follow. */
+const LOOSE_MORE: Shot[] = [{ area: [0, 0, 1, 1], scale: 2, mode: "light" }, { area: [0.2, 0.2, 0.8, 0.8], scale: 3 }];
+/** Reads the text on an uncarded car on this device. No photo leaves the phone here. */
+export async function scanLoose(photos: Photo[], thorough: boolean, outer: AbortSignal): Promise<Row[]> {
+  const inner = new AbortController();
+  const cancel = () => inner.abort();
+  outer.addEventListener("abort", cancel);
+  const diagnostic = startOcrDiagnostic("full", "Loose");
+  let outcome = "notext", timedOut = false;
+  const work = async () => {
+    const searched = new Set<string>();
+    for (const shots of thorough ? [LOOSE, LOOSE_MORE] : [LOOSE])
+      for (const photo of photos) {
+        const text = await read(photo, shots, inner.signal);
+        diagnostic.read(text);
+        if (!empty(text)) outcome = "nomatch";
+        const found = await lookup(looseSteps(text), inner.signal, searched, () => undefined, diagnostic);
+        if (found.length) return found;
+      }
+    return [];
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error("OCR zaman aşımı")); }, thorough ? LIMIT : LIMIT / 3)))]);
+    if (found.length) outcome = "matched";
+    return found;
+  } catch {
+    outcome = timedOut ? "timeout" : "ocr_error";
+    return [];
   } finally {
     diagnostic.finish(outer.aborted ? "cancelled" : outcome);
     clearTimeout(timer);

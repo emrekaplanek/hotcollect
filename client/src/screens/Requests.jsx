@@ -25,6 +25,7 @@ const auditActions = {
   "catalog.model.create": "Araç modeli oluşturuldu",
   "catalog.variant.create": "Kataloğa çeşit eklendi",
   "problem.resolve": "Teknik sorun bildirimi sonuçlandırıldı",
+  "missing-vehicle.review": "Eksik araç bildirimi sonuçlandırıldı",
   "scan.view": "Üye taraması görüntülendi",
   "catalog.change.review": "Bilgi düzeltme önerisi incelendi",
   "photo.correct.request": "Fotoğraf taşıma işlemi başlatıldı",

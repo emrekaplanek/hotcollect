@@ -5,7 +5,10 @@ import placeholder from "../assets/vehicle.png";
 
 export default function VehicleGallery({ item, onReport }) {
   const id = item.variant_id;
-  const approved = item.photo_id ? "/api/v1/photos/" + item.photo_id : null;
+  // Published by members and administrators; only these can be reported.
+  const approved = [item.photo_id, ...(item.gallery || [])]
+    .filter(Boolean)
+    .map((photo) => ({ id: photo, src: "/api/v1/photos/" + photo }));
   const [local, setLocal] = useState([]);
   const [selected, setSelected] = useState(null);
   const [failed, setFailed] = useState(new Set());
@@ -41,9 +44,12 @@ export default function VehicleGallery({ item, onReport }) {
     };
   }, [id]);
 
-  const photos = [approved, ...local].filter((src) => src && !failed.has(src));
+  const photos = [...approved.map((p) => p.src), ...local].filter(
+    (src) => !failed.has(src),
+  );
   const index = Math.max(0, photos.indexOf(selected));
   const multiple = photos.length > 1;
+  const shown = approved.find((p) => p.src === photos[index]);
   const move = (delta) =>
     setSelected(photos[(index + delta + photos.length) % photos.length]);
   function skip(src) {
@@ -143,8 +149,8 @@ export default function VehicleGallery({ item, onReport }) {
           </button>
         </div>
       )}
-      {approved && photos[index] === approved && (
-        <button className="gallery-report" onClick={onReport}>
+      {shown && (
+        <button className="gallery-report" onClick={() => onReport(shown.id)}>
           Fotoğrafı Şikâyet Et
         </button>
       )}

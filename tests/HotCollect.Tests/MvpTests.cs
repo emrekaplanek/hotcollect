@@ -50,6 +50,7 @@ public sealed class MvpAuth(Microsoft.Extensions.Options.IOptionsMonitor<Microso
         if (!Request.Headers.TryGetValue("Test-User",out var user)) return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.NoResult());
         var claims = new List<System.Security.Claims.Claim> { new(System.Security.Claims.ClaimTypes.NameIdentifier,user.ToString()) };
         if (Request.Headers.TryGetValue("Test-Name",out var name)) claims.Add(new(System.Security.Claims.ClaimTypes.Name,name.ToString()));
+        if (Request.Headers.TryGetValue("Test-Email",out var email)) claims.Add(new(System.Security.Claims.ClaimTypes.Email,email.ToString()));
         if (Request.Headers.ContainsKey("Test-Admin")) claims.Add(new(System.Security.Claims.ClaimTypes.Role,"Admin"));
         return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(new(new(new System.Security.Claims.ClaimsIdentity(claims,"Test")),"Test")));
     }

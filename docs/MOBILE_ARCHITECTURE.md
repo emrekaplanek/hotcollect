@@ -44,6 +44,12 @@ Vision üç güven düzeyi verir (1,0 / 0,5 / 0,3). Ortak kurallar 0–100 ister
 
 Kamera kılavuzu önizlemenin üstünde ayrı bir görünümdür, fotoğrafa girmez.
 
+## Üyelik, reklam ve widget
+
+- `lib/store.ts` mağaza satın alması (`expo-iap`): sunucu satın almayı doğrulamadan işlem mağazada kapatılmaz, böylece kesilen bir ödeme ekran yeniden açılınca tamamlanır.
+- `lib/ads.tsx` AdMob (`react-native-google-mobile-ads` 16; 17 daha yeni React Native ister). Ayarlar `/session` ile gelir, Pro üyede gelmez.
+- Widget'lar: iOS `targets/scan-widget` (`@bacons/apple-targets`), Android `modules/scan-widget`. Yalnız bağlantı açarlar. Ayrıntı: [MEMBERSHIP](MEMBERSHIP.md).
+
 ## Ağ ve önbellek
 
 GET 20 sn, yazma 75 sn. Yalnız GET iki kez yeniden denenir (bağlantı hatası, 502/503/504). Yazma tekrarlanmaz, çevrimdışı yazma kuyruğu yoktur. Kişisel fotoğraflar yalnız bellekte tutulur. Hesap değişince görsel önbelleği silinir. iOS, `no-store` yanıtlarını da `Cache.db` dosyasına yazar; `modules/private-network` bu önbelleği açılışta kapatır ve eski dosyayı siler.

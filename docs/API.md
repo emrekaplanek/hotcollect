@@ -50,7 +50,7 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true}`;1–4görsel,4MB/adet,14MB toplam JSON |
+| POST | `/recognitions` | `{scanType:'Carded'|'Loose',images:[{mimeType,data(base64)}],aiConsent:true,useHotPoint?:bool}`;1–4görsel,4MB/adet,14MB toplam JSON |
 | POST | `/verifications` | `{analysisId,description}`; tamamlanmış sahibi olunan analiz gerekir |
 | GET | `/recognitions?page=1` | Saklanan kendi taramaları `{items,total,page,pageSize}`; fotoğraf içermez. `expires_at` null ise açık talep bekliyor. Silme ucu yoktur |
 | GET | `/recognitions/{id}` | Kendi analizi; admin yalnız talebe bağlı analizleri açabilir |
@@ -62,6 +62,36 @@ InstanceInput: `{condition:'Unknown'|'Mint'|'Good'|'Worn',packaging:'Unknown'|'C
 
 Recognition cevabı `{id,result:{ai:{features,isMock,model,tokens},matches:[{variantId,catalog,score,reasons,photoId}],catalogVerified:false,requiresUserConfirmation:true},cached}`. Maksimum5 ilgili matcher adayı. Gemini'nin candidateSuggestions değerleri ayrı features içindedir. Kullanıcı/fotoğraf/type hash bazında dedup. Mock hiçbir aday uydurmaz. Match puanı olasılık değildir.
 
+## Eksik araç bildirimi
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| POST | `/missing-vehicles` | `{packaging,sku,modelName,note,images[1–3],reviewConsent:true,shareConsent:true}`; iki izin de zorunlu. Saatte 5, açık 10 bildirim. Gemini çağrılmaz |
+| GET | `/admin/catalog/missing-vehicles?status=Open&page=1` | `CatalogManage`; liste |
+| GET | `/admin/catalog/missing-vehicles/{id}` | Bildirim, fotoğraf kimlikleri ve varsa Gemini önerisi |
+| GET, POST, DELETE | `/admin/catalog/missing-vehicles/{id}/photos[/{photo}]` | Fotoğrafı gösterir, yönetici ek fotoğraf ekler veya kendi eklediğini siler; toplam 8 |
+| POST | `/admin/catalog/missing-vehicles/{id}/evaluate` | Fotoğrafları Gemini'ye gönderen **tek** uç; yalnız yönetici düğmesiyle çalışır. Günlük sınır `Gemini:DailyAdminLimit` (50) |
+| PUT | `/admin/catalog/missing-vehicles/{id}/review` | `decision`: Approved (yeni çeşit), Matched (var olan araç) veya Rejected. Bildirimin fotoğrafları karardan sonra silinir; seçilenler önce kataloğa kopyalanır |
+
+## Üyelik, ödeme ve reklam
+
+Kurallar: [MEMBERSHIP](MEMBERSHIP.md). `POST /recognitions` hakkı biten Standart üyede 402 ve `{error, code:"pro_required"}` döner. `/session` ek olarak `plan`, `ads` (Pro'da ve kapalıyken `null`) ve `aiTrial` verir. Ücretsiz hak bitince `useHotPoint:true` gönderilirse 1 Hot Point harcanır; gönderilmezse veya puan yoksa 402 sürer. `/membership` bakiyeyi `hotPoints` ile verir.
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/pricing` | Oturumsuz. `amount`, `listAmount`, `currency`, `percent`, `showOldPrice`, `termsUrl`, `privacyUrl` |
+| GET | `/membership` | `plan`, `staff`, `subscription`, `aiLimit`, `aiUsed`, `aiLeft` (Pro'da `null`), `price`, `accountToken`, `stores {web, ios, android}` |
+| PUT | `/membership/renewal` | `{autoRenew}`; yalnız web aboneliği |
+| POST | `/membership/checkout` | Fatura bilgileri ve `acceptTerms`; ödeme sayfasının adresini döner. Bilgiler saklanmaz |
+| POST | `/membership/store` | `{store:"apple"|"google", token}`; satın alma mağazayla doğrulanır, güncel üyelik döner |
+| POST | `/ads/events` | `{platform, placement, kind:"impression"|"click"}`; yalnız günlük toplam tutulur |
+| GET | `/access/summary` | Üye özeti (`UsersRead`) |
+| GET | `/access/users?plan=Pro|Standard` | Plan süzgeci; satırlarda plan, AI kullanımı, kullanılan gün, araç ve liste sayıları |
+| PUT | `/access/users/{id}/plan` | `{plan, reason, version, until}` (`PlansManage`) |
+| GET/PUT | `/admin/ads`, `/admin/pricing`, `/admin/payments` | `{value, version}`; gizli anahtarlar geri dönmez. Eski `version` 409 alır |
+
+API dışındaki yollar: `GET /odeme/{id}` (iyzico formu), `POST /webhooks/iyzico|apple|google`, `GET /ads.txt`, `GET /app-ads.txt`.
+
 ## Fotoğraflar
 
 | Yöntem | Yol | Açıklama |
@@ -71,7 +101,7 @@ Recognition cevabı `{id,result:{ai:{features,isMock,model,tokens},matches:[{var
 | GET | `/photos/{id}` | JPEG; yalnız sahibi/admin veya aktif onaylı katalog |
 | DELETE | `/photos/{id}` | Sahibi siler / izni geri çeker; bytes silinir |
 | POST | `/photos/{id}/reports` | `{reason,notes}`; reason: Inappropriate,PersonalData,WrongVehicle,LowQuality,Copyright,Other |
-| GET | `/hot-points` | Yalnız oturum sahibinin `{total}` Hot Point toplamı |
+| GET | `/hot-points` | Yalnız oturum sahibinin kullanılabilir `{total}` puanı (kazanılan − harcanan) |
 | GET | `/my-photos` | Son100 fotoğrafın durumu; bytes içermez |
 
 MIME JPEG/PNG/WebP; imza+decode ve boyut kontrolleri vardır. Yeni fotoğraflar metadata'sız JPEG'e çevrilir. Mock/unknown/servis hatası yayımlama yapmaz. Varyant başına tek aktif veya processing katalog katkısı DB partial unique index ile korunur.
@@ -132,7 +162,7 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 
 - `POST /api/v1/lists/{id}/items/bulk`: `{ "variantIds": ["uuid", "uuid"] }`. 1–200 farklı kimlik, hedef listenin ve seçilen koleksiyon kayıtlarının sahipliği kontrol edilir. Tek transaction; mevcut üyelik tekrar eklenmez. Koleksiyondan çıkarmaz.
 - `PUT /api/v1/instances/bulk`: `{ "instances": [{"id":"uuid","version":1}], "condition": "Good", "packaging": null }`. 1–200 farklı fiziksel kopya; null alan korunur. En az bir alan gerekir. Mevcut kondisyon/ambalaj enumları geçerlidir. Sabit sırada satır kilitleri, ownership ve optimistic version kontrolü; herhangi bir kopya bulunamaz/değişmişse tüm işlem rollback (404/409). Diğer kopya alanlarına dokunulmaz.
-- `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
+- `GET /api/v1/hot-points/history?page=1`: `{items:[{variant_id,title,points,created_at}],hasMore,page}`. Yalnız kullanıcının kendi ödülleri ve harcamaları; yapay zekâ taraması `points:-1`, `variant_id:null` döner; sayfa başına 20, tarih ve fotoğraf kimliği ile kararlı sıralama. Fotoğraf bytes/hash veya başka kullanıcının bilgilerini döndürmez.
 
 ### Teknik sorun bildirimi
 
@@ -197,4 +227,4 @@ Devam güncellemesi: `/access/users` ve `/access/admins` için `from=YYYY-MM-DD`
 Queue Pending kayıtlar ve eski Resolved/decision=null metin yanıtlarını içerir; DTO status/decision/version/account_version taşır. Own status appeal geçmişinde decision/version vardır. Eski silinmiş hesabın kabulü boş hazır listeler, özel takma profil ve ana garajı idempotent kurar; geçmiş veriyi geri getirmez. Otomatik toplu geri açma/e-posta atama yoktur. Önceki yalnız resolution gövdesiyle sonuçlandırma davranışı artık geçerli değildir.
 
 ## Kartonet OCR teşhisi
-`POST /api/v1/ocr-diagnostics`: oturumlu istemcinin sınırlı sayısal teşhis özeti; başarılı alım 204. Alanlar `id`, `platform`, `region`, `outcome`, `durationMs`, `passes`, `codes`, `models`, `lines`, `searches:[{mode,status,count}]` (`mode`: sku, model, prefix, fuzzy, loose). Beklenmeyen alanlar reddedilir; fotoğraf veya OCR/sorgu metni kabul edilmez. Ayrı limit 20/dakika; Gemini çağrısı/kotası yoktur. İstemci bildirimi ve kalıcı günlük dosyaların sınırları: [OCR_DIAGNOSTICS](OCR_DIAGNOSTICS.md).
+`POST /api/v1/ocr-diagnostics`: oturumlu istemcinin sınırlı sayısal teşhis özeti; başarılı alım 204. Alanlar `id`, `platform`, `region`, `kind` (`Carded` veya `Loose`, isteğe bağlı), `outcome`, `durationMs`, `passes`, `codes`, `models`, `lines`, `searches:[{mode,status,count}]` (`mode`: sku, model, prefix, fuzzy, loose). Beklenmeyen alanlar reddedilir; fotoğraf veya OCR/sorgu metni kabul edilmez. Ayrı limit 20/dakika; Gemini çağrısı/kotası yoktur. İstemci bildirimi ve kalıcı günlük dosyaların sınırları: [OCR_DIAGNOSTICS](OCR_DIAGNOSTICS.md).

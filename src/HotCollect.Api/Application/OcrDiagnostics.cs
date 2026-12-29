@@ -6,7 +6,7 @@ namespace HotCollect.Application;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record OcrSearchDiagnostic(string Mode, int Status, int Count);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record OcrDiagnostic(Guid Id, string Platform, string Region, string Outcome, int DurationMs, int Passes, int Codes, int Models, int Lines, OcrSearchDiagnostic[] Searches);
+public sealed record OcrDiagnostic(Guid Id, string Platform, string Region, string Outcome, int DurationMs, int Passes, int Codes, int Models, int Lines, OcrSearchDiagnostic[] Searches, string Kind = "Carded");
 
 // No identity, recognised text, query value, image or arbitrary error message is accepted.
 public sealed class OcrDiagnostics(IConfiguration config, IWebHostEnvironment environment, ILogger<OcrDiagnostics> log)
@@ -14,7 +14,7 @@ public sealed class OcrDiagnostics(IConfiguration config, IWebHostEnvironment en
     readonly SemaphoreSlim gate = new(1, 1);
     public static void Validate(OcrDiagnostic d)
     {
-        if (d.Id == Guid.Empty || d.Platform is not ("web" or "mobile") || d.Region is not ("label" or "full") ||
+        if (d.Id == Guid.Empty || d.Kind is not ("Carded" or "Loose") || d.Platform is not ("web" or "mobile") || d.Region is not ("label" or "full") ||
             d.Outcome is not ("matched" or "notext" or "nomatch" or "ocr_error" or "catalog_error" or "timeout" or "cancelled") ||
             d.DurationMs is < 0 or > 3600000 || d.Passes is < 0 or > 10 || d.Codes is < 0 or > 10000 || d.Models is < 0 or > 10000 || d.Lines is < 0 or > 10000 ||
             d.Searches is null || d.Searches.Length > 100 || d.Searches.Any(s => s is null || s.Mode is not ("sku" or "model" or "prefix" or "fuzzy" or "loose") || s.Count is < 0 or > 5 || s.Status is < 0 or > 599))

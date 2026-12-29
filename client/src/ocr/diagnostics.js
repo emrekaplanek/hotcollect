@@ -1,11 +1,12 @@
 import { request } from "../lib.js";
 
 // Deliberately accepts counts and fixed categories only, never OCR strings or images.
-export function startOcrDiagnostic(region) {
+export function startOcrDiagnostic(region, kind = "Carded") {
   const started = Date.now();
   const report = {
     id: crypto.randomUUID(),
     platform: "web",
+    kind,
     region,
     outcome: "ocr_error",
     durationMs: 0,

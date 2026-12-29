@@ -145,7 +145,7 @@ test("carded and loose guides, gallery edit, mock result and verification", asyn
   await page.getByRole("button", { name: "90° Döndür" }).click();
   await page.getByRole("button", { name: "Düzenlemeyi Uygula" }).click();
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Fotoğrafları Analiz Et" }).click();
+  await page.getByRole("button", { name: "Analizi Başlat" }).click();
   await expect(
     page.getByRole("heading", { name: "Katalog adayları" }),
   ).toBeVisible();

@@ -11,7 +11,7 @@
 
 Bir satır, yalnız kod yazıldığı veya birim testi geçtiği için `Verified` olmaz. `Verified`, iOS simülatöründe veya Android öykünücüsünde, sentetik hesapla ve test veritabanıyla görüldü demektir; gerçek cihaz denemesi değildir.
 
-Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 27, Android'de 31 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
+Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`. iOS'ta 33, Android'de 37 satır `Verified`. Kısmen denenen satırlar `Implemented` bırakıldı; ayrıntı [MOBILE_TEST_RESULTS](MOBILE_TEST_RESULTS.md) içinde. 2026-12-28'de üyelik için Ü bölümü (8 satır) eklendi. Web'in `4e3ca62` sonrası tek değişikliği (açık oturumlar ve fotoğraf alanı) AUTH-13 ve AUTH-14 olarak eklendi.
 
 
 ## 0. Oturum, hesap ve uygulama kabuğu
@@ -201,6 +201,7 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 | REQ-02 | Talep detayı, geçmiş ve önceki analizler | Requests | `/verifications/{id}`, `/recognitions/{id}` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
 | REQ-03 | Ek bilgi ve fotoğraf gönderme | Requests | POST `/verifications/{id}/supplements` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
 | SCN-17 | Taramalarım: saklanan taramalar, silinme tarihi, silme yok | Scans | GET `/recognitions`, `/recognitions/{id}` | Kullanıcı | Taramalarım | Verified | Verified | ScanTests, scans.spec, screens.test | - |
+| SCN-18 | Eksik araç bildirimi: fotoğraf, düzenlenebilir ad, iki zorunlu izin | MissingVehicle | POST `/missing-vehicles` | Kullanıcı | Araç Tara, Katalog | Implemented | Implemented | MissingVehicleTests, missing-vehicle.spec, missing.test | - |
 | NOT-01 | Uygulama bildirimleri ve okundu | Notifications | `/notifications` | Kullanıcı | Bildirimler | Implemented | Implemented | - | - |
 | NOT-02 | Topluluk bildirimleri, tümünü okundu, hedefe gitme | CommunityNotices | `/community/notices` | Kullanıcı | Bildirimler | Implemented | Implemented | screens.test | - |
 | NOT-03 | Anlık bildirim (push) | Web'de yok | - | - | Yok | Not Applicable | Not Applicable | - | istekte isteğe bağlı, web'de yok, APNs ve FCM hesabı gerekir |
@@ -225,10 +226,25 @@ Son durum (2026-12-24): 156 satır, 3 satır iki platformda da `Not Applicable`.
 | ADM-12 | Hesap itirazlarını sonuçlandırma | Appeals | `/access/appeals*` | UsersRestrict | Yönetim / Kullanıcılar | Implemented | Verified | - | - |
 | ADM-13 | Teknik sorun bildirimlerini görme ve sonuçlandırma | AdminProblems | `/admin/problem-reports*` | Admin + ModerationReview | Yönetim / Teknik sorun bildirimleri | Verified | Verified | ProblemReportTests, problem-reports.spec, screens.test | - |
 | ADM-14 | Üye taramalarını arama ve inceleme, görüntüleme kaydı | Scans admin | `/admin/scans*` | Admin + ScansRead | Yönetim / Üye taramaları | Verified | Verified | ScanTests, scans.spec, screens.test | - |
+| ADM-15 | Eksik araç bildirimleri: isteğe bağlı Gemini önerisi, ek fotoğraf, onay | AdminMissing | `/admin/catalog/missing-vehicles*` | CatalogManage | Yönetim / Eksik araç bildirimleri | Implemented | Implemented | MissingVehicleTests, missing-vehicle.spec, missing.test | Canlı Gemini çağrısı yapılmadı |
 | MOD-01 | Topluluk moderasyon kuyruğu ve kararlar | CommunityModeration | `/community/moderation*` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | screens.test (menü) | - |
 | MOD-02 | Kilitleme, yeniden incelemeye alma, şikâyet geçmişi | CommunityModeration | `/community/moderation/{id}` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | - | - |
 | MOD-03 | Kategori yönetimi | CategoryEditor | PUT `/community/categories/{id}` | CommunityManage | Topluluk moderasyonu | Implemented | Implemented | - | - |
 | MOD-04 | İçerik itirazları | ContentAppeals | `/community/content-appeals*` | ModerationReview | Topluluk moderasyonu | Implemented | Implemented | - | - |
+
+## Ü. Üyelik, reklam ve widget
+
+| No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
+|---|---|---|---|---|---|---|---|---|---|
+| PLN-01 | Fiyatlandırma, plan ve kalan hak | Pro | `/pricing`, `/membership` | Kullanıcı (web'de ziyaretçi de) | Pro | Verified | Verified | membership.test, membership.spec | - |
+| PLN-02 | Pro satın alma, geri yükleme, yenileme | Pro (iyzico) | `/membership/*` | Kullanıcı | Pro (mağaza) | Implemented | Implemented | MembershipTests, membership.test (sahte mağaza) | Mağaza ve iyzico hesapları gerekir; gerçek satın alma denenmedi |
+| PLN-03 | Menüde "Pro'ya yükselt" ve hak bitince teklif | AccountMenu, Scan, CardedScan | - | Kullanıcı | Menü, Araç Tara | Verified | Verified | membership.test | - |
+| PLN-04 | Kartonetsiz taramada önce cihazda okuma | ocr/loose | `/catalog?ocr*` | Kullanıcı | Kartonetsiz tarama | Verified | Verified | membership.test (OCR sahte) | - |
+| PLN-05 | Reklam alanları ve sıklık sınırı | AdSlot (AdSense) | `/session`, `/ads/events` | Standart | Katalog, koleksiyon, detay, tarama | Implemented | Verified | membership.test | Gerçek reklam için AdMob hesabı gerekir |
+| PLN-06 | Ana ekran widget'ı | Not Applicable | - | Pro | Ana ekran | Verified | Verified | membership.test (adres) | - |
+| PLN-07 | Üye istatistikleri, plan süzgeci, plan değiştirme | AccessManagement | `/access/summary`, `/access/users*` | UsersRead, PlansManage | Yönetim / Kullanıcılar | Verified | Implemented | membership.test | - |
+| PLN-08 | Reklam, fiyat ve ödeme ayarları | AdminPlans | `/admin/ads`, `/admin/pricing`, `/admin/payments` | AdsManage, PaymentsManage | Yönetim | Implemented | Implemented | membership.test | - |
+| PLN-09 | Ücretsiz hak bitince tarama başına 1 Hot Point, harcama geçmişi | AiFeatures, Profile | POST `/recognitions` (`useHotPoint`), `/hot-points/history` | Standart | Araç Tara, Ayarlarım | Implemented | Implemented | MembershipTests, membership.spec, carded-scan.test | Canlı Gemini çağrısı yapılmadı |
 
 ## M. Platform gereksinimleri
 

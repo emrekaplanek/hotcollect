@@ -27,7 +27,7 @@ public static class RequestLimits
             await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Çok fazla istek gönderildi. Biraz sonra tekrar dene." }, ct);
         };
     }
-    static bool Dynamic(HttpContext c) => new[] { "/api", "/auth", "/u", "/garaj" }.Any(p => c.Request.Path.StartsWithSegments(p));
+    static bool Dynamic(HttpContext c) => new[] { "/api", "/auth", "/u", "/garaj", "/odeme", "/webhooks" }.Any(p => c.Request.Path.StartsWithSegments(p));
     static string Key(HttpContext c) => c.User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } id
         ? "user:" + id : "ip:" + (c.Connection.RemoteIpAddress?.ToString() ?? "unknown");
 }

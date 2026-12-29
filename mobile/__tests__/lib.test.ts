@@ -4,6 +4,8 @@ import { addCollectionWithGarages, addToGarages } from "@/lib/collect";
 import { catalogParams, collectionChips, collectionStat, pickCollection } from "@/lib/filters";
 import { isPublicRoute, toRoute } from "@/lib/links";
 import { defaultInstance, parsePrice } from "@/lib/tools";
+import { pickPhoto } from "@/lib/photo";
+import * as ImagePicker from "expo-image-picker";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { fakeBackend } from "./helpers";
@@ -15,6 +17,7 @@ jest.mock("expo", () => {
   return { ...actual, requireOptionalNativeModule: (name: string) => (name === "ExpoAppleAuthentication" ? (mockApple.native ? {} : null) : actual.requireOptionalNativeModule(name)) };
 });
 jest.mock("expo-apple-authentication", () => ({ AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 }, signInAsync: (options: unknown) => mockApple.signIn(options) }));
+jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA256: "SHA-256" }, CryptoEncoding: { BASE64: "base64" }, getRandomBytes: (n: number) => new Uint8Array(n).fill(7), digestStringAsync: jest.fn(async () => "a+b/c=") }));
 const id = "11111111-2222-3333-4444-555555555555";
@@ -170,4 +173,8 @@ test("a store build allows no plain HTTP, no backup and no development link", ()
   expect(store.android.allowBackup).toBe(false);
   expect(store.android.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
   expect(() => load({ APP_ENV: "production", EXPO_PUBLIC_API_URL: "http://api.example.com" })).toThrow("https://");
+});
+test("a photo the system cannot open gives a clear message instead of a technical one", async () => {
+  (ImagePicker.launchImageLibraryAsync as jest.Mock).mockRejectedValue(new Error("Call to function 'ExponentImagePicker…' has been rejected."));
+  await expect(pickPhoto()).rejects.toThrow("Fotoğraf açılamadı.");
 });

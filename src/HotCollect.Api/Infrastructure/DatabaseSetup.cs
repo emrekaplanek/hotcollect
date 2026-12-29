@@ -9,9 +9,9 @@ namespace HotCollect.Infrastructure;
 public static class DatabaseSetup
 {
     // History and ledgers: the application may add rows but never change or remove them.
-    static readonly string[] AppendOnly = ["audit", "access_history", "verification_history", "community_history", "photo_rewards", "ai_usage", "owner_identity"];
+    static readonly string[] AppendOnly = ["audit", "access_history", "verification_history", "community_history", "photo_rewards", "ai_usage", "ai_refunds", "ai_point_spends", "owner_identity", "missing_vehicle_evaluations"];
     // Only these tables have rows the application deletes. Add a table here when a feature needs it.
-    static readonly string[] Deletable = ["collection_items", "instances", "lists", "list_items", "garage_spaces", "garage_space_items", "community_blocks", "content_likes", "content_media", "mobile_auth_codes", "mobile_sessions", "web_sessions", "apple_tokens", "analyses"];
+    static readonly string[] Deletable = ["collection_items", "instances", "lists", "list_items", "garage_spaces", "garage_space_items", "community_blocks", "content_likes", "content_media", "mobile_auth_codes", "mobile_sessions", "web_sessions", "apple_tokens", "analyses", "missing_vehicle_photos"];
 
     public static async Task Run(IConfiguration config, CancellationToken ct)
     {

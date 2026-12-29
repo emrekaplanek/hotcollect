@@ -1,14 +1,14 @@
 # Mobil test sonuçları
 
-Tarih: 2026-12-24, kartonet okuma 2026-12-28. Kod: `codex/monorepo-independent-pipelines` dalı.
+Tarih: 2026-12-24, kartonet okuma 2026-12-28, üyelik, reklam ve widget 2026-12-29. Kod: `codex/monorepo-independent-pipelines` dalı.
 
 ## Özet
 
 | Kontrol | Sonuç |
 |---|---|
-| Mobil testler (`npx jest`) | 59 / 59 geçti (2026-12-28) |
+| Mobil testler (`npx jest`) | 77 / 77 geçti (2026-12-29) |
 | TypeScript (`npx tsc --noEmit`) | Hatasız |
-| Backend testleri | 191 / 191 geçti (yerelde, `hotmigrator_test`, 2026-12-28) |
+| Backend testleri | 200 / 200 geçti (yerelde, `hotmigrator_test`, 2026-12-29) |
 | iOS simülatör derlemesi (Debug, sıfırdan) | Başarılı, bu bilgisayarda (yeni okuyucuyla 2026-12-28) ve GitHub Actions'ta |
 | Android debug APK (sıfırdan) | Başarılı, GitHub Actions'ta ve yeni okuyucuyla bu bilgisayarda (2026-12-28) |
 | Android yayın derlemesi (Release, x86_64, geliştirme imzası) | Başarılı, öykünücüde denendi |
@@ -16,7 +16,7 @@ Tarih: 2026-12-24, kartonet okuma 2026-12-28. Kod: `codex/monorepo-independent-p
 | Gerçek iPhone ve Android cihaz | Blocked: bağlı cihaz yok |
 | Gerçek Google hesabıyla giriş | Yapılmadı |
 | Gerçek Gemini çağrısı | Yapılmadı (izin verilmedi) |
-| Web ekran testleri (Playwright) | GitHub Actions'ta masaüstü ve mobil boyutta geçti; kartonet testleri yerelde yeniden 19 / 19 ve 19 / 19 (2026-12-28) |
+| Web ekran testleri (Playwright) | GitHub Actions'ta masaüstü ve mobil boyutta geçti; üyelik eklendikten sonra yerelde tamamı 254 geçti, 28 atlandı (2026-12-29) |
 | Yayın iş akışları (`release-*.yml`) | Çalıştırılmadı |
 
 ## Ortam
@@ -76,6 +76,39 @@ Uygulamanın kendi okuma ve arama kodu (`scanCard`), geliştirme sürümü için
 - Tarama ekranı iki platformda ayrı test sunucusunun gerçek API'siyle de denendi: iPhone'da 1999 Nissan Maxima, Android'de '83 Chevy Silverado bulundu, tanıma isteği gönderilmedi.
 - Süreler bu bilgisayardaki simülatöre aittir. Gerçek telefon, kamera çekimi, parlama ve bulanıklık denenmedi.
 
+## Üyelik, reklam ve widget denemesi (2026-12-29)
+
+Yayın (Release) derlemeleri, ayrı test sunucusu, sentetik hesaplar, sahte Gemini ve Google'ın örnek reklamlarıyla denendi. Cihazlar: iPhone 17 Pro simülatörü ve Android 16 (API 36) öykünücüsü.
+
+| Görülen | iPhone | Android |
+|---|---|---|
+| Menüde "Pro'ya yükselt", yöneticide "Pro üyeliğim" | Evet | Evet |
+| Fiyatlandırma: ₺250, %28, "ödeme henüz açılmadı" | Evet | Evet |
+| Kartonetsiz araçta taban yazısının cihazda okunması, yapay zekâ hakkı harcanmaması | Evet | Evet |
+| 0/5 hakla okunamayan fotoğraf: "Maalesef fotoğraf çözümlenemedi" ve Pro teklifi | Evet | Evet |
+| Kartonetli tarama sonucu | Evet | Evet |
+| Sonuç altındaki reklam; 3. taramadan çıkınca tam ekran reklam | Evet | Evet |
+| Katalog reklamı | Evet | Evet |
+| Araç detayı reklamı | Hayır | Evet |
+| Pro üyede tarama ekranında reklam çıkmaması | Evet | Evet |
+| Widget'ı ana ekrana ekleme; Standart üyede Pro sayfası, Pro üyede doğru türle kamera | Evet | Evet |
+| Uygulama kapanmışken widget | Evet | Evet |
+| Yönetim: üye özeti ve istatistikler, Pro süzgeci | Evet | Evet |
+| Yönetim: üyeyi Pro yapma, reklam ayarını kaydetme | Evet | Hayır |
+| Yönetim: Üyelik ve ödeme ekranı | Hayır | Evet |
+
+Aynı gün widget kutucuklarına web'in kartonetli ve kartonetsiz tarama görselleri kondu; orta boy widget iki platformda ana ekranda görüldü. Küçük iPhone widget'ı görülmedi.
+
+Bu denemede bulunup düzeltilenler:
+
+- Tarama sonucu ve Pro teklifi fotoğrafın altında, ekranın dışında kalıyordu. Artık kendiliğinden görünüre geliyor (web'de de).
+- Kartonetli taramada hak bitmişken izin kutusu işaretli değilse Pro teklifi çıkmıyordu (web'de de).
+- Android, arka planda kapattığı uygulamayı widget'tan açarken önceki tarama türünü gösteriyordu. `ScanWidgetPackage` yeni adresi etkinliğe yazar; dört açılış sırasıyla doğrulandı.
+- `react-native-google-mobile-ads` 16.5.0 Android'de derlenmedi: Kotlin 2.3 ile üretilmiş kitaplığı React Native 0.83'ün derleyicisi (2.1.20) okuyamıyor, Kotlin 2.2 ise `react-native-gesture-handler` 2.30'u bozuyor. Son uyumlu sürüm 16.3.4 kullanılıyor; Expo yükseltmesinde yeniden bakılmalı.
+- Silinmiş ama listede duran bir fotoğraf seçilince teknik bir İngilizce hata görünüyordu.
+
+Denenmeyenler: gerçek satın alma ve iptal, gerçek reklam birimi ve kazanç, iyzico ödeme sayfası, kilit ekranı widget'ı, gerçek telefon.
+
 ## Bilgi güvenliği kontrolü (2026-12-24)
 
 Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.
@@ -96,7 +129,7 @@ Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.
 - Fotoğrafı döndürme ve kırpma.
 - Apple ile giriş (Apple Developer hesabı gerekir; sahte Apple yanıtlarıyla test edildi).
 - VoiceOver ve TalkBack ile gezinme, azaltılmış hareket, tablet düzeni.
-- iOS kamera ekranı (simülatörde kamera yok), fener, kamera değiştirme.
+- iOS'ta gerçek kamera görüntüsü (simülatörde kamera yok), fener, kamera değiştirme.
 
 ## Bu turda bulunup düzeltilenler
 

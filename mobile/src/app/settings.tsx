@@ -14,7 +14,7 @@ import type { ThemeChoice } from "@/ui/theme";
 
 const megabytes = (bytes: number) => (bytes / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 export default function Settings() {
-  const { session, theme, setTheme, act, busy, revision, signOut } = useApp();
+  const { session, pro, theme, setTheme, act, busy, revision, signOut } = useApp();
   const router = useRouter();
   const [page, setPage] = useState(1);
   const points = useResource<Data>("/hot-points", revision);
@@ -22,7 +22,7 @@ export default function Settings() {
   const photos = useResource<Data[]>("/my-photos", revision);
   const storage = useResource<Data>("/photo-storage", revision);
   const links = ([
-    ["/garage-settings", "Garaj ayarları", true], ["/community", "Topluluk", true], ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")], ["/lists", "Listelerim", true], ["/stats", "İstatistikler", true],
+    ["/pro", pro ? "Pro üyeliğim" : "Pro'ya yükselt", true], ["/garage-settings", "Garaj ayarları", true], ["/community", "Topluluk", true], ["/admin/moderation", "Topluluk moderasyonu", can(session, "ModerationReview")], ["/lists", "Listelerim", true], ["/stats", "İstatistikler", true],
     ["/scans", "Taramalarım", true], ["/requests", "Doğrulama Taleplerim", true], ["/notifications", "Bildirimler", true], ["/help", "Yardım ve Gizlilik", true], ["/admin", "Admin Paneli", !!(session?.admin || session?.moderator)],
   ] as [string, string, boolean][]).filter(([, , show]) => show);
   return (
@@ -32,13 +32,13 @@ export default function Settings() {
       <AccountStanding />
       <Panel>
         <Resource state={points} rows={1}>{(d) => <Row><PointsBadge total={d.total} /><T kind="strong">Hot Point</T></Row>}</Resource>
-        <T>İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı araç veya görsel tekrar puan kazandırmaz.</T>
+        <T>İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı araç veya görsel tekrar puan kazandırmaz. Ücretsiz yapay zekâ hakkın bitince 1 puan bir tarama yapar.</T>
         <Button kind="link" title="Puanlar nasıl çalışır?" onPress={() => router.push("/help")} style={{ alignSelf: "flex-start" }} />
         <Disclosure title="Puan geçmişi">
           <Resource state={history} rows={1}>
             {(d) => (
               <>
-                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={`${e.title}, ${e.points} Hot Point`} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">+{e.points} Hot Point · {day(e.created_at)}</T></Tap>)
+                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={`${e.title}, ${e.points} Hot Point`} disabled={!e.variant_id} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">{e.points > 0 ? "+" : ""}{e.points} Hot Point · {day(e.created_at)}</T></Tap>)
                   : <T kind="muted">Henüz puan kazanmadın. Araç detayından fotoğraf katkısı yapabilirsin.</T>}
                 <Steps page={page} setPage={setPage} more={!!d.hasMore} />
               </>

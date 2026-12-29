@@ -1,9 +1,9 @@
 import * as Crypto from "expo-crypto";
 import { request, type Row } from "./api";
 
-export function startOcrDiagnostic(region: "label" | "full") {
+export function startOcrDiagnostic(region: "label" | "full", kind: "Carded" | "Loose" = "Carded") {
   const started = Date.now();
-  const report = { id: Crypto.randomUUID(), platform: "mobile", region, outcome: "ocr_error", durationMs: 0, passes: 0, codes: 0, models: 0, lines: 0, searches: [] as { mode: string; status: number; count: number }[] };
+  const report = { id: Crypto.randomUUID(), platform: "mobile", kind, region, outcome: "ocr_error", durationMs: 0, passes: 0, codes: 0, models: 0, lines: 0, searches: [] as { mode: string; status: number; count: number }[] };
   let sent = false;
   return {
     read(text: { codes: unknown[]; models: unknown[]; lines: unknown[] }) {

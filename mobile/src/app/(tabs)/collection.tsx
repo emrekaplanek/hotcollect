@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { Plus, Settings, Share2, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
+import { AdSlot } from "@/lib/ads";
 import { query, request, type Row as Data } from "@/lib/api";
 import { collectionChips, encodeFilters, type Filters, pickCollection } from "@/lib/filters";
 import { parseQuery } from "@/lib/links";
@@ -99,7 +100,7 @@ export default function Collection() {
   const item = sheet?.item;
   return (
     <>
-      <VehicleList state={data} header={header} id={(i) => i.id} single={view === "table"} page={page} setPage={(p) => set((s) => ({ ...s, page: p }))} size={size} setSize={setSize}
+      <VehicleList state={data} header={header} footer={<AdSlot placement="collection" />} id={(i) => i.id} single={view === "table"} page={page} setPage={(p) => set((s) => ({ ...s, page: p }))} size={size} setSize={setSize}
         empty={chips.length
           ? <Empty title="Bu filtrede araç bulunamadı." text="Filtreyi kaldırarak tüm koleksiyonunu görebilirsin." action="Tüm filtreleri temizle" onAction={clear} />
           : <Empty title="Henüz araç yok." text="İlk aracını tara veya katalogdan bir çeşit seç." action="İlk Aracını Tara" onAction={() => router.navigate("/scan")} />}

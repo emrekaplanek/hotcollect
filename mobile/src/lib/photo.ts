@@ -46,16 +46,20 @@ export async function preparePhoto(uri: string, width: number, height: number): 
   }
   throw new Error("Fotoğraf en fazla 4 MB olabilir.");
 }
+const UNREADABLE = "Fotoğraf açılamadı. JPEG, PNG veya WebP biçiminde başka bir fotoğraf seç.";
 /** The system photo picker needs no gallery permission. Null means the person closed it. */
 export async function pickPhoto(): Promise<Photo | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], exif: false, quality: 1 });
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], exif: false, quality: 1 }).catch(() => {
+    // For example a photo that was deleted but is still listed, or one that is only in the cloud.
+    throw new Error(UNREADABLE);
+  });
   if (result.canceled || !result.assets?.[0]) return null;
   const { uri, width, height } = result.assets[0];
   try {
     return await preparePhoto(uri, width, height);
   } catch (e) {
     if (e instanceof Error && /Fotoğraf/.test(e.message)) throw e;
-    throw new Error("Fotoğraf açılamadı. JPEG, PNG veya WebP biçiminde başka bir fotoğraf seç.");
+    throw new Error(UNREADABLE);
   } finally {
     remove(uri);
   }

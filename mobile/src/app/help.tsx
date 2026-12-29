@@ -13,15 +13,16 @@ export default function Help() {
     <Screen title="Yardım ve Gizlilik">
       <GettingStarted force />
       <Box title="Fotoğrafla arama">
-        <T>Kartonetli aramada yazı ve ürün kodu önce cihazında okunur. Kartonetsiz aramada gövde, renk ve jant ayrıntıları kullanılır. Aydınlık ortamda, yansımayı azaltarak çekim yap. Sonuçları katalog bilgileriyle kontrol ederek doğru aracı sen seçersin.</T>
+        <T>Kartonetli aramada yazı ve ürün kodu önce cihazında okunur. Kartonetsiz aramada önce taban yazısı cihazında okunur; sonuç çıkmazsa ve izin verdiysen yapay zekâ gövde, renk ve jant ayrıntılarına bakar. Aydınlık ortamda, yansımayı azaltarak çekim yap. Sonuçları katalog bilgileriyle kontrol ederek doğru aracı sen seçersin.</T>
         <T>Yapay zekâ sonuçları tahmindir. Kamera açılmazsa galeriden fotoğraf seçebilir veya katalogda arayabilirsin.</T>
       </Box>
       <Box title="Hot Point nasıl kazanılır?">
-        <T>Bir araç için ilk onaylanan fotoğraf katkın 1 Hot Point kazandırır. Aynı araç veya aynı görsel tekrar puan kazandırmaz. Puan, katalog katkını gösterir; uygulamada ödeme veya harcama işlevi yoktur.</T>
+        <T>Bir araç için ilk onaylanan fotoğraf katkın 1 Hot Point kazandırır. Aynı araç veya aynı görsel tekrar puan kazandırmaz. Ücretsiz 5 yapay zekâ taraman bitince her tarama için 1 Hot Point kullanabilirsin; sonuç alınamazsa puanın geri verilir. Puan parayla alınıp satılamaz.</T>
         {signedIn ? <Button title="Puan ve katkı geçmişimi gör" onPress={() => router.push("/settings")} /> : null}
       </Box>
       <Box title="Fotoğrafların ve verilerin">
         <T>Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir. Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür. Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Bu fotoğraflar 30 gün saklanır, kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir ve sonra silinir. Hepsini Taramalarım ekranında görürsün. Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici onayı gerekir.</T>
+        <T>Katalogda bulamadığın bir aracı “Koleksiyonda eksik, bildir” ile gönderebilirsin. Fotoğraflarını yöneticiler inceler ve gerekirse Google Gemini ile değerlendirir; bildirim sonuçlanınca silinir. Yalnız izin verdiğin fotoğraflar katalogda yayımlanabilir.</T>
         <T>Ayarlarım ekranındaki Fotoğraflarım bölümünden fotoğrafını silebilir ve paylaşım iznini geri çekebilirsin. Bu işlem katalog aracını veya koleksiyon kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.</T>
         <T>Hesabını Ayarlarım ekranının sonundaki Hesabımı Sil düğmesiyle silebilirsin; web uygulamasında da aynı düğme vardır. Koleksiyonun, listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.</T>
         <T>Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.</T>

@@ -1,7 +1,7 @@
 import { API_URL } from "./config";
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -84,6 +84,7 @@ export async function call<T = any>(url: string, body?: unknown, method?: string
             ? "Kullanım sınırına ulaştın. Daha sonra tekrar dene."
             : "İşlem tamamlanamadı."),
       response.status,
+      data.code,
     );
   }
 }

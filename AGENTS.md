@@ -10,7 +10,7 @@
 Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Frontend yeni ekranlar `client/src/screens`; [UI_UX](docs/UI_UX.md), `tokens.css`, `garage.css` korunmalı. Mobile-first,44px hedef, safe area, tema, reduced-motion, erişilebilir dialog; lazy routes/server pagination kullanın.
 - Tarama illüstrasyonları `ScanArtwork.jsx` ve `client/src/assets/scan/` altındadır; `userasset/` orijinallerini koruyun. Bunları katalog fotoğrafı/AI sonucu olarak sunmayın veya kamera pikseline eklemeyin.
-- Kartonetli tarama `CardedScan.jsx` / `ocr/` ile tarayıcıda OCR yapar; mevcut katalog API'sinin `ocrSku`/`ocrModel` aramasında aday yoksa izinle tek Gemini çağrısı kullanır. Kartonetsiz akışı/promptu koruyun. OCR asset paketlemesi `client/ocr-assets.js`; akış ve test sınırları [UI_UX](docs/UI_UX.md).
+- Kartonetli tarama `CardedScan.jsx` / `ocr/` ile tarayıcıda OCR yapar; mevcut katalog API'sinin `ocrSku`/`ocrModel` aramasında aday yoksa izinle tek Gemini çağrısı kullanır. Kartonetsiz tarama da önce cihazda okur (`ocr/loose.js`), sonra izin ve hak varsa Gemini kullanır; promptu koruyun. OCR asset paketlemesi `client/ocr-assets.js`; akış ve test sınırları [UI_UX](docs/UI_UX.md).
 - Giriş yapılmamış `/` landing page'dir (`client/src/landing`). Google girişi sağ üstte; ürün tanıtımında mock AI sonuçlarını gerçek gibi sunmayın. Public anchor'ları hash router'dan ayırın; özel API erişimi eklemeyin.
 - Fotoğraf katkısı açık araç doğrulaması+paylaşım izniyle Pending; admin onayında yayın ve tek transaction ile1Hot Point. `photo_rewards` aynı kullanıcı/varyant veya görsele tekrar puanı engeller; [API](docs/API.md).
 - Gemini yalnız backend; mock açıkça etiketli, mock/eksik/belirsiz moderasyon yayımlanamaz. AI katalog kaydı oluşturamaz. Fotoğraf metadata'sını silin; kişisel verileri/key/connection string loglamayın.
@@ -23,6 +23,8 @@ Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Mimari/veri: [ARCHITECTURE](docs/ARCHITECTURE.md). Endpoint'ler: [API](docs/API.md). Saklama/izin sınırları: [PRIVACY](docs/PRIVACY.md). Bu dosyayı kısa ve güncel tutun.
 - Web, backend ve mobil ayrı denetlenir ve sürümlenir: [yapı](docs/REPOSITORY_STRUCTURE.md), [CI](docs/CI_CD.md), [sürümler](docs/RELEASES.md). API değişikliği ek olmalı; `contracts/` içindeki yayımlanmış sürüm dosyalarını testi geçirmek için değiştirmeyin. NuGet paketi değişince `packages.lock.json` da commit edilir.
 - Taramalar 30 gün saklanır (`ScanService`); üyenin silme düğmesi bilinçli olarak yoktur, yönetici incelemesi `ScansRead` ister ve kaydedilir.
-- Hesap silme tek yerdedir: `hotcollect.erase_account` (son hali migration 020). Kullanıcıya bağlı yeni tablo eklerseniz yeni migration ile bu işlevi de güncelleyin.
+- Hesap silme tek yerdedir: `hotcollect.erase_account` (son hali migration 023). Kullanıcıya bağlı yeni tablo eklerseniz yeni migration ile bu işlevi de güncelleyin.
 - iOS/Android uygulaması `mobile/` (React Native + Expo); önce [mobile/AGENTS.md](mobile/AGENTS.md). Web özelliği değişirse [MOBILE_PARITY](docs/MOBILE_PARITY.md) satırını güncelleyin.
 - Kartonet OCR teşhisi `OcrDiagnostics` ile özel günlük JSONL'ye gider; fotoğraf/ham OCR/sorgu değeri loglanmaz. [OCR_DIAGNOSTICS](docs/OCR_DIAGNOSTICS.md). AI kotasından ayrı limit kullanılır; örnek testlerde Gemini çağırmayın.
+- Plan ve yapay zekâ hakkı yalnız sunucuda belirlenir (`MembershipService`); arayüz yalnız gösterir. Pro üyeye reklam ayarı gönderilmez. Fiyat, ödeme ve reklam kuralları: [MEMBERSHIP](docs/MEMBERSHIP.md).
+- Eksik araç bildirimi (`MissingVehicleService`) Gemini'yi yalnız yöneticinin düğmesiyle (`/evaluate`) çağırır; bunu otomatikleştirmeyin. Tarama ekranında büyük "Analizi Başlat", eşit kutular ve belirgin sonuç uyarısı proje sahibinin isteğidir.

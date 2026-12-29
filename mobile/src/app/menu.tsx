@@ -1,5 +1,5 @@
 import { type Href, useRouter } from "expo-router";
-import { Bell, ChartNoAxesCombined, ChevronRight, CircleHelp, ClipboardCheck, Heart, LogOut, type LucideIcon, ScanLine, Settings, Shield, User, Warehouse } from "lucide-react-native";
+import { Bell, ChartNoAxesCombined, ChevronRight, CircleHelp, ClipboardCheck, Crown, Heart, LogOut, type LucideIcon, ScanLine, Settings, Shield, User, Warehouse } from "lucide-react-native";
 import React from "react";
 import { View } from "react-native";
 import { useApp, useColors } from "@/lib/state";
@@ -7,7 +7,7 @@ import { confirm, Panel, Row, Screen, T, Tap } from "@/ui/kit";
 import { Avatar } from "@/ui/vehicle";
 
 export default function Menu() {
-  const { session, mine, signOut, busy } = useApp();
+  const { session, mine, pro, signOut, busy } = useApp();
   const c = useColors();
   const router = useRouter();
   const Item = ({ icon: Icon, title, to, onPress }: { icon: LucideIcon; title: string; to?: string; onPress?: () => void }) => (
@@ -26,6 +26,7 @@ export default function Menu() {
           {mine?.username ? <T kind="muted">@{mine.username}</T> : null}
         </View>
       </Row>
+      <Panel style={pro ? undefined : { borderColor: c.accent, borderWidth: 2 }}><Item icon={Crown} title={pro ? "Pro üyeliğim" : "Pro'ya yükselt"} to="/pro" /></Panel>
       <Panel style={{ gap: 2 }}>
         {mine?.username ? <Item icon={User} title="Profil" to={`/u/${encodeURIComponent(mine.username)}`} /> : null}
         <Item icon={Settings} title="Ayarlarım" to="/settings" />

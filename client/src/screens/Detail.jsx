@@ -9,6 +9,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
+import AdSlot from "../AdSlot";
 import VehicleGallery from "./VehicleGallery";
 import { ColorDot, Modal } from "../components";
 import {
@@ -102,7 +103,7 @@ export default function Detail({ id }) {
                 <VehicleGallery
                   key={item.variant_id}
                   item={item}
-                  onReport={() => setReport(true)}
+                  onReport={setReport}
                 />
                 <div className="detail-helpers">
                   <aside className="detail-contribute">
@@ -230,6 +231,7 @@ export default function Detail({ id }) {
                 </div>
               </section>
             </div>
+            <AdSlot placement="detail" />
             {add && (
               <Modal
                 title={
@@ -290,7 +292,7 @@ export default function Detail({ id }) {
                     if (
                       await act(
                         () =>
-                          request(`/photos/${item.photo_id}/reports`, {
+                          request(`/photos/${report}/reports`, {
                             reason: f.get("reason"),
                             notes: f.get("notes"),
                           }),

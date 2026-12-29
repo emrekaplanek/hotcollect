@@ -11,6 +11,18 @@ public sealed class AdminCatalogService(Database database)
     {
         if (url is null || url.Length>2000 || !Uri.TryCreate(url,UriKind.Absolute,out var uri) || uri.Scheme!="https" || !(uri.Host=="mattel.com" || uri.Host.EndsWith(".mattel.com",StringComparison.OrdinalIgnoreCase))) throw new AppError(400,"Üretici doğrulaması için HTTPS Mattel belge bağlantısı gereklidir.");
     }
+    // The catalog contract shared with HotMigrator; "images" is always written by the server.
+    public static readonly string[] Fields=["title","sku","release_year","series_name","assortment","segment","rarity","mainline_index","series_index","scale","country_of_origin","body_color","base_material","base_color","wheel_types","oem","interior_colors","casting_number"];
+    public static void ValidateCatalog(Dictionary<string,JsonElement>? catalog)
+    {
+        if(catalog is null||!catalog.TryGetValue("title",out var title)||title.ValueKind!=JsonValueKind.String||string.IsNullOrWhiteSpace(title.GetString())||catalog.Keys.Any(k=>!Fields.Contains(k)))throw new AppError(400,"Katalog alanları veri sözleşmesine uymuyor.");
+        foreach(var (key,value) in catalog)
+        {
+            if(value.ValueKind==JsonValueKind.Null)continue;
+            if(key=="release_year") { if(value.ValueKind!=JsonValueKind.Number||!value.TryGetInt32(out var year)||year is <1968 or >2100)throw new AppError(400,"Çıkış yılı sayı olmalıdır."); }
+            else if(value.ValueKind!=JsonValueKind.String||value.GetString()!.Length>500)throw new AppError(400,"Katalog metin alanı geçersiz.");
+        }
+    }
     public async Task<Guid> CreateModel(string admin,VehicleModelInput input,CancellationToken ct)
     {
         VerifySource(input.SourceUrl);
@@ -23,14 +35,7 @@ public sealed class AdminCatalogService(Database database)
     {
         VerifySource(input.SourceUrl);
         if(!input.ManufacturerVerified||string.IsNullOrWhiteSpace(input.SourceRecordId)||input.SourceRecordId.Length>160||string.IsNullOrWhiteSpace(input.Evidence)||input.Evidence.Length>4000||input.ModelId==Guid.Empty)throw new AppError(400,"Üreticinin verdiği çeşit kimliği, model, doğrulama gerekçesi ve açık üretici doğrulaması gereklidir. Gemini önerisi yeterli değildir.");
-        var allowed=new[]{"title","sku","release_year","series_name","assortment","segment","rarity","mainline_index","series_index","scale","country_of_origin","body_color","base_material","base_color","wheel_types","oem","interior_colors","casting_number"};
-        if(input.Catalog is null||!input.Catalog.TryGetValue("title",out var title)||title.ValueKind!=JsonValueKind.String||string.IsNullOrWhiteSpace(title.GetString())||input.Catalog.Keys.Any(k=>!allowed.Contains(k)))throw new AppError(400,"Katalog alanları veri sözleşmesine uymuyor.");
-        foreach(var (key,value) in input.Catalog)
-        {
-            if(value.ValueKind==JsonValueKind.Null)continue;
-            if(key=="release_year") { if(value.ValueKind!=JsonValueKind.Number||!value.TryGetInt32(out var year)||year is <1968 or >2100)throw new AppError(400,"Çıkış yılı sayı olmalıdır."); }
-            else if(value.ValueKind!=JsonValueKind.String||value.GetString()!.Length>500)throw new AppError(400,"Katalog metin alanı geçersiz.");
-        }
+        ValidateCatalog(input.Catalog);
         var catalog=new Dictionary<string,JsonElement>(input.Catalog){["images"]=JsonSerializer.SerializeToElement(Array.Empty<string>())};
         await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);var id=Guid.NewGuid();
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@key,0))",ct,("key","admin-catalog:"+input.SourceRecordId));

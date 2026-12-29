@@ -12,11 +12,15 @@ const PAGES: Record<string, string> = {
   profile: "/settings",
   "garage-settings": "/garage-settings",
   help: "/help",
+  pro: "/pro",
   admin: "/admin",
   "admin-review": "/admin/review",
   "admin-problems": "/admin/problems",
+  "admin-missing": "/admin/missing",
   "admin-scans": "/admin/scans",
   "admin-users": "/admin/users",
+  "admin-plans": "/admin/plans",
+  "admin-ads": "/admin/ads",
   "admin-admins": "/admin/admins",
   "community-moderation": "/admin/moderation",
 };
@@ -63,6 +67,7 @@ export function toRoute(address: string | null | undefined): string {
   const [page, id] = target.split("/");
   const values = parse(params);
   if (page === "vehicle") return isId(id) ? `/vehicle/${id}` : "/catalog";
+  if (page === "admin-missing" && isId(id)) return `/admin/missing/${id}`;
   if (page === "topic") return isId(id) ? `/topic/${id}` : "/community?tab=topics";
   if (page === "lists" && id) return isId(id) ? `/lists/${id}` : "/lists";
   if (page === "community") {
@@ -71,6 +76,9 @@ export function toRoute(address: string | null | undefined): string {
   }
   if (page === "series" && values.name)
     return "/series?" + ["name", "year", "segment"].filter((k) => values[k] !== undefined).map((k) => `${k}=${encodeURIComponent(values[k])}`).join("&");
+  // The home-screen widget: hotcollect://scan?type=carded&from=widget
+  const scan = page === "scan" ? { carded: "Carded", loose: "Loose" }[values.type] : undefined;
+  if (scan) return `/scan?type=${scan}&k=${Date.now()}` + (values.from === "widget" ? "&from=widget" : "");
   if (page === "catalog" && params) return catalogRoute(params);
   if (page === "collection" && params) return collectionRoute(params);
   return PAGES[page] ?? "/";

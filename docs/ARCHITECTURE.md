@@ -28,6 +28,8 @@ Kaynak `images` URL'leri DB'de korunur. API görünümünden çıkarılır ve in
 - Yeni fotoğraf katkısı açık kullanıcı araç/paylaşım onayıyla Pending olur; otomatik Gemini çağrısı/yayın yoktur. Yalnız RBAC korumalı admin incelemesi yayımlar. Eski fotoğraf çeşidi düzeltme işlemi hâlâ ayrı AI kontrolünü kullanır; mock/belirsizlik yayımlanmaz. Şikâyet/kaldırma korunur.
 - `002_photo_rewards.sql` immutable Hot Point ledger ve pending queue indeksi ekler. Onay+ödül+audit+bildirim tek transaction ve fotoğraf row lock altında çalışır; user/variant ve user/image hash unique tekrar ödülü engeller. Geri çekme puanı silmez. Embedded migrationlar sıralı ve idempotent uygulanır.
 - AI çıktısı backend'de kontrol edilir. Matcher puanı olasılık değildir, eşikler henüz kalibre değildir. Maksimum 5 uygun aday, kullanıcı onayı ve Hiçbiri akışı vardır. AI katalog kaydı oluşturamaz.
+- Eksik araç bildirimleri `missing_vehicles` ve `missing_vehicle_photos` tablolarındadır (migration 023). Gemini önerisi yalnız yöneticinin isteğiyle yazılır ve hiçbir kaydı değiştirmez; katalog çeşidini yöneticinin onayı oluşturur. Bir aracın ek yayımlanmış fotoğrafları `Gallery` durumundadır, kapak tek `Approved` kaydıdır.
+- Hot Point harcaması `ai_point_spends` tablosunda kullanım kaydına bağlıdır (migration 024). Bakiye, ödüllerden iade edilmemiş harcamalar çıkarılarak hesaplanır; başarısız Gemini çağrısı puanı geri verir.
 - Admin güncellemesi version, transaction, history, audit ve uygulama içi notification ile çalışır. Koleksiyona otomatik ekleme yapılmaz.
 - Ek bilgi/fotoğraf aynı talebe `verification_analyses` ilişkisiyle eklenir. Önceki analizler ve görseller sahiplik denetimli olarak korunur; analiz başına tek talep ve talep başına10analiz sınırı vardır. Admin fotoğrafı başka varyanta taşırken hedef reservation ve yeniden fail-closed moderasyon uygulanır; işlem ve sonuç audit'e yazılır.
 - Harcamalar yalnız girilen fiyatlardan ve para birimi ayrı hesaplanır. Satın alma tarihi yoksa fiziksel kopyanın eklenme tarihi kullanılır. Seri yüzdesi yalnız `series_scopes.completeness_verified=true` olduğunda gösterilir. Varsayılan doğrulanmış seri yoktur.
@@ -56,6 +58,8 @@ AI API key sadece sunucuda header üzerinden gönderilir. Fotoğraf, key, connec
 Production öncesi: OAuth gerçek hesap testi, HTTPS/proxy, yedek/geri yükleme denemesi, Gemini Paid Tier/veri işleme incelemesi, izinli gerçek görsellerle doğruluk ve moderasyon benchmark'ı, matcher kalibrasyonu, gerçek cihaz kamera testleri ve erişilebilirlik denetimi gerekir.
 
 Mobil uygulama aynı Google web istemcisini kullanır. `MobileAuth` doğrulanmış kimliği tek kullanımlık PKCE koduna, sonra sunucudan silinebilen bearer oturumuna çevirir; web cookie'si değişmez. Migration 017 yalnız `mobile_auth_codes` ve `mobile_sessions` tablolarını ekler, kod/token SHA-256 özetiyle, kimlik bileti Data Protection ile şifreli saklanır. Ayrıntı: [MOBILE_ARCHITECTURE](MOBILE_ARCHITECTURE.md).
+
+**Üyelik (migration 022):** `MembershipService` planı her istekte `subscriptions` ve yönetici kayıtlarından hesaplar, 5 ömürlük hakkı kullanıcı kilidi altında `ai_usage` ve `ai_refunds` ile sayar. `PaymentService` sağlayıcıları doğrular ve saatlik `SubscriptionUpkeep` görevini yürütür. `SettingsService` fiyat, reklam ve ödeme ayarlarını sürüm denetimiyle `app_settings` tablosunda tutar; gizli anahtarlar yazılmadan önce şifrelenir. `usage_days` kullanılan günleri, `ad_stats` günlük reklam toplamlarını tutar. Ayrıntı: [MEMBERSHIP](MEMBERSHIP.md).
 
 ## Yayın öncesi ek kontroller
 

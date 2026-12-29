@@ -116,8 +116,13 @@ public sealed class AccountDeletionTests
             INSERT INTO hotcollect.verifications(id,user_id,analysis_id) VALUES(@request,@u,@analysis);
             INSERT INTO hotcollect.verification_history(id,request_id,actor,status,notes) VALUES(gen_random_uuid(),@request,@u,'Pending','');
             INSERT INTO hotcollect.ai_usage(id,user_id) VALUES(gen_random_uuid(),@u);
+            INSERT INTO hotcollect.ai_point_spends(usage_id) SELECT id FROM hotcollect.ai_usage WHERE user_id=@u;
             INSERT INTO hotcollect.problem_reports(id,user_id,message,client) VALUES(gen_random_uuid(),@u,'Sentetik sorun','web');
             INSERT INTO hotcollect.problem_reports(id,user_id,message,client,status,reviewed_by) SELECT gen_random_uuid(),id,'Sentetik sorun','web','Resolved',@u FROM hotcollect.users WHERE public_id=@other;
+            INSERT INTO hotcollect.missing_vehicles(id,user_id,packaging,client) VALUES(@analysis,@u,'Carded','web');
+            INSERT INTO hotcollect.missing_vehicle_photos(id,report_id,added_by,from_member,bytes) VALUES(gen_random_uuid(),@analysis,@u,true,'\x01'::bytea);
+            INSERT INTO hotcollect.missing_vehicles(id,user_id,packaging,client,status,reviewed_by) SELECT gen_random_uuid(),id,'Loose','web','Rejected',@u FROM hotcollect.users WHERE public_id=@other;
+            INSERT INTO hotcollect.missing_vehicle_evaluations(id,report_id,admin_id) VALUES(gen_random_uuid(),@analysis,@u);
             """, ("u", user), ("item", item), ("photo", photo), ("topic", topic), ("reply", reply), ("other", otherId), ("analysis", analysis), ("request", request));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await app.PostAsJsonAsync("/api/v1/account/delete", new { confirmation = "sil" })).StatusCode);

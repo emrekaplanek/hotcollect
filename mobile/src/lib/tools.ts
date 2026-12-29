@@ -29,7 +29,10 @@ export const statuses: Record<string, string> = {
   Failed: "Başarısız",
   Removed: "Kaldırıldı",
   Replaced: "Yenisiyle değiştirildi",
+  Gallery: "Katalogda",
 };
+/** Hot Wheels product codes such as CFH97, X1234 or 12345. */
+export const isProductCode = (text: string) => /^([A-Z]{3}\d{2}|[A-Z]\d{4}|\d{5})(-[A-Z0-9]{1,5})?$/i.test(text);
 export const reportReasons: [string, string][] = [
   ["Inappropriate", "Uygunsuz içerik"],
   ["PersonalData", "Kişisel veri"],

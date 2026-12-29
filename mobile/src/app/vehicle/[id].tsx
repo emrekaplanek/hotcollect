@@ -3,6 +3,7 @@ import { ArrowLeftRight, Camera, Car, Check, ChevronLeft, ChevronRight, PencilLi
 import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, FlatList, Share, View } from "react-native";
+import { AdSlot } from "@/lib/ads";
 import { apiImage, request, type Row as Data } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { collectionRoute } from "@/lib/links";
@@ -13,9 +14,10 @@ import { Badge, Button, IconButton, Panel, Resource, Row, Screen, T, Tap } from 
 import { fonts, radius } from "@/ui/theme";
 import { BodyColor, galleryPaths, PhotoStage, placeholder } from "@/ui/vehicle";
 
-function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
+function Gallery({ item, onReport }: { item: Data; onReport: (photoId: string) => void }) {
   const c = useColors();
-  const approved = item.photo_id ? `/photos/${item.photo_id}` : null;
+  // The approved cover comes first, then the other approved photos of this vehicle.
+  const approved = [item.photo_id, ...(item.gallery ?? [])].filter(Boolean).map((p: string) => `/photos/${p}`);
   const [local, setLocal] = useState<string[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
@@ -39,7 +41,7 @@ function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
       clearTimeout(timer);
     };
   }, [item.variant_id]);
-  const photos = [approved, ...local].filter((p): p is string => !!p && !failed.includes(p));
+  const photos = [...approved, ...local].filter((p) => !failed.includes(p));
   const at = Math.min(index, Math.max(0, photos.length - 1));
   const move = (delta: number) => {
     const next = (at + delta + photos.length) % photos.length;
@@ -54,7 +56,7 @@ function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item: path, index: i }) => (
-              <PhotoStage style={{ width }}><Image source={apiImage(path)} style={{ width, height: "100%" }} contentFit="contain" transition={150} cachePolicy={path === approved ? "memory" : "memory-disk"}
+              <PhotoStage style={{ width }}><Image source={apiImage(path)} style={{ width, height: "100%" }} contentFit="contain" transition={150} cachePolicy={approved.includes(path) ? "memory" : "memory-disk"}
                 accessibilityLabel={`${item.catalog.title} · fotoğraf ${i + 1}`} onError={() => setFailed((f) => [...f, path])} /></PhotoStage>
             )} />
         ) : (
@@ -72,7 +74,7 @@ function Gallery({ item, onReport }: { item: Data; onReport: () => void }) {
           <IconButton icon={ChevronRight} label="Sonraki fotoğraf" onPress={() => move(1)} />
         </Row>
       ) : null}
-      {approved && photos[at] === approved ? <Button kind="link" title="Fotoğrafı Şikâyet Et" onPress={onReport} /> : null}
+      {approved.includes(photos[at]) ? <Button kind="link" title="Fotoğrafı Şikâyet Et" onPress={() => onReport(photos[at].slice("/photos/".length))} /> : null}
     </View>
   );
 }
@@ -82,6 +84,7 @@ export default function Detail() {
   const c = useColors();
   const router = useRouter();
   const state = useResource<Data>(`/catalog/${encodeURIComponent(id)}`, revision);
+  const [reported, setReported] = useState("");
   const [sheet, setSheet] = useState<"" | "contribute" | "suggest" | "report">("");
   return (
     <Screen>
@@ -91,7 +94,7 @@ export default function Detail() {
           const copies = Number(item.owned_copies) || 0;
           return (
             <>
-              <Gallery key={item.variant_id} item={item} onReport={() => setSheet("report")} />
+              <Gallery key={item.variant_id} item={item} onReport={(photo) => (setReported(photo), setSheet("report"))} />
               <View style={{ gap: 8 }}>
                 <T kind="strong" color={c.accentText}>{v.oem || "Marka bilinmiyor"}, {v.release_year ?? "yıl bilinmiyor"}</T>
                 <T kind="h1">{v.title}</T>
@@ -131,6 +134,7 @@ export default function Detail() {
                   </Panel>
                 );
               })}
+              <AdSlot placement="detail" />
               <Panel>
                 <Row><Camera size={20} color={c.accentText} /><T kind="h3" style={{ flex: 1 }}>Bu aracın fotoğrafı sende var mı?</T></Row>
                 <T kind="muted">{item.contribution_reserved ? "Bu araç için admin onayı bekleyen bir fotoğraf katkısı var." : "Fotoğrafın admin onayından sonra katalogda görünür."}</T>
@@ -143,7 +147,7 @@ export default function Detail() {
               </Panel>
               {sheet === "contribute" ? <PhotoContribution variantId={item.variant_id} catalog={v} close={() => setSheet("")} /> : null}
               {sheet === "suggest" ? <CatalogChangeRequest variantId={item.variant_id} catalog={v} close={() => setSheet("")} /> : null}
-              {sheet === "report" ? <PhotoReport photoId={item.photo_id} close={() => setSheet("")} /> : null}
+              {sheet === "report" ? <PhotoReport photoId={reported} close={() => setSheet("")} /> : null}
             </>
           );
         }}

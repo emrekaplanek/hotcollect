@@ -17,7 +17,8 @@ export async function request(path, body, method, signal) {
               ? "Kullanım sınırına ulaştın. Daha sonra tekrar dene."
               : "İşlem tamamlanamadı."),
       ),
-      { status: response.status },
+      // "pro_required" marks a limit that only the Pro plan lifts.
+      { status: response.status, code: data.code },
     );
   return data;
 }
@@ -54,6 +55,32 @@ export async function readImage(file) {
   });
   return { mimeType: file.type, data: url.split(",")[1] };
 }
+// Small enough that several photos fit in one request; the server scales to the same size anyway.
+export async function shrinkImage(image) {
+  try {
+    const picture = new Image();
+    picture.src = imageUrl(image);
+    await picture.decode();
+    const ratio = Math.min(
+      1,
+      1600 / Math.max(picture.naturalWidth, picture.naturalHeight),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(picture.naturalWidth * ratio);
+    canvas.height = Math.round(picture.naturalHeight * ratio);
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL("image/jpeg", 0.88).split(",")[1];
+    return data ? { mimeType: "image/jpeg", data } : image;
+  } catch {
+    return image;
+  }
+}
+// Codes printed on a card: CFH97, X1616 or 57185.
+export const isProductCode = (text) =>
+  /^([A-Z]{3}\d{2}|[A-Z]\d{4}|\d{5})(-[A-Z0-9]{1,5})?$/i.test(text);
 export const imageUrl = (image) =>
   `data:${image.mimeType};base64,${image.data}`;
 export const defaultInstance = {
@@ -78,6 +105,7 @@ export const statuses = {
   Failed: "Başarısız",
   Removed: "Kaldırıldı",
   Replaced: "Yenisiyle değiştirildi",
+  Gallery: "Katalogda yayımlandı",
 };
 // Joins only the known details, so a missing year or colour never shows as "null" or a loose dot.
 export const details = (...values) => values.filter(Boolean).join(" · ");

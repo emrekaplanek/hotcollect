@@ -12,7 +12,9 @@ export function usePageSize(): [number, (n: number) => void, boolean] {
   return [PAGE_SIZES.includes(size) ? size : PAGE_SIZES[0], setSize, ready];
 }
 /** Virtualized vehicle grid with a header, page controls and pull to refresh. */
-export function VehicleList({ state, header, empty, render, page, setPage, size, setSize, single, id = (i) => i.variant_id }: {
+export function VehicleList({ state, header, footer, empty, render, page, setPage, size, setSize, single, id = (i) => i.variant_id }: {
+  /** Shown under the vehicles, above the page controls. */
+  footer?: React.ReactNode;
   state: ResourceState<Data>; header: React.ReactElement; empty: React.ReactElement; render: (item: Data) => React.ReactElement; page: number; setPage: (n: number) => void; size: number; setSize?: (n: number) => void; single?: boolean; id?: (item: Data) => string;
 }) {
   const c = useColors();
@@ -39,7 +41,7 @@ export function VehicleList({ state, header, empty, render, page, setPage, size,
       contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: 28 + (comparisonIds.length ? 76 : 0), width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}
       ListHeaderComponent={<View style={{ gap: 14, paddingBottom: 14 }}>{header}{state.error ? <ErrorBox text={state.error} retry={refresh} /> : null}</View>}
       ListEmptyComponent={state.data ? empty : state.error ? null : <Skeleton rows={4} />}
-      ListFooterComponent={<Pager page={page} total={state.data?.total ?? 0} size={size} setPage={setPage} setSize={setSize} />}
+      ListFooterComponent={<View style={{ gap: 14 }}>{items.length ? footer : null}<Pager page={page} total={state.data?.total ?? 0} size={size} setPage={setPage} setSize={setSize} /></View>}
       renderItem={({ item }) => <View style={{ flex: 1 }}>{item ? render(item) : null}</View>}
     />
   );

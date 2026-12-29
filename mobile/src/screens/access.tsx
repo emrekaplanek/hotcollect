@@ -2,20 +2,22 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { query, request, type Row as Data } from "@/lib/api";
 import { can, useApp, useResource } from "@/lib/state";
-import { moment } from "@/lib/tools";
-import { Badge, Button, Check2, DateField, Field, opts, Panel, Resource, Row, Screen, SearchBox, Select, Sheet, Steps, T, Toggle } from "@/ui/kit";
+import { day, moment } from "@/lib/tools";
+import { Badge, Button, Check2, DateField, Field, opts, Panel, Resource, Row, Screen, SearchBox, Segments, Select, Sheet, Steps, T, Toggle } from "@/ui/kit";
+import { MemberSummary, Stats } from "./admin-plans";
 import { Disclosure } from "./saved-filters";
 
-const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör", ScansRead: "Üye taramalarını incele" };
+const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör", ScansRead: "Üye taramalarını incele", PlansManage: "Üyeleri Pro veya Standart yap", AdsManage: "Reklamları yönet", PaymentsManage: "Fiyat ve ödeme ayarlarını yönet" };
 const roleLabels: Record<string, string> = { Owner: "Kurucu Admin", Admin: "Admin", Moderator: "Moderatör", User: "Kullanıcı" };
 const accountLabels: Record<string, string> = { Active: "Aktif", Inactive: "Pasif", Suspended: "Askıda", Banned: "Kullanıma kapalı", Deleted: "Silinmiş" };
 const historyLabels: Record<string, string> = {
-  "admin.grant": "Yönetici yetkileri değiştirildi", "account.Warning": "Uyarı gönderildi", "account.Inactive": "Hesap pasife alındı", "account.Suspended": "Hesap askıya alındı", "account.Banned": "Hesap kullanıma kapatıldı", "account.Active": "Hesap yeniden açıldı", "account.Deleted": "Hesap silindi",
+  "plan.Pro": "Pro plana geçirildi", "plan.Standard": "Standart plana geçirildi", "admin.grant": "Yönetici yetkileri değiştirildi", "account.Warning": "Uyarı gönderildi", "account.Inactive": "Hesap pasife alındı", "account.Suspended": "Hesap askıya alındı", "account.Banned": "Hesap kullanıma kapatıldı", "account.Active": "Hesap yeniden açıldı", "account.Deleted": "Hesap silindi",
   "account.CommunityRestrict": "Topluluk faaliyetleri durduruldu", "account.CommunityRestore": "Topluluk kısıtı kaldırıldı", "account.appeal": "Hesap itirazı gönderildi", "appeal.Approved": "Hesap itirazı kabul edildi", "appeal.Rejected": "Hesap itirazı reddedildi", "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
 const ACTIONS = opts([["Warning", "Uyarı gönder"], ["Inactive", "Hesabı pasife al"], ["Suspended", "Hesabı geçici askıya al"], ["Banned", "Hesabı süresiz kapat"], ["Active", "Hesabı yeniden aç"], ["CommunityRestrict", "Yalnız topluluk faaliyetlerini durdur"], ["CommunityRestore", "Topluluk kısıtını kaldır"]]);
 const all = { value: "", label: "Tümü" };
-const none: Record<string, string> = { status: "", role: "", from: "", to: "", visibility: "" };
+const none: Record<string, string> = { status: "", role: "", from: "", to: "", visibility: "", plan: "" };
+const planSources: Record<string, string> = { iyzico: "web aboneliği", apple: "App Store", google: "Google Play", admin: "yönetici açtı" };
 
 export function AccessScreen({ admins }: { admins?: boolean }) {
   const { session, revision } = useApp();
@@ -24,6 +26,7 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
   const [f, setF] = useState(none);
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<{ user: Data; admin: boolean; action?: string } | null>(null);
+  const [plan, setPlan] = useState<Data | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const change = (patch: Record<string, string>) => (setF((old) => ({ ...old, ...patch })), setPage(1));
   useEffect(() => {
@@ -35,7 +38,9 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
   const restrict = can(session, "UsersRestrict");
   return (
     <Screen title={admins ? "Adminler" : "Kullanıcılar"} subtitle={admins ? "Yeni admin için Kullanıcılar ekranında doğrulanmış hesabı ara. Admin yetkilerini yalnız Kurucu Admin değiştirir." : undefined}>
+      {admins ? null : <MemberSummary />}
       <SearchBox label="Kullanıcı ara" placeholder="Ad, kullanıcı adı veya e-posta" value={q} onChange={setQ} />
+      {admins ? null : <Segments label="Plan" items={[["", "Tümü"], ["Standard", "Standart"], ["Pro", "Pro"]]} value={f.plan} onChange={(plan) => change({ plan })} />}
       <Disclosure title="Filtreler">
         <Select label="Hesap durumu" options={[all, ...opts(Object.entries(accountLabels))]} value={f.status} onChange={(status) => change({ status })} />
         <Select label="Rol" options={[all, ...opts(Object.entries(roleLabels))]} value={f.role} onChange={(role) => change({ role })} />
@@ -58,9 +63,11 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
                   <Badge text={accountLabels[u.account_status] || u.account_status} />
                   {u.community_restricted ? <Badge text="Topluluk faaliyetleri kısıtlı" /> : null}
                 </Row>
+                {admins ? null : <MemberStats u={u} />}
                 {u.added_at ? <T kind="small">Ekleyen: {u.added_by_name || "Yönetici"} · {moment(u.added_at)} · {u.active ? "Yetki açık" : "Adminlik durdurulmuş"}</T> : null}
                 <Row wrap>
                   <Button compact title="Geçmiş" onPress={() => setHistory(u.public_id)} />
+                  {!admins && !u.protected_owner && u.account_status !== "Deleted" && !(u.pro && !u.plan_source) && can(session, "PlansManage") ? <Button compact title={u.pro ? "Standart yap" : "Pro yap"} onPress={() => setPlan(u)} /> : null}
                   {!u.protected_owner && u.account_status !== "Deleted" ? (
                     <>
                       <Button compact title="Hesap faaliyetleri" disabled={!restrict} onPress={() => setEdit({ user: u, admin: false })} />
@@ -77,8 +84,43 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
       </Resource>
       {!admins && restrict ? <Appeals /> : null}
       {edit ? <Editor key={edit.user.public_id} {...edit} close={() => setEdit(null)} /> : null}
+      {plan ? <PlanEditor key={plan.public_id} user={plan} close={() => setPlan(null)} /> : null}
       {history ? <Sheet title="İşlem geçmişi" close={() => setHistory(null)}><History id={history} /></Sheet> : null}
     </Screen>
+  );
+}
+function MemberStats({ u }: { u: Data }) {
+  const date = (v?: string | null) => (v ? day(v) : "–");
+  return (
+    <>
+      <Row wrap>
+        <Badge tone={u.pro ? "accent" : "plain"} text={u.pro ? "Pro" : "Standart"} />
+        {u.pro ? <T kind="small">{u.plan_source ? planSources[u.plan_source] + (u.plan_until ? ` · ${day(u.plan_until)} tarihine kadar` : "") : "yönetici hesabı"}</T> : null}
+      </Row>
+      <Stats items={[["Kayıt günü", date(u.created_at)], ["AI taraması", u.pro ? u.ai_used : `${Math.min(u.ai_used, 5)}/5`], ["Cihazda tarama", u.device_scans], ["Kullandığı gün", u.days_used], ["Son kullanım", date(u.last_day)], ["Koleksiyonda araç", `${u.vehicles} (${u.copies} kopya)`], ["Listelerde araç", `${u.list_vehicles} (${u.lists} liste)`]]} />
+    </>
+  );
+}
+function PlanEditor({ user: u, close }: { user: Data; close: () => void }) {
+  const { act, busy } = useApp();
+  const [reason, setReason] = useState("");
+  const [until, setUntil] = useState<string | null>(null);
+  const plan = u.pro ? "Standard" : "Pro";
+  // The chosen day itself still belongs to the membership.
+  const save = async () => {
+    const saved = await act(() => request(`/access/users/${u.public_id}/plan`, { plan, reason, version: u.access_version, until: plan === "Pro" && until ? new Date(until + "T23:59:59").toISOString() : null }, "PUT"),
+      plan === "Pro" ? "Üye Pro plana geçirildi." : "Üye Standart plana geçirildi.");
+    if (saved) close();
+  };
+  return (
+    <Sheet title={u.pro ? "Standart plana geçir" : "Pro plana geçir"} close={close}>
+      <T kind="h3">{u.display_name || u.verified_email || "İsimsiz hesap"}</T>
+      {u.pro
+        ? <T>Üyenin Pro özellikleri hemen kapanır; koleksiyonu aynen kalır. Web aboneliği varsa iptal edilir. Para iadesi gerekiyorsa iyzico panelinden ayrıca yapılır.</T>
+        : <><DateField label="Bitiş günü (isteğe bağlı)" value={until} onChange={setUntil} /><T kind="small">Boş bırakırsan süresiz olur. Ücret alınmaz.</T></>}
+      <Field label="Gerekçe" multiline maxLength={1000} value={reason} onChangeText={setReason} />
+      <Button kind="primary" title="Kaydet" loading={busy} disabled={!reason.trim()} onPress={() => void save()} />
+    </Sheet>
   );
 }
 function History({ id }: { id: string }) {
@@ -113,7 +155,7 @@ function Editor({ user: t, admin, action: first, close }: { user: Data; admin: b
   };
   return (
     <Sheet title={admin ? "Admin yetkileri" : "Hesap faaliyetleri"} close={close}>
-      <T kind="h3">{t.display_name || t.verified_email}</T>
+      <T kind="h3">{t.display_name || t.verified_email || "İsimsiz hesap"}</T>
       {admin ? (
         <>
           <Select label="Rol" options={opts([["Admin", "Admin"], ["Moderator", "Moderatör"]])} value={role} onChange={(v) => (setRole(v), v === "Moderator" && setPermissions(["ModerationReview"]))} />

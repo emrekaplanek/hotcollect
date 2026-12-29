@@ -43,7 +43,8 @@ export default function Profile() {
           </Resource>
           <p>
             İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı
-            araç veya görsel tekrar puan kazandırmaz.
+            araç veya görsel tekrar puan kazandırmaz. Ücretsiz yapay zekâ
+            hakkın bitince 1 puan bir tarama yapar.
           </p>
           <a href="#help">Puanlar nasıl çalışır? →</a>
           <details className="point-history">
@@ -55,10 +56,15 @@ export default function Profile() {
                     <ul>
                       {data.items.map((entry, i) => (
                         <li key={i}>
-                          <a href={`#vehicle/${entry.variant_id}`}>
-                            {entry.title}
-                          </a>{" "}
-                          · +{entry.points} Hot Point ·{" "}
+                          {entry.variant_id ? (
+                            <a href={`#vehicle/${entry.variant_id}`}>
+                              {entry.title}
+                            </a>
+                          ) : (
+                            entry.title
+                          )}{" "}
+                          · {entry.points > 0 && "+"}
+                          {entry.points} Hot Point ·{" "}
                           {new Date(entry.created_at).toLocaleDateString(
                             "tr-TR",
                           )}

@@ -18,6 +18,7 @@ import {
   ChartNoAxesCombined,
   Bell,
   ClipboardCheck,
+  Crown,
   Shield,
   Sun,
   Moon,
@@ -42,6 +43,7 @@ import {
 } from "./components";
 import "./garage.css";
 import "./vitrin.css";
+import "./membership.css";
 import Logo from "./Logo";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
@@ -65,6 +67,7 @@ const CommunityNotices = lazy(() =>
   import("./screens/Community").then((m) => ({ default: m.CommunityNotices })),
 );
 const AdminProblems = lazy(() => import("./screens/Problems"));
+const AdminMissing = lazy(() => import("./screens/AdminMissing"));
 const AccessManagement = lazy(() => import("./screens/AccessManagement"));
 const AdminHome = lazy(() =>
   import("./screens/AccessManagement").then((m) => ({ default: m.AdminHome })),
@@ -80,6 +83,11 @@ const HomeSpotlight = lazy(() => import("./screens/HomeSpotlight"));
 const HomeCommunity = lazy(() => import("./screens/HomeCommunity"));
 const Compare = lazy(() => import("./screens/Compare"));
 const Help = lazy(() => import("./screens/Help"));
+const Pro = lazy(() => import("./screens/Pro"));
+const AdminPlans = lazy(() => import("./screens/AdminPlans"));
+const AdminAds = lazy(() =>
+  import("./screens/AdminPlans").then((m) => ({ default: m.AdminAds })),
+);
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -204,7 +212,7 @@ function GoldWheel() {
     </svg>
   );
 }
-function MoreMenu({ base, admin, mobile = false }) {
+function MoreMenu({ base, admin, pro, mobile = false }) {
   const links = mobile
     ? [nav.find(([id]) => id === "lists"), ...nav.slice(6)]
     : nav.slice(6);
@@ -223,16 +231,24 @@ function MoreMenu({ base, admin, mobile = false }) {
         }
       }}
     >
-      <summary className={links.some(([id]) => base === id) ? "active" : ""}>
+      <summary
+        className={
+          base === "pro" || links.some(([id]) => base === id) ? "active" : ""
+        }
+      >
         {mobile && <Menu size={20} aria-hidden="true" />}
         <span>Diğer</span>
         {!mobile && <ChevronDown size={18} aria-hidden="true" />}
       </summary>
       <div>
-        {links.map(([id, label, Icon]) => (
+        {[
+          ["pro", pro ? "Pro üyeliğim" : "Pro'ya yükselt", Crown],
+          ...links,
+        ].map(([id, label, Icon]) => (
           <a
             key={id}
             href={"#" + id}
+            className={id === "pro" && !pro ? "menu-upgrade" : undefined}
             aria-current={base === id ? "page" : undefined}
             onClick={(e) => (e.currentTarget.closest("details").open = false)}
           >
@@ -368,6 +384,15 @@ function AppScreens() {
   const lists = useResource(signedIn ? "/lists" : "/session", revision);
   // Own profile: @username for the account menu and the first-sign-in step.
   const mine = useResource(signedIn ? "/community/mine" : "/session", revision);
+  // Plan, remaining AI scans and subscription; the server decides, this only shows it.
+  const plan = useResource(signedIn ? "/membership" : "/session", revision);
+  const membership = signedIn && plan.data?.plan ? plan.data : null;
+  const pro = (membership?.plan || session?.plan) === "Pro";
+  // The plan can change while the page is open; ads must stop or start with it.
+  useEffect(() => {
+    if (membership && session?.plan && membership.plan !== session.plan)
+      loadSession();
+  }, [membership?.plan, session?.plan]);
   const spaces = useResource(
     signedIn && collecting ? "/community/spaces?page=1" : "/session",
     revision,
@@ -417,6 +442,8 @@ function AppScreens() {
     busy,
     lists: lists.data || [],
     mine: signedIn ? mine.data : null,
+    membership,
+    pro,
     wish,
     open,
     chooseList: setListPicker,
@@ -516,12 +543,12 @@ function AppScreens() {
             </main>
           }
         >
-          {page.split(/[/?]/)[0] === "help" ? (
+          {["help", "pro"].includes(page.split(/[/?]/)[0]) ? (
             <main className="public-help">
               <a className="back-link" href="#home">
                 ← HotCollect ana sayfa
               </a>
-              <Help />
+              {page.startsWith("pro") ? <Pro /> : <Help />}
             </main>
           ) : (
             <LandingPage notice={toast} dismissNotice={() => setToast("")} />
@@ -553,7 +580,11 @@ function AppScreens() {
                 {label}
               </a>
             ))}
-            <MoreMenu base={base} admin={session.admin || session.moderator} />
+            <MoreMenu
+              base={base}
+              admin={session.admin || session.moderator}
+              pro={pro}
+            />
           </nav>
         </aside>
         <div className="workspace">
@@ -579,10 +610,12 @@ function AppScreens() {
               <MoreMenu
                 base={base}
                 admin={session.admin || session.moderator}
+                pro={pro}
                 mobile
               />
               <AccountMenu
                 session={session}
+                pro={pro}
                 mine={mine.data}
                 signOut={signOut}
                 busy={busy}
@@ -620,6 +653,8 @@ function AppScreens() {
                 <Requests admin />
               ) : base === "admin-scans" ? (
                 <Scans admin />
+              ) : base === "admin-missing" ? (
+                <AdminMissing id={page.split("/")[1]} />
               ) : base === "admin-problems" ? (
                 <AdminProblems />
               ) : base === "admin-users" ? (
@@ -636,6 +671,12 @@ function AppScreens() {
                 <Notifications />
               ) : base === "help" ? (
                 <Help />
+              ) : base === "pro" ? (
+                <Pro key={page} />
+              ) : base === "admin-plans" ? (
+                <AdminPlans />
+              ) : base === "admin-ads" ? (
+                <AdminAds />
               ) : base === "profile" ? (
                 <Profile />
               ) : (
@@ -653,6 +694,7 @@ function AppScreens() {
           </main>
           <footer className="app-footer">
             <Logo className="logo-footer" />
+            <a href="#pro">Fiyatlandırma</a>
             <a href="#help">Yardım ve Gizlilik</a>
           </footer>
         </div>

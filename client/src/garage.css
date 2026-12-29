@@ -2414,21 +2414,31 @@ a.kpi:focus-visible,
   .scan-previews[data-count] {
     gap: 8px;
   }
+  /* A short photo keeps the analyse button on the first screen. */
+  .scan-previews[data-count="1"] img {
+    height: clamp(200px, 32vh, 300px);
+  }
   .scan-previews[data-count="3"] figcaption {
     flex-direction: column;
     gap: 6px;
     padding: 6px;
   }
 }
-/* The analyse button sits centred with its icon. */
+/* The most important button of the app: nothing else on the scan page is this large. */
 .primary.scan-analyze {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin: 18px auto 0;
-  min-width: min(320px, 100%);
-  min-height: 48px;
+  width: 100%;
+  margin: 18px 0;
+  /* Clear of the fixed top bar and the phone's bottom menu. */
+  scroll-margin: 90px 0 120px;
+  min-height: 72px;
+  border-radius: var(--r-md);
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Koleksiyonum cards: the trash icon sits at the far left of the footer. */

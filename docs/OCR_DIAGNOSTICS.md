@@ -13,6 +13,8 @@ Web ve mobil kartonet OCR denemeleri `POST /api/v1/ocr-diagnostics` ile tek bir 
 
 Fotoğraf, dosya adı, EXIF, tam OCR metni, aday kelimeler, sorgu değerleri, kullanıcı kimliği/e-posta, token veya key saklanmaz. Beklenmeyen JSON alanları ve sınır dışı sayılar reddedilir. Kayıtlar **istemcinin bildirdiği teşhis verisidir**; güvenlik/audit kanıtı veya bağımsız sunucu ölçümü değildir. Bu özellik barkod çözümleyici eklemez; kartonetsiz akışa ve AI promptuna dokunmaz.
 
+`kind` alanı kartonetli (`Carded`) ve kartonetsiz (`Loose`) taramayı ayırır; eski istemci göndermezse kartonetli sayılır.
+
 ## Saklama ve inceleme
 
 Dosya: `DataDirectory/ocr-diagnostics/YYYY-MM-DD.jsonl`. Docker'da `/data/ocr-diagnostics/` mevcut `app-data` volume'undadır; normal container yeniden oluşturma sonrasında kalır. Lokal varsayılan backend `App_Data/ocr-diagnostics/` dizinidir. Web/public storage altında sunulmaz, mobil istemciye genel kayıt okuma yetkisi verilmez. Unix dizin/dosyaları uygulama kullanıcısıyla sınırlıdır.

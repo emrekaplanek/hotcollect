@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AccessibilityInfo, AppState, useColorScheme } from "react-native";
 import { type Colors, palettes, resolveTheme, type ThemeChoice } from "@/ui/theme";
 import { ApiError, hasToken, isAbort, onSessionExpired, request, type Row } from "./api";
+import type { Ads } from "./ads";
 import { forgetSession, restoreSession, signInWithApple, signInWithGoogle } from "./auth";
 import { pending } from "./pending";
 import { usePreference } from "./storage";
@@ -22,6 +23,11 @@ export type Session = {
   google?: boolean;
   /** Additive; an older server does not send it, so the button stays hidden. */
   apple?: boolean;
+  plan?: "Pro" | "Standard";
+  /** Null for Pro members and when ads are off. */
+  ads?: Ads | null;
+  /** Photo analysis runs on Google's free service, which needs a wider permission. */
+  aiTrial?: boolean;
 };
 export const DELETE_PHRASE = "HESABIMI SİL";
 /** Menu visibility only. The backend checks the current permission on every request. */
@@ -41,6 +47,9 @@ type App = {
   mine: Row | null;
   mineState: ResourceState<Row>;
   lists: Row[];
+  /** Plan, AI scans left and subscription; null until loaded. */
+  membership: Row | null;
+  pro: boolean;
   revision: number;
   refresh: () => void;
   busy: boolean;
@@ -181,6 +190,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const listState = useResource<Row[]>(signedIn ? "/lists" : null, revision);
   const mineState = useResource<Row>(signedIn ? "/community/mine" : null, revision);
   const lists = listState.data ?? [];
+  const membership = useResource<Row>(signedIn ? "/membership" : null, revision).data;
+  const pro = signedIn && (membership?.plan ?? session?.plan) === "Pro";
 
   const value: App = useMemo(
     () => ({
@@ -223,7 +234,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         dropAccount();
         await loadSession();
       }, "Hesabın ve verilerin silindi.")),
-      mine: mineState.data, mineState, lists, revision, refresh, busy, act, toast, notify,
+      mine: mineState.data, mineState, lists, membership, pro, revision, refresh, busy, act, toast, notify,
       wish: async (item) => {
         const list = lists.find((l) => l.kind === "wishlist");
         if (!list) return notify("Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.");
@@ -238,7 +249,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearComparison: () => setComparisonIds([]),
       theme, setTheme, dark: scheme === "dark", colors: palettes[scheme],
     }),
-    [session, sessionError, signedIn, signingIn, mineState, lists, revision, busy, toast, collecting, picking, comparisonIds, theme, scheme, act, dropAccount, loadSession, notify, refresh, setTheme],
+    [session, sessionError, signedIn, signingIn, mineState, lists, membership, pro, revision, busy, toast, collecting, picking, comparisonIds, theme, scheme, act, dropAccount, loadSession, notify, refresh, setTheme],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

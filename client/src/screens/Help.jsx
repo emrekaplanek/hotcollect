@@ -12,9 +12,14 @@ export default function Help() {
         <h2>Fotoğrafla arama</h2>
         <p>
           Kartonetli aramada yazı ve ürün kodu önce tarayıcında okunur.
-          Kartonetsiz aramada gövde, renk ve jant ayrıntıları kullanılır.
+          Kartonetsiz aramada önce taban yazısı okunur; yetmezse yapay zekâ
+          gövde, renk ve jant ayrıntılarına bakar.
           Aydınlık ortamda, yansımayı azaltarak çekim yap. Sonuçları katalog
           bilgileriyle kontrol ederek doğru aracı sen seçersin.
+        </p>
+        <p>
+          Standart planda toplam 5 yapay zekâ taraması vardır, Pro planda sınır
+          yoktur. <a href="#pro">Planları karşılaştır</a>
         </p>
         <p>
           Yapay zekâ sonuçları tahmindir. Kamera açılmazsa galeriden fotoğraf
@@ -25,8 +30,10 @@ export default function Help() {
         <h2>Hot Point nasıl kazanılır?</h2>
         <p>
           Bir araç için ilk onaylanan fotoğraf katkın 1 Hot Point kazandırır.
-          Aynı araç veya aynı görsel tekrar puan kazandırmaz. Puan, katalog
-          katkını gösterir; uygulamada ödeme veya harcama işlevi yoktur.
+          Aynı araç veya aynı görsel tekrar puan kazandırmaz. Ücretsiz 5
+          yapay zekâ taraman bitince her tarama için 1 Hot Point
+          kullanabilirsin; sonuç alınamazsa puanın geri verilir. Puan parayla
+          alınıp satılamaz.
         </p>
         <a href="#profile">Puan ve katkı geçmişimi gör →</a>
       </section>
@@ -41,6 +48,12 @@ export default function Help() {
           sayfasında görürsün.
           Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici
           onayı gerekir.
+        </p>
+        <p>
+          Katalogda bulamadığın bir aracı “Koleksiyonda eksik, bildir” ile
+          gönderebilirsin. Fotoğraflarını yöneticiler inceler ve gerekirse Google
+          Gemini ile değerlendirir; bildirim sonuçlanınca silinir. Yalnız izin
+          verdiğin fotoğraflar katalogda yayımlanabilir.
         </p>
         <p>
           Ayarlarım → Fotoğraflarım üzerinden fotoğrafını silebilir ve paylaşım

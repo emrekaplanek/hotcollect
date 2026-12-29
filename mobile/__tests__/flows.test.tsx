@@ -54,12 +54,12 @@ describe("loose scan", () => {
     fireEvent.press(screen.getByText("Anladım, Devam Et"));
     await settle(550);
   };
-  const consent = /Fotoğraflarımın araç tanıma/;
+  const consent = /fotoğraflarımın araç tanıma/;
   test("asks for consent, offers verification when nothing matches, and never turns consent on again", async () => {
     const result = { id: "a1", result: { ai: { isMock: true, features: {} }, matches: [] } };
     const api = fakeBackend({ ...base, "POST /recognitions": result, "POST /verifications": { id: "r" } });
     await open();
-    fireEvent.press(screen.getByText("Fotoğrafları Analiz Et"));
+    fireEvent.press(screen.getByText("Analizi Başlat"));
     await settle();
     expect(api.sent("POST", "/recognitions")[0].body).toMatchObject({ scanType: "Loose", aiConsent: true });
     expect(screen.getByText("AI taraması yapılmadı · Demo sonucu")).toBeTruthy();
@@ -70,7 +70,7 @@ describe("loose scan", () => {
     fireEvent.press(screen.getByText("Galeriden Ekle"));
     await settle();
     expect(screen.queryByText("Katalog adayları")).toBeNull();
-    fireEvent.press(screen.getByText("Fotoğrafları Analiz Et"));
+    fireEvent.press(screen.getByText("Analizi Başlat"));
     await settle();
     expect(api.sent("POST", "/recognitions")).toHaveLength(1);
   });

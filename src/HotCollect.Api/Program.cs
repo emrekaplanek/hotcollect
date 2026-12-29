@@ -79,7 +79,7 @@ builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(5
 builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; RequestLimits.Configure(o, builder.Configuration); o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
 builder.Services.Configure<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>(o => o.AddPolicy("ocr-diagnostics", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })));
 builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = 14_000_000; o.AddServerHeader = false; });
-if (mvpEnabled) builder.AddMvp();
+if (mvpEnabled) { builder.AddMvp(); builder.AddMembership(); }
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
 var app = builder.Build();
@@ -106,7 +106,8 @@ app.Use(async (context, next) =>
         };
         if (status >= 500) app.Logger.LogError("Request failed type={Type} sqlState={SqlState} trace={Trace}", ex.GetType().Name, (ex as PostgresException)?.SqlState, context.TraceIdentifier);
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new { error = message, traceId = context.TraceIdentifier });
+        if ((ex as AppError)?.Code is { } code) await context.Response.WriteAsJsonAsync(new { error = message, code, traceId = context.TraceIdentifier });
+        else await context.Response.WriteAsJsonAsync(new { error = message, traceId = context.TraceIdentifier });
     }
 });
 var trusted = builder.Configuration["TrustedProxies"]?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -128,7 +129,7 @@ app.Use(async (ctx, next) =>
     var ocrWasm = ctx.Request.Path.StartsWithSegments("/ocr") ? " 'wasm-unsafe-eval'" : "";
     ctx.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'{ocrWasm}; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
     if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
-    if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method))
+    if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !MembershipEndpoints.FromProvider(ctx.Request))
     {
         if (ctx.Request.Headers["X-HotCollect"] != "1" || (ctx.Request.Headers.Origin.Count > 0 && ctx.Request.Headers.Origin.ToString() != $"{ctx.Request.Scheme}://{ctx.Request.Host}")) { ctx.Response.StatusCode = 403; return; }
     }
@@ -141,7 +142,7 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Develop
 // Before Guard: a rejected request must not reserve a database connection.
 app.UseRateLimiter();
 if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestServices.GetRequiredService<AccessService>().Guard(ctx, next));
-app.UseAuthorization(); app.UseDefaultFiles(); app.UseStaticFiles();
+app.UseAuthorization(); if (mvpEnabled) app.Use(MembershipEndpoints.AdPage); app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
 app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
@@ -154,7 +155,7 @@ if (mvpEnabled)
     app.MapPost("/auth/mobile/token", (MobileTokenInput input, MobileAuth mobile, HttpContext ctx, CancellationToken ct) => mobile.Exchange(input, ctx, ct));
     app.MapPost("/auth/mobile/apple", (AppleSignInInput input, AppleSignIn apple, IConfiguration config, HttpContext ctx, CancellationToken ct) => AppleSignIn.IsConfigured(config) ? apple.Exchange(input, ctx, ct) : throw new AppError(503, "Apple ile giriş henüz yapılandırılmadı."));
 }
-if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); }
+if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); app.MapMembership(); }
 app.MapFallbackToFile("index.html"); app.Run();
 public partial class Program { }
 

@@ -9,7 +9,7 @@ namespace HotCollect.Application;
 public sealed class AccessService(Database database, IConfiguration config, IWebHostEnvironment environment)
 {
     public const string VerifiedEmail = "hotcollect:verified-email";
-    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead", "ScansRead"];
+    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead", "ScansRead", "PlansManage", "AdsManage", "PaymentsManage"];
     public bool OwnerConfigured => !string.IsNullOrWhiteSpace(config["Authentication:OwnerAdminEmail"]);
     public static string User(ClaimsPrincipal p) => p.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new AppError(401,"Giriş yap.");
     bool TrustedOwner(ClaimsPrincipal p) => OwnerConfigured &&
@@ -35,15 +35,16 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         // Expiry is enforced on reads, without a background job or stale cookie dependency.
         await Database.Execute(db,"UPDATE hotcollect.users SET account_status='Active',restricted_until=NULL,access_version=access_version+1 WHERE id=@u AND account_status='Suspended' AND restricted_until<=now()",ct,("u",user));
         await Database.Execute(db,"UPDATE hotcollect.users SET community_restricted=false,community_until=NULL,access_version=access_version+1 WHERE id=@u AND community_restricted AND community_until<=now()",ct,("u",user));
-        var row=(await Database.Query(db,"SELECT u.public_id,u.account_status,u.community_restricted,EXISTS(SELECT 1 FROM hotcollect.owner_identity o WHERE o.user_id=u.id) AS owner,g.role,g.permissions,g.active FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id WHERE u.id=@u",ct,("u",user)))[0];
+        var row=(await Database.Query(db,"SELECT u.public_id,u.account_status,u.community_restricted,EXISTS(SELECT 1 FROM hotcollect.owner_identity o WHERE o.user_id=u.id) AS owner,g.role,g.permissions,g.active,"+MembershipService.Pro+" AS pro FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id WHERE u.id=@u",ct,("u",user)))[0];
         var identity=(ClaimsIdentity)principal.Identity;
         var testAdmin=TestIdentity(principal)&&principal.IsInRole("Admin");
         var testOwner=TestIdentity(principal)&&principal.IsInRole("Owner");
-        foreach(var claim in identity.Claims.Where(c => c.Type==identity.RoleClaimType && c.Value is "Admin" or "Owner" or "Moderator" || c.Type is "hc:permission" or "hc:status" or "hc:community-restricted" or "hc:public-id").ToArray()) identity.RemoveClaim(claim);
+        foreach(var claim in identity.Claims.Where(c => c.Type==identity.RoleClaimType && c.Value is "Admin" or "Owner" or "Moderator" || c.Type is "hc:permission" or "hc:status" or "hc:community-restricted" or "hc:public-id" or "hc:plan").ToArray()) identity.RemoveClaim(claim);
         var owner=(bool)row["owner"]! || testOwner;
         var status=owner ? "Active" : (string)row["account_status"]!;
         identity.AddClaim(new("hc:status",status));
         identity.AddClaim(new("hc:public-id",row["public_id"]!.ToString()!));
+        identity.AddClaim(new("hc:plan",row["pro"] is true?"Pro":"Standard"));
         if((bool)row["community_restricted"]!&&!owner) identity.AddClaim(new("hc:community-restricted","true"));
         if(owner) { identity.AddClaim(new(identity.RoleClaimType,"Owner")); identity.AddClaim(new(identity.RoleClaimType,"Admin")); }
         else if(status=="Active" && row["active"] is true) identity.AddClaim(new(identity.RoleClaimType,(string)row["role"]!));
@@ -64,6 +65,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         if(lease is not null) await Database.Execute(lease,$"SELECT {(AccountDeletion.IsRequest(ctx.Request)?"pg_advisory_xact_lock":"pg_advisory_xact_lock_shared")}(hashtextextended(@key,0))",ctx.RequestAborted,("key","access:"+User(ctx.User)));
         ctx.User=new ClaimsPrincipal(ctx.User.Identities.Select(i=>new ClaimsIdentity(i)));
         await Refresh(ctx.User,ctx.RequestAborted);
+        await ctx.RequestServices.GetRequiredService<Activity>().Seen(User(ctx.User),ctx.RequestAborted);
         if(environment.IsDevelopment() && DevelopmentProfiles.CanSwitch(ctx) && DevelopmentProfiles.Current(ctx)=="admin")
         {var local=(ClaimsIdentity)ctx.User.Identity!;local.AddClaim(new(local.RoleClaimType,"Admin"));foreach(var p in Permissions)local.AddClaim(new("hc:permission",p));}
         // Routing ignores case and a trailing slash, so permission checks must too.
@@ -72,7 +74,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
             throw new AppError(403,"Hesabın kısıtlanmış. Gerekçeyi ve itiraz seçeneğini hesap durumunda görebilirsin.");
         if(path.StartsWith("/api/v1/admin/",StringComparison.Ordinal))
         {
-            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":path.StartsWith("/api/v1/admin/scans",StringComparison.Ordinal)?"ScansRead":"ModerationReview";
+            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":path.StartsWith("/api/v1/admin/scans",StringComparison.Ordinal)?"ScansRead":path.StartsWith("/api/v1/admin/ads",StringComparison.Ordinal)?"AdsManage":path.StartsWith("/api/v1/admin/payments",StringComparison.Ordinal)||path.StartsWith("/api/v1/admin/pricing",StringComparison.Ordinal)?"PaymentsManage":"ModerationReview";
             Require(ctx.User,permission);
         }
         await next(ctx);
@@ -91,19 +93,23 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         if(string.IsNullOrWhiteSpace(value)||value.Length>1000) throw new AppError(400,"1–1000 karakter gerekçe yaz."); return value.Trim();
     }
     static void Page(int page) { if(page is <1 or >100000) throw new AppError(400,"Geçersiz sayfa."); }
-    public async Task<object> Directory(ClaimsPrincipal actor, string? q,string? status,string? role,int page,bool admins,CancellationToken ct,string? from=null,string? to=null,string? visibility=null)
+    public async Task<object> Directory(ClaimsPrincipal actor, string? q,string? status,string? role,int page,bool admins,CancellationToken ct,string? from=null,string? to=null,string? visibility=null,string? plan=null)
     {
         Require(actor,admins?"AdminsRead":"UsersRead"); Page(page);
         if(q?.Length>160||status is not(null or "" or "Active" or "Inactive" or "Suspended" or "Banned" or "Deleted")||role is not(null or "" or "Owner" or "Admin" or "Moderator" or "User"))throw new AppError(400,"Geçersiz filtre.");
+        if(plan is not(null or "" or "Pro" or "Standard"))throw new AppError(400,"Geçersiz plan filtresi.");
         if(visibility is not(null or "" or "public" or "private" or "none") || from is not null&&!DateOnly.TryParseExact(from,"yyyy-MM-dd",out _) || to is not null&&!DateOnly.TryParseExact(to,"yyyy-MM-dd",out _) || from is not null&&to is not null&&string.CompareOrdinal(from,to)>0)throw new AppError(400,"Tarih veya görünürlük filtresi geçersiz.");
         await using var db=await database.Open(ct);
+        // The page is chosen first; the per-member counts then run for at most 24 rows.
         const string source="FROM hotcollect.users u LEFT JOIN hotcollect.admin_grants g ON g.user_id=u.id LEFT JOIN hotcollect.owner_identity o ON o.user_id=u.id LEFT JOIN hotcollect.users adder ON adder.id=g.added_by LEFT JOIN hotcollect.garages p ON p.user_id=u.id";
-        const string where="WHERE (@q='' OR concat_ws(' ',u.display_name,u.verified_email,p.username,p.name) ILIKE '%'||@q||'%') AND ((@status='' AND u.account_status<>'Deleted') OR u.account_status=@status) AND (@from::date IS NULL OR u.created_at>=@from::date) AND (@to::date IS NULL OR u.created_at<@to::date+interval '1 day') AND (@visibility='' OR (@visibility='public' AND p.public) OR (@visibility='private' AND NOT p.public) OR (@visibility='none' AND p.user_id IS NULL)) AND (NOT @admins OR g.user_id IS NOT NULL OR o.user_id IS NOT NULL) AND (@role='' OR CASE WHEN o.user_id IS NOT NULL THEN 'Owner' WHEN g.active THEN g.role ELSE 'User' END=@role)";
-        var args=new (string,object?)[]{("q",Database.Like(q)),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("offset",(page-1)*24)};
-        var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,p.username,p.public AS garage_public,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
+        const string where="WHERE (@q='' OR concat_ws(' ',u.display_name,u.verified_email,p.username,p.name) ILIKE '%'||@q||'%') AND ((@status='' AND u.account_status<>'Deleted') OR u.account_status=@status) AND (@from::date IS NULL OR u.created_at>=@from::date) AND (@to::date IS NULL OR u.created_at<@to::date+interval '1 day') AND (@visibility='' OR (@visibility='public' AND p.public) OR (@visibility='private' AND NOT p.public) OR (@visibility='none' AND p.user_id IS NULL)) AND (NOT @admins OR g.user_id IS NOT NULL OR o.user_id IS NOT NULL) AND (@role='' OR CASE WHEN o.user_id IS NOT NULL THEN 'Owner' WHEN g.active THEN g.role ELSE 'User' END=@role) AND (@plan='' OR "+MembershipService.Pro+"=(@plan='Pro'))";
+        var args=new (string,object?)[]{("q",Database.Like(q)),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("plan",plan??""),("offset",(page-1)*24)};
+        var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,p.username,p.public AS garage_public,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version,{Stats} {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
         var count=await Database.Query(db,$"SELECT count(*) AS total {source} {where}",ct,args);
         return new{items,total=count[0]["total"],page,pageSize=24,permissions=Permissions};
     }
+    // What the member list shows about how each account uses the app. Counts only, no content.
+    const string Stats=MembershipService.Pro+" AS pro,(SELECT ms.source FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_source,(SELECT ms.paid_until FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_until,"+MembershipService.AiUsed+" AS ai_used,(SELECT count(*) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS days_used,(SELECT coalesce(sum(d.scans),0)::bigint FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS device_scans,(SELECT max(d.day) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS last_day,(SELECT count(*) FROM hotcollect.collection_items i WHERE i.user_id=u.id) AS vehicles,(SELECT count(*) FROM hotcollect.instances c JOIN hotcollect.collection_items i ON i.id=c.item_id WHERE i.user_id=u.id) AS copies,(SELECT count(*) FROM hotcollect.lists l WHERE l.user_id=u.id) AS lists,(SELECT count(*) FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE l.user_id=u.id) AS list_vehicles";
     public async Task<object> Founder(ClaimsPrincipal actor,CancellationToken ct)
     {
         RequireOwner(actor);await using var db=await database.Open(ct);
@@ -122,6 +128,11 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
             throw new AppError(403,"Kurucu Admin hesabı korunuyor; bu işlem uygulanamaz.");
         if(target["active"] is true && !actor.IsInRole("Owner"))throw new AppError(403,"Başka bir yöneticiyi yalnız Kurucu Admin yönetebilir.");
         if((string)target["id"]! == User(actor))throw new AppError(400,"Kendi hesabına bu yönetim işlemini uygulayamazsın.");
+    }
+    /// <summary>The target account, once the usual protection of the founder, other administrators and oneself has been checked.</summary>
+    public async Task<Dictionary<string,object?>> Manageable(NpgsqlConnection db,ClaimsPrincipal actor,Guid id,CancellationToken ct)
+    {
+        await FounderReady(db,actor,ct);var t=await Target(db,id,ct);Protect(actor,t);return t;
     }
     async Task FounderReady(NpgsqlConnection db,ClaimsPrincipal actor,CancellationToken ct)
     {

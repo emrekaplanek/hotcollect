@@ -19,6 +19,6 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   server: {
-    proxy: { "/api": apiProxy, "/auth": apiProxy, "/signin-google": apiProxy },
+    proxy: { "/api": apiProxy, "/auth": apiProxy, "/odeme": apiProxy, "/signin-google": apiProxy },
   },
 });

@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import "../catalogFilters.css";
 import { useApp, useResource, Resource } from "../App";
+import AdSlot from "../AdSlot";
 import SavedFilters from "./SavedFilters";
+import MissingVehicle from "./MissingVehicle";
 import { cleanCatalogFilters } from "../collectorTools";
 import { LAST_CATALOG, VEHICLE_RETURN } from "../lib";
 import { VehicleCard, Empty, Pager, Modal, usePageSize } from "../components";
@@ -326,6 +328,7 @@ export default function Catalog() {
                   />
                 ))}
               </div>
+              <AdSlot key={page} placement="catalog" />
               <Pager
                 page={page}
                 total={d.total}
@@ -339,16 +342,19 @@ export default function Catalog() {
               title="Bu aramaya uygun araç yok."
               text="Aramanı kısalt veya bazı filtreleri kaldır."
               action={
-                <button
-                  onClick={() => {
-                    setQ("");
-                    setTerm("");
-                    setFilters({});
-                    setPage(1);
-                  }}
-                >
-                  Aramayı Temizle
-                </button>
+                <>
+                  <button
+                    onClick={() => {
+                      setQ("");
+                      setTerm("");
+                      setFilters({});
+                      setPage(1);
+                    }}
+                  >
+                    Aramayı Temizle
+                  </button>
+                  {term && <MissingVehicle query={term} />}
+                </>
               }
             />
           )

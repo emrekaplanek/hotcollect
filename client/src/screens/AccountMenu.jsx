@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { LogOut, Settings, User, Warehouse } from "lucide-react";
+import { Crown, LogOut, Settings, User, Warehouse } from "lucide-react";
 import { request } from "../lib";
 import Logo from "../Logo";
 
@@ -35,7 +35,7 @@ export function PersonAvatar({ name, picture, className = "", fallback }) {
   );
 }
 
-export function AccountMenu({ session, mine, signOut, busy }) {
+export function AccountMenu({ session, pro, mine, signOut, busy }) {
   const ref = useRef(null);
   const close = () => {
     if (ref.current) ref.current.open = false;
@@ -77,6 +77,15 @@ export function AccountMenu({ session, mine, signOut, busy }) {
             Profil
           </a>
         )}
+        <a
+          role="menuitem"
+          href="#pro"
+          className={pro ? undefined : "menu-upgrade"}
+          onClick={close}
+        >
+          <Crown size={18} />
+          {pro ? "Pro üyeliğim" : "Pro'ya yükselt"}
+        </a>
         <a role="menuitem" href="#profile" onClick={close}>
           <Settings size={18} />
           Ayarlarım

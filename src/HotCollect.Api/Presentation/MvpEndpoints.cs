@@ -25,12 +25,12 @@ public static class MvpEndpoints
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         b.Services.AddScoped<NotificationService>(); b.Services.AddScoped<GarageService>(); b.Services.AddScoped<ProfileService>(); b.Services.AddScoped<CommunityContentService>(); b.Services.AddScoped<AccessService>(); b.Services.AddScoped<AdminCatalogService>(); b.Services.AddScoped<CatalogChangeService>(); b.Services.AddScoped<ProblemReportService>(); b.Services.AddSingleton<Database>(); b.Services.AddScoped<CatalogService>(); b.Services.AddScoped<CollectionService>(); b.Services.AddScoped<ListService>();
         b.Services.AddScoped<ScanService>(); if (!b.Environment.IsEnvironment("Testing")) b.Services.AddHostedService<ScanCleanup>();
-        b.Services.AddScoped<StatisticsService>(); b.Services.AddScoped<CatalogMatcher>(); b.Services.AddScoped<RecognitionService>(); b.Services.AddScoped<VerificationService>(); b.Services.AddScoped<PhotoService>(); b.Services.AddSingleton<PhotoStorage>(); b.Services.AddScoped<AiUsage>(); b.Services.AddScoped<IVehicleAnalyzer, GeminiAnalyzer>();
+        b.Services.AddScoped<StatisticsService>(); b.Services.AddScoped<CatalogMatcher>(); b.Services.AddScoped<RecognitionService>(); b.Services.AddScoped<VerificationService>(); b.Services.AddScoped<PhotoService>(); b.Services.AddSingleton<PhotoStorage>(); b.Services.AddScoped<AiUsage>(); b.Services.AddScoped<IVehicleAnalyzer, GeminiAnalyzer>(); b.Services.AddScoped<IVehicleResearcher, GeminiResearcher>(); b.Services.AddScoped<MissingVehicleService>();
     }
     public static void MapMvp(this WebApplication app)
     {
         app.MapGet("/health", async (Database database, CancellationToken ct) => { await using var db = await database.Open(ct); await Database.Query(db, "SELECT 1 FROM public.catalog_variants LIMIT 1", ct); return Results.Ok(new { status = "healthy" }); });
-        app.MapGet("/api/v1/session", (ClaimsPrincipal u, IConfiguration c, HttpContext context) => new { authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), picture = GooglePicture(u.FindFirstValue("picture")), admin = u.IsInRole("Admin"), owner = u.IsInRole("Owner"), moderator = u.IsInRole("Moderator"), permissions = u.FindAll("hc:permission").Select(x => x.Value), publicId = u.FindFirstValue("hc:public-id"), accountStatus = u.FindFirstValue("hc:status") ?? "Active", developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c), apple = AppleSignIn.IsConfigured(c) });
+        app.MapGet("/api/v1/session", async (ClaimsPrincipal u, IConfiguration c, HttpContext context, SettingsService settings, CancellationToken ct) => new { plan = u.FindFirstValue("hc:plan") ?? "Standard", ads = u.Identity?.IsAuthenticated == true && u.FindFirstValue("hc:plan") != "Pro" ? AdService.View(await settings.Ads(ct)) : null, aiTrial = c["Gemini:Tier"] != "Paid", authenticated = u.Identity?.IsAuthenticated ?? false, name = u.FindFirstValue(ClaimTypes.Name), email = u.FindFirstValue(ClaimTypes.Email), picture = GooglePicture(u.FindFirstValue("picture")), admin = u.IsInRole("Admin"), owner = u.IsInRole("Owner"), moderator = u.IsInRole("Moderator"), permissions = u.FindAll("hc:permission").Select(x => x.Value), publicId = u.FindFirstValue("hc:public-id"), accountStatus = u.FindFirstValue("hc:status") ?? "Active", developmentLogin = DevelopmentProfiles.CanSwitch(context), developmentProfile = DevelopmentProfiles.Current(context), mock = string.IsNullOrWhiteSpace(c["Gemini:ApiKey"]) && c.GetValue<bool>("Gemini:MockEnabled"), googleEnabled = c.GetValue<bool>("Authentication:Google:Enabled"), google = GoogleSettings.IsConfigured(c), apple = AppleSignIn.IsConfigured(c) });
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
             app.MapPost("/api/v1/development-login/{profile}", DevelopmentProfiles.Switch).RequireAuthorization();
         // No EnsureUser write or PostgreSQL round-trip per thumbnail.
@@ -53,14 +53,14 @@ public static class MvpEndpoints
         });
         var api = app.MapGroup("/api/v1").RequireAuthorization();
         api.AddEndpointFilter(async (context, next) => { await context.HttpContext.RequestServices.GetRequiredService<Database>().EnsureUser(User(context.HttpContext.User), context.HttpContext.RequestAborted, context.HttpContext.User.FindFirstValue(ClaimTypes.Name), GooglePicture(context.HttpContext.User.FindFirstValue("picture"))); return await next(context); });
-        api.MapPost("/ocr-diagnostics", async (OcrDiagnostic input, OcrDiagnostics diagnostics, CancellationToken ct) => { await diagnostics.Save(input, ct); return Results.NoContent(); }).RequireRateLimiting("ocr-diagnostics");
+        api.MapPost("/ocr-diagnostics", async (OcrDiagnostic input, ClaimsPrincipal u, OcrDiagnostics diagnostics, Activity activity, CancellationToken ct) => { await diagnostics.Save(input, ct); await activity.Scanned(User(u), ct); return Results.NoContent(); }).RequireRateLimiting("ocr-diagnostics");
         api.MapPost("/logout", async (HttpContext context) => { await context.SignOutAsync(); return Results.NoContent(); });
         api.MapGet("/sessions", (ClaimsPrincipal u, UserSessions s, HttpContext c, CancellationToken ct) => s.Read(User(u), c, ct));
         api.MapDelete("/sessions/{id:guid}", async (Guid id, ClaimsPrincipal u, UserSessions s, CancellationToken ct) => { await s.Revoke(User(u), id, ct); return Results.NoContent(); });
         api.MapPost("/sessions/revoke-others", (ClaimsPrincipal u, UserSessions s, HttpContext c, CancellationToken ct) => s.RevokeOthers(User(u), c, ct));
         api.MapPost("/account/delete", async (AccountDeletionInput i, ClaimsPrincipal u, AccountDeletion s, HttpContext c, CancellationToken ct) => { await s.Delete(u, i.Confirmation, ct); await c.SignOutAsync(); return Results.NoContent(); });
         api.MapGet("/access/founder",(ClaimsPrincipal u,AccessService s,CancellationToken ct)=>s.Founder(u,ct));
-        api.MapGet("/access/users", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,false,ct,from,to,visibility));
+        api.MapGet("/access/users", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility,string? plan, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,false,ct,from,to,visibility,plan));
         api.MapGet("/access/admins", (string? q, string? status, string? role, int? page,string? from,string? to,string? visibility, ClaimsPrincipal u, AccessService s, CancellationToken ct) => s.Directory(u,q,status,role,page??1,true,ct,from,to,visibility));
         api.MapPut("/access/admins/{id:guid}", async (Guid id,AdminGrantInput i,ClaimsPrincipal u,AccessService s,CancellationToken ct) => { await s.Grant(u,id,i,ct);return Results.NoContent(); });
         api.MapPut("/access/users/{id:guid}/status", async(Guid id,AccountActionInput i,ClaimsPrincipal u,AccessService s,CancellationToken ct) => {await s.Restrict(u,id,i,ct);return Results.NoContent();});
@@ -72,6 +72,7 @@ public static class MvpEndpoints
         api.MapGet("/catalog/{id:guid}", (Guid id, ClaimsPrincipal u, CatalogService s, CancellationToken ct) => s.Detail(id, User(u), ct));
         api.MapPost("/catalog/{id:guid}/change-requests", (Guid id, CatalogChangeInput i, ClaimsPrincipal u, CatalogChangeService s, CancellationToken ct) => s.Submit(User(u), id, i, ct));
         api.MapPost("/problem-reports", (ProblemReportInput i, ClaimsPrincipal u, ProblemReportService s, CancellationToken ct) => s.Submit(User(u), i, ct)).RequireRateLimiting("community");
+        api.MapPost("/missing-vehicles", (MissingVehicleInput i, ClaimsPrincipal u, MissingVehicleService s, CancellationToken ct) => s.Submit(User(u), i, ct)).RequireRateLimiting("scan");
         api.MapGet("/collection/series/vehicles",(string name,string? year,string? segment,int? page,ClaimsPrincipal u,CollectionService s,CancellationToken ct)=>s.SeriesVehicles(User(u),name,year,segment,page??1,ct));
         api.MapGet("/collection/series",(int? page,ClaimsPrincipal u,CollectionService s,CancellationToken ct)=>s.Series(User(u),page??1,ct));
         api.MapGet("/collection/facets", (ClaimsPrincipal u, CollectionService s, CancellationToken ct) => s.Facets(User(u), ct));
@@ -85,7 +86,13 @@ public static class MvpEndpoints
         api.MapGet("/hot-points/history", async (int? page, ClaimsPrincipal u, Database d, CancellationToken ct) => {
             var p = page ?? 1; if (p is < 1 or > 100000) return Results.BadRequest();
             await using var db = await d.Open(ct);
-            var rows = await Database.Query(db, "SELECT r.variant_id,r.points,r.created_at,v.catalog->>'title' AS title FROM hotcollect.photo_rewards r JOIN hotcollect.catalog_effective v USING(variant_id) WHERE r.user_id=@u ORDER BY r.created_at DESC,r.photo_id LIMIT 21 OFFSET @offset", ct, ("u", User(u)), ("offset", (p-1)*20));
+            var rows = await Database.Query(db, """
+                SELECT variant_id,points,created_at,title FROM (
+                  SELECT r.variant_id,r.points,r.created_at,v.catalog->>'title' AS title,r.photo_id AS id FROM hotcollect.photo_rewards r JOIN hotcollect.catalog_effective v USING(variant_id) WHERE r.user_id=@u
+                  UNION ALL SELECT NULL,-s.points,s.created_at,'Yapay zekâ taraması',s.usage_id FROM hotcollect.ai_point_spends s JOIN hotcollect.ai_usage a ON a.id=s.usage_id
+                    WHERE a.user_id=@u AND NOT EXISTS(SELECT 1 FROM hotcollect.ai_refunds f WHERE f.usage_id=s.usage_id)
+                ) h ORDER BY created_at DESC,id LIMIT 21 OFFSET @offset
+                """, ct, ("u", User(u)), ("offset", (p-1)*20));
             return Results.Ok(new { items = rows.Take(20), hasMore = rows.Count > 20, page = p });
         });
         api.MapPut("/instances/{id:guid}", async (Guid id, InstanceInput i, ClaimsPrincipal u, CollectionService s, CancellationToken ct) => { await s.UpdateInstance(User(u), id, i, ct); return Results.NoContent(); });
@@ -112,7 +119,7 @@ public static class MvpEndpoints
         api.MapGet("/photos/{id:guid}", async (Guid id, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => Results.File(await s.Get(User(u), Reviewer(u), id, ct), "image/jpeg"));
         api.MapDelete("/photos/{id:guid}", async (Guid id, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => { await s.Remove(User(u), false, id, "Kullanıcı iznini geri çekti veya kişisel fotoğrafı sildi.", ct); return Results.NoContent(); });
         api.MapPost("/photos/{id:guid}/reports", async (Guid id, ReportInput i, ClaimsPrincipal u, PhotoService s, CancellationToken ct) => { await s.Report(User(u), id, i, ct); return Results.NoContent(); }).RequireRateLimiting("scan");
-        api.MapGet("/hot-points", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db, "SELECT COALESCE(sum(points),0) AS total FROM hotcollect.photo_rewards WHERE user_id=@u", ct, ("u", User(u))); return rows[0]; });
+        api.MapGet("/hot-points", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows = await Database.Query(db, $"SELECT {MembershipService.HotPoints} AS total FROM hotcollect.users u WHERE u.id=@u", ct, ("u", User(u))); return rows[0]; });
         api.MapGet("/my-photos", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT id,variant_id,status,consent,created_at FROM hotcollect.photos WHERE user_id=@u ORDER BY status='Removed',created_at DESC LIMIT 100", ct, ("u", User(u))); });
         api.MapGet("/photo-storage", (ClaimsPrincipal u, PhotoStorage s, CancellationToken ct) => s.Read(User(u), ct));
         api.MapGet("/notifications", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT * FROM hotcollect.notifications WHERE user_id=@u ORDER BY created_at DESC LIMIT 100", ct, ("u", User(u))); });
@@ -136,6 +143,15 @@ public static class MvpEndpoints
         admin.MapPost("/catalog/models", async (VehicleModelInput i, ClaimsPrincipal u, AdminCatalogService s, CancellationToken ct) => Results.Ok(new { id = await s.CreateModel(User(u), i, ct) }));
         admin.MapGet("/catalog/models", async (Database d, CancellationToken ct) => { await using var db = await d.Open(ct); return await Database.Query(db, "SELECT * FROM hotcollect.vehicle_models ORDER BY model_name LIMIT 100", ct); });
         admin.MapPost("/catalog/variants", async (AdminCatalogInput i, ClaimsPrincipal u, AdminCatalogService s, CancellationToken ct) => Results.Ok(new { id = await s.CreateVariant(User(u), i, ct) }));
+        var missing = admin.MapGroup("/catalog/missing-vehicles");
+        missing.MapGet("", (string? status, int? page, MissingVehicleService s, CancellationToken ct) => s.List(status, page, ct));
+        missing.MapGet("/{id:guid}", (Guid id, MissingVehicleService s, CancellationToken ct) => s.Detail(id, ct));
+        missing.MapGet("/{id:guid}/photos/{photo:guid}", async (Guid id, Guid photo, MissingVehicleService s, CancellationToken ct) => Results.File(await s.Photo(id, photo, ct), "image/jpeg"));
+        missing.MapPost("/{id:guid}/photos", (Guid id, MissingPhotoInput i, ClaimsPrincipal u, MissingVehicleService s, CancellationToken ct) => s.AddPhoto(User(u), id, i, ct));
+        missing.MapDelete("/{id:guid}/photos/{photo:guid}", async (Guid id, Guid photo, MissingVehicleService s, CancellationToken ct) => { await s.RemovePhoto(id, photo, ct); return Results.NoContent(); });
+        // The only address that sends a missing vehicle to Gemini; nothing else calls it.
+        missing.MapPost("/{id:guid}/evaluate", (Guid id, ClaimsPrincipal u, MissingVehicleService s, CancellationToken ct) => s.Evaluate(User(u), id, ct)).RequireRateLimiting("scan");
+        missing.MapPut("/{id:guid}/review", (Guid id, MissingReviewInput i, ClaimsPrincipal u, MissingVehicleService s, CancellationToken ct) => s.Review(User(u), id, i, ct));
         // Newest first, one page at a time so the history never has to load whole.
         admin.MapGet("/audit", async (int? page, int? pageSize, Database d, CancellationToken ct) =>
         {

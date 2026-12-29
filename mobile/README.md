@@ -16,7 +16,7 @@ iOS ve Android uygulaması. React Native + TypeScript + Expo SDK 55 (development
 | iOS | Xcode 26.x, CocoaPods 1.16+ |
 | Android | JDK 17, Android SDK 36, build-tools 36.0.0, NDK 27.1.12297006 |
 
-Expo Go yeterli değildir: `modules/card-ocr` yerel modülü derleme ister.
+Expo Go yeterli değildir: `modules/` altındaki yerel modüller, reklam, mağaza ve widget derleme ister.
 
 ## Kurulum
 
@@ -32,6 +32,7 @@ cp .env.example .env
 | `APP_ENV=production` | Üretim derlemesi. Adres `https://` değilse derleme durur, düz HTTP kapanır |
 | `HOTCOLLECT_IOS_BUNDLE`, `HOTCOLLECT_ANDROID_PACKAGE` | Uygulama kimlikleri. Varsayılan `com.hotcollect.app` |
 | `HOTCOLLECT_APPLE_SIGN_IN=1` | iOS derlemesine Apple ile giriş yetkisini ekler. Ücretli Apple ekibi ister |
+| `HOTCOLLECT_ADMOB_IOS`, `HOTCOLLECT_ADMOB_ANDROID` | AdMob uygulama kimlikleri. Boşsa Google'ın örnek kimlikleri kullanılır ve yalnız örnek reklam görünür |
 | `HOTCOLLECT_LINK_HOST` | Universal Links / App Links alan adı. Boşsa kapalıdır |
 
 `EXPO_PUBLIC_` ile başlayan hiçbir değere OAuth secret, Gemini anahtarı veya DB parolası yazmayın.
@@ -66,6 +67,14 @@ npm run android
 
 ```bash
 npx expo prebuild --clean
+```
+
+## Widget, reklam ve satın alma
+
+Widget kaynakları `targets/scan-widget` (iOS) ve `modules/scan-widget` (Android) klasörlerindedir. Ayarlar ve mağaza adımları: [MEMBERSHIP](../docs/MEMBERSHIP.md). Denemek için adres açılabilir:
+
+```bash
+xcrun simctl openurl booted "hotcollect://scan?type=carded&from=widget"
 ```
 
 ## Google girişi

@@ -35,5 +35,21 @@ FROM (VALUES
  (16,'{"sku":"JHW42","title":"Set car 3","oem":"","release_year":2026,"series_name":"Synthetic Set","segment":"Premium"}'),
  (17,'{"sku":"JHW42","title":"Set car 4","oem":"Toyota","release_year":2026,"series_name":"Synthetic Set","segment":"Premium"}'),
  (18,'{"sku":"JHW42","title":"Set car 5","oem":"Toyota","release_year":2026,"series_name":"Synthetic Set","segment":"Premium"}'),
- (19,'{"sku":"JHW42","title":"Set car 6","oem":"Toyota","release_year":2026,"series_name":"Synthetic Set","segment":"Premium"}')
+ (19,'{"sku":"JHW42","title":"Set car 6","oem":"Toyota","release_year":2026,"series_name":"Synthetic Set","segment":"Premium"}'),
+ -- Names the card reading tests search for.
+ (20,'{"sku":"OCR01","title":"''14 Corvette Stingray","oem":"Chevrolet","release_year":2014,"series_name":"Synthetic Series 0"}'),
+ (21,'{"sku":"OCR02","title":"''64 Corvette Stingray","oem":"Chevrolet","release_year":2016,"series_name":"Synthetic Series 0"}'),
+ (22,'{"sku":"OCR03","title":"''83 Chevy Silverado","oem":"Chevrolet","release_year":2020,"series_name":"Synthetic Series 0"}'),
+ (23,'{"sku":"OCR04","title":"''17 Ford F-150 Raptor","oem":"Ford","release_year":2019,"series_name":"Synthetic Series 0"}'),
+ (24,'{"sku":"OCR05","title":"BMW 2002","oem":"BMW","release_year":2018,"series_name":"Synthetic Series 0"}'),
+ (25,'{"sku":"OCR06","title":"Silhouette II","oem":"","release_year":2017,"series_name":"Silhouettes"}'),
+ (26,'{"sku":"OCR07","title":"Audi RS 5 Coupé","oem":"Audi","release_year":2019,"series_name":"Synthetic Series 0"}'),
+ (27,'{"sku":"OCR08","title":"Toyota Supra","oem":"Toyota","release_year":2020,"series_name":"Synthetic Series 0"}'),
+ (28,'{"sku":"OCR09","title":"Toyota Supra","oem":"Toyota","release_year":2021,"series_name":"Synthetic Series 0"}'),
+ (29,'{"sku":"OCR10","title":"Toyota Supra","oem":"Toyota","release_year":2022,"series_name":"Synthetic Series 0"}'),
+ (30,'{"sku":"OCR11","title":"Toyota Supra","oem":"Toyota","release_year":2023,"series_name":"Synthetic Series 0"}'),
+ (31,'{"sku":"OCR12","title":"Toyota Supra","oem":"Toyota","release_year":2024,"series_name":"Synthetic Series 0"}'),
+ (32,'{"sku":"OCR13","title":"BMW M3 GT2","oem":"BMW","release_year":2015,"series_name":"Synthetic Series 0"}'),
+ (33,'{"sku":"OCR14","title":"Scuderia Ferrari HP","oem":"Ferrari","release_year":2025,"series_name":"Synthetic Series 0"}'),
+ (34,'{"sku":"OCR15","title":"Scuderia Ferrari HP - Lewis Hamilton","oem":"Ferrari","release_year":2025,"series_name":"Synthetic Series 0"}')
 ) AS known(n,c);

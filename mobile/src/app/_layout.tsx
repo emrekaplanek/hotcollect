@@ -122,12 +122,17 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="requests" options={{ title: "Doğrulama Taleplerim" }} />
         <Stack.Screen name="notifications" options={{ title: "Bildirimler" }} />
         <Stack.Screen name="settings" options={{ title: "Ayarlarım" }} />
+        <Stack.Screen name="pro" options={{ title: "Pro" }} />
         <Stack.Screen name="garage-settings" options={{ title: "Garaj ayarları" }} />
         <Stack.Screen name="admin/index" options={{ title: "Admin Paneli" }} />
         <Stack.Screen name="admin/review" options={{ title: "Katalog incelemeleri" }} />
         <Stack.Screen name="admin/users" options={{ title: "Kullanıcılar" }} />
+        <Stack.Screen name="admin/plans" options={{ title: "Üyelik ve ödeme" }} />
+        <Stack.Screen name="admin/ads" options={{ title: "Reklamlar" }} />
         <Stack.Screen name="admin/admins" options={{ title: "Yöneticiler" }} />
         <Stack.Screen name="admin/problems" options={{ title: "Teknik sorun bildirimleri" }} />
+        <Stack.Screen name="admin/missing/index" options={{ title: "Eksik araç bildirimleri" }} />
+        <Stack.Screen name="admin/missing/[id]" options={{ title: "Eksik araç bildirimi" }} />
         <Stack.Screen name="admin/scans" options={{ title: "Üye taramaları" }} />
         <Stack.Screen name="admin/moderation" options={{ title: "Topluluk moderasyonu" }} />
       </Stack.Protected>

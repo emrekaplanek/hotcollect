@@ -31,8 +31,10 @@ services:
       Gemini__MockEnabled: ${Gemini__MockEnabled:-true}
       Gemini__DailyUserLimit: ${Gemini__DailyUserLimit:-30}
       Gemini__MinuteUserLimit: ${Gemini__MinuteUserLimit:-10}
+      Gemini__DailyAdminLimit: ${Gemini__DailyAdminLimit:-50}
       Gemini__Tier: ${Gemini__Tier:-Free}
       Gemini__ProductionTermsReviewed: ${Gemini__ProductionTermsReviewed:-false}
+      Gemini__FreeTrialAccepted: ${Gemini__FreeTrialAccepted:-false}
       Authentication__Google__Enabled: ${Authentication__Google__Enabled:-false}
       Authentication__Google__ClientId: ${Authentication__Google__ClientId:-}
       Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}
