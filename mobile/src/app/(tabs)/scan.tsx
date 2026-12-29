@@ -78,6 +78,10 @@ export default function Scan() {
     later(() => void select(link.type as ScanType, "camera"));
   }, [link.k, !session]);
   const scroll = useRef<ScrollView>(null);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!images.length) shown.current = false;
+  }, [images.length]);
   const show = (y: number) => scroll.current?.scrollTo({ y, animated: true });
   const reset = () => (ad.leave(), setType(null), setImages([]), setQuality(""), setAngle("Front"));
   return (
@@ -98,10 +102,12 @@ export default function Scan() {
           <Row><T kind="h2" style={{ flex: 1 }}>{carded ? "Kartonetli araç" : "Kartonetsiz araç"}</T><Button compact icon={CircleHelp} title="Çekim Rehberi" onPress={() => setGuide("help")} /></Row>
           {images.length ? (
             <>
+              {/* The photo goes to the top, so that "Analizi Başlat" below it is on the screen at once. */}
+              <View onLayout={(e) => { const y = e.nativeEvent.layout.y; if (!shown.current) { shown.current = true; show(Math.max(0, y - 8)); } }}>
               <Row gap={8} style={{ alignItems: "flex-start" }}>
                 {images.map((image, i) => (
                   <View key={image.key} style={{ flex: 1, gap: 4, opacity: working ? 0.7 : 1 }}>
-                    <Image accessibilityLabel={`Yüklediğin araç fotoğrafı ${i + 1}`} source={{ uri: photoUri(image) }} resizeMode="contain" style={{ width: "100%", height: images.length === 1 ? 300 : 170, borderRadius: radius.m, backgroundColor: c.photo }} />
+                    <Image accessibilityLabel={`Yüklediğin araç fotoğrafı ${i + 1}`} source={{ uri: photoUri(image) }} resizeMode="contain" style={{ width: "100%", height: 180, borderRadius: radius.m, backgroundColor: c.photo }} />
                     <Row gap={2}>
                       <T kind="small" style={{ flex: 1 }}>Fotoğraf {i + 1}</T>
                       <IconButton plain icon={Crop} size={18} disabled={working} label={`Fotoğraf ${i + 1} düzenle`} onPress={() => setEditing(i)} />
@@ -110,6 +116,7 @@ export default function Scan() {
                   </View>
                 ))}
               </Row>
+              </View>
               {quality ? <T kind="muted" accessibilityLiveRegion="polite">{quality} Bu kontrol yaklaşık bir uyarıdır.</T> : null}
               {carded ? <CardedScan key={images[0].key} image={images[0]} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} replace={() => void gallery()} /> : (
                 <>

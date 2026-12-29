@@ -109,6 +109,10 @@ Bu denemede bulunup düzeltilenler:
 
 Denenmeyenler: gerçek satın alma ve iptal, gerçek reklam birimi ve kazanç, iyzico ödeme sayfası, kilit ekranı widget'ı, gerçek telefon.
 
+## Yeni tarama ekranı ve eksik araç bildirimi (2026-12-29)
+
+iPhone 17 Pro simülatöründe Release derlemesi, sahte sunucu yanıtları ve sentetik kartonet görseliyle denendi; veritabanı ve Gemini kullanılmadı. Görülenler: işaretli izin ve Hot Point bilgisi, "Analizi Başlat", taramanın `useHotPoint` göndermesi, "koleksiyonda bulunmuyor" uyarısı, AI adının ve okunan kodun bildirime gelmesi, iki izin olmadan gönderilememesi, gönderim sonrası bilgi. Yönetici ekranı yalnız Jest ile denendi. Android'de elle denenmedi.
+
 ## Bilgi güvenliği kontrolü (2026-12-24)
 
 Yalnız ayrı test veritabanında ve sentetik hesaplarla yapıldı.

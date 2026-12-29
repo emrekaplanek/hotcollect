@@ -201,7 +201,7 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 | REQ-02 | Talep detayı, geçmiş ve önceki analizler | Requests | `/verifications/{id}`, `/recognitions/{id}` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
 | REQ-03 | Ek bilgi ve fotoğraf gönderme | Requests | POST `/verifications/{id}/supplements` | Kullanıcı | Talep detayı | Implemented | Implemented | - | - |
 | SCN-17 | Taramalarım: saklanan taramalar, silinme tarihi, silme yok | Scans | GET `/recognitions`, `/recognitions/{id}` | Kullanıcı | Taramalarım | Verified | Verified | ScanTests, scans.spec, screens.test | - |
-| SCN-18 | Eksik araç bildirimi: fotoğraf, düzenlenebilir ad, iki zorunlu izin | MissingVehicle | POST `/missing-vehicles` | Kullanıcı | Araç Tara, Katalog | Implemented | Implemented | MissingVehicleTests, missing-vehicle.spec, missing.test | - |
+| SCN-18 | Eksik araç bildirimi: fotoğraf, düzenlenebilir ad, iki zorunlu izin | MissingVehicle | POST `/missing-vehicles` | Kullanıcı | Araç Tara, Katalog | Verified | Implemented | MissingVehicleTests, missing-vehicle.spec, missing.test | - |
 | NOT-01 | Uygulama bildirimleri ve okundu | Notifications | `/notifications` | Kullanıcı | Bildirimler | Implemented | Implemented | - | - |
 | NOT-02 | Topluluk bildirimleri, tümünü okundu, hedefe gitme | CommunityNotices | `/community/notices` | Kullanıcı | Bildirimler | Implemented | Implemented | screens.test | - |
 | NOT-03 | Anlık bildirim (push) | Web'de yok | - | - | Yok | Not Applicable | Not Applicable | - | istekte isteğe bağlı, web'de yok, APNs ve FCM hesabı gerekir |
@@ -244,7 +244,7 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 | PLN-06 | Ana ekran widget'ı | Not Applicable | - | Pro | Ana ekran | Verified | Verified | membership.test (adres) | - |
 | PLN-07 | Üye istatistikleri, plan süzgeci, plan değiştirme | AccessManagement | `/access/summary`, `/access/users*` | UsersRead, PlansManage | Yönetim / Kullanıcılar | Verified | Implemented | membership.test | - |
 | PLN-08 | Reklam, fiyat ve ödeme ayarları | AdminPlans | `/admin/ads`, `/admin/pricing`, `/admin/payments` | AdsManage, PaymentsManage | Yönetim | Implemented | Implemented | membership.test | - |
-| PLN-09 | Ücretsiz hak bitince tarama başına 1 Hot Point, harcama geçmişi | AiFeatures, Profile | POST `/recognitions` (`useHotPoint`), `/hot-points/history` | Standart | Araç Tara, Ayarlarım | Implemented | Implemented | MembershipTests, membership.spec, carded-scan.test | Canlı Gemini çağrısı yapılmadı |
+| PLN-09 | Ücretsiz hak bitince tarama başına 1 Hot Point, harcama geçmişi | AiFeatures, Profile | POST `/recognitions` (`useHotPoint`), `/hot-points/history` | Standart | Araç Tara, Ayarlarım | Verified | Implemented | MembershipTests, membership.spec, carded-scan.test | Canlı Gemini çağrısı yapılmadı |
 
 ## M. Platform gereksinimleri
 

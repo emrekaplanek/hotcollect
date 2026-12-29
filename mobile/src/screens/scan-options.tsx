@@ -20,7 +20,8 @@ export function AiConsent({ text, value, onChange, disabled }: { text: string; v
   const { session, membership } = useApp();
   return (
     <>
-      <Check2 label={`${text} ${scanNotice(session)}`} value={value} disabled={disabled} onChange={onChange} />
+      {/* Small, so that the button below stays on the first screen of a phone. */}
+      <Check2 small label={`${text} ${scanNotice(session)}`} value={value} disabled={disabled} onChange={onChange} />
       {value && paysWithPoint(membership) ? <T kind="strong">Ücretsiz yapay zekâ hakkın bitti. Yapay zekâ devreye girerse 1 Hot Point kullanılır; {membership?.hotPoints} puanın var. Sonuç alınamazsa puanın geri verilir.</T> : null}
     </>
   );
@@ -55,7 +56,7 @@ export function ScanOption({ icon: Icon, title, hint, disabled, onPress }: { ico
   const large = useWindowDimensions().fontScale > 1.3;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: large ? "100%" : "45%", minHeight: 124, padding: 12, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: c.accent, backgroundColor: pressed ? c.accentSoft : c.surface, opacity: disabled ? 0.5 : 1 })}>
+      style={({ pressed }) => ({ width: large ? "100%" : "48%", minHeight: 124, padding: 12, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: c.accent, backgroundColor: pressed ? c.accentSoft : c.surface, opacity: disabled ? 0.5 : 1 })}>
       <Icon size={24} color={c.accentText} />
       <T kind="strong" style={{ fontFamily: fonts.bold }}>{title}</T>
       <T kind="small">{hint}</T>
