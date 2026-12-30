@@ -1,3 +1,5 @@
+> Dağıtım dalında genel CI native derleme yapmaz. Aşağıdaki native sütunu yalnız değişiklik sınıflandırmasıdır. Ayrı [VPS ve mobil dağıtım](VPS.md) akışları geçerlidir.
+
 # CI
 
 CI yalnız elle başlatılır. Push, pull request veya `main` birleştirmesi hiçbir iş başlatmaz. `ci.yml` başlatılan dalı `main` ile karşılaştırır ve yalnız gereken işleri çalıştırır. Kurallar `scripts/ci-changes.py` içindedir, denetimi `python3 scripts/test-ci-changes.py`.

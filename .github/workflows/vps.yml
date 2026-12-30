@@ -2,7 +2,7 @@ name: HotCollect VPS
 on:
   push:
     branches: [deploy/hotcollect]
-    paths-ignore: ['mobile/**', 'docs/**', '**/*.md']
+    paths: ['src/**', 'client/**', 'migrations/**', 'Dockerfile', '.dockerignore', '.github/workflows/vps.yml', 'scripts/check-image.sh', 'deploy/**']
   workflow_dispatch:
     inputs:
       target:

@@ -1,8 +1,6 @@
 name: Mobil sürüm
 # Independent of web and backend. Builds signed apps on EAS and never sends them to a store.
 on:
-  push:
-    tags: ["mobile-v*"]
   workflow_dispatch:
     inputs:
       platform:
@@ -20,6 +18,7 @@ concurrency:
   group: release-mobile
 jobs:
   version:
+    if: github.ref == 'refs/heads/deploy/hotcollect'
     name: Sürüm denetimi
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -73,4 +72,37 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       # Signing keys stay in EAS; they are neither in the repository nor in GitHub.
-      - run: npx --yes eas-cli@latest build --non-interactive --platform "$PLATFORM" --profile "$PROFILE"
+      - name: Build signed packages
+        run: |
+          npx --yes eas-cli@latest build --non-interactive --wait --json --platform "$PLATFORM" --profile "$PROFILE" > "$RUNNER_TEMP/builds.json"
+      - name: Publish internal APK and IPA to fixed download URLs
+        if: inputs.profile == 'preview'
+        env:
+          HC_KEY: ${{ secrets.HC_KEY }}
+          HC_KNOWN_HOST: ${{ secrets.HC_KNOWN_HOST }}
+        run: |
+          set -eo pipefail
+          for os in android ios; do
+            [[ "$PLATFORM" == all || "$PLATFORM" == "$os" ]] || continue
+            ext=apk
+            if [[ "$os" == ios ]]; then ext=ipa; fi
+            url=$(jq -er --arg os "$os" '[.[] | select((.platform | ascii_downcase) == $os and .status == "FINISHED") | .artifacts.applicationArchiveUrl // .artifacts.buildUrl] | first' "$RUNNER_TEMP/builds.json")
+            echo "::add-mask::$url"
+            file="$RUNNER_TEMP/hotcollect.$ext"
+            curl --proto '=https' --retry 3 -fsSL "$url" -o "$file"
+            unzip -tq "$file"
+            unzip -Z1 "$file" > "$file.list"
+            if [[ "$ext" == apk ]]; then
+              grep -qx AndroidManifest.xml "$file.list"
+            else
+              grep -Eq '^Payload/[^/]+[.]app/Info[.]plist$' "$file.list"
+            fi
+          done
+          for ext in apk ipa; do
+            file="$RUNNER_TEMP/hotcollect.$ext"
+            [[ -f "$file" ]] || continue
+            { sha256sum "$file" | cut -d' ' -f1; cat "$file"; } | ../deploy/send "$ext"
+            link="https://hotcollect.emrekaplanek.com/downloads/hotcollect.$ext"
+            curl -fsS "$link" | cmp - "$file"
+            echo "$link" >> "$GITHUB_STEP_SUMMARY"
+          done

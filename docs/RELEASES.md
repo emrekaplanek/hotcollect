@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | Backend | `<Version>`, `src/HotCollect.Api/HotCollect.Api.csproj` | `backend-v1.0.0` | `release-app.yml` | Ortak imaj |
 | Web | `version`, `client/package.json` | `web-v1.0.0` | `release-app.yml` | Ortak imaj |
-| Mobil | `version` ve `buildNumber`, `mobile/package.json` | `mobile-v1.0.0` | `release-mobile.yml` | İmzalı iOS ve Android paketi |
+| Mobil | `version` ve `buildNumber`, `mobile/package.json` | elle | `release-mobile.yml` | İmzalı iOS ve Android paketi |
 
 Etiket dosyadaki sürümle aynı değilse iş durur. `main` push'u hiçbir sürüm başlatmaz.
 
@@ -31,11 +31,7 @@ git tag backend-v1.0.1 && git push origin backend-v1.0.1
 
 1. `mobile/package.json` içinde `version` değerini, her mağaza derlemesinde de `buildNumber` değerini yükseltin. Aynı sayı iOS `buildNumber` ve Android `versionCode` olur; önceki etiketten küçük veya eşitse iş durur.
 2. API değiştiyse yeni [sözleşme dosyasını](REPOSITORY_STRUCTURE.md#sözleşme-değişikliği) ekleyin.
-3. Etiketi gönderin veya Actions'ta platform ve profil seçerek başlatın:
-
-```bash
-git tag mobile-v1.0.0 && git push origin mobile-v1.0.0
-```
+3. [VPS kılavuzuna](VPS.md) göre Mobil sürüm işini elle başlatın. Etiket paket üretmez.
 
 | EAS profili | Kullanım |
 |---|---|
@@ -47,7 +43,7 @@ Paket üretilir, mağazaya gönderilmez. Gönderim ayrı ve elle yapılır. **İ
 
 ### Deneme paketleri
 
-Apple veya Google hesabı gerektirmez. Elle başlatılan [CI](CI_CD.md#elle-çalıştırma), mobil uygulama değiştiyse iki dosyayı çalışmanın **Artifacts** bölümüne koyar. İndirmek için GitHub'a giriş gerekir, dosyalar 30 gün sonra silinir. Depo herkese açıkken GitHub hesabı olan herkes indirebilir.
+Apple veya Google hesabı gerektirmez. Elle başlatılan mobile.yml native=true seçildiğinde iki dosyayı çalışmanın **Artifacts** bölümüne koyar. İndirmek için GitHub'a giriş gerekir, dosyalar 30 gün sonra silinir. Depo herkese açıkken GitHub hesabı olan herkes indirebilir.
 
 | Dosya | Nerede çalışır |
 |---|---|

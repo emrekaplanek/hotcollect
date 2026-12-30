@@ -383,3 +383,7 @@ Standart ve Pro planlar, ödeme bağlantıları ve reklamlar yönetim panelinden
 
 ### OCR testlerinde teşhis
 Kartonetli tarama web ve mobilde fotoğraf/metin içermeyen teşhis özeti gönderir. Docker kayıtları mevcut volume içinde `/data/ocr-diagnostics/` altında kalır. İnceleme komutları, saklama sınırları ve Gemini çağırmadan örneklerle test akışı: [OCR_DIAGNOSTICS](docs/OCR_DIAGNOSTICS.md). Ek migration veya secret gerekmez. Mobilde bu davranış için güncel mobil development/store build'i gerekir; backend'i güncellemek eski mobil binary'ye kod eklemez.
+
+## VPS dağıtımı
+
+[İşletim kılavuzu](docs/VPS.md). GitHub Actions imajı üretir. VPS aynı GHCR digest'ini testten canlıya geçirir. Mobil paketler ayrı ve elle üretilir.

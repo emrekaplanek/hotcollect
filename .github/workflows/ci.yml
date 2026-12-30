@@ -62,7 +62,7 @@ jobs:
     if: needs.changes.outputs.mobile == 'true'
     uses: ./.github/workflows/mobile.yml
     with:
-      native: ${{ needs.changes.outputs.native == 'true' }}
+      native: false
   result:
     name: CI sonucu
     needs: [changes, backend, web, image, mobile]
