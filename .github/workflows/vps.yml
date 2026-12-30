@@ -1,0 +1,48 @@
+name: HotCollect VPS
+on:
+  push:
+    branches: [deploy/hotcollect]
+    paths-ignore: ['mobile/**', 'docs/**', '**/*.md']
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [test, production]
+        required: true
+permissions:
+  contents: read
+concurrency: hotcollect-vps
+jobs:
+  image:
+    if: github.ref == 'refs/heads/deploy/hotcollect' && inputs.target != 'production'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/emrekaplanek/hotcollect-vps:${{ github.sha }}
+          build-args: REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=app-image
+          cache-to: type=gha,scope=app-image,mode=max
+      - run: scripts/check-image.sh ghcr.io/emrekaplanek/hotcollect-vps:$GITHUB_SHA
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: publish
+        run: |
+          set -eo pipefail
+          docker push ghcr.io/emrekaplanek/hotcollect-vps:$GITHUB_SHA | tee push.log
+          digest=$(grep -oE 'digest: sha256:[a-f0-9]{64}' push.log | cut -d' ' -f2)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
