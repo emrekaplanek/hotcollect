@@ -66,7 +66,8 @@ export function AccountMenu({ session, pro, mine, signOut, busy }) {
         </span>
         {username && <span className="account-pill-name">@{username}</span>}
       </summary>
-      <div role="menu">
+      {/* Safari does not focus tapped links; a focusable panel keeps onBlur from closing the menu before the tap lands. */}
+      <div role="menu" tabIndex={-1}>
         <header>
           <strong>{mine?.display_name || session.name}</strong>
           {username && <small>@{username}</small>}

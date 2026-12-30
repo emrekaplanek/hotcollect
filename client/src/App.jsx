@@ -240,7 +240,8 @@ function MoreMenu({ base, admin, pro, mobile = false }) {
         <span>Diğer</span>
         {!mobile && <ChevronDown size={18} aria-hidden="true" />}
       </summary>
-      <div>
+      {/* Safari does not focus tapped links; a focusable panel keeps onBlur from closing the menu before the tap lands. */}
+      <div tabIndex={-1}>
         {[
           ["pro", pro ? "Pro üyeliğim" : "Pro'ya yükselt", Crown],
           ...links,
