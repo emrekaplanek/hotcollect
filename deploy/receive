@@ -4,7 +4,14 @@ umask 077
 cd "$HOME/hotcollect"
 case "$1:$SSH_ORIGINAL_COMMAND" in
  test:refresh|production:refresh)
-   printf 'refresh %s\n' "$1" | sudo -n /opt/hotcollect/activate
+   printf 'refresh %s\n' "$1" | sudo -n /opt/hotcollect/activate || {
+     # Traefik can pick up Docker health a few seconds after Compose.
+     rc=$?
+     [[ $rc == 22 ]] || exit "$rc"
+     domain=hotcollect.emrekaplanek.com
+     if [[ $1 == test ]]; then domain=hotcollect-test.emrekaplanek.com; fi
+     curl --retry 10 --retry-delay 3 --retry-all-errors -fsS "https://$domain/health"
+   }
    ;;
  test:test|production:production)
    { printf "%s " "$1"; cat; } | sudo -n /opt/hotcollect/activate
