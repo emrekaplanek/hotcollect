@@ -4,7 +4,7 @@ on:
     inputs:
       target:
         type: choice
-        options: [test, production]
+        options: [test, production, refresh-test, refresh-production]
         required: true
       digest:
         description: Canlıya alınacak başarılı test imajının sha256 özeti
