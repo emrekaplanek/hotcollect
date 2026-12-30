@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+key=$(mktemp)
+trap 'unlink "$key"' EXIT
+printf '%s\n' "$HC_KEY" > "$key"
+mkdir -p ~/.ssh
+printf '%s\n' "$HC_KNOWN_HOST" > ~/.ssh/known_hosts
+ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22667 ek@178.210.178.186 "$1"

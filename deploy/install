@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+cd /home/ek/hotcollect
+install -d -m700 /opt/hotcollect
+install -m700 activate /opt/hotcollect/
+install -m600 catalog.dump /opt/hotcollect/
+for s in test production; do
+  dir=/opt/hotcollect/$s
+  install -d -m700 "$dir"
+  install -m644 compose.yaml downloads.conf "$dir/"
+  touch "$dir/app.env"
+  chmod 600 "$dir/app.env"
+done
+echo 'ek ALL=(root) NOPASSWD: /opt/hotcollect/activate ""' > /opt/hotcollect/sudo-rule
+visudo -cf /opt/hotcollect/sudo-rule
+install -m440 /opt/hotcollect/sudo-rule /etc/sudoers.d/hotcollect-deploy

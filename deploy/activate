@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd /opt/hotcollect
+exec 9>deploy.lock
+flock -w 300 9
+read -r stage digest actor
+[[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+case "$stage" in
+ test)
+   domain=hotcollect-test.emrekaplanek.com
+   [[ $actor =~ ^[a-zA-Z0-9_-]+$ ]]
+   export DOCKER_CONFIG=$(mktemp -d)
+   trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+   docker login ghcr.io -u "$actor" --password-stdin
+   docker pull "ghcr.io/emrekaplanek/hotcollect-vps@$digest"
+   ;;
+ production)
+   domain=hotcollect.emrekaplanek.com
+   [[ $(cat tested) == "$digest" ]]
+   ;;
+ *) exit 2;;
+esac
+export IMAGE="ghcr.io/emrekaplanek/hotcollect-vps@$digest"
+export STAGE="$stage" DOMAIN="$domain"
+PROXY=$(docker inspect coolify-proxy -f '{{(index .NetworkSettings.Networks "coolify").IPAddress}}')
+test -n "$PROXY"
+export PROXY
+cd "$stage"
+if [[ ! -s .env ]]; then
+  for v in OWNER PASSWORD KEY; do echo "$v=$(openssl rand -hex 32)"; done > .env
+fi
+dc() { docker compose -p "hotcollect-$stage" "$@"; }
+dc up --no-build -d --wait db origin
+if [[ $stage == production ]]; then dc up --no-build -d downloads; fi
+sql() { dc exec -T db psql -U postgres -d hotmigrator -Atq -v ON_ERROR_STOP=1 -c "$1"; }
+if [[ -z $(sql "select to_regclass('public.catalog_variants')") ]]; then
+  dc exec -T db pg_restore --single-transaction --no-owner --no-acl -U postgres -d hotmigrator < ../catalog.dump
+fi
+sql 'select count(*) from public.catalog_variants' | grep -Eq '^[1-9][0-9]*$'
+dc run --rm --no-deps --pull never migrate
+if [[ $stage == test ]]; then rm -f ../tested; fi
+if ! dc up -d --no-build --pull never --wait --wait-timeout 120 app; then
+  if test -s current; then IMAGE=$(cat current); dc up -d --no-build --pull never app; fi
+  exit 1
+fi
+echo "$IMAGE" > current
+curl --retry 14 --retry-delay 5 --retry-all-errors -fsS "https://$DOMAIN/health"
+if [[ $stage == test ]]; then echo "$digest" > ../tested; fi

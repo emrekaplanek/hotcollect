@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$HOME/hotcollect"
+case "$1:$SSH_ORIGINAL_COMMAND" in
+ test:test|production:production)
+   { printf "%s " "$1"; cat; } | sudo -n /opt/hotcollect/activate
+   ;;
+ mobile:apk|mobile:ipa)
+   tmp=$(mktemp downloads/.upload.XXXXXXXX)
+   trap 'rm -f "$tmp"' EXIT
+   read -r sha
+   [[ $sha =~ ^[a-f0-9]{64}$ ]]
+   cat > "$tmp"
+   echo "$sha  $tmp" | sha256sum -c -
+   chmod 644 "$tmp"
+   mv "$tmp" "downloads/hotcollect.$SSH_ORIGINAL_COMMAND"
+   ;;
+ *) exit 2;;
+esac

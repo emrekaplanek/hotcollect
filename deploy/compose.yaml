@@ -1,0 +1,84 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 384m
+    command: ["postgres","-c","shared_buffers=64MB","-c","max_connections=40"]
+    environment:
+      POSTGRES_DB: hotmigrator
+      POSTGRES_PASSWORD: ${OWNER}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "hotmigrator","-h","127.0.0.1"]
+      interval: 4s
+      retries: 30
+  origin:
+    image: nginx:alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    volumes:
+      - /home/ek/hotcollect/images/public:/usr/share/nginx/html:ro
+  migrate:
+    image: ${IMAGE}
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Catalog: &catalog "Host=db;Database=hotmigrator;Username=hotcollect_app;Password=${PASSWORD};Maximum Pool Size=25"
+      ConnectionStrings__Migrations: "Host=db;Database=hotmigrator;Username=postgres;Password=${OWNER}"
+  app:
+    image: ${IMAGE}
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [default, coolify]
+    environment:
+      ConnectionStrings__Catalog: *catalog
+      DataProtection__KeySecret: ${KEY}
+      Database__AutoMigrate: "true"
+      ASPNETCORE_ENVIRONMENT: Production
+      Development__LoginEnabled: "false"
+      Gemini__MockEnabled: "false"
+      AllowedHosts: "${DOMAIN};127.0.0.1;localhost"
+      TrustedProxies: ${PROXY}
+      LocalImages__Directory: /catalog-images
+      LocalImages__Router: http://origin/
+    env_file: ./app.env
+    volumes:
+      - data:/data
+      - /home/ek/hotcollect/images:/catalog-images:ro
+    healthcheck:
+      test: ["CMD","dotnet","HotCollect.Api.dll","--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hc-${STAGE}.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.hc-${STAGE}.entrypoints=https
+      - traefik.http.routers.hc-${STAGE}.tls.certresolver=letsencrypt
+      - traefik.http.routers.hc-${STAGE}-http.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.hc-${STAGE}-http.entrypoints=http
+      - traefik.http.routers.hc-${STAGE}-http.middlewares=hc-${STAGE}-redirect
+      - traefik.http.middlewares.hc-${STAGE}-redirect.redirectscheme.scheme=https
+      - traefik.http.services.hc-${STAGE}.loadbalancer.server.port=8080
+  downloads:
+    image: nginx:alpine
+    restart: unless-stopped
+    networks: [coolify]
+    mem_limit: 64m
+    volumes:
+      - /home/ek/hotcollect/downloads:/srv/downloads:ro
+      - ./downloads.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hc-downloads.rule=Host(`hotcollect.emrekaplanek.com`) && PathPrefix(`/downloads/`)
+      - traefik.http.routers.hc-downloads.entrypoints=https
+      - traefik.http.routers.hc-downloads.tls.certresolver=letsencrypt
+      - traefik.http.services.hc-downloads.loadbalancer.server.port=80
+networks:
+  coolify:
+    external: true
+volumes:
+  data:
+  database:

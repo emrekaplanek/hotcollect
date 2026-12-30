@@ -9,6 +9,9 @@ on:
         type: choice
         options: [test, production]
         required: true
+      digest:
+        description: Canlıya alınacak başarılı test imajının sha256 özeti
+        type: string
 permissions:
   contents: read
 concurrency: hotcollect-vps
@@ -46,3 +49,39 @@ jobs:
           docker push ghcr.io/emrekaplanek/hotcollect-vps:$GITHUB_SHA | tee push.log
           digest=$(grep -oE 'digest: sha256:[a-f0-9]{64}' push.log | cut -d' ' -f2)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+  test:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: hc-test
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HC_KEY: ${{ secrets.HC_KEY }}
+          HC_KNOWN_HOST: ${{ secrets.HC_KNOWN_HOST }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          printf '%s %s\n%s' "$DIGEST" "$GITHUB_ACTOR" "$TOKEN" | deploy/send test
+          curl -fsS https://hotcollect-test.emrekaplanek.com/health
+          echo "Test OK $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+  production:
+    if: github.ref == 'refs/heads/deploy/hotcollect' && inputs.target == 'production'
+    runs-on: ubuntu-latest
+    environment: hc-production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          HC_KEY: ${{ secrets.HC_KEY }}
+          HC_KNOWN_HOST: ${{ secrets.HC_KNOWN_HOST }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          [[ $DIGEST =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s\n' "$DIGEST" | deploy/send production
+          curl -fsS https://hotcollect.emrekaplanek.com/health
