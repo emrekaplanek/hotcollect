@@ -13,6 +13,8 @@ Authentication__Google__ClientSecret Authentication__Apple__Enabled Authenticati
 Authentication__Apple__TeamId Authentication__Apple__KeyId Authentication__Apple__PrivateKey
 Authentication__OwnerAdminEmail Authentication__AdminEmails Gemini__ApiKey Gemini__Model
 Gemini__Tier Gemini__ProductionTermsReviewed Gemini__FreeTrialAccepted""".split()
+limits = {'Gemini__DailyUserLimit':'30', 'Gemini__MinuteUserLimit':'10', 'Gemini__DailyAdminLimit':'50'}
+keys.extend(limits)
 mapping = {'OWNER':'HC_DATABASE_OWNER_PASSWORD','PASSWORD':'HC_DATABASE_APP_PASSWORD','KEY':'DataProtection__KeySecret'}
 seed = {}
 old = root/stage/'.env'
@@ -22,7 +24,7 @@ if old.exists():
         if not re.fullmatch('[a-f0-9]{64}',value):
             sys.exit('Unexpected initial secret format')
         seed[mapping[name]] = value
-request = dict(project=uuid['project'],uuid=uuid[stage],stage=stage,seed=seed,keys=keys+list(mapping.values()))
+request = dict(project=uuid['project'],uuid=uuid[stage],stage=stage,seed=seed,defaults=limits,keys=keys+list(mapping.values()))
 proc = subprocess.run(['docker','exec','-i','-w','/var/www/html','coolify','php','-r',
                                   (root/'coolify.php').read_text()],input=json.dumps(request).encode(), stdout=subprocess.PIPE)
 if proc.returncode:
@@ -38,6 +40,8 @@ for field in mapping.values():
 for field in keys:
     if field not in values or any(ch in values[field] for ch in '\r\n\0'):
         sys.exit('Missing or multiline field: '+field)
+    if field in limits and not re.fullmatch('[1-9][0-9]{0,6}',values[field]):
+        sys.exit('Expected a positive integer: '+field)
     if field.endswith(('Enabled','Reviewed','Accepted')) and values[field].lower() not in ('true','false'):
         sys.exit('Expected true or false: '+field)
 for provider,parts in [('Google',['ClientId','ClientSecret']),('Apple',['ClientId','TeamId','KeyId','PrivateKey'])]:
