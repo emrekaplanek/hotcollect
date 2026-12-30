@@ -7,7 +7,7 @@ on:
     inputs:
       target:
         type: choice
-        options: [test, production]
+        options: [test, production, refresh-test, refresh-production]
         required: true
       digest:
         description: Canlıya alınacak başarılı test imajının sha256 özeti
@@ -17,7 +17,7 @@ permissions:
 concurrency: hotcollect-vps
 jobs:
   image:
-    if: github.ref == 'refs/heads/deploy/hotcollect' && inputs.target != 'production'
+    if: github.ref == 'refs/heads/deploy/hotcollect' && (github.event_name == 'push' || inputs.target == 'test')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -85,3 +85,16 @@ jobs:
           [[ $DIGEST =~ ^sha256:[a-f0-9]{64}$ ]]
           printf '%s\n' "$DIGEST" | deploy/send production
           curl -fsS https://hotcollect.emrekaplanek.com/health
+
+  refresh:
+    if: github.ref == 'refs/heads/deploy/hotcollect' && startsWith(inputs.target, 'refresh-')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target == 'refresh-test' && 'hc-test' || 'hc-production' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          HC_KEY: ${{ secrets.HC_KEY }}
+          HC_KNOWN_HOST: ${{ secrets.HC_KNOWN_HOST }}
+        run: deploy/send refresh

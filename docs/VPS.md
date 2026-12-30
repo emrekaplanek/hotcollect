@@ -12,8 +12,16 @@ Main veya başka bir dala yapılan push otomatik canlı yayın yapmaz.
 
 ## Sunucu
 
-/opt/hotcollect/{test,production} altında ayrı Compose projeleri, app.env ve .env kullanılır. Proje isimleri hotcollect-test ve hotcollect-production. Coolify'ın Traefik ağı kullanılır. Coolify kaynak listesinden yönetilmez. PostgreSQL ve uygulama verileri ayrı named volume'lardadır. İlk dağıtım yalnız catalog.dump içindeki public.catalog_variants tablosunu yükler. Google OAuth ve Gemini ayarları için ilgili app.env dosyasını doldurup yeniden dağıtın. Development girişi kapalıdır.
+HotCollect → test veya production → Shared Variables, uygulama ayarlarının kaynağıdır. Bunlar ortam kapsamındadır. Başka projelerin sırlarını buraya koymayın. Kimlikleri ve parolaları kaynak koda, imaja veya iş akışı günlüklerine yazmayın.
+
+1. Google için Authentication__Google__ClientId, Authentication__Google__ClientSecret ve Authentication__Google__Enabled=true girin. OAuth yönlendirmeleri https://hotcollect-test.emrekaplanek.com/signin-google ve https://hotcollect.emrekaplanek.com/signin-google olmalıdır.
+2. Authentication__OwnerAdminEmail yalnızca doğrulanmış kurucu adresidir. Apple PrivateKey tek satır base64 olmalıdır.
+3. Gemini__ApiKey ve Gemini__Model alanlarını doldurun. Tier ve veri işleme onaylarını yalnızca gerçekten geçerliyse değiştirin.
+4. Kaydettikten sonra GitHub Actions → HotCollect VPS → refresh-test veya refresh-production çalıştırın. Bu işlem yeni imaj çekmeden uygulama container'ını günceller. Digest alanı bu işlemde kullanılmaz.
+5. HC_DATABASE_OWNER_PASSWORD, HC_DATABASE_APP_PASSWORD ve DataProtection__KeySecret otomatik yönetilir. Elle değiştirmeyin. Rotasyon veritabanıyla ve anahtar depolamasıyla koordine edilmelidir. Coolify veritabanı ile APP_KEY'i ayrı, güvenli yedekleyin.
+
+/opt/hotcollect/{test,production} altında ayrı Compose projeleri vardır. PostgreSQL ve uygulama verileri ayrı volume'lardadır. İlk dağıtım public.catalog_variants tablosunu yükler. Traefik ve Coolify ortam değişkenleri kullanılır. Uygulamanın yaşam döngüsünü GitHub Actions yönetir. Coolify'da kaynak sayısı bu yüzden sıfır olabilir. Coolify Docker imajı güncellenince önce test ortamında refresh-test ile Laravel model uyumluluğunu doğrulayın. Değerler sadece seçili ortamdan okunur ve geçici dosyalar /run altında işlem sonunda kaldırılır. Docker yönetici erişimi olanlar çalışan container ortamını okuyabilir.
 
 /home/ek/hotcollect/images altında photos.sqlite ve public dizini bulunur. Nginx origin yalnız iç ağdadır. Kullanıcı dosyalarını buraya koymayın. /home/ek/hotcollect/downloads dizini yalnız paketler içindir.
 
-Yeniden kurulum için deploy dosyalarını ve katalog arşivini /home/ek/hotcollect altına aktarın. sudo bash install komutuyla sabit dağıtım betiğini kurun. Sunucuda build yoktur. SSH anahtarlarının her biri restrict ve zorunlu receive komutu (test, production veya mobile) kullanır. GitHub ortamları hc-test, hc-production, mobile-release yalnız deploy/hotcollect dalına izin verir. Her birinde HC_KEY, depoda HC_KNOWN_HOST bulunur. Anahtar yenilerken önce host anahtarını bağımsız doğrulayın.
+Yeniden kurulum için deploy dosyalarını ve katalog arşivini /home/ek/hotcollect altına aktarın. HotCollect ortamlarında 15 alanı oluşturun. ids dosyasına project, test ve production UUID değerlerini ayrı satırlarda anahtar=değer biçiminde koyun. sudo bash install komutuyla sabit dağıtım betiğini kurun. Sunucuda build yoktur. SSH anahtarlarının her biri restrict ve zorunlu receive komutu (test, production veya mobile) kullanır. GitHub ortamları hc-test, hc-production, mobile-release yalnız deploy/hotcollect dalına izin verir. Her birinde HC_KEY, depoda HC_KNOWN_HOST bulunur. Anahtar yenilerken önce host anahtarını bağımsız doğrulayın.

@@ -3,6 +3,9 @@ set -euo pipefail
 umask 077
 cd "$HOME/hotcollect"
 case "$1:$SSH_ORIGINAL_COMMAND" in
+ test:refresh|production:refresh)
+   printf 'refresh %s\n' "$1" | sudo -n /opt/hotcollect/activate
+   ;;
  test:test|production:production)
    { printf "%s " "$1"; cat; } | sudo -n /opt/hotcollect/activate
    ;;

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd /home/ek/hotcollect
+base=/opt/hotcollect
+exec 9>"$base/deploy.lock"
+flock -w 180 9
+install -m600 ids variables.py coolify.php "$base/"
+work=$(mktemp -d /run/hc-verify.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
+for stage in test production; do
+  python3 "$base/variables.py" "$stage" "$work"
+  if test -s "$base/$stage/.env"; then cmp -s "$work/db" "$base/$stage/.env"; fi
+done
+for stage in test production; do
+  install -m600 compose.yaml "$base/$stage/"
+done
+install -m700 activate "$base/"
+for stage in test production; do
+  if test -s "$base/$stage/.env"; then unlink "$base/$stage/.env"; fi
+done
+echo 'Coolify connected'

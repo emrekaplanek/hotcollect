@@ -4,20 +4,29 @@ umask 077
 cd /opt/hotcollect
 exec 9>deploy.lock
 flock -w 300 9
+work=$(mktemp -d /run/hc-deploy.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
 read -r stage digest actor
+refresh=false
+if [[ $stage == refresh && $digest =~ ^(test|production)$ ]]; then
+  stage=$digest
+  digest=$(cut -d@ -f2 "$stage/current")
+  refresh=true
+fi
 [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
 case "$stage" in
  test)
    domain=hotcollect-test.emrekaplanek.com
+   if ! $refresh; then
    [[ $actor =~ ^[a-zA-Z0-9_-]+$ ]]
-   export DOCKER_CONFIG=$(mktemp -d)
-   trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+   export DOCKER_CONFIG="$work/docker"
    docker login ghcr.io -u "$actor" --password-stdin
    docker pull "ghcr.io/emrekaplanek/hotcollect-vps@$digest"
+   fi
    ;;
  production)
    domain=hotcollect.emrekaplanek.com
-   [[ $(cat tested) == "$digest" ]]
+   $refresh || [[ $(cat tested) == "$digest" ]]
    ;;
  *) exit 2;;
 esac
@@ -27,10 +36,14 @@ PROXY=$(docker inspect coolify-proxy -f '{{(index .NetworkSettings.Networks "coo
 test -n "$PROXY"
 export PROXY
 cd "$stage"
-if [[ ! -s .env ]]; then
-  for v in OWNER PASSWORD KEY; do echo "$v=$(openssl rand -hex 32)"; done > .env
+python3 ../variables.py "$stage" "$work"
+export APP_ENV_FILE="$work/app"
+dc() { docker compose --env-file "$work/db" -p "hotcollect-$stage" "$@"; }
+if $refresh; then
+  dc up --no-deps -d --no-build --pull never --wait --wait-timeout 120 app
+  curl -fsS "https://$DOMAIN/health"
+  exit
 fi
-dc() { docker compose -p "hotcollect-$stage" "$@"; }
 dc up --no-build -d --wait db origin
 if [[ $stage == production ]]; then dc up --no-build -d downloads; fi
 sql() { dc exec -T db psql -U postgres -d hotmigrator -Atq -v ON_ERROR_STOP=1 -c "$1"; }

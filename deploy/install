@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
+umask 077
 cd /home/ek/hotcollect
+test -s ids
 install -d -m700 /opt/hotcollect
 install -m700 activate /opt/hotcollect/
 install -m600 catalog.dump /opt/hotcollect/
@@ -8,9 +10,11 @@ for s in test production; do
   dir=/opt/hotcollect/$s
   install -d -m700 "$dir"
   install -m644 compose.yaml downloads.conf "$dir/"
-  touch "$dir/app.env"
-  chmod 600 "$dir/app.env"
+  if [[ ! -e "$dir/.env" && ! -e "$dir/current" && ! -e /opt/hotcollect/ids ]]; then
+    for v in OWNER PASSWORD KEY; do echo "$v=$(openssl rand -hex 32)"; done > "$dir/.env"
+  fi
 done
+bash connect
 echo 'ek ALL=(root) NOPASSWD: /opt/hotcollect/activate ""' > /opt/hotcollect/sudo-rule
 visudo -cf /opt/hotcollect/sudo-rule
 install -m440 /opt/hotcollect/sudo-rule /etc/sudoers.d/hotcollect-deploy

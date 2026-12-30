@@ -41,7 +41,9 @@ services:
       TrustedProxies: ${PROXY}
       LocalImages__Directory: /catalog-images
       LocalImages__Router: http://origin/
-    env_file: ./app.env
+    env_file:
+      - path: ${APP_ENV_FILE:?}
+        format: raw
     volumes:
       - data:/data
       - /home/ek/hotcollect/images:/catalog-images:ro
