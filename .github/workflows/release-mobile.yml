@@ -1,0 +1,27 @@
+name: Mobil sürüm
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, android, ios]
+        default: all
+      profile:
+        description: preview iç dağıtım, production mağaza paketi
+        type: choice
+        options: [preview, production]
+        default: preview
+permissions:
+  actions: write
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run on deploy/hotcollect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          jq -n --argjson inputs "$INPUTS" '{ref:"deploy/hotcollect",inputs:$inputs}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/release-mobile.yml/dispatches" --input -

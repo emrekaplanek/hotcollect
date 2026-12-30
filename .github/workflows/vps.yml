@@ -1,0 +1,25 @@
+name: HotCollect VPS
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [test, production]
+        required: true
+      digest:
+        description: Canlıya alınacak başarılı test imajının sha256 özeti
+        type: string
+permissions:
+  actions: write
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run on deploy/hotcollect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          jq -n --argjson inputs "$INPUTS" '{ref:"deploy/hotcollect",inputs:$inputs}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/vps.yml/dispatches" --input -
