@@ -27,6 +27,7 @@ export default function AdminHome() {
     ["/admin/ads", "Reklamlar", !!session.admin && can(session, "AdsManage")],
     ["/admin/analytics", "Analytics ve Firebase", !!session.admin && can(session, "SettingsManage")],
     ["/admin/site", "Marka ve hukuki bilgiler", !!session.admin && can(session, "SettingsManage")],
+    ["/admin/seo", "Google ve açık sayfalar", !!session.admin && can(session, "SettingsManage")],
     ["/admin/scan-rules", "Tarama hakkı ve Hot Point", !!session.admin && can(session, "CreditsManage")],
     ["/admin/diagnostics", "Reklam ve ölçüm teşhisi", !!session.admin && (can(session, "AdsManage") || can(session, "SettingsManage"))],
     ["/admin/admins", "Adminler", can(session, "AdminsRead")],

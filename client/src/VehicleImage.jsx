@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { request } from "./lib";
-import placeholder from "./assets/vehicle.png";
+import placeholder from "./assets/vehicle.webp";
 
 // One lookup per batch of mounted cards. Retry only missing or failed images.
 const pending = new Map();

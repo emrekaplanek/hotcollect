@@ -98,6 +98,8 @@ function GarageForm({ data, act, busy, notify, lists }) {
     featured: data.featured || [],
     showCollection: data.show_collection ?? false,
     showLists: data.show_lists ?? true,
+    shareCollection: data.share_collection ?? false,
+    searchVisible: data.search_visible ?? false,
     version: data.version || 0,
   });
   const [preview, setPreview] = useState(false);
@@ -215,6 +217,39 @@ function GarageForm({ data, act, busy, notify, lists }) {
             Koleksiyon bölümünde yalnız araçların katalog bilgileri görünür;
             fiyat, not ve tarih paylaşılmaz.
           </small>
+        </fieldset>
+        <fieldset className="privacy-preferences">
+          <legend>HotCollect dışında</legend>
+          <div className="privacy-option-grid">
+            {Object.entries({
+              shareCollection: "Koleksiyonumun herkese açık bir sayfası olsun",
+              searchVisible: "Profilim arama motorlarında çıkabilsin",
+            }).map(([key, label]) => (
+              <label className="privacy-option" key={key}>
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={label}
+                  checked={form[key]}
+                  disabled={!form.public}
+                  onChange={(e) => set({ ...form, [key]: e.target.checked })}
+                />
+              </label>
+            ))}
+          </div>
+          <small>
+            Koleksiyon sayfanı bağlantıyı bilen herkes üye olmadan görebilir:
+            adın, kısa açıklaman ve araçların. Fiyat, not ve kopya bilgileri yer
+            almaz. İkisi de yalnız profilin herkese açıkken çalışır; kapatınca
+            sayfa hemen kapanır, arama motorlarının listesinden silinmesi zaman
+            alabilir.
+          </small>
+          {data.public && data.share_collection && (
+            <a href={"/tr/collectors/" + data.username}>
+              Koleksiyon sayfanı aç
+            </a>
+          )}
         </fieldset>
         <fieldset className="privacy-preferences">
           <legend>Paylaşım tercihleri</legend>

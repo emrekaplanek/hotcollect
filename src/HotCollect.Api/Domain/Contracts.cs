@@ -64,7 +64,7 @@ public record AdminGrantInput(string Role, string[] Permissions, bool Active, st
 public record AccountActionInput(string Action, string Reason, int Version, DateTimeOffset? Until = null);
 public record AppealInput(string Message);
 public record AppealReviewInput(string Resolution);
-public record GarageInput(string Username,string Slug,string DisplayName,string Name,string Bio,string Tags,bool Public,bool ShowCounts,bool ShowRarity,bool ShowSpending,bool RankSpending,bool ShareActivity,bool CommentsEnabled,bool SocialNotifications,Guid[] Featured,int Version=0,Dictionary<string,bool>? NotificationPreferences=null,bool? ShowCollection=null,bool? ShowLists=null);
+public record GarageInput(string Username,string Slug,string DisplayName,string Name,string Bio,string Tags,bool Public,bool ShowCounts,bool ShowRarity,bool ShowSpending,bool RankSpending,bool ShareActivity,bool CommentsEnabled,bool SocialNotifications,Guid[] Featured,int Version=0,Dictionary<string,bool>? NotificationPreferences=null,bool? ShowCollection=null,bool? ShowLists=null,bool? ShareCollection=null,bool? SearchVisible=null);
 public record SocialInput(bool Active);
 public record UsernameInput(string? Username);
 public record CoverInput(string? Cover);

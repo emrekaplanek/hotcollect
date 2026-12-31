@@ -14,7 +14,7 @@ import * as photo from "@/lib/photo";
 import { writeJson } from "@/lib/storage";
 import { AccessScreen } from "@/screens/access";
 import { PlansScreen } from "@/screens/admin-plans";
-import { AdsScreen, DiagnosticsScreen, ScanRulesScreen } from "@/screens/admin-settings";
+import { AdsScreen, SeoScreen, DiagnosticsScreen, ScanRulesScreen } from "@/screens/admin-settings";
 import { VehicleList } from "@/ui/list";
 import { base, fakeBackend, member, show } from "./helpers";
 
@@ -262,6 +262,21 @@ describe("administration", () => {
     await act(async () => alert.mock.calls.at(-1)![2]![1].onPress!());
     await settle();
     expect(api.sent("PUT", "/admin/ads")[0].body).toMatchObject({ version: 2, value: { enabled: true, testMode: false } });
+  });
+  test("letting search engines in asks first and keeps what only the web edits", async () => {
+    const value = { pages: true, indexing: false, vehicles: false, memberPhotos: false, widgets: true, verification: "", templates: { "year.tr": { title: "A", description: "" } }, overrides: [], aliases: [{ kind: "car", from: "a", to: "b" }] };
+    const api = fakeBackend({ ...base, "GET /session": owner, "GET /admin/seo": { value, version: 4 }, "GET /admin/seo/report": { open: false, reasons: ["Ortam canlı değil: test."], sitemap: 8, counts: { cars: 1, variants: 2 } }, "GET /admin/settings-history": [] });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await show(<SeoScreen />);
+    await settle();
+    expect(screen.getByText("• Ortam canlı değil: test.")).toBeOnTheScreen();
+    fireEvent(screen.getByLabelText("Google'da listelensin"), "valueChange", true);
+    fireEvent.press(screen.getByText("Kaydet"));
+    expect(alert.mock.calls.at(-1)![1]).toContain("Listeden silinmek günler sürebilir");
+    expect(api.sent("PUT", "/admin/seo")).toHaveLength(0);
+    await act(async () => alert.mock.calls.at(-1)![2]![1].onPress!());
+    await settle();
+    expect(api.sent("PUT", "/admin/seo")[0].body).toEqual({ value: { ...value, indexing: true }, version: 4 });
   });
   test("an empty Hot Point price stays undecided", async () => {
     const api = fakeBackend({ ...base, "GET /session": owner, "GET /admin/scan-rules": { value: { baseLimit: 5, pointsPerScan: null }, version: 1 } });

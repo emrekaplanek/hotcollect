@@ -249,6 +249,9 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 | PLN-11 | Kişisel limit, ek hak, puan ve hareketler | Credits | `/access/users/{id}/credits`, `/scan-limit` | UsersRead, CreditsManage | Yönetim / Kullanıcılar | Implemented | Implemented | membership.test | - |
 | PLN-12 | Hot Point dönüşümü | Pro | `/hot-points/convert` | Standart | Pro | Implemented | Implemented | membership.test | Oran girilene kadar kapalı |
 | PLN-13 | Analytics, Firebase, marka, tarama kuralı ve teşhis ekranları | AdminSettings | `/admin/*` | SettingsManage, CreditsManage, AdsManage | Yönetim | Implemented | Implemented | membership.test | Mobilde Firebase SDK'sı yoktur |
+| PLN-15 | Oturumsuz araç, yıl, seri ve rehber sayfaları | Sunucu sayfası | `/tr/*`, `/en/*` | Herkes | Tarayıcıda açılır | Not Applicable | Not Applicable | PublicSiteTests | - |
+| PLN-16 | Açık koleksiyon sayfası ve arama motoru tercihi | GarageForm | PUT `/community/mine` | Kullanıcı | Ayarlarım / Profil | Implemented | Implemented | PublicSiteTests | - |
+| PLN-17 | Google ve açık sayfalar ayarları | AdminSeo | `/admin/seo*` | SettingsManage | Yönetim | Implemented | Implemented | screens.test | Rehber, başlık ve ad eşleştirmesi yalnız webde düzenlenir |
 | PLN-14 | Hukuki sayfalar | Legal | - | Herkes | Tarayıcıda açılır | Implemented | Implemented | membership.test | Metinler taslaktır |
 
 ## M. Platform gereksinimleri

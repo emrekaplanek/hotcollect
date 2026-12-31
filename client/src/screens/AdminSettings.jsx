@@ -7,7 +7,7 @@ import SettingsForm from "./SettingsForm";
 import { AdStats } from "./AdminPlans";
 import "../community.css";
 
-const Page = ({ title, text, children }) => (
+export const Page = ({ title, text, children }) => (
   <>
     <AdminBack />
     <div className="page-heading">
@@ -568,6 +568,7 @@ const places = {
   analytics: "Analytics",
   firebase: "Firebase",
   site: "Marka ve hukuki bilgiler",
+  seo: "Google ve açık sayfalar",
 };
 export function AdminDiagnostics() {
   const { revision } = useApp();
@@ -656,7 +657,7 @@ export function AdminDiagnostics() {
   );
 }
 
-function History({ kinds }) {
+export function History({ kinds }) {
   const { revision } = useApp();
   const state = useResource("/admin/settings-history", revision);
   return (

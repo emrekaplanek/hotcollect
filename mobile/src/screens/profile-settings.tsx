@@ -21,7 +21,7 @@ export const profileForm = (d: Data) => ({
   username: d.username || "", slug: d.slug || "", displayName: d.display_name || "", name: d.name || "Garajım", bio: d.bio || "", tags: d.tags || "", public: d.public ?? true,
   showCounts: d.show_counts || false, showRarity: d.show_rarity || false, showSpending: d.show_spending || false, rankSpending: d.rank_spending || false, shareActivity: d.share_activity || false,
   commentsEnabled: d.comments_enabled || false, socialNotifications: d.social_notifications ?? true, notificationPreferences: d.notification_preferences || {}, featured: d.featured || [],
-  showCollection: d.show_collection ?? false, showLists: d.show_lists ?? true, version: d.version || 0,
+  showCollection: d.show_collection ?? false, showLists: d.show_lists ?? true, shareCollection: d.share_collection ?? false, searchVisible: d.search_visible ?? false, version: d.version || 0,
 });
 export function ProfileSettings() {
   const { revision } = useApp();
@@ -54,6 +54,11 @@ function Form({ data }: { data: Data }) {
         <Toggle label="Koleksiyonumu profilimde göster" value={form.showCollection} onChange={(showCollection) => change({ showCollection })} />
         <Toggle label="Paylaştığım listeleri profilimde göster" value={form.showLists} onChange={(showLists) => change({ showLists })} />
         <T kind="small">Koleksiyon bölümünde yalnız araçların katalog bilgileri görünür; fiyat, not ve tarih paylaşılmaz.</T>
+        <T kind="h3">HotCollect dışında</T>
+        <Toggle label="Koleksiyonumun herkese açık bir sayfası olsun" value={form.shareCollection} disabled={!form.public} onChange={(shareCollection) => change({ shareCollection })} />
+        <Toggle label="Profilim arama motorlarında çıkabilsin" value={form.searchVisible} disabled={!form.public} onChange={(searchVisible) => change({ searchVisible })} />
+        <T kind="small">Koleksiyon sayfanı bağlantıyı bilen herkes üye olmadan görebilir: adın, kısa açıklaman ve araçların. Fiyat, not ve kopya bilgileri yer almaz. İkisi de yalnız profilin herkese açıkken çalışır; kapatınca sayfa hemen kapanır, arama motorlarının listesinden silinmesi zaman alabilir.</T>
+        {data.public && data.share_collection ? <Button title="Koleksiyon sayfanı paylaş" onPress={() => void shareLink(`/tr/collectors/${data.username}`)} /> : null}
         <T kind="h3">Paylaşım tercihleri</T>
         {sharing.map(([key, label]) => <Toggle key={key} label={label} value={form[key]} onChange={(on) => change({ [key]: on, ...(key === "showSpending" && !on ? { rankSpending: false } : {}) })} />)}
         <Disclosure title="Bildirim türleri">

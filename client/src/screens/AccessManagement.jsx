@@ -90,6 +90,7 @@ export function AdminHome() {
           ["admin-scan-rules", "Tarama hakkı ve Hot Point", "CreditsManage"],
           ["admin-analytics", "Analytics ve Firebase", "SettingsManage"],
           ["admin-site", "Marka ve hukuki bilgiler", "SettingsManage"],
+          ["admin-seo", "Google ve açık sayfalar", "SettingsManage"],
           ["admin-diagnostics", "Reklam ve ölçüm teşhisi", "AdsManage"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
@@ -109,6 +110,7 @@ export function AdminHome() {
                 "admin-scan-rules",
                 "admin-analytics",
                 "admin-site",
+                "admin-seo",
                 "admin-diagnostics",
               ].includes(route) ||
                 session.admin) &&

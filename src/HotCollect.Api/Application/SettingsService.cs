@@ -182,6 +182,25 @@ public sealed class SettingsService(Database database, IDataProtectionProvider p
     public Task<AnalyticsSettings> Analytics(CancellationToken ct) => Safe<AnalyticsSettings>("analytics", ct);
     public Task<FirebaseSettings> Firebase(CancellationToken ct) => Safe<FirebaseSettings>("firebase", ct);
     public Task<SiteSettings> Site(CancellationToken ct) => Safe<SiteSettings>("site", ct);
+    public Task<SeoSettings> Seo(CancellationToken ct) => Safe<SeoSettings>("seo", ct);
+    public Task SaveSeo(string actor, SettingsInput<SeoSettings> input, CancellationToken ct)
+    {
+        var s = input.Value; Check(s is { Templates: not null, Overrides: not null, Aliases: not null, Verification: not null }, "SEO ayarlarını kontrol et.");
+        Check(Matches(s!.Verification, "[A-Za-z0-9_-]{20,100}"), "Search Console doğrulama kodunu kontrol et; yalnız content değerini yaz.");
+        Check(s.Templates.Count <= 60 && s.Overrides.Length <= 500 && s.Aliases.Length <= 1000, "Çok fazla kayıt var.");
+        foreach (var (key, text) in s.Templates)
+        {
+            Check(PublicTexts.Templates.ContainsKey(key) && text is { Title.Length: <= 200, Description.Length: <= 400 }, "Bilinmeyen veya çok uzun şablon: " + key);
+            var unknown = PublicTexts.Unknown(key, text!.Title + text.Description); Check(unknown is null, $"{key} şablonunda bilinmeyen alan: {unknown}");
+        }
+        Check(s.Overrides.All(o => o is { Title.Length: <= 200, Description.Length: <= 400, Path.Length: <= 300 } && System.Text.RegularExpressions.Regex.IsMatch(o.Path, "\\A/(tr|en)(/[a-z0-9/-]*)?\\z")), "Sayfa adresi /tr/ veya /en/ ile başlamalı.");
+        Check(s.Overrides.Select(o => o.Path).Distinct().Count() == s.Overrides.Length, "Aynı sayfa iki kez yazılmış.");
+        Check(s.Aliases.All(a => a is { Kind: "car" or "brand" or "series" } && a.From != a.To && a.From.Length <= 90 && a.To.Length <= 90 && Slugs.Of(a.From) == a.From && Slugs.Of(a.To) == a.To && a.From != "" && a.To != ""), "Eşleştirmede adres adlarını küçük harf ve tireyle yaz.");
+        // One step only: a chain or a loop would send visitors in circles.
+        Check(!s.Aliases.Any(a => s.Aliases.Any(b => b.Kind == a.Kind && b.From == a.To)), "Bir eşleştirmenin hedefi başka bir eşleştirmede değiştirilemez.");
+        Check(s.Aliases.Select(a => a.Kind + ":" + a.From).Distinct().Count() == s.Aliases.Length, "Aynı ad iki kez eşleştirilmiş.");
+        return Write("seo", s with { Templates = s.Templates.Where(t => t.Value.Title != "" || t.Value.Description != "").ToDictionary() }, input.Version, actor, "settings.seo", ct);
+    }
     public async Task<ScanSettings> Scans(CancellationToken ct) => (await Read<ScanSettings>("scans", ct)).Value;
 
     public async Task<PricingSettings> Pricing(CancellationToken ct) => (await Read<PricingSettings>("pricing", ct)).Value;

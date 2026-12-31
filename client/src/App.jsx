@@ -100,6 +100,7 @@ const AdminAnalytics = settingsPage("AdminAnalytics");
 const AdminSite = settingsPage("AdminSite");
 const AdminScanRules = settingsPage("AdminScanRules");
 const AdminDiagnostics = settingsPage("AdminDiagnostics");
+const AdminSeo = lazy(() => import("./screens/AdminSeo"));
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -741,6 +742,8 @@ function AppScreens() {
                 <AdminAnalytics />
               ) : base === "admin-site" ? (
                 <AdminSite />
+              ) : base === "admin-seo" ? (
+                <AdminSeo />
               ) : base === "admin-scan-rules" ? (
                 <AdminScanRules />
               ) : base === "admin-diagnostics" ? (

@@ -74,12 +74,13 @@ if (googleReady) auth.AddGoogle(o =>
     o.Events.OnRemoteFailure = c => { c.HandleResponse(); if (!MobileAuth.Fail(c)) c.Response.Redirect("/?authError=google"); return Task.CompletedTask; };
 });
 builder.Services.AddAuthorization();
+builder.Services.AddResponseCompression(o => { o.EnableForHttps = true; o.MimeTypes = ["text/html", "text/css", "text/javascript", "application/javascript", "application/xml", "image/svg+xml", "text/plain"]; });
 
 builder.Services.AddHttpClient("gemini", c => c.Timeout = TimeSpan.FromSeconds(50));
 builder.Services.AddRateLimiter(o => { o.RejectionStatusCode = 429; RequestLimits.Configure(o, builder.Configuration); o.AddPolicy("community", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Community:RequestsPerMinute", 60), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); o.AddPolicy("scan", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Gemini:MinuteUserLimit", 10), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); });
 builder.Services.Configure<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>(o => o.AddPolicy("ocr-diagnostics", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })));
 builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = 14_000_000; o.AddServerHeader = false; });
-if (mvpEnabled) { builder.AddMvp(); builder.AddMembership(); }
+if (mvpEnabled) { builder.AddMvp(); builder.AddMembership(); builder.AddPublicSite(); }
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
 var app = builder.Build();
@@ -123,6 +124,8 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
     ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
     ctx.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    // Closed to search engines unless a page is opened below; an error or an unknown environment therefore stays closed.
+    ctx.Response.Headers["X-Robots-Tag"] = "noindex";
     // The scan screen needs the camera; nothing else on the device is ever requested.
     ctx.Response.Headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
     // Only the self-hosted OCR worker needs WebAssembly compilation. Keep page scripts strict.
@@ -142,7 +145,15 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Develop
 // Before Guard: a rejected request must not reserve a database connection.
 app.UseRateLimiter();
 if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestServices.GetRequiredService<AccessService>().Guard(ctx, next));
-app.UseAuthorization(); if (mvpEnabled) app.Use(MembershipEndpoints.AdPage); app.UseDefaultFiles(); app.UseStaticFiles();
+app.UseAuthorization(); if (mvpEnabled) app.Use(MembershipEndpoints.AdPage);
+// Text files and pages only. Answers that can hold a secret next to text from outside stay uncompressed.
+app.UseWhen(c => !new[] { "/api", "/auth", "/odeme", "/webhooks" }.Any(p => c.Request.Path.StartsWithSegments(p)), b => b.UseResponseCompression());
+var files = new StaticFileOptions
+{
+    // Vite puts a fingerprint in the names under /assets; every other file is asked for again and usually answered with 304.
+    OnPrepareResponse = f => { if (f.Context.Response.Headers.CacheControl.Count == 0) f.Context.Response.Headers.CacheControl = f.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache"; }
+};
+app.UseDefaultFiles(); app.UseStaticFiles(files);
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
 app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
@@ -155,7 +166,11 @@ if (mvpEnabled)
     app.MapPost("/auth/mobile/token", (MobileTokenInput input, MobileAuth mobile, HttpContext ctx, CancellationToken ct) => mobile.Exchange(input, ctx, ct));
     app.MapPost("/auth/mobile/apple", (AppleSignInInput input, AppleSignIn apple, IConfiguration config, HttpContext ctx, CancellationToken ct) => AppleSignIn.IsConfigured(config) ? apple.Exchange(input, ctx, ct) : throw new AppError(503, "Apple ile giriş henüz yapılandırılmadı."));
 }
-if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); app.MapMembership(); }
-app.MapFallbackToFile("index.html"); app.Run();
+if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); app.MapMembership(); app.MapPublicSite(); }
+// Every screen of the app lives behind "/#…", so any other address does not exist and says so.
+app.MapFallbackToFile("/", "index.html", files);
+if (mvpEnabled) app.MapFallback((HttpContext c, SettingsService s, CancellationToken ct) => HttpMethods.IsGet(c.Request.Method) || HttpMethods.IsHead(c.Request.Method) ? PublicEndpoints.NotFound(c, "tr", s, ct) : Task.FromResult(Results.NotFound()));
+else app.MapFallbackToFile("index.html", files);
+app.Run();
 public partial class Program { }
 

@@ -97,11 +97,16 @@ Kurallar: [MEMBERSHIP](MEMBERSHIP.md). `POST /recognitions` hakkı biten Standar
 | PUT | `/access/users/{id}/scan-limit` | `{limit, reason, version}`; `limit:null` kişisel limiti kaldırır |
 | GET/PUT | `/admin/analytics`, `/admin/firebase`, `/admin/site` | `SettingsManage` |
 | GET/PUT | `/admin/scan-rules` | `CreditsManage` |
+| GET/PUT | `/admin/seo` | `SettingsManage`; genel ayarlar, sayfa metinleri, tek sayfa değişiklikleri, ad eşleştirmeleri |
+| GET | `/admin/seo/report`, `/admin/seo/preview?path=` | `SettingsManage`; kapalı olma nedenleri, katalog eksikleri, bir sayfanın Google görünümü |
+| GET | `/admin/seo/documents` | `SettingsManage` |
+| PUT | `/admin/seo/documents/{id}` | `{kind, content:{tr,en}, cars, published, version}`; yeni belgede `version:0` |
+| POST | `/admin/seo/documents/preview` | Metnin sayfada görünecek hali |
 | GET | `/admin/diagnostics`, `/admin/settings-history` | `AdsManage` veya `SettingsManage`; Google'a istek göndermez |
 
 `/session` içindeki `ads` her platform için `mode` taşır: `live`, `test` veya `off`. Bilinmeyen değer kapalı sayılır.
 
-API dışındaki yollar: `GET /odeme/{id}` (iyzico formu), `POST /webhooks/iyzico|apple|google`, `GET /ads.txt`, `GET /app-ads.txt`.
+API dışındaki yollar: `GET /odeme/{id}` (iyzico formu), `POST /webhooks/iyzico|apple|google`, `GET /ads.txt`, `GET /app-ads.txt`. Oturumsuz sayfalar: `/tr/…`, `/en/…`, `/robots.txt`, `/sitemap.xml`, `/sitemaps/{ad}.xml`, `/og.png?p=`, `/img/{kod}/{ad}-{320,640,1280}.webp`, `/embed/car/{kod}`, `/embed/collector/{ad}`; bkz. [SEO_GUIDE](SEO_GUIDE.md).
 
 ## Fotoğraflar
 
@@ -186,7 +191,7 @@ Grafikler ve koleksiyon aynı edinim tarihini kullanır: satın alma tarihi, bil
 
 Anonim: `GET /community/explore?q=&sort=popular|week|month|new|fresh|size|rare|spending&currency=TRY&page=1`, `/community/address/{u|garaj}/{address}`, `/community/garages/{publicId}`, `/community/garages/{publicId}/vehicles?q=&page=1&list={uuid}`, `/community/compare?a={uuid}&b={uuid}&mode=common|onlyA|onlyB&page=1`, `/community/categories`, `/community/content?garage=&parent=&category=&page=1`, `/community/photos/{approvedPhotoId}`. Tüm yollar `/api/v1` altındadır. Özel profil/listeler 404 döner; public fotoğraf aktif izin gerektirir.
 
-Authenticated: `GET/PUT /community/mine`; `GET /community/profiles/{publicId}/collection?q=&page=1` (yalnız `show_collection`; katalog bilgisi, fiyat/not yok); `/community/mine` body ayrıca `showCollection`, `showLists`; `PUT /community/mine/username` body `{username}` (ilk giriş; `generated=false` yapar, alınmışsa 409); `PUT /community/mine/cover` body `{cover}` (hazır kapak anahtarlarından biri: jdm, american-muscle, supercar, ralli, off-road, formula, le-mans, hot-rod, lowrider; geçersizse 400; profil yanıtı `cover` döner); `PUT /community/garages/{publicId}/{vote|follow|block}` body `{active:true|false}`; `GET /community/feed?page=1`; `PUT /community/lists/{id}` body `{public:true|false}`; `GET /community/blocks`; `GET /community/my-content?page=1`; `POST /community/content`; `PUT/DELETE /community/content/{id}`; silmede `?version=N&hide=true` yalnız garaj sahibinin yerel gizlemesidir. `POST /community/content/{id}/reports` body `{reason}`; `POST /community/content/{id}/appeals` body `{message}`. `GET /community/notices`, `PUT /community/notices/read`.
+Authenticated: `GET/PUT /community/mine`; `GET /community/profiles/{publicId}/collection?q=&page=1` (yalnız `show_collection`; katalog bilgisi, fiyat/not yok); `/community/mine` body ayrıca `showCollection`, `showLists`, `shareCollection`, `searchVisible` (gönderilmeyen değişmez); `PUT /community/mine/username` body `{username}` (ilk giriş; `generated=false` yapar, alınmışsa 409); `PUT /community/mine/cover` body `{cover}` (hazır kapak anahtarlarından biri: jdm, american-muscle, supercar, ralli, off-road, formula, le-mans, hot-rod, lowrider; geçersizse 400; profil yanıtı `cover` döner); `PUT /community/garages/{publicId}/{vote|follow|block}` body `{active:true|false}`; `GET /community/feed?page=1`; `PUT /community/lists/{id}` body `{public:true|false}`; `GET /community/blocks`; `GET /community/my-content?page=1`; `POST /community/content`; `PUT/DELETE /community/content/{id}`; silmede `?version=N&hide=true` yalnız garaj sahibinin yerel gizlemesidir. `POST /community/content/{id}/reports` body `{reason}`; `POST /community/content/{id}/appeals` body `{message}`. `GET /community/notices`, `PUT /community/notices/read`.
 
 ModerationReview: `GET /community/moderation?status=PendingReview|Reported|Published|Rejected|Removed&page=1`, `GET /community/moderation/{id}`, `PUT /community/moderation/{id}` body `{decision,reason,version,locked?,pinned?,category?}`; karar Published/Rejected/Removed/Manage/PendingReview. `GET /community/content-appeals?page=1`, `PUT /community/content-appeals/{id}` body `{resolution}`. CommunityManage: `PUT /community/categories/{id}` body `{name,adminOnly,archived,position}`.
 

@@ -69,16 +69,21 @@ public static class CommunityEndpoints
     {
         context.Response.Headers.CacheControl="no-store";
         if(kind=="garaj" && Guid.TryParse(address,out _)) { var spa=Path.Combine(environment.WebRootPath??Path.Combine(environment.ContentRootPath,"wwwroot"),"index.html");return File.Exists(spa)?Results.Content(await File.ReadAllTextAsync(spa,ct),"text/html; charset=utf-8"):Results.NotFound(); }
-        var profile=(Dictionary<string,object?>)(kind=="u"?await profiles.Profile(address,Viewer(context.User),ct):await service.ByAddress(kind,address,Viewer(context.User),ct));
+        var settings=context.RequestServices.GetRequiredService<SettingsService>();var site=await settings.Site(ct);
+        Dictionary<string,object?> profile;
+        try { profile=(Dictionary<string,object?>)(kind=="u"?await profiles.Profile(address,Viewer(context.User),ct):await service.ByAddress(kind,address,Viewer(context.User),ct)); }
+        catch(AppError e) when(e.Status==404) { return await PublicEndpoints.NotFound(context,"tr",settings,ct); }
         var canonical="/u/"+(string)profile["username"]!;
         if(context.Request.Path!=canonical)return Results.Redirect(canonical+context.Request.QueryString,permanent:false);
         var file=Path.Combine(environment.WebRootPath??Path.Combine(environment.ContentRootPath,"wwwroot"),"index.html");
         if(!File.Exists(file))return Results.NotFound();
         var html=await File.ReadAllTextAsync(file,ct);
         static string E(string? s)=>System.Net.WebUtility.HtmlEncode(s??"");
-        var title=E((string)profile["display_name"]!+" · HotCollect");
+        var title=E((string)profile["display_name"]!+" · "+site.Brand);
         var description=E(profile.GetValueOrDefault("bio") as string);
-        var url=E($"{context.Request.Scheme}://{context.Request.Host}{canonical}");
+        var url=E(SeoPolicy.Origin(site,context.Request)+canonical);
+        // Listed only for a member who asked for it; a public profile alone is not enough.
+        if(kind=="u"&&SeoPolicy.Open(await settings.Seo(ct),site,context.RequestServices.GetRequiredService<Deployment>().Stage,context.Request.Host.Host)&&await profiles.SearchVisible((string)profile["username"]!,ct)) context.Response.Headers.Remove("X-Robots-Tag");
         html=html.Replace("<head>",$"<head><meta property=\"og:title\" content=\"{title}\"><meta property=\"og:description\" content=\"{description}\"><meta property=\"og:url\" content=\"{url}\"><meta property=\"og:type\" content=\"profile\"><link rel=\"canonical\" href=\"{url}\">");
         return Results.Content(html,"text/html; charset=utf-8");
     }

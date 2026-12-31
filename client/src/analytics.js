@@ -62,6 +62,15 @@ const PAGES = {
 };
 // Null: not measured. That is the admin panel (internal work), a section link of the landing page and an unknown address.
 export function pageOf(pathname, hash) {
+  const open = pathname.match(/^\/(tr|en)(?:\/|$)([a-z-]*)/);
+  // Pages for everyone: the address is only a car, a year or a guide. A collector's page would name a person.
+  if (open)
+    return open[2] === "collectors"
+      ? { path: `/${open[1]}/collectors`, title: "Açık koleksiyon" }
+      : {
+          path: pathname,
+          title: typeof document === "undefined" ? pathname : document.title,
+        };
   const shared = pathname.match(/^\/(u|garaj)\//);
   if (shared)
     return {

@@ -196,6 +196,13 @@ export default function Detail({ id }) {
                     <ArrowLeftRight size={18} aria-hidden="true" />
                   </button>
                 </div>
+                <p>
+                  <a
+                    href={`/tr/cars/v/v-${id.replaceAll("-", "").slice(0, 10)}`}
+                  >
+                    Üye olmadan açılan sayfası
+                  </a>
+                </p>
                 <div className="spec-panel">
                   {SPEC_GROUPS.map(([title, Icon, fields], g) => (
                     <section

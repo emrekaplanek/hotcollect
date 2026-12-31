@@ -184,9 +184,12 @@ public sealed class PaymentService(Database database, SettingsService settings, 
         await Database.Execute(db, "UPDATE hotcollect.subscriptions SET status='Ended',updated_at=now() WHERE status='Active' AND paid_until<now()-interval '10 days' OR status='Pending' AND created_at<now()-interval '2 days'", ct);
         await Each("SELECT s.id,s.user_id,s.auto_renew,to_char(s.paid_until AT TIME ZONE 'Europe/Istanbul','DD.MM.YYYY') AS day FROM hotcollect.subscriptions s WHERE s.status='Active' AND s.paid_until BETWEEN now() AND now()+interval '14 days' AND s.reminded_until IS DISTINCT FROM s.paid_until LIMIT 500", async r =>
         {
+            // Claimed first, so two passes that overlap send one message. Both writes succeed or neither does.
+            await using var tx = await db.BeginTransactionAsync(ct);
+            if (await Database.Execute(db, "UPDATE hotcollect.subscriptions SET reminded_until=paid_until WHERE id=@id AND reminded_until IS DISTINCT FROM paid_until", ct, ("id", r["id"])) == 0) return;
             // A new id each time: a renewed subscription is reminded again next year.
             await CommunityRules.Notice(db, (string)r["user_id"]!, "account.plan", Guid.NewGuid(), r["auto_renew"] is true ? $"Pro üyeliğin {r["day"]} tarihinde yenilenecek. İstemiyorsan o tarihten önce yenilemeyi kapat." : $"Pro üyeliğin {r["day"]} tarihinde bitiyor.", ct);
-            await Database.Execute(db, "UPDATE hotcollect.subscriptions SET reminded_until=paid_until WHERE id=@id", ct, ("id", r["id"]));
+            await tx.CommitAsync(ct);
         });
     }
 

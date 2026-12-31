@@ -23,6 +23,7 @@ const PAGES: Record<string, string> = {
   "admin-ads": "/admin/ads",
   "admin-analytics": "/admin/analytics",
   "admin-site": "/admin/site",
+  "admin-seo": "/admin/seo",
   "admin-scan-rules": "/admin/scan-rules",
   "admin-diagnostics": "/admin/diagnostics",
   "admin-admins": "/admin/admins",

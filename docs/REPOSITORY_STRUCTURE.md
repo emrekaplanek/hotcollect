@@ -20,7 +20,7 @@ Web, backend ve mobil aynı depodadır; bağımlılıkları, testleri, sürümle
 
 ## Sözleşme değişikliği
 
-`contracts/mobile-<sürüm>.json`, o sürümdeki uygulamanın çağırdığı adresleri ve okuduğu alanları tutar. Son dosya 1.4.0'dır (reklam kararı, tarama hakları ve yönetim ayarları).
+`contracts/mobile-<sürüm>.json`, o sürümdeki uygulamanın çağırdığı adresleri ve okuduğu alanları tutar. Son dosya 1.5.0'dır (açık koleksiyon sayfası, arama motoru tercihi ve SEO ayarları).
 
 - API değişikliği ek olmalı: alan ekleyin, var olan alanın adını, türünü veya anlamını değiştirmeyin.
 - `MobileContractTests` eski istemcinin sabit gövdelerini yeni backend'e gönderir. Test kırılırsa dosyayı değil backend'i düzeltin.

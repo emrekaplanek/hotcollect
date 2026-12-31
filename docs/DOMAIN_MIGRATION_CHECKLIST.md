@@ -62,7 +62,13 @@ Eski canlı adres devreden çıkarıldı. Bu adresi kullanan mobil paketleri gü
 
 ## 8. SEO
 
-Arama motoru işleri ayrı onay bekler: plan proje dosyalarındadır.
+Site varsayılan olarak arama motorlarına kapalıdır: sunucu her yanıta `X-Robots-Tag: noindex` koyar. Başlık yalnız şu üçü birlikte doğruysa sayfalardan kalkar: ortam canlı, adres kayıtlı kalıcı alan adı, **Google ve açık sayfalar** ekranındaki "Google'da listelensin" açık. Test adresini ve eski adresleri hiçbir ayar açamaz.
+
+- [ ] İçerik ve hukuki metinler hazır olunca, "Google'da listelensin" ayarını açın. Yeni sürüm kurmak gerekmez.
+- [ ] Katalogdan üretilen sayfalar ayrı bir ayara bağlıdır: verinin yayınlama izni netleşmeden "Katalog verisinin kullanım izni netleşti" işaretlenmez.
+- [ ] Search Console'da alan adını doğrulayın ve `https://hotcollect.app/sitemap.xml` adresini gönderin.
+
+`robots.txt` ile tarama engellenmemelidir; Google sayfayı okuyamazsa `noindex` başlığını da göremez. Ayrıntılar: [SEO_GUIDE](SEO_GUIDE.md).
 
 ## 9. Gerçek reklamı açma
 

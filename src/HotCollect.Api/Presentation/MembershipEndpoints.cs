@@ -99,6 +99,7 @@ public static partial class MembershipEndpoints
         // Pages only: files have an extension, and the API answers no scripts.
         if (!HttpMethods.IsGet(c.Request.Method) || c.Request.Path.StartsWithSegments("/api") || c.Request.Path.Value is { } path && path != "/index.html" && Path.HasExtension(path)) { await next(c); return; }
         var services = c.RequestServices; var ct = c.RequestAborted; var settings = services.GetRequiredService<SettingsService>();
+        if (c.Request.Path == "/" && SeoPolicy.Open(await settings.Seo(ct), await settings.Site(ct), services.GetRequiredService<Deployment>().Stage, c.Request.Host.Host)) c.Response.Headers.Remove("X-Robots-Tag");
         if (await services.GetRequiredService<SiteService>().MayMeasure(c, ct))
             c.Response.Headers.ContentSecurityPolicy = c.Response.Headers.ContentSecurityPolicy.ToString()
                 .Replace("script-src 'self'", "script-src 'self' https://www.googletagmanager.com")

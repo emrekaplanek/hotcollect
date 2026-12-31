@@ -212,6 +212,51 @@ export function SiteScreen() {
     </Screen>
   );
 }
+export const seoRisks = (next: Data, old: Data) => [
+  next.indexing && !old.indexing && "Google ve diğer arama motorları kalıcı alan adındaki sayfaları listeleyebilecek. Listeden silinmek günler sürebilir.",
+  next.vehicles && !old.vehicles && "Katalogdan üretilen bütün sayfalar arama motorlarına sunulacak. Katalog verisini yayınlama hakkı netleşti mi?",
+  next.memberPhotos && !old.memberPhotos && "Üyelerin katalog için onay verdiği fotoğraflar giriş yapmadan görülebilecek.",
+  !next.pages && old.pages && "Giriş gerektirmeyen bütün sayfalar kapanacak; paylaşılmış bağlantıları çalışmayacak.",
+];
+export function SeoScreen() {
+  const { allowed, state } = useSetting("/admin/seo");
+  const { state: report } = useSetting("/admin/seo/report");
+  if (!allowed) return <Denied title="Google ve açık sayfalar" />;
+  return (
+    <Screen title="Google ve açık sayfalar" subtitle="Giriş yapmadan okunabilen sayfaların genel ayarları. Rehberler, sayfa başlıkları ve ad eşleştirmeleri webdeki yönetim ekranında düzenlenir.">
+      <Panel>
+        <Resource state={report}>
+          {(d) => (
+            <>
+              <T kind="h2">{d.open ? "Google'a açık" : "Google'a kapalı"}</T>
+              {d.reasons.map((x: string) => <T key={x} kind="small">• {x}</T>)}
+              <Stats items={[["Araç", d.counts.cars], ["Çeşit", d.counts.variants], ["Site haritasındaki sayfa", d.sitemap]]} />
+            </>
+          )}
+        </Resource>
+      </Panel>
+      <Panel>
+        <Resource state={state}>
+          {(d) => (
+            <SettingsForm key={d.version} path="/admin/seo" stored={d} risks={seoRisks}>
+              {({ field, toggle }) => (
+                <>
+                  {toggle("pages", "Açık sayfalar yayında", "Araç, yıl, seri ve rehber sayfaları giriş yapmadan açılır.")}
+                  {toggle("indexing", "Google'da listelensin", "Yalnız canlı ortamda ve kalıcı alan adında etki eder.")}
+                  {toggle("vehicles", "Katalog verisinin kullanım izni netleşti", "İşaretlenene kadar araçlardan üretilen sayfalar Google'a kapalı kalır.")}
+                  {toggle("memberPhotos", "Üye fotoğrafları açık sayfalarda görünsün", "Yalnız onaylanan ve sahibinin izin verdiği fotoğraflar. Veri kaynağının fotoğrafları hiç gösterilmez.")}
+                  {toggle("widgets", "Araç ve koleksiyon kartları başka sitelere eklenebilsin")}
+                  {field("verification", "Search Console doğrulama kodu", { hint: "HTML etiketi yönteminde content değerini yaz." })}
+                </>
+              )}
+            </SettingsForm>
+          )}
+        </Resource>
+      </Panel>
+      <History kinds={["seo"]} />
+    </Screen>
+  );
+}
 export function ScanRulesScreen() {
   const { allowed, state } = useSetting("/admin/scan-rules", "CreditsManage");
   if (!allowed) return <Denied title="Tarama hakkı ve Hot Point" />;
@@ -239,7 +284,7 @@ export function ScanRulesScreen() {
   );
 }
 
-const names: Record<string, string> = { ads: "Reklamlar", analytics: "Analytics", firebase: "Firebase", site: "Marka ve hukuki bilgiler" };
+const names: Record<string, string> = { ads: "Reklamlar", analytics: "Analytics", firebase: "Firebase", site: "Marka ve hukuki bilgiler", seo: "Google ve açık sayfalar" };
 export function DiagnosticsScreen() {
   const { session, revision } = useApp();
   const allowed = !!session?.admin && (can(session, "AdsManage") || can(session, "SettingsManage"));

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { request } from "../lib";
-import placeholder from "../assets/vehicle.png";
+import placeholder from "../assets/vehicle.webp";
 
 export default function VehicleGallery({ item, onReport }) {
   const id = item.variant_id;

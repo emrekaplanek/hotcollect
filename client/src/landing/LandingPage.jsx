@@ -316,6 +316,10 @@ export default function LandingPage({ notice, dismissNotice }) {
         </a>
         <p>Bağımsız bir koleksiyon uygulaması.</p>
         <div className="landing-footer-actions">
+          <a href="/tr/">Araç listeleri</a>
+          <a href="/en/" lang="en" hrefLang="en">
+            English
+          </a>
           <a href="#pro">Fiyatlandırma</a>
           <a href="#help">Yardım ve Gizlilik</a>
           <LegalLinks />

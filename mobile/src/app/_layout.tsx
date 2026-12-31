@@ -131,6 +131,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="admin/ads" options={{ title: "Reklamlar" }} />
         <Stack.Screen name="admin/analytics" options={{ title: "Analytics ve Firebase" }} />
         <Stack.Screen name="admin/site" options={{ title: "Marka ve hukuki bilgiler" }} />
+        <Stack.Screen name="admin/seo" options={{ title: "Google ve açık sayfalar" }} />
         <Stack.Screen name="admin/scan-rules" options={{ title: "Tarama hakkı ve Hot Point" }} />
         <Stack.Screen name="admin/diagnostics" options={{ title: "Reklam ve ölçüm teşhisi" }} />
         <Stack.Screen name="admin/admins" options={{ title: "Yöneticiler" }} />

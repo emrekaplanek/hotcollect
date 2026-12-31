@@ -26,6 +26,8 @@ test("page names never carry an id, a username or a search text", () => {
   assert.equal(pageOf("/", "#vehicle/00000000-0000").path, "/vehicle");
   assert.equal(pageOf("/", "#catalog?q=ada%40example.test").path, "/catalog");
   assert.equal(pageOf("/u/ada", "").path, "/u");
+  assert.equal(pageOf("/tr/collectors/ada", "").path, "/tr/collectors");
+  assert.equal(pageOf("/en/years/2026", "").path, "/en/years/2026");
   for (const hash of [
     "#admin",
     "#admin-users",

@@ -18,7 +18,7 @@ using SkiaSharp;
 using Xunit;
 
 /// <summary>Everything here uses synthetic accounts and invented providers; no payment company or ad network is contacted.</summary>
-public sealed class MembershipTests
+[Collection("settings")] public sealed class MembershipTests
 {
     static ScanImage Photo()
     {
@@ -149,7 +149,8 @@ public sealed class MembershipTests
     {
         using var root = new MvpFactory(); var fake = new FakeIyzico();
         var pages = Path.Combine(Path.GetTempPath(), "hotcollect-pages-" + Guid.NewGuid().ToString("N"));
-        await Sql(root, "DELETE FROM hotcollect.app_settings");
+        // The provider double always answers with this one id; a run that was cut off must not block the next.
+        await Sql(root, "DELETE FROM hotcollect.app_settings"); await Sql(root, "DELETE FROM hotcollect.subscriptions WHERE external_id='sentetik-abonelik'");
         try
         {
             // Its own small page, so the test does not depend on a built web client.
@@ -274,6 +275,12 @@ public sealed class MembershipTests
             Assert.Equal(HttpStatusCode.BadRequest, await Save("site", new { brand = "Deneme", domain = Temporary })); Assert.Equal(HttpStatusCode.BadRequest, await Save("site", new { brand = "Deneme", legalReviewed = true }));
             Assert.Equal(HttpStatusCode.NoContent, await Save("site", new { brand = "Deneme", domain = Site.ToUpperInvariant() }));
             Assert.Equal("G-KALICI1", (string?)(await Config())["analytics"]!["measurementId"]); Assert.Equal("G-GECICI1", (string?)(await Config(Temporary))["analytics"]!["measurementId"]);
+            // Search engines stay out until an administrator lets them in, and then only on the permanent address in production.
+            async Task<bool> Hidden(HttpClient c, string host = Site, string path = "/") { var r = await Get(c, path, host); return r.Headers.TryGetValues("X-Robots-Tag", out var v) && v.Single() == "noindex"; }
+            Assert.True(await Hidden(guest)); Assert.Equal(HttpStatusCode.NoContent, await Save("seo", new { indexing = true }));
+            Assert.False(await Hidden(guest)); foreach (var other in new[] { Temporary, "hotcollect-test.emrekaplanek.com", "www." + Site, "sahte-" + Site }) Assert.True(await Hidden(guest, other)); Assert.True(await Hidden(guest, path: "/api/v1/config"));
+            foreach (var stage in new[] { "test", "" }) using (var closedSite = f.WithWebHostBuilder(b => b.UseSetting("Deployment:Stage", stage))) { using var c = closedSite.CreateClient(); Assert.True(await Hidden(c)); Assert.Equal(HttpStatusCode.NotFound, (await Get(c, "/sitemap.xml")).StatusCode); }
+            await PublicSiteTests.Settings(root, guest, Site, Temporary, (path, host) => Get(guest, path, host), (value, version) => Save("seo", value, version), admin, buyer);
             using (var test = f.WithWebHostBuilder(b => b.UseSetting("Deployment:Stage", "test"))) { using var c = test.CreateClient(); Assert.Equal("G-TEST1", (string?)(await (await Get(c, "/api/v1/config")).Content.ReadFromJsonAsync<JsonObject>())!["analytics"]!["measurementId"]); }
             Assert.DoesNotContain("google-analytics", Policy(await Get(guest, "/", consent: "1.0.1.1"))); Assert.DoesNotContain("googletagmanager", Policy(await Get(guest, "/"))); Assert.Contains("script-src 'self' https://www.googletagmanager.com;", Policy(await Get(guest, "/", consent: "1.1.0.0")));
             // Firebase accepts public identifiers only, and the public answer holds none of it.

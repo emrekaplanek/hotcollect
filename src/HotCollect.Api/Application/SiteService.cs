@@ -45,6 +45,7 @@ public sealed class SiteService(Database database, SettingsService settings, Dep
     {
         var ads = await settings.Ads(ct); var a = await settings.Analytics(ct); var f = await settings.Firebase(ct); var site = await settings.Site(ct); var stage = deployment.Stage; var name = Deployment.Host(host);
         var web = AdPolicy.Web(ads, stage, host); var (id, stream) = Measurement(a, site, stage, host);
+        var seo = await settings.Seo(ct); var closed = SeoPolicy.Closed(seo, site, stage, host);
         static object Row(string key, string label, bool configured, bool active, string state, IEnumerable<string>? reasons = null) => new { key, label, configured, active, state, reasons = reasons ?? [] };
         static string Mode(AdDecision d) => d.Mode switch { "live" => "Gerçek reklam açık", "test" => "Deneme reklamı", _ => "Kapalı" };
         object App(string key, string label, AdUnits u) { var d = AdPolicy.App(ads, u, stage); return Row(key, label, SettingsService.ValidAppUnits(u), d.Live, Mode(d), d.Reasons); }
@@ -56,7 +57,7 @@ public sealed class SiteService(Database database, SettingsService settings, Dep
         var approved = ads.Domains.FirstOrDefault(d => d.Host == name)?.Approved == true; var listed = AdPolicy.Listed(ads, host);
         var firebase = new[] { ("Web", f.Web), ("Android", f.Android), ("iPhone", f.Ios) }.Where(x => x.Item2.Enabled && SettingsService.ValidFirebase(x.Item2)).Select(x => x.Item1).ToArray();
         await using var db = await database.Open(ct);
-        var versions = await Database.Query(db, "SELECT s.key,s.version,s.updated_at,u.display_name AS updated_by FROM hotcollect.app_settings s LEFT JOIN hotcollect.users u ON u.id=s.updated_by WHERE s.key IN ('ads','analytics','firebase','site') ORDER BY s.updated_at DESC", ct);
+        var versions = await Database.Query(db, "SELECT s.key,s.version,s.updated_at,u.display_name AS updated_by FROM hotcollect.app_settings s LEFT JOIN hotcollect.users u ON u.id=s.updated_by WHERE s.key IN ('ads','analytics','firebase','site','seo') ORDER BY s.updated_at DESC", ct);
         return new
         {
             stage, stageName = AdPolicy.StageName(stage), host = name ?? host, temporaryHost = Deployment.TemporaryHosts.Contains(name),
@@ -72,6 +73,7 @@ public sealed class SiteService(Database database, SettingsService settings, Dep
                 Row("firebase", "Firebase", firebase.Length > 0, false, "Hiçbir uygulamada çalışmıyor", [firebase.Length > 0 && f.Enabled ? "Bilgiler hazır (" + string.Join(", ", firebase) + "). Mobil uygulamaya Firebase eklenip yeniden derlenmesi gerekir." : "Firebase kapalı veya bilgileri eksik."]),
                 Row("consent", "Çerez onayı", ads.Web.ConsentReady, true, "Site bandı çalışıyor, sürüm " + site.ConsentVersion, ads.Web.ConsentReady ? null : ["Google sertifikalı izin aracı (CMP) hazır olarak işaretlenmedi; gerçek web reklamı için gerekli."]),
                 Row("legal", "Hukuki metinler", site.Company != "" && site.Email != "", site.LegalReviewed, site.LegalReviewed ? "İncelendi" : "Taslak", site.LegalReviewed ? null : ["Şirket bilgileri girilip metinler yetkili biri tarafından incelenmeli."]),
+                Row("indexing", "Google'da listelenme", seo.Indexing, closed.Count == 0, closed.Count > 0 ? "Kapalı (noindex)" : seo.Vehicles ? "Açık" : "Açık, araç sayfaları kapalı", closed),
                 Seller("adsTxt", false), Seller("appAdsTxt", true),
             },
             versions,
@@ -81,6 +83,6 @@ public sealed class SiteService(Database database, SettingsService settings, Dep
     public async Task<object> History(CancellationToken ct)
     {
         await using var db = await database.Open(ct);
-        return await Database.Query(db, "SELECT a.id,a.action,a.reason,a.created_at,u.display_name AS actor_name FROM hotcollect.audit a LEFT JOIN hotcollect.users u ON u.id=a.admin_id WHERE a.action IN ('settings.ads','settings.analytics','settings.firebase','settings.site') ORDER BY a.created_at DESC,a.id LIMIT 50", ct);
+        return await Database.Query(db, "SELECT a.id,a.action,a.reason,a.created_at,u.display_name AS actor_name FROM hotcollect.audit a LEFT JOIN hotcollect.users u ON u.id=a.admin_id WHERE a.action IN ('settings.ads','settings.analytics','settings.firebase','settings.site','settings.seo') ORDER BY a.created_at DESC,a.id LIMIT 50", ct);
     }
 }
