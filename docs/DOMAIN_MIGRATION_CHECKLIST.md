@@ -54,7 +54,7 @@ Yeni paketler için GitHub ortam değişkeni güncellendi.
 - [ ] GitHub → `mobile-release` ortamı: `EXPO_PUBLIC_API_URL=https://hotcollect.app`, istenirse `HOTCOLLECT_LINK_HOST=hotcollect.app`; yeni sürüm derleyin.
 - [ ] Mağaza sayfalarında geliştirici sitesi, gizlilik ve destek adresleri.
 - [ ] `https://hotcollect.app/app-ads.txt` AdMob tarafından okunuyor mu denetleyin.
-- [ ] İndirme bağlantıları (`/downloads/`) şimdilik eski adreste kalır.
+- [x] İndirme: `https://hotcollect.app/indir` sayfası, dosya `/downloads/hotcollect.apk`.
 
 ## 7. Eski adres
 

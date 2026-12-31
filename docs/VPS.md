@@ -8,7 +8,7 @@ Main veya başka bir dala yapılan push otomatik canlı yayın yapmaz.
 * HotCollect VPS, GitHub Linux runner üzerinde Docker imajını üretir ve boş PostgreSQL ile dener. Test sunucusu geçici okuma yetkisiyle GHCR'dan çeker. Canlı aynı yerel imajı kullanır.
 * Geri dönüş için önceki kaynak sürümünü test dalında yeni commit olarak tekrar doğrulayın. Veritabanı geri alınmaz. Şema değişikliklerinden önce ayrı yedek alın.
 * Mobil sürüm → preview → android, ios veya all. EAS iç dağıtım imzası gerektirir. mobile-release ortamında EXPO_TOKEN, EAS_PROJECT_ID, EXPO_PUBLIC_API_URL, HOTCOLLECT_IOS_BUNDLE ve HOTCOLLECT_ANDROID_PACKAGE gerekir. Uzak EAS ortamında da uygulama kimlikleri ve API adresi eşleşmelidir. iOS cihazlarını imzalama profiline kaydedin.
-* Sunucu yalnız doğrulanan paketleri dosya başına atomik olarak değiştirir. /downloads/hotcollect.apk ve /downloads/hotcollect.ipa canlı alan adında herkese açıktır. Store profili bu yolları değiştirmez.
+* Sunucu yalnız doğrulanan paketleri dosya başına atomik olarak değiştirir. /downloads/hotcollect.apk ve /downloads/hotcollect.ipa canlı alan adında herkese açıktır; kullanıcıya verilecek adres `https://hotcollect.app/indir` (arama motorlarına kapalı). Store profili bu yolları değiştirmez.
 
 ## Sunucu
 

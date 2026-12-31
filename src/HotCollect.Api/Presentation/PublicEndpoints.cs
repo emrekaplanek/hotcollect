@@ -24,6 +24,7 @@ public static class PublicEndpoints
         {
             app.MapMethods("/" + lang + "/{**rest}", ["GET", "HEAD"], (string? rest, HttpContext c, PublicSite s, SettingsService x, Deployment d, CancellationToken ct) => Page(lang, rest ?? "", c, s, x, d, ct));
         }
+        app.MapMethods("/indir", ["GET", "HEAD"], Download);
         app.MapMethods("/robots.txt", ["GET", "HEAD"], async (HttpContext c, SettingsService x, Deployment d, CancellationToken ct) =>
         {
             var site = await x.Site(ct); var open = SeoPolicy.Open(await x.Seo(ct), site, d.Stage, c.Request.Host.Host);
@@ -96,6 +97,20 @@ public static class PublicEndpoints
         c.Response.Headers.CacheControl = p.Private || p.Kind == "collector" ? "no-store" : "public, max-age=300";
         return Results.Content(Layout(p, brand, seo, SeoPolicy.Origin(brand, c.Request), listed), "text/html; charset=utf-8");
     }
+    /// <summary>For people who were given the address; never listed, whatever the search settings say. The package itself is served by the
+    /// "downloads" container of the permanent address only, so the link is absolute and also works from the test site.</summary>
+    static async Task<IResult> Download(HttpContext c, SettingsService settings, CancellationToken ct)
+    {
+        var site = await settings.Site(ct); c.Response.Headers.CacheControl = "no-cache";
+        var page = new PublicPage { Kind = "download", Lang = "tr", Path = "/indir", Private = true, Heading = "HotCollect'i telefonuna kur", Title = "Uygulamayı indir | " + site.Brand, Description = "HotCollect Android deneme sürümünü indir veya iPhone'da ana ekranına ekle.",
+            Body = """
+                <section><h2>Android</h2><p class="actions"><a class="button" href="https://hotcollect.app/downloads/hotcollect.apk">Android uygulamasını indir</a></p><p>Yaklaşık 110 MB, deneme sürümü. Wi-Fi ile indirmeni öneririz.</p>
+                <ol><li>İndirme bitince dosyayı aç.</li><li>Telefon sorarsa tarayıcına "bilinmeyen uygulama yükleme" izni ver.</li><li>"Yükle"ye dokun. Hata verirse telefondaki eski HotCollect'i silip yeniden dene; koleksiyonun hesabında kalır.</li></ol></section>
+                <section><h2>iPhone</h2><p>iPhone'da indirme gerekmez, siteyi uygulama gibi ana ekranına ekleyebilirsin.</p>
+                <ol><li><a href="/">hotcollect.app</a> adresini Safari'de aç.</li><li>Paylaş düğmesine dokun.</li><li>"Ana Ekrana Ekle"yi seç.</li></ol></section>
+                """ };
+        return Results.Content(Layout(page, site, await settings.Seo(ct), "", false), "text/html; charset=utf-8");
+    }
     public static async Task<IResult> NotFound(HttpContext c, string lang, SettingsService settings, CancellationToken ct)
     {
         var tr = lang != "en"; var site = await settings.Site(ct); var seo = await settings.Seo(ct); c.Response.Headers.CacheControl = "no-store"; c.Response.StatusCode = 404;
@@ -120,7 +135,7 @@ public static class PublicEndpoints
             h.Append($"<meta property=\"og:type\" content=\"{(p.Kind == "guide" ? "article" : "website")}\"><meta property=\"og:site_name\" content=\"{brand}\"><meta property=\"og:locale\" content=\"{L("tr_TR", "en_US")}\"><meta property=\"og:title\" content=\"{E(p.Title)}\"><meta property=\"og:description\" content=\"{E(p.Description)}\"><meta property=\"og:url\" content=\"{E(url)}\"><meta property=\"og:image\" content=\"{E(image)}\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta name=\"twitter:card\" content=\"summary_large_image\">");
         }
         if (seo.Verification != "") h.Append($"<meta name=\"google-site-verification\" content=\"{E(seo.Verification)}\">");
-        h.Append($"<meta name=\"theme-color\" content=\"#1C1F24\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\"><link rel=\"stylesheet\" href=\"/public.css?v={Version.Value}\"><script type=\"module\" src=\"/public.js\"></script>");
+        h.Append($"<meta name=\"theme-color\" content=\"#1C1F24\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\"><link rel=\"manifest\" href=\"/manifest.webmanifest\"><link rel=\"stylesheet\" href=\"/public.css?v={Version.Value}\"><script type=\"module\" src=\"/public.js\"></script>");
         if (!missing && Data(p, site, origin) is { } data) h.Append("<script type=\"application/ld+json\">").Append(data).Append("</script>");
         h.Append($"</head><body><a class=\"skip\" href=\"#main\">{L("İçeriğe geç", "Skip to content")}</a><header><a class=\"brand\" href=\"/{p.Lang}/\">{brand}</a>");
         if (seo.Pages) h.Append($"<nav aria-label=\"{L("Ana menü", "Main menu")}\"><a href=\"/{p.Lang}/cars\">{L("Araçlar", "Cars")}</a><a href=\"/{p.Lang}/years\">{L("Yıllar", "Years")}</a><a href=\"/{p.Lang}/treasure-hunt\">Treasure Hunt</a><a href=\"/{p.Lang}/guides\">{L("Rehberler", "Guides")}</a><a href=\"/{p.Lang}/find\">{L("Ara", "Search")}</a></nav>");
