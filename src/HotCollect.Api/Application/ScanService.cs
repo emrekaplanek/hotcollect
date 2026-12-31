@@ -70,6 +70,8 @@ public sealed class ScanCleanup(IServiceScopeFactory scopes, ILogger<ScanCleanup
             {
                 using var scope = scopes.CreateScope();
                 var count = await scope.ServiceProvider.GetRequiredService<ScanService>().Purge(ct);
+                var released = await scope.ServiceProvider.GetRequiredService<AiUsage>().Release(ct);
+                if (released > 0) log.LogInformation("Interrupted scans given back: {Count}", released);
                 if (count > 0) log.LogInformation("Expired scans removed: {Count}", count);
             }
             catch (Exception e) when (!ct.IsCancellationRequested) { log.LogWarning("Expired scans could not be removed ({Type}); trying again in an hour", e.GetType().Name); }

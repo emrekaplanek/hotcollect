@@ -1,13 +1,50 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "./App";
 import { request } from "./lib";
+import { useSite } from "./site";
+import { useConsent } from "./consent";
 
-const names = {
-  catalog: "Katalog",
-  detail: "Araç detayı",
-  collection: "Koleksiyon",
-  scan: "Tarama sonucu",
+// Every place on the web where an ad may appear. Sign-in, admin, legal, settings, pricing and error pages have none,
+// and the scan screen only shows one beside a finished result.
+export const AD_PLACES = {
+  home: {
+    name: "Ana sayfa",
+    page: "#home",
+    type: "Banner",
+    note: "Son eklenen araçların altında.",
+  },
+  catalog: {
+    name: "Katalog",
+    page: "#catalog",
+    type: "Banner",
+    note: "Araç listesinin altında, sayfa numaralarından önce.",
+  },
+  feed: {
+    name: "Katalog içi",
+    page: "#catalog",
+    type: "Liste içi",
+    note: "12. araçtan sonra, tam satır. Araç kartlarına benzemez.",
+  },
+  detail: {
+    name: "Araç detayı",
+    page: "#vehicle",
+    type: "Banner",
+    note: "Araç bilgilerinin altında.",
+  },
+  collection: {
+    name: "Koleksiyon",
+    page: "#collection",
+    type: "Banner",
+    note: "Koleksiyon listesinin altında.",
+  },
+  scan: {
+    name: "Tarama sonucu",
+    page: "#scan",
+    type: "Banner",
+    note: "Yalnız sonuç geldikten sonra; çekim ve yükleme sırasında çıkmaz.",
+  },
 };
+
 let script;
 // The server allows Google's script only on a page that carries this one-time value.
 const pageNonce = () =>
@@ -28,16 +65,56 @@ function loadScript(client, nonce) {
   return script;
 }
 
-// One Google ad for Standard members. Pro members never receive ad settings, so nothing is drawn.
-export default function AdSlot({ placement }) {
+// The server has already decided whether this member, address and environment may have ads. What is left here is what
+// only the browser knows: the visitor's consent, the screen and how much content the page has.
+export function useAdvertising(placement, items) {
   const { session } = useApp();
+  const site = useSite();
+  const chosen = useConsent();
   const ads = session?.ads;
-  const shown = Boolean(ads?.placements?.[placement]);
-  const { clientId, slot } = ads?.web || {};
-  const real = shown && !ads.test && Boolean(clientId && slot && pageNonce());
+  const mode = ads?.web?.mode;
+  if (!ads?.placements?.[placement] || !["live", "test"].includes(mode))
+    return null;
+  // The emergency switch reaches an open page through the site settings, before the session is read again.
+  if (site.ready && site.ads !== mode) return null;
+  const place = ads.places?.[placement] || {};
+  if (items !== undefined && items < (place.minItems || 0)) return null;
+  const wide = matchMedia("(min-width: 768px)").matches;
+  if (
+    (place.device === "desktop" && !wide) ||
+    (place.device === "mobile" && wide)
+  )
+    return null;
+  if (mode === "test") return { test: true };
+  const { clientId, slot } = ads.web;
+  const allowed =
+    chosen.version === site.consentVersion && chosen.advertising && pageNonce();
+  return allowed && clientId && (place.slot || slot)
+    ? { test: false, clientId, slot: place.slot || slot }
+    : null;
+}
+
+// `items`: how many real entries the page shows; a page with too little content gets no ad.
+export default function AdSlot({ placement, items }) {
+  const ad = useAdvertising(placement, items);
+  if (!ad) return null;
+  return (
+    <aside className={"ad-slot ad-" + placement} aria-label="Reklam">
+      <small>Reklam</small>
+      {ad.test ? (
+        <div className="ad-slot-test">
+          Deneme modu: {AD_PLACES[placement].name} reklamı burada görünecek.
+        </div>
+      ) : (
+        <GoogleAd {...ad} placement={placement} />
+      )}
+    </aside>
+  );
+}
+function GoogleAd({ clientId, slot, placement }) {
   const box = useRef(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!real) return;
     let counted = false,
       timer;
     const report = (kind) =>
@@ -48,8 +125,14 @@ export default function AdSlot({ placement }) {
     // Ads follow the page, not the person.
     queue.requestNonPersonalizedAds = 1;
     loadScript(clientId, pageNonce())
-      .then(() => box.current && window.adsbygoogle.push({}))
-      .catch(() => {});
+      // One request per box; Google marks a box it has already filled.
+      .then(
+        () =>
+          box.current &&
+          !box.current.dataset.adsbygoogleStatus &&
+          window.adsbygoogle.push({}),
+      )
+      .catch(() => setFailed(true));
     // Counted once the ad is filled and half of it stayed on screen for a second.
     const watcher = new IntersectionObserver(
       ([entry]) => {
@@ -76,25 +159,17 @@ export default function AdSlot({ placement }) {
       watcher.disconnect();
       window.removeEventListener("blur", blur);
     };
-  }, [real, clientId, placement]);
-  if (!shown || !(ads.test || real)) return null;
+  }, [clientId, slot, placement]);
   return (
-    <aside className="ad-slot" aria-label="Reklam">
-      <small>Reklam</small>
-      {real ? (
-        <ins
-          ref={box}
-          className="adsbygoogle"
-          data-ad-client={clientId}
-          data-ad-slot={slot}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
-        />
-      ) : (
-        <div className="ad-slot-test">
-          Deneme modu: {names[placement]} reklamı burada görünecek.
-        </div>
-      )}
-    </aside>
+    <ins
+      ref={box}
+      className="adsbygoogle"
+      // The space stays reserved, so a missing ad never moves the page.
+      style={failed ? { visibility: "hidden" } : undefined}
+      data-ad-client={clientId}
+      data-ad-slot={slot}
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    />
   );
 }

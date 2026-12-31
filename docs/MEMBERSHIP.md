@@ -8,7 +8,7 @@ Kurallar 28 Aralık 2026'da resmî kaynaklardan araştırıldı. Hukuki görüş
 |---|---|---|
 | Koleksiyon, listeler, topluluk | Sınırsız | Sınırsız |
 | Cihazda yazı okuma (kartonetli ve kartonetsiz) | Sınırsız | Sınırsız |
-| Gemini ile tarama | Hesap ömründe 5, sonra tarama başına 1 Hot Point | Sınırsız |
+| Gemini ile tarama | Hesap ömründe 5 (ayarlanabilir), sonra ek haklar, sonra tarama başına 1 Hot Point | Sınırsız |
 | Ana ekran widget'ı | Pro teklifi açılır | Kamera açılır |
 | Reklam | Var (yönetici açarsa) | Yok |
 
@@ -18,7 +18,7 @@ Kurallar 28 Aralık 2026'da resmî kaynaklardan araştırıldı. Hukuki görüş
 - "Kullandığı gün" sayısı migration 022 ile sayılmaya başlar, geriye dönük değildir.
 - Kartonetsiz tarama önce taban yazısını cihazda okur, yalnız eşit kod ve eşit ad kabul eder. Sonuç yoksa izin ve hak varsa Gemini'ye gider; hak bittiyse "Maalesef fotoğraf çözümlenemedi" ve Pro teklifi görünür.
 
-Yönetim: Admin Paneli → **Kullanıcılar ve planlar** (`UsersRead`, plan değiştirmek için `PlansManage`), **Üyelik ve ödeme** (`PaymentsManage`), **Reklamlar** (`AdsManage`).
+Yönetim: Admin Paneli → **Kullanıcılar ve planlar** (`UsersRead`, plan değiştirmek için `PlansManage`), **Üyelik ve ödeme** (`PaymentsManage`), **Reklamlar** (`AdsManage`), **Tarama hakkı ve Hot Point** (`CreditsManage`). Hak kuralları: [SCAN_CREDITS_AND_HOTPOINT_GUIDE](SCAN_CREDITS_AND_HOTPOINT_GUIDE.md).
 
 ## Fiyat gösterimi
 
@@ -45,16 +45,19 @@ Webhook gövdesine güvenilmez: Apple verisi imza zinciriyle, Google ve iyzico s
 
 ## Reklamlar
 
+Güncel kurallar, koşullar ve kurulum: [ADVERTISING_CONFIGURATION](ADVERTISING_CONFIGURATION.md). Özet:
+
 | Yer | Görünüm |
 |---|---|
 | Katalog, koleksiyon, araç detayı, tarama sonucu | Bir reklam alanı |
+| Ana sayfa (web) ve katalogda araçların arası | Kapalı başlar |
 | Telefonda tarama sonucundan çıkarken | Tam ekran; varsayılan 3 taramada bir, en az 10 dakika arayla, günde en çok 4 |
 | Kamera, yönetim, ayarlar, fiyatlandırma, giriş | Yok |
 
 Reklamlar kapalı ve deneme modunda başlar. Yalnız kişiselleştirilmemiş reklam istenir, iOS izleme izni sorulmaz, Android reklam kimliği izni kaldırılmıştır, telefonda içerik sınırı "G" dir. Panel uygulamanın kendi gösterim ve tıklama sayısını tutar (`ad_stats`, kullanıcı bilgisi yok). Deneme modundaki örnek reklamlar sayılmaz. Kazanç yalnız AdMob ve AdSense hesaplarında görünür.
 
-- **AdMob:** iOS ve Android uygulaması için ayrı uygulama kimliği, banner ve tam ekran birimi. Uygulama kimlikleri derlemede de gerekir: `HOTCOLLECT_ADMOB_IOS`, `HOTCOLLECT_ADMOB_ANDROID`. Bunlarsız derleme yalnız Google'ın örnek reklamlarını gösterebilir. AB kullanıcıları için AdMob'da izin mesajı oluşturun; uygulama onu açılışta sorar. `/app-ads.txt` kendiliğinden hazırlanır.
-- **AdSense:** yayıncı kimliği ve reklam birimi numarası. `/ads.txt` kendiliğinden hazırlanır. Google, içeriğinin çoğu giriş arkasında olan siteleri reddedebilir. AdSense betiği yalnız reklam gören Standart üyelere, nonce'lu ayrı CSP ile yüklenir.
+- **AdMob:** iOS ve Android uygulaması için ayrı uygulama kimliği, banner ve tam ekran birimi. Uygulama kimlikleri derlemede de gerekir: `HOTCOLLECT_ADMOB_IOS`, `HOTCOLLECT_ADMOB_ANDROID`. Bunlarsız derleme yalnız Google'ın örnek reklamlarını gösterebilir. AB kullanıcıları için AdMob'da izin mesajı oluşturun; uygulama onu açılışta sorar. `/app-ads.txt` canlı ortamda ve izinli alan adında kendiliğinden hazırlanır.
+- **AdSense:** yayıncı kimliği ve reklam birimi numarası. `/ads.txt` aynı koşulla hazırlanır. Google, içeriğinin çoğu giriş arkasında olan siteleri reddedebilir. AdSense betiği yalnız reklam görecek ve reklam çerezine izin vermiş kişiye, nonce'lu ayrı CSP ile yüklenir.
 - Kendi gerçek reklamlarınıza tıklamayın; denemek için deneme modunu kullanın.
 
 ## Ana ekran widget'ı

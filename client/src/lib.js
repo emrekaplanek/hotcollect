@@ -1,6 +1,23 @@
+import { PREFERENCE, consent } from "./consent.js";
+import { track, trackRequest } from "./analytics.js";
 export async function request(path, body, method, signal) {
+  const verb = method || (body === undefined ? "GET" : "POST");
+  if (path === "/recognitions" && verb === "POST")
+    track("photo_scan_started", {
+      scan_type: body?.scanType === "Carded" ? "carded" : "loose",
+    });
+  try {
+    const data = await send(path, body, verb, signal);
+    trackRequest(path, verb, body, data);
+    return data;
+  } catch (e) {
+    trackRequest(path, verb, body, null, e);
+    throw e;
+  }
+}
+async function send(path, body, method, signal) {
   const response = await fetch("/api/v1" + path, {
-    method: method || (body === undefined ? "GET" : "POST"),
+    method,
     headers: { "Content-Type": "application/json", "X-HotCollect": "1" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
@@ -126,6 +143,8 @@ export function readStored(key) {
   }
 }
 export function writeStored(key, value) {
+  // Convenience settings are kept only after the visitor allowed it; until then they last for this visit.
+  if (PREFERENCE.test(key) && !consent().preferences) return;
   try {
     localStorage.setItem(key, value);
   } catch {

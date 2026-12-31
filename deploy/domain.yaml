@@ -1,0 +1,20 @@
+# Added to compose.yaml only when the Coolify environment has HC_DOMAIN. The first address keeps its own router and
+# certificate, so a mistake in the new address' DNS cannot take it down.
+services:
+  app:
+    environment:
+      AllowedHosts: "${DOMAIN};${OWN_DOMAIN};127.0.0.1;localhost"
+    labels:
+      - traefik.http.routers.hc-${STAGE}-own.rule=Host(`${OWN_DOMAIN}`)
+      - traefik.http.routers.hc-${STAGE}-own.entrypoints=https
+      - traefik.http.routers.hc-${STAGE}-own.tls.certresolver=letsencrypt
+      - traefik.http.routers.hc-${STAGE}-own-http.rule=Host(`${OWN_DOMAIN}`) || Host(`www.${OWN_DOMAIN}`)
+      - traefik.http.routers.hc-${STAGE}-own-http.entrypoints=http
+      - traefik.http.routers.hc-${STAGE}-own-http.middlewares=hc-${STAGE}-redirect
+      - traefik.http.routers.hc-${STAGE}-www.rule=Host(`www.${OWN_DOMAIN}`)
+      - traefik.http.routers.hc-${STAGE}-www.entrypoints=https
+      - traefik.http.routers.hc-${STAGE}-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.hc-${STAGE}-www.middlewares=hc-${STAGE}-www
+      - traefik.http.middlewares.hc-${STAGE}-www.redirectregex.regex=^https://www\.(.*)
+      - traefik.http.middlewares.hc-${STAGE}-www.redirectregex.replacement=https://$${1}
+      - traefik.http.middlewares.hc-${STAGE}-www.redirectregex.permanent=true

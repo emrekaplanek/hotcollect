@@ -45,6 +45,12 @@ import "./garage.css";
 import "./vitrin.css";
 import "./membership.css";
 import Logo from "./Logo";
+import CookieConsent from "./CookieConsent";
+import Legal, { LEGAL, LegalLinks } from "./screens/Legal";
+import AdSlot from "./AdSlot";
+import { siteConfig, subscribeSite } from "./site";
+import { useConsent } from "./consent";
+import { trackOnce, track, useAnalytics } from "./analytics";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
 import GettingStarted from "./screens/GettingStarted";
@@ -85,9 +91,15 @@ const Compare = lazy(() => import("./screens/Compare"));
 const Help = lazy(() => import("./screens/Help"));
 const Pro = lazy(() => import("./screens/Pro"));
 const AdminPlans = lazy(() => import("./screens/AdminPlans"));
-const AdminAds = lazy(() =>
-  import("./screens/AdminPlans").then((m) => ({ default: m.AdminAds })),
-);
+const settingsPage = (name) =>
+  lazy(() =>
+    import("./screens/AdminSettings").then((m) => ({ default: m[name] })),
+  );
+const AdminAds = settingsPage("AdminAds");
+const AdminAnalytics = settingsPage("AdminAnalytics");
+const AdminSite = settingsPage("AdminSite");
+const AdminScanRules = settingsPage("AdminScanRules");
+const AdminDiagnostics = settingsPage("AdminDiagnostics");
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -295,9 +307,20 @@ export default function App() {
   return (
     <>
       <AppScreens />
+      <ConsentLayer />
       <LoadingOverlay />
     </>
   );
+}
+function ConsentLayer() {
+  const [page, setPage] = useState(location.hash.slice(1));
+  useEffect(() => {
+    const change = () => setPage(location.hash.slice(1));
+    addEventListener("hashchange", change);
+    return () => removeEventListener("hashchange", change);
+  }, []);
+  useAnalytics(useEffect);
+  return <CookieConsent page={page} />;
 }
 function AppScreens() {
   const [session, setSession] = useState(null),
@@ -337,6 +360,7 @@ function AppScreens() {
   const [theme, setTheme] = useState(
     () => readStored("hotcollect-theme") || "system",
   );
+  const chosen = useConsent();
   const [systemDark, setSystemDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -362,6 +386,15 @@ function AppScreens() {
     listener();
     return () => removeEventListener("hashchange", listener);
   }, []);
+  // An administrator switched ads on or off: read again what this member may see.
+  useEffect(() => {
+    let ads = null;
+    return subscribeSite(() => {
+      const next = siteConfig().ads;
+      if (ads !== null && ads !== next) loadSession();
+      ads = next;
+    });
+  }, []);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -373,7 +406,7 @@ function AppScreens() {
     media.addEventListener("change", apply);
     writeStored("hotcollect-theme", theme);
     return () => media.removeEventListener("change", apply);
-  }, [theme]);
+  }, [theme, chosen]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6000);
@@ -382,6 +415,20 @@ function AppScreens() {
   const signedIn =
     session?.authenticated &&
     (!session.accountStatus || session.accountStatus === "Active");
+  // Coming back signed in to a tab that was signed out counts as one sign-in.
+  useEffect(() => {
+    if (!session) return;
+    try {
+      if (!session.authenticated)
+        chosen.analytics && sessionStorage.setItem("hotcollect-visitor", "1");
+      else if (sessionStorage.getItem("hotcollect-visitor")) {
+        sessionStorage.removeItem("hotcollect-visitor");
+        track("login");
+      }
+    } catch {
+      // Without session storage the sign-in is not counted.
+    }
+  }, [session?.authenticated, chosen]);
   const lists = useResource(signedIn ? "/lists" : "/session", revision);
   // Own profile: @username for the account menu and the first-sign-in step.
   const mine = useResource(signedIn ? "/community/mine" : "/session", revision);
@@ -427,10 +474,14 @@ function AppScreens() {
       return setToast(
         "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.",
       );
-    await act(
-      () => request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
-      "İstek listene eklendi.",
-    );
+    if (
+      await act(
+        () =>
+          request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
+        "İstek listene eklendi.",
+      )
+    )
+      track("add_to_wishlist");
   }
   const open = (item) => go("vehicle/" + item.variant_id);
   const value = {
@@ -528,6 +579,7 @@ function AppScreens() {
         <UsernameSetup
           signOut={signOut}
           done={async () => {
+            trackOnce("sign_up");
             refresh();
             go("home");
           }}
@@ -544,12 +596,19 @@ function AppScreens() {
             </main>
           }
         >
-          {["help", "pro"].includes(page.split(/[/?]/)[0]) ? (
+          {["help", "pro", ...LEGAL].includes(page.split(/[/?]/)[0]) ? (
             <main className="public-help">
               <a className="back-link" href="#home">
                 ← HotCollect ana sayfa
               </a>
-              {page.startsWith("pro") ? <Pro /> : <Help />}
+              {LEGAL.includes(page) ? (
+                <Legal page={page} notify={setToast} />
+              ) : page.startsWith("pro") ? (
+                <Pro />
+              ) : (
+                <Help />
+              )}
+              <Toast text={toast} close={() => setToast("")} />
             </main>
           ) : (
             <LandingPage notice={toast} dismissNotice={() => setToast("")} />
@@ -678,6 +737,16 @@ function AppScreens() {
                 <AdminPlans />
               ) : base === "admin-ads" ? (
                 <AdminAds />
+              ) : base === "admin-analytics" ? (
+                <AdminAnalytics />
+              ) : base === "admin-site" ? (
+                <AdminSite />
+              ) : base === "admin-scan-rules" ? (
+                <AdminScanRules />
+              ) : base === "admin-diagnostics" ? (
+                <AdminDiagnostics />
+              ) : LEGAL.includes(base) ? (
+                <Legal page={base} notify={setToast} />
               ) : base === "profile" ? (
                 <Profile />
               ) : (
@@ -697,6 +766,7 @@ function AppScreens() {
             <Logo className="logo-footer" />
             <a href="#pro">Fiyatlandırma</a>
             <a href="#help">Yardım ve Gizlilik</a>
+            <LegalLinks />
           </footer>
         </div>
         <nav className="bottom-nav" aria-label="Mobil navigasyon">
@@ -814,8 +884,10 @@ function AppScreens() {
                             }),
                           "Listeye eklendi.",
                         )
-                      )
+                      ) {
+                        if (l.kind === "wishlist") track("add_to_wishlist");
                         setListPicker(null);
+                      }
                     }}
                   >
                     {l.name}
@@ -915,6 +987,7 @@ function HomePage() {
           }
         </Resource>
       </section>
+      <AdSlot placement="home" items={recent.data?.items?.length ?? 0} />
       <section className="scan-banner">
         <div>
           <h2>Fotoğrafla araç ara</h2>

@@ -7,12 +7,12 @@ import { request, type Row as Data } from "@/lib/api";
 import { useApp, useColors, useResource } from "@/lib/state";
 import { manageSubscription, useStore } from "@/lib/store";
 import { day } from "@/lib/tools";
-import { AiRights } from "@/screens/pro-offer";
+import { AiRights, ConvertPoints, useScanLimit } from "@/screens/pro-offer";
 import { Badge, Button, Panel, Resource, Row, Screen, T } from "@/ui/kit";
 
 const lira = (v: number) => "₺" + Number(v).toLocaleString("tr-TR", { minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 });
 const sources: Record<string, string> = { iyzico: "Web aboneliği", apple: "App Store aboneliği", google: "Google Play aboneliği", admin: "Yönetici tarafından açıldı" };
-const standard: [string, string?][] = [["Koleksiyonuna sınırsız araç ekle"], ["Kartonet ve taban yazısını sınırsız oku", "Okuma kendi cihazında yapılır."], ["Katalog, listeler, istatistikler ve topluluk"], ["Toplam 5 yapay zekâ taraması", "Hak bir kez verilir. Bitince her tarama 1 Hot Point."]];
+const standard = (limit?: number): [string, string?][] => [["Koleksiyonuna sınırsız araç ekle"], ["Kartonet ve taban yazısını sınırsız oku", "Okuma kendi cihazında yapılır."], ["Katalog, listeler, istatistikler ve topluluk"], [limit === undefined ? "Ücretsiz yapay zekâ taraması" : `Toplam ${limit} yapay zekâ taraması`, "Hak bir kez verilir. Bitince her tarama 1 Hot Point."]];
 const pro: [string, string?][] = [["Sınırsız yapay zekâ taraması", "Yazısı okunamayan araçlar da aranır."], ["Telefonun ana ekranından hızlı tarama", "Widget ile kartonetli veya kartonetsiz tara."], ["Reklamsız kullanım"], ["Standart plandaki her şey", "Sınırsız araç dahil."]];
 
 function Features({ items }: { items: [string, string?][] }) {
@@ -26,6 +26,7 @@ const widgetHelp = Platform.OS === "ios"
 export default function Pro() {
   const { membership: m, pro: isPro, session, revision } = useApp();
   const c = useColors();
+  const scanLimit = useScanLimit();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const pricing = useResource<Data>("/pricing", revision);
   const productId: string | null = m?.stores?.[Platform.OS] ?? null;
@@ -71,8 +72,8 @@ export default function Pro() {
               <Panel>
                 <Row style={{ justifyContent: "space-between" }}><T kind="h2">Standart</T>{m && !isPro ? <Badge text="Şu anki planın" /> : null}</Row>
                 <T kind="h1">Ücretsiz</T>
-                <Features items={standard} />
-                {isPro ? null : <AiRights link={false} />}
+                <Features items={standard(scanLimit)} />
+                {isPro ? null : <><AiRights link={false} /><ConvertPoints /></>}
               </Panel>
             </>
           );

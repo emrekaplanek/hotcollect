@@ -35,6 +35,8 @@ services:
       DataProtection__KeySecret: ${KEY}
       Database__AutoMigrate: "true"
       ASPNETCORE_ENVIRONMENT: Production
+      # Real ads need exactly "production" here; without it the application keeps them off.
+      Deployment__Stage: ${STAGE}
       Development__LoginEnabled: "false"
       Gemini__MockEnabled: "false"
       AllowedHosts: "${DOMAIN};127.0.0.1;localhost"

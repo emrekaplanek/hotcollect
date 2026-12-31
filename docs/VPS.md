@@ -12,7 +12,11 @@ Main veya başka bir dala yapılan push otomatik canlı yayın yapmaz.
 
 ## Sunucu
 
+`compose.yaml` uygulamaya `Deployment__Stage` (test veya production) verir. `deploy/` dosyaları push ile sunucuya gitmez; değişince `/home/ek/hotcollect` altına kopyalanıp orada `sudo bash connect` çalıştırılmalıdır. Çalışan site bir sonraki dağıtım veya refresh ile yeni ayarı alır. Eski dosyayla uygulama çalışır, yalnız ortamı "belirlenmemiş" sayar ve gerçek reklamı kapalı tutar.
+
 HotCollect → test veya production → Shared Variables, uygulama ayarlarının kaynağıdır. Bunlar ortam kapsamındadır. Başka projelerin sırlarını buraya koymayın. Kimlikleri ve parolaları kaynak koda, imaja veya iş akışı günlüklerine yazmayın.
+
+İsteğe bağlı `HC_DOMAIN` (Shared Variables, örneğin `hotcollect.app`) o ortama ikinci bir adres ekler: `domain.yaml` ayrı yönlendirme ve sertifika kurar, `www` kök adrese gider, ilk adres çalışmaya devam eder. Adımlar: [DOMAIN_MIGRATION_CHECKLIST](DOMAIN_MIGRATION_CHECKLIST.md).
 
 1. Google için Authentication__Google__ClientId, Authentication__Google__ClientSecret ve Authentication__Google__Enabled=true girin. OAuth yönlendirmeleri https://hotcollect-test.emrekaplanek.com/signin-google ve https://hotcollect.emrekaplanek.com/signin-google olmalıdır.
 2. Authentication__OwnerAdminEmail yalnızca doğrulanmış kurucu adresidir. Apple PrivateKey tek satır base64 olmalıdır.

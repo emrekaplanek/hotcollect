@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../App";
 import ScanArtwork from "../ScanArtwork";
+import { LegalLinks } from "../screens/Legal";
 import Logo from "../Logo";
 import heroSmall from "../assets/landing/skyline-orange-480.jpg";
 import heroLarge from "../assets/landing/skyline-orange-960.jpg";
@@ -317,6 +318,7 @@ export default function LandingPage({ notice, dismissNotice }) {
         <div className="landing-footer-actions">
           <a href="#pro">Fiyatlandırma</a>
           <a href="#help">Yardım ve Gizlilik</a>
+          <LegalLinks />
           <button
             className="icon-button"
             aria-label="Temayı değiştir"

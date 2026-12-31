@@ -5,9 +5,10 @@ import { can, useApp, useResource } from "@/lib/state";
 import { day, moment } from "@/lib/tools";
 import { Badge, Button, Check2, DateField, Field, opts, Panel, Resource, Row, Screen, SearchBox, Segments, Select, Sheet, Steps, T, Toggle } from "@/ui/kit";
 import { MemberSummary, Stats } from "./admin-plans";
+import { Credits } from "./credits";
 import { Disclosure } from "./saved-filters";
 
-const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör", ScansRead: "Üye taramalarını incele", PlansManage: "Üyeleri Pro veya Standart yap", AdsManage: "Reklamları yönet", PaymentsManage: "Fiyat ve ödeme ayarlarını yönet" };
+const permissionLabels: Record<string, string> = { UsersRead: "Kullanıcıları gör", UsersRestrict: "Kullanıcıları kısıtla", AdminsRead: "Adminleri gör", CatalogManage: "Katalog yönetimi", CommunityManage: "Topluluk kategorilerini yönet", ModerationReview: "Moderasyon", AuditRead: "İşlem geçmişini gör", ScansRead: "Üye taramalarını incele", PlansManage: "Üyeleri Pro veya Standart yap", AdsManage: "Reklamları yönet", PaymentsManage: "Fiyat ve ödeme ayarlarını yönet", CreditsManage: "Üye haklarını ve Hot Point'i yönet", SettingsManage: "Analytics, marka ve tarama kurallarını yönet" };
 const roleLabels: Record<string, string> = { Owner: "Kurucu Admin", Admin: "Admin", Moderator: "Moderatör", User: "Kullanıcı" };
 const accountLabels: Record<string, string> = { Active: "Aktif", Inactive: "Pasif", Suspended: "Askıda", Banned: "Kullanıma kapalı", Deleted: "Silinmiş" };
 const historyLabels: Record<string, string> = {
@@ -27,6 +28,7 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<{ user: Data; admin: boolean; action?: string } | null>(null);
   const [plan, setPlan] = useState<Data | null>(null);
+  const [credits, setCredits] = useState<Data | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const change = (patch: Record<string, string>) => (setF((old) => ({ ...old, ...patch })), setPage(1));
   useEffect(() => {
@@ -63,10 +65,11 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
                   <Badge text={accountLabels[u.account_status] || u.account_status} />
                   {u.community_restricted ? <Badge text="Topluluk faaliyetleri kısıtlı" /> : null}
                 </Row>
-                {admins ? null : <MemberStats u={u} />}
+                {admins ? null : <MemberStats u={u} base={d.baseScanLimit ?? 5} />}
                 {u.added_at ? <T kind="small">Ekleyen: {u.added_by_name || "Yönetici"} · {moment(u.added_at)} · {u.active ? "Yetki açık" : "Adminlik durdurulmuş"}</T> : null}
                 <Row wrap>
                   <Button compact title="Geçmiş" onPress={() => setHistory(u.public_id)} />
+                  {admins ? null : <Button compact title="Haklar ve puanlar" onPress={() => setCredits(u)} />}
                   {!admins && !u.protected_owner && u.account_status !== "Deleted" && !(u.pro && !u.plan_source) && can(session, "PlansManage") ? <Button compact title={u.pro ? "Standart yap" : "Pro yap"} onPress={() => setPlan(u)} /> : null}
                   {!u.protected_owner && u.account_status !== "Deleted" ? (
                     <>
@@ -85,11 +88,13 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
       {!admins && restrict ? <Appeals /> : null}
       {edit ? <Editor key={edit.user.public_id} {...edit} close={() => setEdit(null)} /> : null}
       {plan ? <PlanEditor key={plan.public_id} user={plan} close={() => setPlan(null)} /> : null}
+      {credits ? <Credits user={credits} close={() => setCredits(null)} /> : null}
       {history ? <Sheet title="İşlem geçmişi" close={() => setHistory(null)}><History id={history} /></Sheet> : null}
     </Screen>
   );
 }
-function MemberStats({ u }: { u: Data }) {
+function MemberStats({ u, base }: { u: Data; base: number }) {
+  const limit = u.scan_limit ?? base;
   const date = (v?: string | null) => (v ? day(v) : "–");
   return (
     <>
@@ -97,7 +102,7 @@ function MemberStats({ u }: { u: Data }) {
         <Badge tone={u.pro ? "accent" : "plain"} text={u.pro ? "Pro" : "Standart"} />
         {u.pro ? <T kind="small">{u.plan_source ? planSources[u.plan_source] + (u.plan_until ? ` · ${day(u.plan_until)} tarihine kadar` : "") : "yönetici hesabı"}</T> : null}
       </Row>
-      <Stats items={[["Kayıt günü", date(u.created_at)], ["AI taraması", u.pro ? u.ai_used : `${Math.min(u.ai_used, 5)}/5`], ["Cihazda tarama", u.device_scans], ["Kullandığı gün", u.days_used], ["Son kullanım", date(u.last_day)], ["Koleksiyonda araç", `${u.vehicles} (${u.copies} kopya)`], ["Listelerde araç", `${u.list_vehicles} (${u.lists} liste)`]]} />
+      <Stats items={[["Kayıt günü", date(u.created_at)], ["AI taraması", u.pro ? u.ai_used : `${Math.min(u.ai_used, limit)}/${limit}${u.ai_bonus ? ` + ${u.ai_bonus} bonus` : ""}`], ["Cihazda tarama", u.device_scans], ["Kullandığı gün", u.days_used], ["Son kullanım", date(u.last_day)], ["Koleksiyonda araç", `${u.vehicles} (${u.copies} kopya)`], ["Listelerde araç", `${u.list_vehicles} (${u.lists} liste)`]]} />
     </>
   );
 }

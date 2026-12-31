@@ -4,6 +4,7 @@ import React from "react";
 import { Image, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp, useColors } from "@/lib/state";
+import { LegalLinks } from "@/screens/legal";
 import { Disclosure } from "@/screens/saved-filters";
 import { Logo } from "@/screens/topbar";
 import { AppleButton } from "@/screens/apple-button";
@@ -66,6 +67,7 @@ export default function Welcome() {
       {faq.map(([q, a]) => <Disclosure key={q} title={q}><T>{a}</T></Disclosure>)}
       <Login />
       <Button kind="link" title="Yardım ve Gizlilik" onPress={() => router.push("/help")} />
+      <LegalLinks />
       <T kind="small" style={{ textAlign: "center" }}>Bağımsız bir koleksiyon uygulaması.</T>
     </ScrollView>
   );

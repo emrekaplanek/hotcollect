@@ -374,7 +374,7 @@ for (const provider of [429, 502, 504])
     expect(observed.analyses).toHaveLength(1);
     expect(observed.writes).toHaveLength(0);
     await page.getByRole("button", { name: "Atla", exact: true }).click();
-    await expect(page).toHaveURL(/#catalog$/);
+    await expect(page).toHaveURL(/#catalog(\?seed=\w+)?$/);
   });
 test("loose scan without readable text goes on to Gemini and the Base follow-up", async ({
   page,

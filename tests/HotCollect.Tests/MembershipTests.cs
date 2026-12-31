@@ -92,6 +92,48 @@ public sealed class MembershipTests
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/v1/access/summary")).StatusCode);
     }
 
+    [PostgresFact] public async Task AnAdministratorManagesScansPointsAndLimitSeparately()
+    {
+        using var f = new MvpFactory(); f.Analyzer.Result = f.Analyzer.Result with { IsMock = true };
+        using var member = f.Client(); using var other = f.Client(f.UserId + "-baska"); using var admin = f.Client(f.UserId + "-yonetici", true); await other.GetAsync("/api/v1/session");
+        var id = (string)(await member.GetFromJsonAsync<JsonObject>("/api/v1/session"))!["publicId"]!;
+        Task<HttpResponseMessage> Give(HttpClient c, string account, string type, int amount, Guid? key = null, string reason = "Sentetik") => c.PostAsJsonAsync($"/api/v1/access/users/{id}/credits", new { account, type, amount, reason, key = key ?? Guid.NewGuid() });
+        async Task<JsonObject> Detail() => (await admin.GetFromJsonAsync<JsonObject>($"/api/v1/access/users/{id}/credits"))!;
+        async Task<(int Standard, int Bonus, int Left, int Points)> State(HttpClient? c = null) { var m = await Membership(c ?? member); return ((int)m["scans"]!["standardLeft"]!, (int)m["scans"]!["bonus"]!, (int)m["aiLeft"]!, (int)m["hotPoints"]!); }
+        foreach (var c in new[] { member, other }) { Assert.Equal(HttpStatusCode.Forbidden, (await Give(c, "scan", "AdminGrant", 10)).StatusCode); Assert.Equal(HttpStatusCode.Forbidden, (await c.PutAsJsonAsync($"/api/v1/access/users/{id}/scan-limit", new { limit = 20, reason = "x", version = 1 })).StatusCode); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync($"/api/v1/access/users/{id}/credits")).StatusCode); }
+        Assert.Equal(HttpStatusCode.BadRequest, (await Give(admin, "scan", "AdminGrant", 10, reason: " ")).StatusCode); Assert.Equal(HttpStatusCode.BadRequest, (await Give(admin, "scan", "AdminGrant", -1)).StatusCode); Assert.Equal(HttpStatusCode.BadRequest, (await Give(admin, "scan", "RewardedAdReward", 1)).StatusCode);
+
+        // The same request sent several times at once counts once.
+        var key = Guid.NewGuid(); var repeats = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Give(admin, "scan", "AdminGrant", 10, key))); Assert.All(repeats, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        Assert.Equal((5, 10, 15, 0), await State()); Assert.Equal(HttpStatusCode.Conflict, (await Give(admin, "scan", "AdminGrant", 11, key)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Give(admin, "point", "AdminGrant", 500)).StatusCode); Assert.Equal((5, 10, 15, 500), await State());
+        var version = (int)(await Detail())["version"]!; Task<HttpResponseMessage> Limit(int? limit) => admin.PutAsJsonAsync($"/api/v1/access/users/{id}/scan-limit", new { limit, reason = "Sentetik", version = version++ });
+        Assert.Equal(HttpStatusCode.NoContent, (await Limit(20)).StatusCode); Assert.Equal((20, 10, 30, 500), await State()); Assert.Equal((5, 0, 5, 0), await State(other));
+        Assert.Equal(HttpStatusCode.NoContent, (await Limit(1)).StatusCode); Assert.Equal((1, 10, 11, 500), await State());
+
+        // Standard first, then bonus; a failed scan gives back what it took, and points stay untouched.
+        Assert.Equal(HttpStatusCode.OK, (await Scan(member)).StatusCode); Assert.Equal((0, 10, 10, 500), await State());
+        f.Analyzer.Error = new AppError(504, "Sentetik zaman aşımı"); Assert.False((await Scan(member)).IsSuccessStatusCode); f.Analyzer.Error = null; Assert.Equal((0, 10, 10, 500), await State());
+        Assert.Equal(HttpStatusCode.OK, (await Scan(member)).StatusCode); Assert.Equal((0, 9, 9, 500), await State());
+        // Taking back can never go below zero, not even when several arrive together.
+        Assert.Equal(HttpStatusCode.Conflict, (await Give(admin, "scan", "AdminDeduction", -10)).StatusCode);
+        var burst = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Give(admin, "scan", "AdminDeduction", -4))); Assert.Equal(2, burst.Count(r => r.IsSuccessStatusCode)); Assert.Equal((0, 1, 1, 500), await State());
+        var scans = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Scan(member))); Assert.Equal(1, scans.Count(r => r.IsSuccessStatusCode)); Assert.Equal((0, 0, 0, 500), await State());
+        Assert.Equal(HttpStatusCode.NoContent, (await Give(admin, "point", "AdminAdjustment", -499)).StatusCode); Assert.Equal((0, 0, 0, 1), await State());
+        Assert.Equal(HttpStatusCode.NoContent, (await Limit(null)).StatusCode); Assert.Equal((4, 0, 4, 1), await State());
+
+        // A scan cut off by a restart is given back once.
+        var analysis = Guid.NewGuid(); await Sql(f, "INSERT INTO hotcollect.analyses(id,user_id,request_hash,scan_type,photos,status) VALUES(@id,@u,@id::text,'Loose','[]','Processing')", ("id", analysis), ("u", f.UserId)); await Sql(f, "INSERT INTO hotcollect.ai_usage(id,user_id,analysis_id,created_at) VALUES(gen_random_uuid(),@u,@a,now()-interval '1 hour')", ("u", f.UserId), ("a", analysis));
+        Assert.Equal(3, (await State()).Standard); using (var scope = f.Services.CreateScope()) { await scope.ServiceProvider.GetRequiredService<AiUsage>().Release(default); await scope.ServiceProvider.GetRequiredService<AiUsage>().Release(default); } Assert.Equal(4, (await State()).Standard);
+
+        var detail = await Detail(); Assert.Equal((5, null, 1), ((int)detail["rights"]!["base"]!, (int?)detail["rights"]!["override"], (int)detail["hotPoints"]!)); Assert.Equal((12, false), (detail["entries"]!.AsArray().Count, (bool)detail["hasMore"]!));
+        Assert.Equal(["credits.point", "credits.scan", "scan-limit.removed", "scan-limit.set"], (await admin.GetFromJsonAsync<JsonArray>($"/api/v1/access/users/{id}/history"))!.Select(x => (string)x!["action"]!).Distinct().Order());
+        var chain = await Rows(f, "SELECT amount,balance_before,balance_after FROM hotcollect.balance_entries WHERE user_id=@u AND account='scan' ORDER BY created_at", ("u", f.UserId)); var balance = 0;
+        foreach (var e in chain) { Assert.Equal(balance, (int)e["balance_before"]!); balance += (int)e["amount"]!; Assert.Equal(balance, (int)e["balance_after"]!); } Assert.Equal(0, balance);
+        // The ledger goes with the account.
+        await Sql(f, "SELECT hotcollect.erase_account(@u)", ("u", f.UserId)); Assert.Empty(await Rows(f, "SELECT 1 FROM hotcollect.balance_entries WHERE user_id=@u", ("u", f.UserId)));
+    }
+
     [PostgresFact] public async Task RealAdministratorsAreAlwaysProAndExpiredTimeIsNot()
     {
         using var f = new MvpFactory(); using var a = f.Client(); await a.GetAsync("/api/v1/session");
@@ -112,7 +154,7 @@ public sealed class MembershipTests
         {
             // Its own small page, so the test does not depend on a built web client.
             Directory.CreateDirectory(pages); await File.WriteAllTextAsync(Path.Combine(pages, "index.html"), "<!doctype html><html><head><script src=\"/a.js\"></script></head><body></body></html>");
-            using var f = root.WithWebHostBuilder(b => b.UseWebRoot(pages).ConfigureServices(s => s.AddHttpClient(Iyzico.Client).ConfigurePrimaryHttpMessageHandler(() => fake)));
+            using var f = root.WithWebHostBuilder(b => b.UseWebRoot(pages).UseSetting("Deployment:Stage", "production").ConfigureServices(s => s.AddHttpClient(Iyzico.Client).ConfigurePrimaryHttpMessageHandler(() => fake)));
             HttpClient Client(string user, bool admin = false, string? email = null)
             {
                 var c = f.CreateClient(new() { AllowAutoRedirect = false }); c.DefaultRequestHeaders.Add("Test-User", user); c.DefaultRequestHeaders.Add("X-HotCollect", "1"); if (admin) c.DefaultRequestHeaders.Add("Test-Admin", "1"); if (email is not null) c.DefaultRequestHeaders.Add("Test-Email", email); return c;
@@ -168,27 +210,89 @@ public sealed class MembershipTests
             Assert.Equal(HttpStatusCode.OK, (await guest.PostAsJsonAsync("/webhooks/iyzico", new { subscriptionReferenceCode = "bilinmeyen" })).StatusCode); Assert.Equal(HttpStatusCode.OK, (await guest.PostAsJsonAsync("/webhooks/google", new { message = new { data = "bozuk" } })).StatusCode); Assert.Equal(HttpStatusCode.ServiceUnavailable, (await guest.PostAsJsonAsync("/webhooks/apple", new { signedPayload = "x" })).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await guest.PostAsJsonAsync("/api/v1/membership/store", new { store = "apple", token = "x" })).StatusCode);
 
-            // Ads: only Standard members receive them, and only while they are switched on.
-            using var member = Client(root.UserId + "-uye"); Assert.Null((await member.GetFromJsonAsync<JsonObject>("/api/v1/session"))!["ads"]);
-            object Ads(bool test, int version, string client = "ca-pub-1234567890123456") => new { value = new { enabled = true, testMode = test, web = new { clientId = client, slot = "1234567890" }, android = new { appId = "ca-app-pub-1234567890123456~1234567890" }, ios = new { } }, version };
-            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/admin/ads", Ads(true, 0, "<script>"))).StatusCode);
-            Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/api/v1/admin/ads", Ads(true, 0))).StatusCode);
-            var ads = (await member.GetFromJsonAsync<JsonObject>("/api/v1/session"))!["ads"]!; Assert.Equal((true, 3, 10, 4), ((bool)ads["test"]!, (int)ads["fullScreen"]!["everyScans"]!, (int)ads["fullScreen"]!["minMinutes"]!, (int)ads["fullScreen"]!["perDay"]!));
-            Assert.Contains("script-src 'self';", (await member.GetAsync("/")).Headers.GetValues("Content-Security-Policy").Single());
-            var hit = new AdEventInput("web", "catalog", "impression"); await Sql(root, "DELETE FROM hotcollect.ad_stats");
-            await member.PostAsJsonAsync("/api/v1/ads/events", hit); Assert.Empty(await Rows(root, "SELECT 1 FROM hotcollect.ad_stats"));
-            Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/api/v1/admin/ads", Ads(false, 1))).StatusCode);
-            await member.PostAsJsonAsync("/api/v1/ads/events", hit); await member.PostAsJsonAsync("/api/v1/ads/events", hit with { Kind = "click" });
-            var report = await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/ads"); Assert.Equal(30, report!["days"]!.AsArray().Count); Assert.Equal((1, 1), ((int)report["days"]![29]!["impressions"]!, (int)report["days"]![29]!["clicks"]!));
-            Assert.Equal("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n", await guest.GetStringAsync("/ads.txt")); Assert.Contains("pub-1234567890123456", await guest.GetStringAsync("/app-ads.txt"));
-
-            // The page that may run Google's script goes only to Standard members, with a new nonce each time.
+            // Ads. The process says it is production, which is only the first of the conditions for real ads.
+            const string Site = "reklam.example.test", Temporary = "hotcollect.emrekaplanek.com";
+            using var member = Client(root.UserId + "-uye"); async Task<JsonNode?> Seen(HttpClient c, string host = Site) { var r = new HttpRequestMessage(HttpMethod.Get, "/api/v1/session"); r.Headers.Host = host; return (await (await c.SendAsync(r)).Content.ReadFromJsonAsync<JsonObject>())!["ads"]; }
+            async Task<HttpResponseMessage> Get(HttpClient c, string path, string host = Site, string? consent = null) { var r = new HttpRequestMessage(HttpMethod.Get, path); r.Headers.Host = host; if (consent is not null) r.Headers.Add("Cookie", "hotcollect.consent=" + consent); return await c.SendAsync(r); }
             string Policy(HttpResponseMessage r) => r.Headers.GetValues("Content-Security-Policy").Single();
-            var one = await member.GetAsync("/"); var nonce = System.Text.RegularExpressions.Regex.Match(Policy(one), "'nonce-([^']+)'").Groups[1].Value; Assert.NotEmpty(nonce);
-            var html = await one.Content.ReadAsStringAsync(); Assert.Equal(System.Text.RegularExpressions.Regex.Count(html, "<script"), System.Text.RegularExpressions.Regex.Count(html, "<script nonce=\"" + System.Text.RegularExpressions.Regex.Escape(nonce))); Assert.DoesNotContain(nonce, Policy(await member.GetAsync("/")));
-            Assert.Contains("script-src 'self';", Policy(await guest.GetAsync("/")));
+            Assert.Null(await Seen(member));
+            var version = 0;
+            async Task<HttpStatusCode> SaveAds(bool test = false, bool kill = false, string client = "ca-pub-1234567890123456", string? domain = Site, bool approved = true, bool cmp = true, bool admins = true, bool auto = false)
+            {
+                var units = new { enabled = true, storeReady = true, appId = "ca-app-pub-1234567890123456~1234567890", banner = "ca-app-pub-1234567890123456/1234567890" };
+                var r = await admin.PutAsJsonAsync("/api/v1/admin/ads", new { value = new { enabled = true, killSwitch = kill, hideForAdmins = admins, testMode = test, web = new { clientId = client, slot = "1234567890", consentReady = cmp, autoAds = auto }, android = units, ios = new { }, domains = domain is null ? [] : new[] { new { host = domain, approved } } }, version });
+                if (r.IsSuccessStatusCode) version++; return r.StatusCode;
+            }
+            Assert.Equal(HttpStatusCode.BadRequest, await SaveAds(client: "<script>")); Assert.Equal(HttpStatusCode.BadRequest, await SaveAds(auto: true));
+            foreach (var bad in new[] { Temporary, "HotCollect.EmreKaplanek.com.", "https://ornek.com", "localhost", "127.0.0.1", "ornek.com/yol", "*.ornek.com" }) Assert.Equal(HttpStatusCode.BadRequest, await SaveAds(domain: bad));
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(test: true));
+            var ads = (await Seen(member))!; Assert.Equal((true, 3, 10, 4, "test", ""), ((bool)ads["test"]!, (int)ads["fullScreen"]!["everyScans"]!, (int)ads["fullScreen"]!["minMinutes"]!, (int)ads["fullScreen"]!["perDay"]!, (string)ads["web"]!["mode"]!, (string)ads["web"]!["clientId"]!));
+            Assert.Contains("script-src 'self';", Policy(await Get(member, "/", consent: "1.1.1.1")));
+            var hit = new AdEventInput("web", "catalog", "impression"); await Sql(root, "DELETE FROM hotcollect.ad_stats");
+            async Task Hit(AdEventInput i, string host = Site) { var r = new HttpRequestMessage(HttpMethod.Post, "/api/v1/ads/events") { Content = JsonContent.Create(i) }; r.Headers.Host = host; Assert.Equal(HttpStatusCode.NoContent, (await member.SendAsync(r)).StatusCode); }
+            await Hit(hit); Assert.Empty(await Rows(root, "SELECT 1 FROM hotcollect.ad_stats"));
+            // Every missing condition alone keeps the web ads off: page policy, session and seller file agree.
+            async Task WebIsOff(string host = Site) { Assert.NotEqual("live", (string?)(await Seen(member, host))?["web"]?["mode"]); Assert.Contains("script-src 'self';", Policy(await Get(member, "/", host, "1.1.1.1"))); }
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(domain: null)); await WebIsOff();
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(approved: false)); await WebIsOff();
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(cmp: false)); await WebIsOff();
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(client: "")); await WebIsOff();
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(kill: true)); await WebIsOff(); Assert.Null(await Seen(member));
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds());
+            foreach (var other in new[] { Temporary, "x" + Site, "x." + Site, Site + ".kotu.example" }) { await WebIsOff(other); Assert.DoesNotContain("pub-", await (await Get(guest, "/ads.txt", other)).Content.ReadAsStringAsync()); Assert.DoesNotContain("pub-", await (await Get(guest, "/app-ads.txt", other)).Content.ReadAsStringAsync()); }
+            ads = (await Seen(member, Site.ToUpperInvariant()))!; Assert.Equal(("live", "ca-pub-1234567890123456", "live", "off", ""), ((string)ads["web"]!["mode"]!, (string)ads["web"]!["clientId"]!, (string)ads["android"]!["mode"]!, (string)ads["ios"]!["mode"]!, (string)ads["ios"]!["banner"]!));
+            Assert.Null(await Seen(admin));
+            await Hit(hit); await Hit(hit with { Kind = "click" }); await Hit(hit, Temporary); await Hit(hit with { Platform = "ios" });
+            var report = await admin.GetFromJsonAsync<JsonObject>("/api/v1/admin/ads"); Assert.Equal(30, report!["days"]!.AsArray().Count); Assert.Equal((1, 1), ((int)report["days"]![29]!["impressions"]!, (int)report["days"]![29]!["clicks"]!));
+            var file = await Get(guest, "/ads.txt"); Assert.Equal((HttpStatusCode.OK, "text/plain", "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n"), (file.StatusCode, file.Content.Headers.ContentType!.MediaType, await file.Content.ReadAsStringAsync()));
+            Assert.Contains("pub-1234567890123456", await (await Get(guest, "/app-ads.txt")).Content.ReadAsStringAsync()); Assert.Contains("max-age", file.Headers.CacheControl!.ToString());
+
+            // The page that may run Google's script goes only to Standard members who accepted advertising, with a new nonce each time.
+            foreach (var no in new[] { null, "1.1.0.1", "2.1.1.1", "1.1.1", "x" }) Assert.Contains("script-src 'self';", Policy(await Get(member, "/", consent: no)));
+            var one = await Get(member, "/", consent: "1.0.1.0"); var nonce = System.Text.RegularExpressions.Regex.Match(Policy(one), "'nonce-([^']+)'").Groups[1].Value; Assert.NotEmpty(nonce);
+            var html = await one.Content.ReadAsStringAsync(); Assert.Equal(System.Text.RegularExpressions.Regex.Count(html, "<script"), System.Text.RegularExpressions.Regex.Count(html, "<script nonce=\"" + System.Text.RegularExpressions.Regex.Escape(nonce))); Assert.DoesNotContain(nonce, Policy(await Get(member, "/", consent: "1.0.1.0")));
+            Assert.Contains("script-src 'self';", Policy(await Get(guest, "/", consent: "1.1.1.1")));
+            // Same database, but a deployment that does not say "production": nothing an administrator saved can switch ads on.
+            foreach (var stage in new[] { "test", "", "Prod" })
+            {
+                using var other = f.WithWebHostBuilder(b => b.UseSetting("Deployment:Stage", stage)); using var c = other.CreateClient(new() { AllowAutoRedirect = false }); c.DefaultRequestHeaders.Add("Test-User", root.UserId + "-uye"); c.DefaultRequestHeaders.Add("X-HotCollect", "1");
+                Assert.Null(await Seen(c)); Assert.Contains("script-src 'self';", Policy(await Get(c, "/", consent: "1.1.1.1"))); Assert.DoesNotContain("pub-", await (await Get(c, "/ads.txt")).Content.ReadAsStringAsync());
+            }
+            // An unreadable record counts as "off", and the page still answers.
+            await Sql(root, "UPDATE hotcollect.app_settings SET value='{\"enabled\":\"bozuk\"}' WHERE key='ads'");
+            using (var broken = f.WithWebHostBuilder(_ => { })) { using var c = broken.CreateClient(); c.DefaultRequestHeaders.Add("Test-User", root.UserId + "-uye"); Assert.Null(await Seen(c)); }
+            await Sql(root, "DELETE FROM hotcollect.app_settings WHERE key='ads'");
             await Sql(root, "INSERT INTO hotcollect.subscriptions(id,user_id,source,external_id,status) VALUES(gen_random_uuid(),@u,'admin',@u,'Active')", ("u", root.UserId + "-uye"));
-            Assert.Contains("script-src 'self';", Policy(await member.GetAsync("/"))); Assert.Null((await member.GetFromJsonAsync<JsonObject>("/api/v1/session"))!["ads"]);
+            Assert.Null(await Seen(member)); Assert.Contains("script-src 'self';", Policy(await Get(member, "/", consent: "1.1.1.1")));
+
+            // Analytics: a separate property per kind of address, and the page may contact Google only after consent.
+            async Task<HttpStatusCode> Save(string name, object value, int v = 0) => (await admin.PutAsJsonAsync("/api/v1/admin/" + name, new { value, version = v })).StatusCode;
+            async Task<JsonObject> Config(string host = Site) => (await (await Get(guest, "/api/v1/config", host)).Content.ReadFromJsonAsync<JsonObject>())!;
+            Assert.Null((await Config())["analytics"]);
+            Assert.Equal(HttpStatusCode.BadRequest, await Save("analytics", new { enabled = true, measurementId = "G-KALICI1", testMeasurementId = "G-KALICI1" })); Assert.Equal(HttpStatusCode.BadRequest, await Save("analytics", new { measurementId = "UA-1" }));
+            Assert.Equal(HttpStatusCode.NoContent, await Save("analytics", new { enabled = true, measurementId = "G-KALICI1", temporaryMeasurementId = "G-GECICI1", testMeasurementId = "G-TEST1" }));
+            Assert.Equal(HttpStatusCode.BadRequest, await Save("site", new { brand = "Deneme", domain = Temporary })); Assert.Equal(HttpStatusCode.BadRequest, await Save("site", new { brand = "Deneme", legalReviewed = true }));
+            Assert.Equal(HttpStatusCode.NoContent, await Save("site", new { brand = "Deneme", domain = Site.ToUpperInvariant() }));
+            Assert.Equal("G-KALICI1", (string?)(await Config())["analytics"]!["measurementId"]); Assert.Equal("G-GECICI1", (string?)(await Config(Temporary))["analytics"]!["measurementId"]);
+            using (var test = f.WithWebHostBuilder(b => b.UseSetting("Deployment:Stage", "test"))) { using var c = test.CreateClient(); Assert.Equal("G-TEST1", (string?)(await (await Get(c, "/api/v1/config")).Content.ReadFromJsonAsync<JsonObject>())!["analytics"]!["measurementId"]); }
+            Assert.DoesNotContain("google-analytics", Policy(await Get(guest, "/", consent: "1.0.1.1"))); Assert.DoesNotContain("googletagmanager", Policy(await Get(guest, "/"))); Assert.Contains("script-src 'self' https://www.googletagmanager.com;", Policy(await Get(guest, "/", consent: "1.1.0.0")));
+            // Firebase accepts public identifiers only, and the public answer holds none of it.
+            Assert.Equal(HttpStatusCode.BadRequest, await Save("firebase", new { web = new { apiKey = "-----BEGIN PRIVATE KEY-----" }, android = new { }, ios = new { } })); Assert.Equal(HttpStatusCode.BadRequest, await Save("firebase", new { web = new { }, android = new { enabled = true }, ios = new { } }));
+            var key = "AIza" + new string('x', 35); Assert.Equal(HttpStatusCode.NoContent, await Save("firebase", new { enabled = true, web = new { }, android = new { enabled = true, projectId = "sentetik-proje", appId = "1:1234567890:android:abcdef", apiKey = key, senderId = "1234567890" }, ios = new { } }));
+            var shown = (await Config()).ToJsonString(); foreach (var secret in new[] { key, "sentetik-gizli", "sentetik-proje", "sentetik-api" }) Assert.DoesNotContain(secret, shown);
+            foreach (var closed in new[] { "analytics", "firebase", "site", "scan-rules", "diagnostics", "settings-history" }) Assert.Equal(HttpStatusCode.Forbidden, (await buyer.GetAsync("/api/v1/admin/" + closed)).StatusCode);
+            var state = await (await Get(admin, "/api/v1/admin/diagnostics", Temporary)).Content.ReadFromJsonAsync<JsonObject>(); Assert.Equal(("production", true), ((string)state!["stage"]!, (bool)state["temporaryHost"]!)); Assert.Contains(state["rows"]!.AsArray(), x => (string)x!["key"]! == "domain" && !(bool)x["active"]!);
+            var log = (await admin.GetStringAsync("/api/v1/admin/settings-history")); Assert.Contains("settings.analytics", log); Assert.Contains("measurementId", log); Assert.DoesNotContain("G-KALICI1", log);
+
+            // Hot Points become scans only after an administrator has set the rate, and both sides move together.
+            var saverId = root.UserId + "-puan"; using var saver = Client(saverId); await saver.GetAsync("/api/v1/session"); await Sql(root, "INSERT INTO hotcollect.balance_entries(id,user_id,account,type,amount,balance_before,balance_after,reason,idempotency_key) VALUES(gen_random_uuid(),@u,'point','PromotionReward',25,0,25,'Sentetik',@u)", ("u", saverId));
+            Task<HttpResponseMessage> Turn(int scans, Guid id) => saver.PostAsJsonAsync("/api/v1/hot-points/convert", new { scans, key = id });
+            Assert.Equal(HttpStatusCode.Conflict, (await Turn(1, Guid.NewGuid())).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, await Save("scan-rules", new { baseLimit = 5, pointsPerScan = 0, reward = new { } })); Assert.Equal(HttpStatusCode.BadRequest, await Save("scan-rules", new { baseLimit = 5, reward = new { android = true } }));
+            Assert.Equal(HttpStatusCode.NoContent, await Save("scan-rules", new { baseLimit = 5, pointsPerScan = 10, reward = new { } }));
+            var once = Guid.NewGuid(); Assert.Equal(HttpStatusCode.OK, (await Turn(1, once)).StatusCode); Assert.Equal(HttpStatusCode.OK, (await Turn(1, once)).StatusCode);
+            var rush = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Turn(1, Guid.NewGuid()))); Assert.Equal(1, rush.Count(r => r.IsSuccessStatusCode));
+            var wallet = await Membership(saver); Assert.Equal((5, 2, 7), ((int)wallet["hotPoints"]!, (int)wallet["scans"]!["bonus"]!, (int)wallet["aiLeft"]!));
         }
         finally { await Sql(root, "DELETE FROM hotcollect.app_settings"); await Sql(root, "DELETE FROM hotcollect.ad_stats"); if (Directory.Exists(pages)) Directory.Delete(pages, true); }
     }
@@ -196,7 +300,7 @@ public sealed class MembershipTests
 
     sealed class FakeIyzico : HttpMessageHandler
     {
-        public const string Plan = "7515f763-5da3-4a35-8f7f-d425ae44ac04"; public string Token = "sentetik-token", ApiKey = ""; public bool Paid, SignatureValid, Refuse; public int Cancelled; public DateTimeOffset End = DateTimeOffset.UtcNow.AddYears(1);
+        public const string Plan = "7515f763-5da3-4a35-8f7f-d425ae44ac04"; public string Token = "sentetik-token-" + Guid.NewGuid().ToString("N"), ApiKey = ""; public bool Paid, SignatureValid, Refuse; public int Cancelled; public DateTimeOffset End = DateTimeOffset.UtcNow.AddYears(1);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
             var path = r.RequestUri!.AbsolutePath; var body = r.Content is null ? "" : await r.Content.ReadAsStringAsync(ct); Assert.Equal("api.iyzipay.com", r.RequestUri.Host);

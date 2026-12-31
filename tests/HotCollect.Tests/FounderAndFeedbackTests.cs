@@ -21,7 +21,7 @@ public class FounderAndFeedbackTests
         var previous=await Database.Query(db,"SELECT user_id,pinned_at FROM hotcollect.owner_identity",default);
         await Database.Execute(db,"DELETE FROM hotcollect.owner_identity",default);
         try{
-            var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{["Authentication:OwnerAdminEmail"]="founder@example.test"}).Build();var service=new AccessService(database,config,f.Services.GetRequiredService<IWebHostEnvironment>());
+            var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{["Authentication:OwnerAdminEmail"]="founder@example.test"}).Build();var service=new AccessService(database,config,f.Services.GetRequiredService<IWebHostEnvironment>(),f.Services.GetRequiredService<SettingsService>());
             ClaimsPrincipal Principal(string subject,bool verified){var identity=new ClaimsIdentity([new(ClaimTypes.NameIdentifier,subject),new(ClaimTypes.Email,"founder@example.test")],"Cookies");GoogleAdminAuthorization.Apply(identity,JsonSerializer.SerializeToElement(new{id=subject,email="founder@example.test",verified_email=verified}),config);return new(identity);}
             var subject="founder-"+Guid.NewGuid();var unverified=Principal(subject,false);await service.Refresh(unverified,default);Assert.False(unverified.IsInRole("Owner"));
             var founder=Principal(subject,true);await service.Refresh(founder,default);Assert.True(founder.IsInRole("Owner"));
@@ -30,7 +30,7 @@ public class FounderAndFeedbackTests
             var error=await Assert.ThrowsAsync<AppError>(()=>service.Restrict(founder,publicId,new("Banned","Attempt",1),default));Assert.Equal(403,error.Status);
             await Assert.ThrowsAsync<AppError>(()=>service.Grant(founder,publicId,new("Admin",[],false,"Attempt"),default));
             await Assert.ThrowsAsync<AppError>(()=>service.Delete(founder,publicId,new(publicId.ToString(),"Attempt",1),default));
-            var noConfig=new AccessService(database,new ConfigurationBuilder().Build(),f.Services.GetRequiredService<IWebHostEnvironment>());var persisted=Principal(subject,false);await noConfig.Refresh(persisted,default);Assert.True(persisted.IsInRole("Owner"));
+            var noConfig=new AccessService(database,new ConfigurationBuilder().Build(),f.Services.GetRequiredService<IWebHostEnvironment>(),f.Services.GetRequiredService<SettingsService>());var persisted=Principal(subject,false);await noConfig.Refresh(persisted,default);Assert.True(persisted.IsInRole("Owner"));
         }finally{
             await Database.Execute(db,"DELETE FROM hotcollect.owner_identity",default);
             foreach(var row in previous)await Database.Execute(db,"INSERT INTO hotcollect.owner_identity(singleton,user_id,pinned_at) VALUES(true,@u,@at)",default,("u",row["user_id"]),("at",row["pinned_at"]));

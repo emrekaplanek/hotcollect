@@ -38,7 +38,10 @@ export PROXY
 cd "$stage"
 python3 ../variables.py "$stage" "$work"
 export APP_ENV_FILE="$work/app"
-dc() { docker compose --env-file "$work/db" -p "hotcollect-$stage" "$@"; }
+files=(-f compose.yaml)
+OWN_DOMAIN=$(cat "$work/domain")
+if [[ -n $OWN_DOMAIN && $OWN_DOMAIN != "$DOMAIN" ]]; then export OWN_DOMAIN; files+=(-f domain.yaml); fi
+dc() { docker compose "${files[@]}" --env-file "$work/db" -p "hotcollect-$stage" "$@"; }
 if $refresh; then
   dc up --no-deps -d --no-build --pull never --wait --wait-timeout 120 app
   curl -fsS "https://$DOMAIN/health"

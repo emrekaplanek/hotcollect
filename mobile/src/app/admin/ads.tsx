@@ -1,1 +1,1 @@
-export { AdsScreen as default } from "@/screens/admin-plans";
+export { AdsScreen as default } from "@/screens/admin-settings";

@@ -1,17 +1,18 @@
 import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
-import { AdEventType, AdsConsent, BannerAd, BannerAdSize, InterstitialAd, MaxAdContentRating, MobileAds, TestIds } from "react-native-google-mobile-ads";
+import { AdEventType, AdsConsent, AdsConsentPrivacyOptionsRequirementStatus, BannerAd, BannerAdSize, InterstitialAd, MaxAdContentRating, MobileAds, TestIds } from "react-native-google-mobile-ads";
 import { T } from "@/ui/kit";
 import { request } from "./api";
 import { useApp, type Session } from "./state";
 import { readJson, writeJson } from "./storage";
 
-export type Placement = "catalog" | "detail" | "collection" | "scan";
-type Units = { appId: string; banner: string; interstitial: string };
+export type Placement = "home" | "catalog" | "feed" | "detail" | "collection" | "scan";
+/** `mode` is the server's decision for this platform. Older servers do not send it. */
+type Units = { mode?: "live" | "test" | "off"; appId: string; banner: string; interstitial: string };
 export type Ads = {
   test: boolean; android: Units; ios: Units;
-  placements: Record<Placement, boolean>;
+  placements: Partial<Record<Placement, boolean>>;
   fullScreen: { everyScans: number; minMinutes: number; perDay: number };
 };
 /** Google wants the account's own app ID inside the app. A build without one may show only sample ads. */
@@ -22,9 +23,11 @@ const options = { requestNonPersonalizedAdsOnly: true };
 export function unitFor(session: Session | null, kind: "banner" | "interstitial", own = ownAppId): string | null {
   const ads = session?.ads;
   if (!ads) return null;
-  if (ads.test) return kind === "banner" ? TestIds.BANNER : TestIds.INTERSTITIAL;
-  const unit = (Platform.OS === "ios" ? ads.ios : ads.android)[kind];
-  return own && unit ? unit : null;
+  const mine = Platform.OS === "ios" ? ads.ios : ads.android;
+  // A value this app does not know means no ad.
+  const mode = mine.mode ?? (ads.test ? "test" : "live");
+  if (mode === "test") return kind === "banner" ? TestIds.BANNER : TestIds.INTERSTITIAL;
+  return mode === "live" && own && mine[kind] ? mine[kind] : null;
 }
 const report = (placement: Placement, kind: "impression" | "click") =>
   void request("/ads/events", { platform: Platform.OS, placement, kind }).catch(() => undefined);
@@ -44,6 +47,20 @@ const start = () => (started ??= (async () => {
     return false;
   }
 })());
+
+/** Google's own form for changing the advertising choice. It exists only where the law requires it. */
+export function useAdPrivacy(): (() => void) | null {
+  const { session } = useApp();
+  const unit = unitFor(session, "banner");
+  const [required, setRequired] = useState(false);
+  useEffect(() => {
+    if (!unit) return setRequired(false);
+    let live = true;
+    void start().then(() => AdsConsent.getConsentInfo()).then((i) => live && setRequired(i.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED)).catch(() => undefined);
+    return () => void (live = false);
+  }, [unit]);
+  return required ? () => void AdsConsent.showPrivacyOptionsForm().catch(() => undefined) : null;
+}
 
 export function AdSlot({ placement }: { placement: Placement }) {
   const { session } = useApp();
@@ -95,7 +112,18 @@ export function useScanAd() {
   const leave = () => {
     const ad = waiting.current;
     waiting.current = null;
+    // Ads may have been switched off, or the member may have moved to Pro, since this one was loaded.
+    if (!session?.ads?.placements?.scan || !unitFor(session, "interstitial")) return;
     void ad?.show().catch(() => undefined);
   };
   return { finished, leave };
+}
+/** After an administrator saves the ad settings, this phone follows them at once instead of at its next start. */
+export function useAdRefresh(version: number | undefined) {
+  const { loadSession } = useApp();
+  const before = useRef(version);
+  useEffect(() => {
+    if (before.current !== undefined && version !== undefined && before.current !== version) void loadSession();
+    before.current = version ?? before.current;
+  }, [version, loadSession]);
 }

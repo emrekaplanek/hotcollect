@@ -11,12 +11,15 @@ Mağaza kuralları 2026-12-23 tarihinde resmî kaynaklardan arandı. Göndermede
   - [ ] Uygulama derlemesi: `HOTCOLLECT_APPLE_SIGN_IN=1`.
   - [ ] Gerçek iPhone'da giriş, yeniden giriş ve hesap silme.
   - Apple hesabı Google hesabından ayrıdır; e-postaya bakarak birleştirilmez. Web ve Android'de Apple girişi yoktur, bunun için Services ID ve HTTPS alan adı gerekir.
-- [ ] **HTTPS alan adı.** Üretim derlemesi `https://` adres ister. `AllowedHosts` ve Google `/signin-google` dönüş adresi güncellenmeli.
+- [ ] **HTTPS alan adı.** Üretim derlemesi `https://` adres ister; `hotcollect.app` alındı, çalıştığı doğrulanınca kullanılacak ([geçiş listesi](DOMAIN_MIGRATION_CHECKLIST.md)). `AllowedHosts` ve Google `/signin-google` dönüş adresi güncellenmeli.
 - [ ] **Gizlilik politikası adresi.** [PRIVACY](PRIVACY.md) geliştirme taslağıdır.
 
 ## Üyelik ve reklam
 
-Kurulum adımları: [MEMBERSHIP](MEMBERSHIP.md).
+Kurulum adımları: [MEMBERSHIP](MEMBERSHIP.md), reklam: [ADVERTISING_CONFIGURATION](ADVERTISING_CONFIGURATION.md), Firebase: [ANALYTICS_FIREBASE_GUIDE](ANALYTICS_FIREBASE_GUIDE.md).
+
+- [ ] Hukuki metinler incelendi; uygulamadaki bağlantılar kalıcı alan adında açılıyor.
+- [ ] Yayından ve AdMob onayından sonra Reklamlar ekranında platformun "mağazada yayında" işareti.
 
 - [ ] App Store ve Google Play'de yıllık abonelik ürünü, yönetim ekranında ürün kimlikleri. Dijital üyelik uygulama içinde yalnız mağaza ödemesiyle satılır ([3.1.1](https://developer.apple.com/app-store/review/guidelines/)). Web'de alınan Pro telefonda da çalışır.
 - [ ] Abonelik ekranında çalışan kullanım koşulları ve gizlilik politikası bağlantısı.

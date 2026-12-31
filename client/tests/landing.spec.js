@@ -13,7 +13,7 @@ test("public landing promotes the product and keeps sign-in at the top right", a
 }) => {
   const privateRequests = [];
   page.on("request", (r) => {
-    if (r.url().includes("/api/v1/") && !r.url().includes("/api/v1/session"))
+    if (r.url().includes("/api/v1/") && !/api\/v1\/(session|config)$/.test(r.url()))
       privateRequests.push(r.url());
   });
   await page.route("**/api/v1/session", (route) =>

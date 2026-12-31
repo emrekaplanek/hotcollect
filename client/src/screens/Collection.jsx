@@ -473,7 +473,11 @@ export default function Collection() {
                       />
                     ))}
                   </div>
-                  <AdSlot key={"ad" + page} placement="collection" />
+                  <AdSlot
+                    key={"ad" + page}
+                    placement="collection"
+                    items={d.items.length}
+                  />
                   <Pager
                     page={page}
                     total={d.total}

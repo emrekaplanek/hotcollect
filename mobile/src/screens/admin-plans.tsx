@@ -1,20 +1,15 @@
-import React, { useState } from "react";
+import React from "react";
 import { View } from "react-native";
 import { API_URL } from "@/lib/config";
-import { request, type Row as Data } from "@/lib/api";
+import type { Row as Data } from "@/lib/api";
 import { can, useApp, useColors, useResource } from "@/lib/state";
-import { moment } from "@/lib/tools";
-import { Button, Field, Panel, Resource, Row, Screen, T, Toggle } from "@/ui/kit";
+import { Panel, Resource, Row, Screen, T } from "@/ui/kit";
 import { Disclosure } from "./saved-filters";
+import { SettingsForm } from "./settings-form";
 
 const n = (v: unknown) => Number(v || 0).toLocaleString("tr-TR");
-const read = (o: any, path: string): any => path.split(".").reduce((v, k) => v?.[k], o);
-const write = (o: any, path: string, value: unknown): any => {
-  const [head, ...rest] = path.split(".");
-  return { ...o, [head]: rest.length ? write(o?.[head] ?? {}, rest.join("."), value) : value };
-};
 const platforms: Record<string, string> = { web: "Web", ios: "iPhone", android: "Android" };
-const placements: Record<string, string> = { catalog: "Katalog", detail: "Araç detayı", collection: "Koleksiyon", scan: "Tarama sonucu" };
+export const placements: Record<string, string> = { home: "Ana sayfa", feed: "Katalog içi", catalog: "Katalog", detail: "Araç detayı", collection: "Koleksiyon", scan: "Tarama sonucu" };
 const sources: Record<string, string> = { iyzico: "Web (iyzico)", apple: "App Store", google: "Google Play", admin: "Yönetici açtı" };
 
 export const Stats = ({ items }: { items: [string, React.ReactNode][] }) => (
@@ -30,36 +25,7 @@ export function MemberSummary() {
   );
 }
 
-type Tools = { field: (name: string, label: string, more?: { hint?: string; placeholder?: string; secret?: boolean }) => React.ReactElement; toggle: (name: string, label: string, hint?: string) => React.ReactElement };
-/** One settings record. A save carries the version it was read with, so two administrators cannot overwrite each other. */
-function SettingsForm({ path, stored, numbers = [], children }: { path: string; stored: Data; numbers?: string[]; children: (tools: Tools) => React.ReactNode }) {
-  const { act, busy, notify } = useApp();
-  const [value, setValue] = useState<Data>(stored.value);
-  const set = (name: string, next: unknown) => setValue((old) => write(old, name, next));
-  const save = () => {
-    let ready = value;
-    for (const name of numbers) {
-      const number = Number(String(read(value, name) ?? "").trim().replace(",", ".") || NaN);
-      if (!Number.isFinite(number)) return notify("Sayı alanlarını kontrol et.");
-      ready = write(ready, name, number);
-    }
-    void act(() => request(path, { value: ready, version: stored.version }, "PUT"), "Ayarlar kaydedildi.");
-  };
-  return (
-    <>
-      {children({
-        field: (name, label, { secret, ...more } = {}) => (
-          <Field key={name} label={label} {...more} value={String(read(value, name) ?? "")} onChangeText={(v) => set(name, v)} autoCapitalize="none" autoCorrect={false} autoComplete="off"
-            secureTextEntry={secret} keyboardType={numbers.includes(name) ? "decimal-pad" : "default"} />
-        ),
-        toggle: (name, label, hint) => <Toggle key={name} label={label} hint={hint} value={!!read(value, name)} onChange={(v) => set(name, v)} />,
-      })}
-      <Button kind="primary" title="Kaydet" loading={busy} onPress={save} />
-      {stored.updatedAt ? <T kind="small">Son değişiklik: {moment(stored.updatedAt)}</T> : null}
-    </>
-  );
-}
-const Denied = ({ title }: { title: string }) => <Screen title={title}><T>Bu alan için yönetici yetkisi gerekir.</T></Screen>;
+export const Denied = ({ title }: { title: string }) => <Screen title={title}><T>Bu alan için yönetici yetkisi gerekir.</T></Screen>;
 
 export function PlansScreen() {
   const { session, revision } = useApp();
@@ -138,53 +104,7 @@ export function PlansScreen() {
   );
 }
 
-export function AdsScreen() {
-  const { session, revision } = useApp();
-  const allowed = !!session?.admin && can(session, "AdsManage");
-  const state = useResource<Data>(allowed ? "/admin/ads" : null, revision);
-  if (!allowed) return <Denied title="Reklamlar" />;
-  return (
-    <Screen title="Reklamlar" subtitle="Yalnız Standart üyeler reklam görür. Pro üyelere gösterilmez.">
-      <Resource state={state}>
-        {(d) => (
-          <>
-            <AdStats days={d.days} places={d.places} />
-            <Panel>
-              <T kind="h2">Reklam ayarları</T>
-              <SettingsForm key={d.version} path="/admin/ads" stored={d} numbers={["everyScans", "minMinutes", "perDay"]}>
-                {({ field, toggle }) => (
-                  <>
-                    {toggle("enabled", "Reklamlar açık")}
-                    {toggle("testMode", "Deneme modu", "Telefonda Google'ın örnek reklamları, webde boş bir kutu görünür ve istatistik tutulmaz. Kendi gerçek reklamlarına tıklama; Google hesabı kapatabilir.")}
-                    <T kind="h3">Nerede görünsün?</T>
-                    {Object.entries(placements).map(([key, label]) => toggle(key, label))}
-                    <T kind="small">Kamera, yönetim, ayar ve fiyatlandırma ekranlarında hiç reklam çıkmaz.</T>
-                    <T kind="h3">Tam ekran reklam sıklığı (telefon)</T>
-                    {field("everyScans", "Kaç taramada bir?", { hint: "0 yazarsan tam ekran reklam kapanır." })}
-                    {field("minMinutes", "İki reklam arası en az (dakika)")}
-                    {field("perDay", "Bir günde en çok")}
-                    <T kind="h3">Web · AdSense</T>
-                    {field("web.clientId", "Yayıncı kimliği", { placeholder: "ca-pub-…" })}
-                    {field("web.slot", "Reklam birimi numarası")}
-                    {[["android", "Android · AdMob"], ["ios", "iPhone · AdMob"]].map(([key, label]) => (
-                      <React.Fragment key={key}>
-                        <T kind="h3">{label}</T>
-                        {field(key + ".appId", "Uygulama kimliği", { placeholder: "ca-app-pub-…~…", hint: "Telefon uygulaması hazırlanırken de girilmesi gerekir." })}
-                        {field(key + ".banner", "Banner birimi", { placeholder: "ca-app-pub-…/…" })}
-                        {field(key + ".interstitial", "Tam ekran birimi", { placeholder: "ca-app-pub-…/…" })}
-                      </React.Fragment>
-                    ))}
-                  </>
-                )}
-              </SettingsForm>
-            </Panel>
-          </>
-        )}
-      </Resource>
-    </Screen>
-  );
-}
-function AdStats({ days, places }: { days: Data[]; places: Data[] }) {
+export function AdStats({ days, places }: { days: Data[]; places: Data[] }) {
   const c = useColors();
   const shown = days.reduce((sum, d) => sum + d.impressions, 0);
   const clicks = days.reduce((sum, d) => sum + d.clicks, 0);

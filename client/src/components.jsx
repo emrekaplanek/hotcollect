@@ -20,6 +20,7 @@ import {
 
 import VehicleImage from "./VehicleImage";
 import { useApp } from "./App";
+import { readStored, writeStored } from "./lib";
 import { swatch } from "./bodyColor";
 
 export function Modal({ title, children, close, wide = false }) {
@@ -252,7 +253,7 @@ const PAGE_SIZE_KEY = "hotcollect-page-size";
 export function usePageSize() {
   const [size, setSize] = useState(() => {
     try {
-      const v = Number(localStorage.getItem(PAGE_SIZE_KEY));
+      const v = Number(readStored(PAGE_SIZE_KEY));
       return PAGE_SIZES.includes(v) ? v : PAGE_SIZES[0];
     } catch {
       return PAGE_SIZES[0];
@@ -260,11 +261,7 @@ export function usePageSize() {
   });
   const change = (v) => {
     setSize(v);
-    try {
-      localStorage.setItem(PAGE_SIZE_KEY, String(v));
-    } catch {
-      // The choice still applies to this visit.
-    }
+    writeStored(PAGE_SIZE_KEY, String(v));
   };
   return [size, change];
 }

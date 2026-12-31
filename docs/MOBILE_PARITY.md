@@ -245,6 +245,11 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 | PLN-07 | Üye istatistikleri, plan süzgeci, plan değiştirme | AccessManagement | `/access/summary`, `/access/users*` | UsersRead, PlansManage | Yönetim / Kullanıcılar | Verified | Implemented | membership.test | - |
 | PLN-08 | Reklam, fiyat ve ödeme ayarları | AdminPlans | `/admin/ads`, `/admin/pricing`, `/admin/payments` | AdsManage, PaymentsManage | Yönetim | Implemented | Implemented | membership.test | - |
 | PLN-09 | Ücretsiz hak bitince tarama başına 1 Hot Point, harcama geçmişi | AiFeatures, Profile | POST `/recognitions` (`useHotPoint`), `/hot-points/history` | Standart | Araç Tara, Ayarlarım | Verified | Implemented | MembershipTests, membership.spec, carded-scan.test | Canlı Gemini çağrısı yapılmadı |
+| PLN-10 | Platform bazlı reklam kararı, araçların arasında reklam, izin tercihini yeniden açma | AdSlot, CookieConsent | `/session`, `/config` | Herkes | Katalog, Ayarlarım | Implemented | Implemented | membership.test | Gerçek reklam için AdMob hesabı gerekir. `home` yeri yalnız webdedir |
+| PLN-11 | Kişisel limit, ek hak, puan ve hareketler | Credits | `/access/users/{id}/credits`, `/scan-limit` | UsersRead, CreditsManage | Yönetim / Kullanıcılar | Implemented | Implemented | membership.test | - |
+| PLN-12 | Hot Point dönüşümü | Pro | `/hot-points/convert` | Standart | Pro | Implemented | Implemented | membership.test | Oran girilene kadar kapalı |
+| PLN-13 | Analytics, Firebase, marka, tarama kuralı ve teşhis ekranları | AdminSettings | `/admin/*` | SettingsManage, CreditsManage, AdsManage | Yönetim | Implemented | Implemented | membership.test | Mobilde Firebase SDK'sı yoktur |
+| PLN-14 | Hukuki sayfalar | Legal | - | Herkes | Tarayıcıda açılır | Implemented | Implemented | membership.test | Metinler taslaktır |
 
 ## M. Platform gereksinimleri
 

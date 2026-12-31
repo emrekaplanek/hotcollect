@@ -61,6 +61,8 @@ Mobil uygulama aynı Google web istemcisini kullanır. `MobileAuth` doğrulanmı
 
 **Üyelik (migration 022):** `MembershipService` planı her istekte `subscriptions` ve yönetici kayıtlarından hesaplar, 5 ömürlük hakkı kullanıcı kilidi altında `ai_usage` ve `ai_refunds` ile sayar. `PaymentService` sağlayıcıları doğrular ve saatlik `SubscriptionUpkeep` görevini yürütür. `SettingsService` fiyat, reklam ve ödeme ayarlarını sürüm denetimiyle `app_settings` tablosunda tutar; gizli anahtarlar yazılmadan önce şifrelenir. `usage_days` kullanılan günleri, `ad_stats` günlük reklam toplamlarını tutar. Ayrıntı: [MEMBERSHIP](MEMBERSHIP.md).
 
+**Gelir altyapısı (migration 025):** `Deployment` çalışılan ortamı dağıtım ayarından okur. `AdPolicy` gerçek reklama tek yerde karar verir ve eksik her koşulda kapalı kalır. `SiteService` oturumsuz `/config` yanıtını, izne bağlı sayfa güvenlik kuralını ve teşhisi üretir. `CreditService` ek hak ve puan hareketlerini yalnız ekleme alan `balance_entries` tablosuna, kullanıcı kilidi altında yazar. Ayrıntı: [MONETIZATION_GUIDELINE](MONETIZATION_GUIDELINE.md).
+
 ## Yayın öncesi ek kontroller
 
 Katalog kapsamını ve model kimliklerini üretici belgeleriyle doğrulayın. Gerçek cihazlarda kamera, yön değişimi, klavye, ekran okuyucu ve kontrastı sınayın. İzinli örneklerde tanıma ve moderasyon doğruluğunu ölçüp eşleştirme eşiklerini ayarlayın. Büyük koleksiyonlarda bellek, sayfalama, dağıtık hız sınırı ve maliyetleri izleyin. Kişisel verilerin silinmesi, saklama süreleri, şifreli yedekler ve geri yükleme tatbikatını tamamlayın.

@@ -3,6 +3,7 @@ import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
 import AdminBack from "./AdminBack";
 import { MemberSummary } from "./AdminPlans";
+import Credits from "./Credits";
 import { Modal } from "../components";
 import "../community.css";
 import DeleteAccount from "./DeleteAccount";
@@ -18,6 +19,8 @@ const permissionLabels = {
   PlansManage: "Üyeleri Pro veya Standart yap",
   AdsManage: "Reklamları yönet",
   PaymentsManage: "Fiyat ve ödeme ayarlarını yönet",
+  CreditsManage: "Tarama hakkı ve Hot Point yönet",
+  SettingsManage: "Analytics, Firebase, marka ve hukuki bilgileri yönet",
 };
 const roleLabels = {
   Owner: "Kurucu Admin",
@@ -35,6 +38,10 @@ const accountLabels = {
 const historyLabels = {
   "plan.Pro": "Pro plana geçirildi",
   "plan.Standard": "Standart plana geçirildi",
+  "credits.scan": "Tarama hakkı değiştirildi",
+  "credits.point": "Hot Point değiştirildi",
+  "scan-limit.set": "Kişisel tarama limiti verildi",
+  "scan-limit.removed": "Kişisel tarama limiti kaldırıldı",
   "admin.grant": "Yönetici yetkileri değiştirildi",
   "account.Warning": "Uyarı gönderildi",
   "account.Inactive": "Hesap pasife alındı",
@@ -80,6 +87,10 @@ export function AdminHome() {
           ["admin-users", "Kullanıcılar ve planlar", "UsersRead"],
           ["admin-plans", "Üyelik ve ödeme", "PaymentsManage"],
           ["admin-ads", "Reklamlar", "AdsManage"],
+          ["admin-scan-rules", "Tarama hakkı ve Hot Point", "CreditsManage"],
+          ["admin-analytics", "Analytics ve Firebase", "SettingsManage"],
+          ["admin-site", "Marka ve hukuki bilgiler", "SettingsManage"],
+          ["admin-diagnostics", "Reklam ve ölçüm teşhisi", "AdsManage"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", "Topluluk moderasyonu", "ModerationReview"],
           ["admin-problems", "Teknik sorun bildirimleri", "ModerationReview"],
@@ -95,16 +106,21 @@ export function AdminHome() {
                 "admin-scans",
                 "admin-plans",
                 "admin-ads",
+                "admin-scan-rules",
+                "admin-analytics",
+                "admin-site",
+                "admin-diagnostics",
               ].includes(route) ||
                 session.admin) &&
-              (session.owner || session.permissions?.includes(p)),
+              (session.owner ||
+                session.permissions?.includes(p) ||
+                (route === "admin-diagnostics" &&
+                  session.permissions?.includes("SettingsManage"))),
           )
           .map(([route, title]) => (
             <a className="panel garage-card" href={"#" + route} key={route}>
               <h2>{title}</h2>
-              {waiting[route] > 0 && (
-                <p>{waiting[route]} bekleyen bildirim</p>
-              )}
+              {waiting[route] > 0 && <p>{waiting[route]} bekleyen bildirim</p>}
             </a>
           ))}
       </div>
@@ -124,6 +140,7 @@ export default function AccessManagement({ admins = false }) {
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const [history, setHistory] = useState(null);
+  const [credits, setCredits] = useState(null);
   const state = useResource(
     "/access/" +
       (admins ? "admins" : "users") +
@@ -295,7 +312,7 @@ export default function AccessManagement({ admins = false }) {
                       : "Kullanıcı"}{" "}
                   · {accountLabels[u.account_status] || u.account_status}
                 </p>
-                {!admins && <MemberStats user={u} />}
+                {!admins && <MemberStats user={u} base={d.baseScanLimit} />}
                 {u.added_at && (
                   <p>
                     Ekleyen: {u.added_by_name || "Yönetici"} ·{" "}
@@ -306,6 +323,11 @@ export default function AccessManagement({ admins = false }) {
                 {u.community_restricted && <p>Topluluk faaliyetleri kısıtlı</p>}
                 <div className="actions">
                   <button onClick={() => setHistory(u)}>Geçmiş</button>
+                  {!admins && (
+                    <button onClick={() => setCredits(u)}>
+                      Haklar ve puanlar
+                    </button>
+                  )}
                   {!admins &&
                     !u.protected_owner &&
                     u.account_status !== "Deleted" &&
@@ -390,6 +412,7 @@ export default function AccessManagement({ admins = false }) {
           <AccessHistory id={history.public_id} />
         </Modal>
       )}
+      {credits && <Credits user={credits} close={() => setCredits(null)} />}
       {!admins &&
         (session.owner || session.permissions?.includes("UsersRestrict")) && (
           <Appeals />
@@ -403,7 +426,8 @@ const planSources = {
   google: "Google Play",
   admin: "yönetici açtı",
 };
-function MemberStats({ user: u }) {
+function MemberStats({ user: u, base = 5 }) {
+  const limit = u.scan_limit ?? base;
   const day = (v) => (v ? new Date(v).toLocaleDateString("tr-TR") : "–");
   return (
     <>
@@ -420,7 +444,11 @@ function MemberStats({ user: u }) {
       <dl className="member-stats">
         {[
           ["Kayıt günü", day(u.created_at)],
-          ["AI taraması", u.pro ? u.ai_used : `${Math.min(u.ai_used, 5)}/5`],
+          [
+            "AI taraması",
+            u.pro ? u.ai_used : `${Math.min(u.ai_used, limit)}/${limit}`,
+          ],
+          ["Bonus tarama", u.ai_bonus ?? 0],
           ["Cihazda tarama", u.device_scans],
           ["Kullandığı gün", u.days_used],
           ["Son kullanım", day(u.last_day)],

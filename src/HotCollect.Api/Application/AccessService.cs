@@ -6,10 +6,10 @@ using Npgsql;
 
 namespace HotCollect.Application;
 
-public sealed class AccessService(Database database, IConfiguration config, IWebHostEnvironment environment)
+public sealed class AccessService(Database database, IConfiguration config, IWebHostEnvironment environment, SettingsService settings)
 {
     public const string VerifiedEmail = "hotcollect:verified-email";
-    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead", "ScansRead", "PlansManage", "AdsManage", "PaymentsManage"];
+    public static readonly string[] Permissions = ["UsersRead", "UsersRestrict", "UsersDelete", "AdminsRead", "CatalogManage", "CommunityManage", "ModerationReview", "AuditRead", "ScansRead", "PlansManage", "AdsManage", "PaymentsManage", "CreditsManage", "SettingsManage"];
     public bool OwnerConfigured => !string.IsNullOrWhiteSpace(config["Authentication:OwnerAdminEmail"]);
     public static string User(ClaimsPrincipal p) => p.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new AppError(401,"Giriş yap.");
     bool TrustedOwner(ClaimsPrincipal p) => OwnerConfigured &&
@@ -74,7 +74,7 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
             throw new AppError(403,"Hesabın kısıtlanmış. Gerekçeyi ve itiraz seçeneğini hesap durumunda görebilirsin.");
         if(path.StartsWith("/api/v1/admin/",StringComparison.Ordinal))
         {
-            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":path.StartsWith("/api/v1/admin/scans",StringComparison.Ordinal)?"ScansRead":path.StartsWith("/api/v1/admin/ads",StringComparison.Ordinal)?"AdsManage":path.StartsWith("/api/v1/admin/payments",StringComparison.Ordinal)||path.StartsWith("/api/v1/admin/pricing",StringComparison.Ordinal)?"PaymentsManage":"ModerationReview";
+            var permission=path.Contains("/admin/catalog",StringComparison.Ordinal)?"CatalogManage":path.EndsWith("/admin/audit",StringComparison.Ordinal)?"AuditRead":path.StartsWith("/api/v1/admin/scans",StringComparison.Ordinal)?"ScansRead":path.StartsWith("/api/v1/admin/ads",StringComparison.Ordinal)?"AdsManage":path.StartsWith("/api/v1/admin/payments",StringComparison.Ordinal)||path.StartsWith("/api/v1/admin/pricing",StringComparison.Ordinal)?"PaymentsManage":path is "/api/v1/admin/scan-rules"?"CreditsManage":path is "/api/v1/admin/analytics" or "/api/v1/admin/firebase" or "/api/v1/admin/site"?"SettingsManage":path is "/api/v1/admin/diagnostics" or "/api/v1/admin/settings-history"?(ctx.User.HasClaim("hc:permission","AdsManage")?"AdsManage":"SettingsManage"):"ModerationReview";
             Require(ctx.User,permission);
         }
         await next(ctx);
@@ -106,10 +106,10 @@ public sealed class AccessService(Database database, IConfiguration config, IWeb
         var args=new (string,object?)[]{("q",Database.Like(q)),("status",status??""),("role",role??""),("admins",admins),("from",from),("to",to),("visibility",visibility??""),("plan",plan??""),("offset",(page-1)*24)};
         var items=await Database.Query(db,$"SELECT u.public_id,u.display_name,u.verified_email,p.username,p.public AS garage_public,u.account_status,u.status_reason,u.restricted_until,u.community_restricted,u.community_until,u.created_at,u.access_version,o.user_id IS NOT NULL AS protected_owner,g.role,g.active,g.permissions,g.added_at,adder.display_name AS added_by_name,g.changed_at,g.reason,g.version,{Stats} {source} {where} ORDER BY (o.user_id IS NOT NULL) DESC,u.created_at,u.public_id LIMIT 24 OFFSET @offset",ct,args);
         var count=await Database.Query(db,$"SELECT count(*) AS total {source} {where}",ct,args);
-        return new{items,total=count[0]["total"],page,pageSize=24,permissions=Permissions};
+        return new{items,total=count[0]["total"],page,pageSize=24,permissions=Permissions,baseScanLimit=(await settings.Scans(ct)).BaseLimit};
     }
     // What the member list shows about how each account uses the app. Counts only, no content.
-    const string Stats=MembershipService.Pro+" AS pro,(SELECT ms.source FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_source,(SELECT ms.paid_until FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_until,"+MembershipService.AiUsed+" AS ai_used,(SELECT count(*) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS days_used,(SELECT coalesce(sum(d.scans),0)::bigint FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS device_scans,(SELECT max(d.day) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS last_day,(SELECT count(*) FROM hotcollect.collection_items i WHERE i.user_id=u.id) AS vehicles,(SELECT count(*) FROM hotcollect.instances c JOIN hotcollect.collection_items i ON i.id=c.item_id WHERE i.user_id=u.id) AS copies,(SELECT count(*) FROM hotcollect.lists l WHERE l.user_id=u.id) AS lists,(SELECT count(*) FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE l.user_id=u.id) AS list_vehicles";
+    const string Stats=MembershipService.Pro+" AS pro,(SELECT ms.source FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_source,(SELECT ms.paid_until FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()) ORDER BY ms.source='admin',ms.paid_until DESC LIMIT 1) AS plan_until,"+MembershipService.AiUsed+" AS ai_used,"+MembershipService.BonusScans+" AS ai_bonus,u.scan_limit,(SELECT count(*) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS days_used,(SELECT coalesce(sum(d.scans),0)::bigint FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS device_scans,(SELECT max(d.day) FROM hotcollect.usage_days d WHERE d.user_id=u.id) AS last_day,(SELECT count(*) FROM hotcollect.collection_items i WHERE i.user_id=u.id) AS vehicles,(SELECT count(*) FROM hotcollect.instances c JOIN hotcollect.collection_items i ON i.id=c.item_id WHERE i.user_id=u.id) AS copies,(SELECT count(*) FROM hotcollect.lists l WHERE l.user_id=u.id) AS lists,(SELECT count(*) FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE l.user_id=u.id) AS list_vehicles";
     public async Task<object> Founder(ClaimsPrincipal actor,CancellationToken ct)
     {
         RequireOwner(actor);await using var db=await database.Open(ct);

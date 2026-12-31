@@ -15,6 +15,7 @@ Authentication__OwnerAdminEmail Authentication__AdminEmails Gemini__ApiKey Gemin
 Gemini__Tier Gemini__ProductionTermsReviewed Gemini__FreeTrialAccepted""".split()
 limits = {'Gemini__DailyUserLimit':'30', 'Gemini__MinuteUserLimit':'10', 'Gemini__DailyAdminLimit':'50'}
 keys.extend(limits)
+own_domain = 'HC_DOMAIN'
 mapping = {'OWNER':'HC_DATABASE_OWNER_PASSWORD','PASSWORD':'HC_DATABASE_APP_PASSWORD','KEY':'DataProtection__KeySecret'}
 seed = {}
 old = root/stage/'.env'
@@ -24,7 +25,7 @@ if old.exists():
         if not re.fullmatch('[a-f0-9]{64}',value):
             sys.exit('Unexpected initial secret format')
         seed[mapping[name]] = value
-request = dict(project=uuid['project'],uuid=uuid[stage],stage=stage,seed=seed,defaults=limits,keys=keys+list(mapping.values()))
+request = dict(project=uuid['project'],uuid=uuid[stage],stage=stage,seed=seed,defaults=limits,keys=keys+list(mapping.values())+[own_domain])
 proc = subprocess.run(['docker','exec','-i','-w','/var/www/html','coolify','php','-r',
                                   (root/'coolify.php').read_text()],input=json.dumps(request).encode(), stdout=subprocess.PIPE)
 if proc.returncode:
@@ -48,7 +49,12 @@ for provider,parts in [('Google',['ClientId','ClientSecret']),('Apple',['ClientI
     prefix = 'Authentication__'+provider+'__'
     if values[prefix+'Enabled'].lower()=='true' and not all(values[prefix+p].strip() for p in parts):
         sys.exit(provider+' configuration incomplete')
+# Optional: the permanent address, a bare lower-case host name. Absent means only the first address is served.
+domain = values.get(own_domain,'').strip()
+if domain and not re.fullmatch(r'(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}',domain):
+    sys.exit('Expected a host name such as example.com: '+own_domain)
 path = Path(directory)
+(path/'domain').write_text(domain)
 (path/'db').write_text(''.join(f'{k}={values[v]}\n' for k,v in mapping.items()))
 (path/'app').write_text(''.join(f'{k}={values[k]}\n' for k in keys if values[k]))
 print(stage, 'Coolify settings verified:', len(values))

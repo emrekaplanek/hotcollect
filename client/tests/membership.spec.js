@@ -15,7 +15,7 @@ const price = {
 };
 const ads = {
   test: true,
-  web: { clientId: "", slot: "" },
+  web: { mode: "test", clientId: "", slot: "" },
   placements: { catalog: true, detail: true, collection: true, scan: true },
 };
 // Every API answer is synthetic; no payment company, ad network or AI service is contacted.
@@ -88,6 +88,7 @@ async function setup(
           })
         : route.fulfill({ status: 204 });
     }
+    if (path === "/config") return route.fulfill({ json: { ads: "test", consentVersion: 1, scanLimit: 5, site: {} } });
     const json =
       path === "/session"
         ? {
@@ -486,7 +487,7 @@ test("ad and payment settings are saved with their version", async ({
   });
   await page.goto("/#admin-ads");
   await page.getByLabel("Kaç taramada bir?").fill("5");
-  await page.getByLabel("Reklamlar açık").check();
+  await page.getByRole("switch", { name: /^Reklamlar açık/ }).check();
   await fits(page);
   await shot(page, "ads");
   await page.getByRole("button", { name: "Kaydet" }).click();

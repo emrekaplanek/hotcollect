@@ -178,3 +178,11 @@ test("a photo the system cannot open gives a clear message instead of a technica
   (ImagePicker.launchImageLibraryAsync as jest.Mock).mockRejectedValue(new Error("Call to function 'ExponentImagePicker…' has been rejected."));
   await expect(pickPhoto()).rejects.toThrow("Fotoğraf açılamadı.");
 });
+
+test("every admin screen has a title in the navigator", () => {
+  const { readdirSync, readFileSync } = jest.requireActual<typeof import("fs")>("fs");
+  const layout = readFileSync("src/app/_layout.tsx", "utf8");
+  const screens = (readdirSync("src/app/admin", { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx")).map((f) => "admin/" + f.replace(/\.tsx$/, ""));
+  expect(screens).toContain("admin/missing/[id]");
+  expect(screens.filter((name) => !layout.includes(`name="${name}"`))).toEqual([]);
+});

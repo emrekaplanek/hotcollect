@@ -318,17 +318,25 @@ export default function Catalog() {
           d.items.length ? (
             <>
               <div className="vehicle-grid">
-                {d.items.map((i) => (
-                  <VehicleCard
-                    key={i.variant_id}
-                    item={i}
-                    open={open}
-                    collect={collect}
-                    pickList={chooseList}
-                  />
+                {d.items.map((i, index) => (
+                  <React.Fragment key={i.variant_id}>
+                    {index === 12 && (
+                      <AdSlot
+                        key={"feed" + page}
+                        placement="feed"
+                        items={d.items.length}
+                      />
+                    )}
+                    <VehicleCard
+                      item={i}
+                      open={open}
+                      collect={collect}
+                      pickList={chooseList}
+                    />
+                  </React.Fragment>
                 ))}
               </div>
-              <AdSlot key={page} placement="catalog" />
+              <AdSlot key={page} placement="catalog" items={d.items.length} />
               <Pager
                 page={page}
                 total={d.total}

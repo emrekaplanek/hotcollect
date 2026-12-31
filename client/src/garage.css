@@ -952,7 +952,9 @@ section {
   font-weight: 800;
   border-top: 1px solid var(--line);
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
   color: var(--muted);
 }
 .app-footer > span {
@@ -3122,7 +3124,12 @@ body:has(.comparison-tray) .content {
   vertical-align: middle;
 }
 .app-footer a {
-  margin-left: 20px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.app-footer .logo {
+  margin-right: auto;
 }
 .public-help {
   max-width: 1050px;

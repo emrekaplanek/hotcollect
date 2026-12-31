@@ -90,6 +90,17 @@ Kurallar: [MEMBERSHIP](MEMBERSHIP.md). `POST /recognitions` hakkı biten Standar
 | PUT | `/access/users/{id}/plan` | `{plan, reason, version, until}` (`PlansManage`) |
 | GET/PUT | `/admin/ads`, `/admin/pricing`, `/admin/payments` | `{value, version}`; gizli anahtarlar geri dönmez. Eski `version` 409 alır |
 
+| GET | `/config` | Oturumsuz. `ads` (live, test, off), `analytics` (kapalıysa `null`), `consentVersion`, `scanLimit`, `site` |
+| POST | `/hot-points/convert` | `{scans, key}`; oran girilmediyse 409. Güncel üyelik döner |
+| GET | `/access/users/{id}/credits?page=` | Haklar, puan ve hareketler (`UsersRead` veya `CreditsManage`) |
+| POST | `/access/users/{id}/credits` | `{account:"scan"|"point", type, amount, reason, key}` (`CreditsManage`); aynı `key` ikinci kez işlemez |
+| PUT | `/access/users/{id}/scan-limit` | `{limit, reason, version}`; `limit:null` kişisel limiti kaldırır |
+| GET/PUT | `/admin/analytics`, `/admin/firebase`, `/admin/site` | `SettingsManage` |
+| GET/PUT | `/admin/scan-rules` | `CreditsManage` |
+| GET | `/admin/diagnostics`, `/admin/settings-history` | `AdsManage` veya `SettingsManage`; Google'a istek göndermez |
+
+`/session` içindeki `ads` her platform için `mode` taşır: `live`, `test` veya `off`. Bilinmeyen değer kapalı sayılır.
+
 API dışındaki yollar: `GET /odeme/{id}` (iyzico formu), `POST /webhooks/iyzico|apple|google`, `GET /ads.txt`, `GET /app-ads.txt`.
 
 ## Fotoğraflar

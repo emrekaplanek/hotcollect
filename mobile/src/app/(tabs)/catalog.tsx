@@ -22,6 +22,8 @@ const start = (text = "") => {
   const v = parseQuery(text);
   return { filters: cleanCatalogFilters(v), term: v.q ?? "", sort: SORTS.some((s) => s.value === v.sort) ? v.sort : "random", seed: v.seed || newSeed(), page: Math.max(1, Number(v.page) || 1) };
 };
+// One element for every render, so the list does not rebuild its separators.
+const feed = <AdSlot placement="feed" />;
 export default function Catalog() {
   const { f, k } = useLocalSearchParams<{ f?: string; k?: string }>();
   const { revision, collect } = useApp();
@@ -72,7 +74,7 @@ export default function Catalog() {
   );
   return (
     <>
-      <VehicleList state={state} header={header} footer={<AdSlot placement="catalog" />} page={view.page} setPage={(page) => setView((v) => ({ ...v, page }))} size={size} setSize={setSize}
+      <VehicleList state={state} header={header} footer={<AdSlot placement="catalog" />} between={feed} page={view.page} setPage={(page) => setView((v) => ({ ...v, page }))} size={size} setSize={setSize}
         render={(item) => <VehicleCard item={item} collect pickList />}
         empty={<View>
           <Empty title="Bu aramaya uygun araç yok." text="Aramanı kısalt veya bazı filtreleri kaldır." action="Aramayı Temizle" onAction={reset} />

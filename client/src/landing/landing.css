@@ -620,9 +620,9 @@
 }
 .landing-footer-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 4px 20px;
   width: 100%;
 }
 .landing-footer-actions > a {

@@ -1,7 +1,10 @@
 import React from "react";
 import GettingStarted from "./GettingStarted";
 import { ReportProblem } from "./Problems";
+import { useSite } from "../site";
+import { LegalLinks } from "./Legal";
 export default function Help() {
+  const { scanLimit } = useSite();
   return (
     <>
       <div className="page-heading">
@@ -18,8 +21,8 @@ export default function Help() {
           bilgileriyle kontrol ederek doğru aracı sen seçersin.
         </p>
         <p>
-          Standart planda toplam 5 yapay zekâ taraması vardır, Pro planda sınır
-          yoktur. <a href="#pro">Planları karşılaştır</a>
+          Standart planda {scanLimit === null ? "sınırlı sayıda" : `toplam ${scanLimit}`}{" "}
+          yapay zekâ taraması vardır, Pro planda sınır yoktur. <a href="#pro">Planları karşılaştır</a>
         </p>
         <p>
           Yapay zekâ sonuçları tahmindir. Kamera açılmazsa galeriden fotoğraf
@@ -30,8 +33,8 @@ export default function Help() {
         <h2>Hot Point nasıl kazanılır?</h2>
         <p>
           Bir araç için ilk onaylanan fotoğraf katkın 1 Hot Point kazandırır.
-          Aynı araç veya aynı görsel tekrar puan kazandırmaz. Ücretsiz 5
-          yapay zekâ taraman bitince her tarama için 1 Hot Point
+          Aynı araç veya aynı görsel tekrar puan kazandırmaz. Ücretsiz
+          yapay zekâ taramaların bitince her tarama için 1 Hot Point
           kullanabilirsin; sonuç alınamazsa puanın geri verilir. Puan parayla
           alınıp satılamaz.
         </p>
@@ -68,7 +71,10 @@ export default function Help() {
         </p>
         <p>
           Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış
-          kullanım sözleşmesi değildir.
+          kullanım sözleşmesi değildir. Ayrıntılı metinler:
+        </p>
+        <p className="legal-links">
+          <LegalLinks />
         </p>
       </section>
       <section className="panel">

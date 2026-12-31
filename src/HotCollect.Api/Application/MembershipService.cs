@@ -7,44 +7,63 @@ namespace HotCollect.Application;
 
 public sealed record PlanInput(string Plan, string Reason, int Version, DateTimeOffset? Until = null);
 public sealed record RenewInput(bool AutoRenew);
+/// <summary>Total is null for Pro (no count); ResetsAt is null because the standard scans are given once.</summary>
+public sealed record ScanRights(int Base, int? Override, int Limit, long Used, long StandardLeft, long Bonus, long? Total, DateTime? ResetsAt);
 
 /// <summary>Standard and Pro. The plan is always worked out from the database; nothing a client sends can change it.</summary>
 public sealed class MembershipService(Database database, SettingsService settings, PaymentService payments)
 {
+    /// <summary>The general limit until an administrator changes it. Lifetime of the account; there is no reset.</summary>
     public const int StandardAiScans = 5;
     /// <summary>SQL conditions for a row <c>u</c> of hotcollect.users. Administrators and the founder are always Pro.</summary>
     public const string Paid = "EXISTS(SELECT 1 FROM hotcollect.subscriptions ms WHERE ms.user_id=u.id AND ms.status='Active' AND (ms.paid_until IS NULL OR ms.paid_until>now()))";
-    public const string Pro = "(EXISTS(SELECT 1 FROM hotcollect.owner_identity mo WHERE mo.user_id=u.id) OR EXISTS(SELECT 1 FROM hotcollect.admin_grants mg WHERE mg.user_id=u.id AND mg.active AND mg.role='Admin') OR " + Paid + ")";
-    public const string AiUsed = "((SELECT count(*) FROM hotcollect.ai_usage ma WHERE ma.user_id=u.id)-(SELECT count(*) FROM hotcollect.ai_refunds mr JOIN hotcollect.ai_usage ma ON ma.id=mr.usage_id WHERE ma.user_id=u.id)-" + PointScans + ")";
-    /// <summary>Hot Points earned with photos minus those paid for scans that succeeded.</summary>
-    public const string HotPoints = "(COALESCE((SELECT sum(mp.points) FROM hotcollect.photo_rewards mp WHERE mp.user_id=u.id),0)-(SELECT COALESCE(sum(ps.points),0) " + Spent + "))";
+    public const string Staff = "(EXISTS(SELECT 1 FROM hotcollect.owner_identity mo WHERE mo.user_id=u.id) OR EXISTS(SELECT 1 FROM hotcollect.admin_grants mg WHERE mg.user_id=u.id AND mg.active AND mg.role='Admin'))";
+    public const string Pro = "(" + Staff + " OR " + Paid + ")";
+    public const string AiUsed = "((SELECT count(*) FROM hotcollect.ai_usage ma WHERE ma.user_id=u.id)-(SELECT count(*) FROM hotcollect.ai_refunds mr JOIN hotcollect.ai_usage ma ON ma.id=mr.usage_id WHERE ma.user_id=u.id)-" + PointScans + "-" + BonusUsed + ")";
+    /// <summary>Extra scans that were granted, converted or won and are still unused.</summary>
+    public const string BonusScans = "(SELECT COALESCE(sum(mb.amount),0) FROM hotcollect.balance_entries mb WHERE mb.user_id=u.id AND mb.account='scan')";
+    const string BonusUsed = "(SELECT COALESCE(-sum(mb.amount),0) FROM hotcollect.balance_entries mb WHERE mb.user_id=u.id AND mb.account='scan' AND mb.type IN ('ScanConsumption','ScanRefund'))";
+    /// <summary>Hot Points earned with photos, plus or minus ledger entries, minus those paid for scans that succeeded.</summary>
+    public const string HotPoints = "(COALESCE((SELECT sum(mp.points) FROM hotcollect.photo_rewards mp WHERE mp.user_id=u.id),0)+(SELECT COALESCE(sum(mb.amount),0) FROM hotcollect.balance_entries mb WHERE mb.user_id=u.id AND mb.account='point')-(SELECT COALESCE(sum(ps.points),0) " + Spent + "))";
     // A failed scan is in ai_refunds, so it took neither a right nor a point.
     const string Spent = "FROM hotcollect.ai_point_spends ps JOIN hotcollect.ai_usage ma ON ma.id=ps.usage_id WHERE ma.user_id=u.id AND NOT EXISTS(SELECT 1 FROM hotcollect.ai_refunds mr WHERE mr.usage_id=ps.usage_id)";
     const string PointScans = "(SELECT count(*) " + Spent + ")";
 
-    public async Task<bool> IsPro(string user, CancellationToken ct)
+    /// <summary>A member's scan rights from one row with <c>pro, used, bonus, scan_limit</c>. Used up in this order: standard, bonus, then Hot Points if the member agrees.</summary>
+    public static ScanRights Rights(Dictionary<string, object?> row, ScanSettings rules)
+    {
+        var own = row["scan_limit"] as int?; var used = Convert.ToInt64(row["used"]); var bonus = Convert.ToInt64(row["bonus"]); var limit = own ?? rules.BaseLimit;
+        var left = Math.Max(0, limit - used);
+        return new(rules.BaseLimit, own, limit, used, left, bonus, row["pro"] is true ? null : left + bonus, null);
+    }
+
+    /// <summary>For pages, which are not passed through the API's access check. An unknown account counts as exempt from ads.</summary>
+    public async Task<(bool Staff, bool Pro)> Standing(string user, CancellationToken ct)
     {
         await using var db = await database.Open(ct);
-        var rows = await Database.Query(db, $"SELECT {Pro} AS pro FROM hotcollect.users u WHERE u.id=@u", ct, ("u", user));
-        return rows.Count > 0 && rows[0]["pro"] is true;
+        var rows = await Database.Query(db, $"SELECT {Staff} AS staff,{Pro} AS pro FROM hotcollect.users u WHERE u.id=@u", ct, ("u", user));
+        return rows.Count == 0 ? (true, true) : (rows[0]["staff"] is true, rows[0]["pro"] is true);
     }
 
     public async Task<object> Read(string user, CancellationToken ct)
     {
-        var price = await settings.Pricing(ct); var pay = await settings.Payments(ct);
+        var price = await settings.Pricing(ct); var pay = await settings.Payments(ct); var rules = await settings.Scans(ct);
         await using var db = await database.Open(ct);
-        var row = (await Database.Query(db, $"SELECT {Pro} AS pro,{Paid} AS paid,{AiUsed} AS used,{HotPoints} AS points,u.public_id FROM hotcollect.users u WHERE u.id=@u", ct, ("u", user)))[0];
+        var row = (await Database.Query(db, $"SELECT {Pro} AS pro,{Paid} AS paid,{AiUsed} AS used,{HotPoints} AS points,{BonusScans} AS bonus,u.scan_limit,u.public_id FROM hotcollect.users u WHERE u.id=@u", ct, ("u", user)))[0];
         var subscription = (await Database.Query(db, "SELECT source,paid_until,auto_renew,amount,currency,test FROM hotcollect.subscriptions WHERE user_id=@u AND status='Active' AND (paid_until IS NULL OR paid_until>now()) ORDER BY paid_until DESC NULLS FIRST LIMIT 1", ct, ("u", user))).FirstOrDefault();
-        var pro = row["pro"] is true; var used = (long)row["used"]!;
+        var pro = row["pro"] is true; var rights = Rights(row, rules);
         return new
         {
             plan = pro ? "Pro" : "Standard",
             // Staff are Pro without a subscription, so there is nothing to renew or cancel.
             staff = pro && row["paid"] is not true,
             subscription,
-            aiLimit = StandardAiScans, aiUsed = used, aiLeft = pro ? (long?)null : Math.Max(0, StandardAiScans - used),
+            // Bonus scans count in both numbers, so older apps show the right remainder without knowing about them.
+            aiLimit = rights.Limit + rights.Bonus, aiUsed = rights.Used, aiLeft = rights.Total, scans = rights,
             // Without scans left, one scan costs one Hot Point.
             hotPoints = row["points"],
+            // Null until an administrator has decided how many points one extra scan costs.
+            pointsPerScan = rules.PointsPerScan,
             price = PriceView(price),
             // Lets the app stores tie a purchase to this account without learning who it is.
             accountToken = row["public_id"],
@@ -90,16 +109,17 @@ public sealed class MembershipService(Database database, SettingsService setting
 
     public async Task<object> Summary(CancellationToken ct)
     {
+        var rules = await settings.Scans(ct);
         await using var db = await database.Open(ct);
         return (await Database.Query(db, $"""
-            WITH m AS MATERIALIZED (SELECT u.id,{Pro} AS pro,{AiUsed} AS used,u.created_at FROM hotcollect.users u WHERE u.account_status<>'Deleted')
+            WITH m AS MATERIALIZED (SELECT u.id,{Pro} AS pro,{AiUsed} AS used,{BonusScans} AS bonus,u.scan_limit,u.created_at FROM hotcollect.users u WHERE u.account_status<>'Deleted')
             SELECT count(*) AS members,count(*) FILTER(WHERE pro) AS pro,count(*) FILTER(WHERE NOT pro) AS standard,
-             count(*) FILTER(WHERE NOT pro AND used>=@limit) AS used_up,coalesce(sum(used),0)::bigint AS ai_scans,
+             count(*) FILTER(WHERE NOT pro AND used>=coalesce(scan_limit,@limit) AND bonus=0) AS used_up,coalesce(sum(used),0)::bigint AS ai_scans,
              count(*) FILTER(WHERE created_at>now()-interval '30 days') AS joined_30,
              (SELECT count(DISTINCT user_id) FROM hotcollect.usage_days WHERE day>{Activity.Today}-7) AS active_7,
              (SELECT count(DISTINCT user_id) FROM hotcollect.usage_days WHERE day>{Activity.Today}-30) AS active_30
             FROM m
-            """, ct, ("limit", StandardAiScans)))[0];
+            """, ct, ("limit", rules.BaseLimit)))[0];
     }
 }
 

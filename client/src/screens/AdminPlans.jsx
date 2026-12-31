@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
 import { useApp, useResource, Resource } from "../App";
-import { request } from "../lib";
 import AdminBack from "./AdminBack";
+import SettingsForm from "./SettingsForm";
+import { AD_PLACES } from "../AdSlot";
 import "../community.css";
 
 const n = (v) => Number(v || 0).toLocaleString("tr-TR");
@@ -9,89 +10,7 @@ const tl = (v) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(
     v || 0,
   );
-// Reads and writes "iyzico.apiKey" style names in a nested settings object.
-const read = (o, path) => path.split(".").reduce((v, k) => v?.[k], o);
-const write = (o, path, value) => {
-  const [head, ...rest] = path.split(".");
-  return {
-    ...o,
-    [head]: rest.length ? write(o[head] || {}, rest.join("."), value) : value,
-  };
-};
 const platforms = { web: "Web", ios: "iPhone", android: "Android" };
-const placements = {
-  catalog: "Katalog",
-  detail: "Araç detayı",
-  collection: "Koleksiyon",
-  scan: "Tarama sonucu",
-};
-
-// One settings record: every save carries the version it was read with, so two admins
-// cannot silently overwrite each other.
-function SettingsForm({ path, stored, children }) {
-  const { act, busy } = useApp();
-  const [value, setValue] = useState(stored.value);
-  const set = (name, next) => setValue((old) => write(old, name, next));
-  const field = (name, label, props = {}) => {
-    const { note, type = "text", ...rest } = props;
-    return (
-      <label key={name}>
-        {label}
-        <input
-          type={type}
-          autoComplete="off"
-          spellCheck={false}
-          value={read(value, name) ?? ""}
-          onChange={(e) =>
-            set(
-              name,
-              type === "number" && e.target.value !== ""
-                ? Number(e.target.value)
-                : e.target.value,
-            )
-          }
-          {...rest}
-        />
-        {note && <small>{note}</small>}
-      </label>
-    );
-  };
-  const toggle = (name, label) => (
-    <label className="community-check" key={name}>
-      <input
-        type="checkbox"
-        checked={Boolean(read(value, name))}
-        onChange={(e) => set(name, e.target.checked)}
-      />
-      {label}
-    </label>
-  );
-  return (
-    <form
-      className="settings-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        act(
-          () => request(path, { value, version: stored.version }, "PUT"),
-          "Ayarlar kaydedildi.",
-        );
-      }}
-    >
-      {children({ field, toggle, value })}
-      <div className="actions">
-        <button className="primary" disabled={busy}>
-          Kaydet
-        </button>
-        {stored.updatedAt && (
-          <small>
-            Son değişiklik: {new Date(stored.updatedAt).toLocaleString("tr-TR")}
-          </small>
-        )}
-      </div>
-    </form>
-  );
-}
-
 export function MemberSummary() {
   const { revision } = useApp();
   const state = useResource("/access/summary", revision);
@@ -296,119 +215,7 @@ export default function AdminPlans() {
   );
 }
 
-export function AdminAds() {
-  const { revision } = useApp();
-  const state = useResource("/admin/ads", revision);
-  return (
-    <>
-      <AdminBack />
-      <div className="page-heading">
-        <div>
-          <h1>Reklamlar</h1>
-          <p>Yalnız Standart üyeler reklam görür. Pro üyelere gösterilmez.</p>
-        </div>
-      </div>
-      <Resource state={state}>
-        {(d) => (
-          <div className="stack">
-            <AdStats days={d.days} places={d.places} />
-            <section className="panel">
-              <h2>Reklam ayarları</h2>
-              <SettingsForm key={d.version} path="/admin/ads" stored={d}>
-                {({ field, toggle }) => (
-                  <>
-                    {toggle("enabled", "Reklamlar açık")}
-                    {toggle("testMode", "Deneme modu")}
-                    <small>
-                      Deneme modunda telefonda Google'ın örnek reklamları, webde
-                      boş bir kutu görünür ve istatistik tutulmaz. Kendi gerçek
-                      reklamlarına tıklama; Google hesabı kapatabilir.
-                    </small>
-                    <fieldset>
-                      <legend>Nerede görünsün?</legend>
-                      {Object.entries(placements).map(([key, label]) =>
-                        toggle(key, label),
-                      )}
-                      <small>
-                        Kamera, yönetim, ayar ve fiyatlandırma ekranlarında hiç
-                        reklam çıkmaz.
-                      </small>
-                    </fieldset>
-                    <fieldset>
-                      <legend>Tam ekran reklam sıklığı (telefon)</legend>
-                      <div className="settings-fields">
-                        {field("everyScans", "Kaç taramada bir?", {
-                          type: "number",
-                          min: 0,
-                          max: 100,
-                          required: true,
-                          note: "0 yazarsan tam ekran reklam kapanır.",
-                        })}
-                        {field(
-                          "minMinutes",
-                          "İki reklam arası en az (dakika)",
-                          {
-                            type: "number",
-                            min: 1,
-                            max: 1440,
-                            required: true,
-                          },
-                        )}
-                        {field("perDay", "Bir günde en çok", {
-                          type: "number",
-                          min: 0,
-                          max: 50,
-                          required: true,
-                        })}
-                      </div>
-                    </fieldset>
-                    <fieldset>
-                      <legend>Web · AdSense</legend>
-                      <div className="settings-fields">
-                        {field("web.clientId", "Yayıncı kimliği", {
-                          placeholder: "ca-pub-…",
-                        })}
-                        {field("web.slot", "Reklam birimi numarası", {
-                          inputMode: "numeric",
-                        })}
-                      </div>
-                      <small>
-                        ads.txt dosyası kendiliğinden hazırlanır:{" "}
-                        {location.origin}/ads.txt
-                      </small>
-                    </fieldset>
-                    {[
-                      ["android", "Android · AdMob"],
-                      ["ios", "iPhone · AdMob"],
-                    ].map(([key, label]) => (
-                      <fieldset key={key}>
-                        <legend>{label}</legend>
-                        <div className="settings-fields">
-                          {field(key + ".appId", "Uygulama kimliği", {
-                            placeholder: "ca-app-pub-…~…",
-                            note: "Telefon uygulaması hazırlanırken de girilmesi gerekir.",
-                          })}
-                          {field(key + ".banner", "Banner birimi", {
-                            placeholder: "ca-app-pub-…/…",
-                          })}
-                          {field(key + ".interstitial", "Tam ekran birimi", {
-                            placeholder: "ca-app-pub-…/…",
-                          })}
-                        </div>
-                      </fieldset>
-                    ))}
-                  </>
-                )}
-              </SettingsForm>
-            </section>
-          </div>
-        )}
-      </Resource>
-    </>
-  );
-}
-
-function AdStats({ days, places }) {
+export function AdStats({ days, places }) {
   const shown = days.reduce((sum, d) => sum + d.impressions, 0);
   const clicks = days.reduce((sum, d) => sum + d.clicks, 0);
   const top = Math.max(1, ...days.map((d) => d.impressions));
@@ -468,7 +275,7 @@ function AdStats({ days, places }) {
           <Table
             head={["Yer", "Gösterim", "Tıklama", "Oran"]}
             rows={places.map((p) => [
-              `${platforms[p.platform]} · ${placements[p.placement]}`,
+              `${platforms[p.platform]} · ${AD_PLACES[p.placement]?.name || p.placement}`,
               n(p.impressions),
               n(p.clicks),
               rate(p.clicks, p.impressions),

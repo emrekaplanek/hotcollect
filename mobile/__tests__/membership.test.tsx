@@ -2,6 +2,8 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import * as Iap from "expo-iap";
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
+import { Alert, Text } from "react-native";
+import { usePreventRemove } from "@react-navigation/native";
 import CardOcr from "../modules/card-ocr";
 import ScanScreen from "@/app/(tabs)/scan";
 import Menu from "@/app/menu";
@@ -11,7 +13,9 @@ import { toRoute } from "@/lib/links";
 import * as photo from "@/lib/photo";
 import { writeJson } from "@/lib/storage";
 import { AccessScreen } from "@/screens/access";
-import { AdsScreen, PlansScreen } from "@/screens/admin-plans";
+import { PlansScreen } from "@/screens/admin-plans";
+import { AdsScreen, DiagnosticsScreen, ScanRulesScreen } from "@/screens/admin-settings";
+import { VehicleList } from "@/ui/list";
 import { base, fakeBackend, member, show } from "./helpers";
 
 const settle = (ms = 60) => act(async () => void (await new Promise((done) => setTimeout(done, ms))));
@@ -117,6 +121,27 @@ describe("ads", () => {
     await settle();
     expect(screen.getByText("ad:test-banner")).toBeTruthy();
   });
+  test("the server decides for each platform; an unknown or closed mode shows nothing", () => {
+    const with_ = (mode: any, test = false) => ({ authenticated: true, ads: { ...ads, test, ios: { ...units, mode }, android: { ...units, mode } } });
+    expect(unitFor(with_("live"), "banner", true)).toBe("own-banner");
+    expect(unitFor(with_("live"), "banner", false)).toBeNull();
+    expect(unitFor(with_("test"), "banner", true)).toBe("test-banner");
+    expect(unitFor(with_("off", true), "banner", true)).toBeNull();
+    expect(unitFor(with_("later"), "interstitial", true)).toBeNull();
+  });
+  test("the ad between vehicles comes once and only when more vehicles follow", async () => {
+    fakeBackend(base);
+    const list = (count: number) => <VehicleList state={{ data: { total: count, items: Array.from({ length: count }, (_, i) => ({ variant_id: "v" + i })) }, loading: false, error: null }} header={<Text>h</Text>} empty={<Text>e</Text>}
+      render={(i) => <Text>{i.variant_id}</Text>} between={<Text>between</Text>} page={1} setPage={() => undefined} size={24} single />;
+    const short = await show(list(12));
+    const lists = () => screen.UNSAFE_getAllByType(require("react-native").FlatList)[0].props;
+    const separators = (items: any[]) => items.map((item) => lists().ItemSeparatorComponent({ leadingItem: item }).props.children).filter(Boolean).length;
+    expect(separators(lists().data)).toBe(0);
+    short.unmount();
+    await show(list(20));
+    expect(separators(lists().data)).toBe(1);
+    expect(lists().ItemSeparatorComponent({ leadingItem: lists().data[11] }).props.children).toBeTruthy();
+  });
   test("a full-screen ad keeps to the set pace", () => {
     const rules = ads.fullScreen, now = Date.UTC(2026, 11, 28, 9);
     let state = { scans: 0, last: 0, day: "", count: 0 };
@@ -143,6 +168,23 @@ describe("pricing", () => {
     expect(screen.getByText("Sınırsız yapay zekâ taraması")).toBeTruthy();
     expect(screen.getByText("Kalan yapay zekâ tarama hakkın: 0/5")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pro'ya yükselt" })).toBeDisabled();
+  });
+  test("Hot Points become scans only at the rate the administrator set", async () => {
+    fakeBackend({ ...base, "GET /membership": { ...standard, hotPoints: 9, pointsPerScan: null }, "GET /pricing": pricing, "GET /config": { scanLimit: 7 } });
+    const closed = await show(<Pro />);
+    await settle();
+    expect(screen.getByText("Toplam 7 yapay zekâ taraması")).toBeTruthy();
+    expect(screen.queryByText(/Hot Point kullan/)).toBeNull();
+    closed.unmount();
+    const api = fakeBackend({ ...base, "GET /membership": { ...standard, hotPoints: 9, pointsPerScan: 4 }, "GET /pricing": pricing, "GET /config": { scanLimit: 7 } });
+    await show(<Pro />);
+    await settle();
+    fireEvent.changeText(screen.getByLabelText(/Hot Point ile tarama/), "3");
+    expect(screen.getByRole("button", { name: "12 Hot Point kullan" })).toBeDisabled();
+    fireEvent.changeText(screen.getByLabelText(/Hot Point ile tarama/), "2");
+    fireEvent.press(screen.getByText("8 Hot Point kullan"));
+    await settle();
+    expect(api.sent("POST", "/hot-points/convert")[0].body).toEqual({ scans: 2, key: expect.any(String) });
   });
   test("a purchase is finished in the store only after the server accepted it", async () => {
     const product = { id: "pro.yearly", platform: "ios", displayPrice: "₺249,99", price: 249.99, type: "subs" };
@@ -200,6 +242,75 @@ describe("administration", () => {
     fireEvent.press(screen.getByText("Kaydet"));
     await settle();
     expect(api.sent("PUT", "/admin/ads")[0].body).toEqual({ value: { ...value, everyScans: 5 }, version: 2 });
+  });
+  test("going live asks first, Cancel restores and leaving is guarded", async () => {
+    const value = { enabled: false, killSwitch: false, testMode: true, hideForAdmins: true, hideForPro: true, everyScans: 3, minMinutes: 10, perDay: 4, web: {}, android: units, ios: units, domains: [], places: {} };
+    const api = fakeBackend({ ...base, "GET /session": owner, "GET /admin/ads": { value, version: 2, days: [{ day: "2026-12-28", impressions: 0, clicks: 0 }], places: [] }, "GET /admin/settings-history": [] });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await show(<AdsScreen />);
+    await settle();
+    expect(screen.getByRole("button", { name: "Kaydet" })).toBeDisabled();
+    fireEvent(screen.getByLabelText("Reklamlar açık"), "valueChange", true);
+    expect(usePreventRemove).toHaveBeenLastCalledWith(true, expect.any(Function));
+    fireEvent.press(screen.getByText("Vazgeç"));
+    expect(screen.getByLabelText("Reklamlar açık").props.value).toBe(false);
+    fireEvent(screen.getByLabelText("Reklamlar açık"), "valueChange", true);
+    fireEvent(screen.getByLabelText("Deneme modu"), "valueChange", false);
+    fireEvent.press(screen.getByText("Kaydet"));
+    expect(alert.mock.calls.at(-1)![1]).toContain("Gerçek reklamlara geçiyorsun");
+    expect(api.sent("PUT", "/admin/ads")).toHaveLength(0);
+    await act(async () => alert.mock.calls.at(-1)![2]![1].onPress!());
+    await settle();
+    expect(api.sent("PUT", "/admin/ads")[0].body).toMatchObject({ version: 2, value: { enabled: true, testMode: false } });
+  });
+  test("an empty Hot Point price stays undecided", async () => {
+    const api = fakeBackend({ ...base, "GET /session": owner, "GET /admin/scan-rules": { value: { baseLimit: 5, pointsPerScan: null }, version: 1 } });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await show(<ScanRulesScreen />);
+    await settle();
+    fireEvent.changeText(screen.getByLabelText("Standart planın tarama hakkı"), "8");
+    fireEvent.press(screen.getByText("Kaydet"));
+    expect(alert.mock.calls.at(-1)![1]).toContain("5 yerine 8");
+    await act(async () => alert.mock.calls.at(-1)![2]![1].onPress!());
+    await settle();
+    expect(api.sent("PUT", "/admin/scan-rules")[0].body).toEqual({ version: 1, value: { baseLimit: 8, pointsPerScan: null } });
+  });
+  test("scan rules follow the credits permission, like the server", async () => {
+    const admin = (permissions: string[]) => ({ ...owner, owner: false, admin: true, permissions });
+    const rules = { "GET /admin/scan-rules": { value: { baseLimit: 5, pointsPerScan: null }, version: 1 } };
+    const refused = fakeBackend({ ...base, ...rules, "GET /session": admin(["SettingsManage"]) });
+    const view = await show(<ScanRulesScreen />);
+    await settle();
+    expect(refused.sent("GET", "/admin/scan-rules")).toHaveLength(0);
+    view.unmount();
+    fakeBackend({ ...base, ...rules, "GET /session": admin(["CreditsManage"]) });
+    await show(<ScanRulesScreen />);
+    await settle();
+    expect(screen.getByLabelText("Standart planın tarama hakkı")).toBeTruthy();
+  });
+  test("diagnostics separate what is set from what works", async () => {
+    fakeBackend({ ...base, "GET /session": owner, "GET /admin/settings-history": [], "GET /admin/diagnostics": { stage: "unknown", stageName: "bilinmiyor", host: "x", temporaryHost: false, versions: [], rows: [{ key: "a", label: "AdMob", configured: true, active: false, state: "Kapalı", reasons: ["Deneme modu açık."] }] } });
+    await show(<DiagnosticsScreen />);
+    await settle();
+    for (const text of ["Ayarlandı", "Etkin değil", "• Deneme modu açık."]) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(/hangi ortam olduğunu bildirmiyor/)).toBeTruthy();
+  });
+  test("bonus scans are added after a second look and with one key", async () => {
+    const credits = { version: 4, hotPoints: 2, hasMore: false, entries: [], rights: { base: 5, override: null, limit: 5, used: 5, standardLeft: 0, bonus: 0, total: 0 } };
+    const api = fakeBackend({ ...base, "GET /session": owner, "GET /access/summary": {}, "GET /access/appeals": [], "GET /access/users/u1/credits": credits, "GET /access/users": { items: [user], total: 1, baseScanLimit: 7 } });
+    await show(<AccessScreen />);
+    await settle();
+    expect(screen.getByText("3/7")).toBeTruthy();
+    fireEvent.press(screen.getByText("Haklar ve puanlar"));
+    await settle();
+    fireEvent.changeText(screen.getByLabelText("Miktar"), "10");
+    fireEvent.changeText(screen.getByLabelText("Açıklama"), "Sentetik");
+    fireEvent.press(screen.getByText("Devam"));
+    expect(screen.getByText(/bakiyesi 0 yerine 10 olur/)).toBeTruthy();
+    expect(api.sent("POST", "/access/users/u1/credits")).toHaveLength(0);
+    fireEvent.press(screen.getByText("Onayla"));
+    await settle();
+    expect(api.sent("POST", "/access/users/u1/credits")[0].body).toMatchObject({ account: "scan", type: "AdminGrant", amount: 10, reason: "Sentetik", key: expect.any(String) });
   });
   test("a stored secret is never shown, only that it exists", async () => {
     const value = { iyzico: { enabled: false, sandbox: true, planCode: "" }, apple: { enabled: false, bundleId: "", productId: "" }, google: { enabled: false, packageName: "", productId: "" } };

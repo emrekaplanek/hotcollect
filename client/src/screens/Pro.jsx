@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, Crown, Sparkles } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
 import { request } from "../lib";
+import { useSite } from "../site";
+import { trackOnce } from "../analytics";
 import "../community.css";
 import "../membership.css";
 
@@ -38,6 +40,57 @@ export function AiRights({ link = true }) {
   );
 }
 
+// Turns Hot Points into bonus scans. Nothing is shown until an administrator has set the rate.
+export function ConvertPoints() {
+  const { membership: m, act, busy } = useApp();
+  const [scans, setScans] = useState(1);
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const rate = m?.pointsPerScan;
+  const most = rate ? Math.min(100, Math.floor(m.hotPoints / rate)) : 0;
+  if (!rate) return null;
+  if (most < 1)
+    return (
+      <p className="muted">
+        {rate} Hot Point ile 1 tarama hakkı alabilirsin. Şu an {m.hotPoints}{" "}
+        puanın var.
+      </p>
+    );
+  return (
+    <form
+      className="community-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        // The key makes a repeated tap or a lost answer count once.
+        if (
+          await act(
+            () => request("/hot-points/convert", { scans, key }),
+            `${scans} tarama hakkı eklendi.`,
+          )
+        ) {
+          setKey(crypto.randomUUID());
+          setScans(1);
+        }
+      }}
+    >
+      <label>
+        Hot Point ile tarama hakkı al ({rate} puan = 1 hak)
+        <input
+          type="number"
+          min={1}
+          max={most}
+          required
+          value={scans}
+          onChange={(e) => {
+            setScans(Number(e.target.value));
+            setKey(crypto.randomUUID());
+          }}
+        />
+      </label>
+      <button disabled={busy}>{scans * rate} Hot Point kullan</button>
+    </form>
+  );
+}
+
 // Shown wherever a Standard member needs what only Pro offers.
 export function ProOffer({ title, text }) {
   return (
@@ -54,15 +107,19 @@ export function ProOffer({ title, text }) {
 export const NotRead = () => (
   <ProOffer
     title="Maalesef fotoğraf çözümlenemedi"
-    text="Yapay zekâ destekli arama, yazısı okunamayan araçları gövdesinden, renginden ve jantından arar. Ücretsiz 5 hakkını kullandın ve Hot Point'in yok. Onaylanan her fotoğraf katkın bir tarama daha kazandırır; Pro ile sınırsız tarayabilirsin."
+    text="Yapay zekâ destekli arama, yazısı okunamayan araçları gövdesinden, renginden ve jantından arar. Ücretsiz haklarını kullandın ve Hot Point'in yok. Onaylanan her fotoğraf katkın bir tarama daha kazandırır; Pro ile sınırsız tarayabilirsin."
   />
 );
 
-const standard = [
+const standard = (limit) => [
   ["Koleksiyonuna sınırsız araç ekle"],
   ["Kartonet ve taban yazısını sınırsız oku", "Okuma kendi cihazında yapılır."],
   ["Katalog, listeler, istatistikler ve topluluk"],
-  ["Toplam 5 yapay zekâ taraması", "Hak bir kez verilir. Bitince her tarama 1 Hot Point."],
+  [
+    limit === null
+      ? "Sınırlı sayıda yapay zekâ taraması"
+      : `Toplam ${limit} yapay zekâ taraması`,
+    "Hak bir kez verilir. Bitince her tarama 1 Hot Point."],
 ];
 const pro = [
   ["Sınırsız yapay zekâ taraması", "Yazısı okunamayan araçlar da aranır."],
@@ -92,10 +149,15 @@ export default function Pro() {
   const signedIn = session.authenticated;
   const pricing = useResource("/pricing", revision);
   const [buying, setBuying] = useState(false);
+  const { scanLimit } = useSite();
   const isPro = membership?.plan === "Pro";
   const returned = new URLSearchParams(location.hash.split("?")[1]).get(
     "odeme",
   );
+  const upgraded = returned === "tamam" && isPro;
+  useEffect(() => {
+    if (upgraded) trackOnce("premium_subscription_started");
+  }, [upgraded]);
   return (
     <>
       <div className="page-heading">
@@ -129,8 +191,9 @@ export default function Pro() {
               <div className="plan-price">
                 <strong>Ücretsiz</strong>
               </div>
-              <Features items={standard} />
+              <Features items={standard(membership?.scans?.limit ?? scanLimit)} />
               {!isPro && <AiRights link={false} />}
+              {!isPro && <ConvertPoints />}
             </section>
             <section className="panel plan pro" aria-labelledby="plan-pro">
               <header>

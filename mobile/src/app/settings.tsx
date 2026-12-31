@@ -4,6 +4,8 @@ import { request, type Row as Data } from "@/lib/api";
 import { can, useApp, useResource } from "@/lib/state";
 import { day, statuses } from "@/lib/tools";
 import { ProfileSettings } from "@/screens/profile-settings";
+import { LegalLinks } from "@/screens/legal";
+import { ConvertPoints } from "@/screens/pro-offer";
 import { DeleteAccount } from "@/screens/delete-account";
 import { Disclosure } from "@/screens/saved-filters";
 import { Sessions } from "@/screens/sessions";
@@ -33,6 +35,7 @@ export default function Settings() {
       <Panel>
         <Resource state={points} rows={1}>{(d) => <Row><PointsBadge total={d.total} /><T kind="strong">Hot Point</T></Row>}</Resource>
         <T>İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı araç veya görsel tekrar puan kazandırmaz. Ücretsiz yapay zekâ hakkın bitince 1 puan bir tarama yapar.</T>
+        <ConvertPoints />
         <Button kind="link" title="Puanlar nasıl çalışır?" onPress={() => router.push("/help")} style={{ alignSelf: "flex-start" }} />
         <Disclosure title="Puan geçmişi">
           <Resource state={history} rows={1}>
@@ -72,6 +75,7 @@ export default function Settings() {
         <T>Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller onayınla Google Gemini’ye gönderilir, 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir. Katalog katkılarını yönetici inceler.</T>
         <T>{session?.mock ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez." : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}</T>
         <Button title="Oturumu Kapat" disabled={busy} onPress={() => confirm("Oturumu kapat", "Bu cihazdaki oturumun kapatılsın mı?", "Oturumu kapat", () => void signOut())} />
+        <LegalLinks />
         <DeleteAccount />
       </Panel>
     </Screen>

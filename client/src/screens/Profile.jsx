@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState } from "react";
 import { Skeleton } from "../components";
+import { ConvertPoints } from "./Pro";
 import { useApp, useResource, Resource, go } from "../App";
 import { AccountStanding } from "./AccessManagement";
 import { request, statuses } from "../lib";
@@ -46,6 +47,7 @@ export default function Profile() {
             araç veya görsel tekrar puan kazandırmaz. Ücretsiz yapay zekâ
             hakkın bitince 1 puan bir tarama yapar.
           </p>
+          <ConvertPoints />
           <a href="#help">Puanlar nasıl çalışır? →</a>
           <details className="point-history">
             <summary>Puan geçmişi</summary>

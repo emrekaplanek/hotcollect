@@ -15,12 +15,15 @@ jest.mock("react-native-google-mobile-ads", () => {
   return {
     __esModule: true,
     AdEventType: { LOADED: "loaded", OPENED: "opened", CLICKED: "clicked" }, BannerAdSize: { MEDIUM_RECTANGLE: "MEDIUM_RECTANGLE" }, MaxAdContentRating: { G: "G" }, TestIds: { BANNER: "test-banner", INTERSTITIAL: "test-interstitial" },
-    AdsConsent: { gatherConsent: jest.fn(async () => ({})), getConsentInfo: jest.fn(async () => ({ canRequestAds: true })) },
+    AdsConsentPrivacyOptionsRequirementStatus: { REQUIRED: "REQUIRED" }, AdsConsent: { showPrivacyOptionsForm: jest.fn(async () => ({})), gatherConsent: jest.fn(async () => ({})), getConsentInfo: jest.fn(async () => ({ canRequestAds: true })) },
     MobileAds: () => ({ setRequestConfiguration: jest.fn(async () => undefined), initialize: jest.fn(async () => []) }),
     BannerAd: ({ unitId }) => React.createElement(Text, null, "ad:" + unitId),
     InterstitialAd: { createForAdRequest: jest.fn(() => ({ addAdEventListener: jest.fn(), load: jest.fn(), show: jest.fn(async () => undefined) })) },
   };
 });
+// The settings form asks before it is left; the tests call that question themselves.
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), usePreventRemove: jest.fn(), useNavigation: () => ({ dispatch: jest.fn() }) }));
+jest.mock("expo-crypto", () => ({ ...jest.requireActual("expo-crypto"), randomUUID: () => require("crypto").randomUUID() }));
 jest.mock("expo-iap", () => ({
   __esModule: true,
   purchaseUpdatedListener: jest.fn(() => ({ remove: jest.fn() })), purchaseErrorListener: jest.fn(() => ({ remove: jest.fn() })),

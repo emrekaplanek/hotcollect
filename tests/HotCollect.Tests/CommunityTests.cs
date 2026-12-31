@@ -69,7 +69,7 @@ public class CommunityTests
         using var f=new MvpFactory();using var target=f.Client();using var staff=f.Client("test-owner-"+Guid.NewGuid(),true);await target.GetAsync("/api/v1/session");await staff.GetAsync("/api/v1/session");var id=await PublicId(target);
         var database=f.Services.GetRequiredService<Database>();await using var db=await database.Open(default);
         var config=new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{["Authentication:OwnerAdminEmail"]="founder@example.test"}).Build();
-        var service=new AccessService(database,config,f.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>());
+        var service=new AccessService(database,config,f.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(),f.Services.GetRequiredService<SettingsService>());
         var actor=new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier,"synthetic-actor"),new(ClaimTypes.Role,"Owner")],"Test"));
         await Database.Execute(db,"UPDATE hotcollect.users SET verified_email='founder@example.test' WHERE id=@u",default,("u",f.UserId));
         await Assert.ThrowsAsync<AppError>(()=>service.Grant(actor,id,new("Admin",[],false,"Protected target"),default));
