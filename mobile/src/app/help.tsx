@@ -1,3 +1,5 @@
+import { t as _t } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { useRouter } from "expo-router";
 import React from "react";
 import { useApp } from "@/lib/state";
@@ -9,32 +11,34 @@ import { Button, Panel, Screen, T } from "@/ui/kit";
 
 const Box = ({ title, children }: { title: string; children: React.ReactNode }) => <Panel><T kind="h2">{title}</T>{children}</Panel>;
 export default function Help() {
+  useHCTranslation(["common"]);
+
   const { signedIn } = useApp();
   const router = useRouter();
   const limit = useScanLimit();
   return (
-    <Screen title="Yardım ve Gizlilik">
+    <Screen title={_t("m_570d662f")}>
       <GettingStarted force />
-      <Box title="Fotoğrafla arama">
-        <T>Kartonetli aramada yazı ve ürün kodu önce cihazında okunur. Kartonetsiz aramada önce taban yazısı cihazında okunur; sonuç çıkmazsa ve izin verdiysen yapay zekâ gövde, renk ve jant ayrıntılarına bakar. Aydınlık ortamda, yansımayı azaltarak çekim yap. Sonuçları katalog bilgileriyle kontrol ederek doğru aracı sen seçersin.</T>
-        <T>Yapay zekâ sonuçları tahmindir. Kamera açılmazsa galeriden fotoğraf seçebilir veya katalogda arayabilirsin.</T>
+      <Box title={_t("m_848a0b96")}>
+        <T>{_t("m_6f6c8e41")}</T>
+        <T>{_t("m_c450c06b")}</T>
       </Box>
-      <Box title="Hot Point nasıl kazanılır?">
-        <T>Bir araç için ilk onaylanan fotoğraf katkın 1 Hot Point kazandırır. Aynı araç veya aynı görsel tekrar puan kazandırmaz. Ücretsiz {limit === undefined ? "" : `${limit} `}yapay zekâ taraman bitince her tarama için 1 Hot Point kullanabilirsin; sonuç alınamazsa puanın geri verilir. Puan parayla alınıp satılamaz.</T>
-        {signedIn ? <Button title="Puan ve katkı geçmişimi gör" onPress={() => router.push("/settings")} /> : null}
+      <Box title={_t("m_6145d073")}>
+        <T>{_t("m_1be027fc")}{limit === undefined ? "" : `${limit} `}{_t("m_5652f5d1")}</T>
+        {signedIn ? <Button title={_t("m_faa8afd2")} onPress={() => router.push("/settings")} /> : null}
       </Box>
-      <Box title="Fotoğrafların ve verilerin">
-        <T>Kişisel fotoğrafların, notların ve alış bilgilerin hesabına özeldir. Koleksiyonun ve listelerin yalnız sen paylaşmayı açarsan görünür. Görsel analiz için Google Gemini’ye gönderim ayrı onay ister. Bu fotoğraflar 30 gün saklanır, kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir ve sonra silinir. Hepsini Taramalarım ekranında görürsün. Katalogda fotoğraf yayımlamak için ayrıca paylaşım izni ve yönetici onayı gerekir.</T>
-        <T>Katalogda bulamadığın bir aracı “Koleksiyonda eksik, bildir” ile gönderebilirsin. Fotoğraflarını yöneticiler inceler ve gerekirse Google Gemini ile değerlendirir; bildirim sonuçlanınca silinir. Yalnız izin verdiğin fotoğraflar katalogda yayımlanabilir.</T>
-        <T>Ayarlarım ekranındaki Fotoğraflarım bölümünden fotoğrafını silebilir ve paylaşım iznini geri çekebilirsin. Bu işlem katalog aracını veya koleksiyon kayıtlarını silmez. Kazanılmış puan ve işlem kayıtları korunur.</T>
-        <T>Hesabını Ayarlarım ekranının sonundaki Hesabımı Sil düğmesiyle silebilirsin; web uygulamasında da aynı düğme vardır. Koleksiyonun, listelerin, fotoğrafların ve topluluk metinlerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır.</T>
-        <T>Uygulama kullanım ölçümü veya Firebase içermez. Standart planda Google AdMob reklamları açılırsa yalnız kişiselleştirilmemiş reklam istenir; yasanın gerektirdiği bölgelerde önce iznin sorulur.</T>
+      <Box title={_t("m_f46075e0")}>
+        <T>{_t("m_d2257b15")}</T>
+        <T>{_t("m_d610c020")}</T>
+        <T>{_t("m_d9d58f1e")}</T>
+        <T>{_t("m_6884d406")}</T>
+        <T>{_t("m_6f35b55b")}</T>
         <LegalLinks />
-        <T>Bu sayfa mevcut uygulama davranışını açıklar; hukuken onaylanmış kullanım sözleşmesi değildir.</T>
+        <T>{_t("m_8822a073")}</T>
       </Box>
-      <Box title="Destek ve kullanım bilgisi">
+      <Box title={_t("m_2e120638")}>
         {signedIn ? <ReportProblem /> : null}
-        <T kind="small">HotCollect bağımsız bir koleksiyon uygulamasıdır. Katalog görselleri ve markalar ilgili hak sahiplerine aittir.</T>
+        <T kind="small">{_t("m_32bea0c0")}</T>
       </Box>
     </Screen>
   );

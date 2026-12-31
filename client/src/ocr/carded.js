@@ -1,3 +1,4 @@
+import { t as _t } from "../locale.js";
 import { imageUrl } from "../lib";
 import { labelRegions } from "./labelRegions.js";
 import {
@@ -96,15 +97,15 @@ export async function createCardReader(signal, progress) {
         if (!ended)
           progress(
             status === "recognizing text"
-              ? "Kartonet yazıları cihazında okunuyor…"
-              : "Cihaz içi OCR hazırlanıyor…",
+              ? _t("m_2a8443ef")
+              : _t("m_5c7bff81"),
           );
       },
       errorHandler: () => {},
     });
     if (signal.aborted || ended) {
       stop();
-      throw new Error("OCR durduruldu.");
+      throw new Error(_t("m_7f1f6579"));
     }
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
     // Isolate tiny ink clusters, enlarge them and read each one as a single line.
@@ -155,7 +156,7 @@ export async function createCardReader(signal, progress) {
       ]) {
         if (found.some((r) => r.models.length || r.lines.length)) break;
         for (const box of boxes) {
-          if (signal.aborted) throw new Error("OCR durduruldu.");
+          if (signal.aborted) throw new Error(_t("m_7f1f6579"));
           if (late()) return found;
           const scale = Math.min(
             8,
@@ -230,7 +231,7 @@ export async function createCardReader(signal, progress) {
       const found = [];
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
       for (const box of wide) {
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         if (late()) break;
         const pad = box.height * 0.3;
         const h = box.height + pad * 2,
@@ -302,7 +303,7 @@ export async function createCardReader(signal, progress) {
         const bitmap = new Image();
         bitmap.src = imageUrl(image);
         await bitmap.decode();
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         const narrowed = await readNarrowed(bitmap);
         const dark = spatialFallbackRead
           ? []
@@ -314,7 +315,7 @@ export async function createCardReader(signal, progress) {
           ? []
           : await readRegions(bitmap, true, true);
         const edge = late() ? null : await readRightEdge(bitmap);
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         return mergeCandidates(
           ...narrowed,
           ...dark,
@@ -327,7 +328,7 @@ export async function createCardReader(signal, progress) {
         const bitmap = new Image();
         bitmap.src = imageUrl(image);
         await bitmap.decode();
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         const canvas = document.createElement("canvas");
         const width = Math.min(bitmap.naturalWidth, 1800);
         const top = fullFrame ? 0 : Math.floor(bitmap.naturalHeight * 0.58);
@@ -356,7 +357,7 @@ export async function createCardReader(signal, progress) {
           {},
           { text: false, blocks: true },
         );
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         const broad = candidatesFromBlocks(data.blocks);
         const unit = bitmap.naturalWidth / canvas.width;
         for (const b of wideLines(data.blocks))
@@ -374,7 +375,7 @@ export async function createCardReader(signal, progress) {
             tessedit_pageseg_mode: PSM.SINGLE_LINE,
           });
           for (const box of focusLines(data.blocks, canvas.width)) {
-            if (signal.aborted) throw new Error("OCR durduruldu.");
+            if (signal.aborted) throw new Error(_t("m_7f1f6579"));
             const left = Math.max(0, box.x0 - 3),
               top = Math.max(0, box.y0 - 3);
             const w = Math.min(canvas.width - left, box.x1 - left + 3),
@@ -425,7 +426,7 @@ export async function createCardReader(signal, progress) {
           });
           for (const y of [0.88, 0.94, 0.82, 0.76]) {
             for (const span of [0.8, 0.4]) {
-              if (signal.aborted) throw new Error("OCR durduruldu.");
+              if (signal.aborted) throw new Error(_t("m_7f1f6579"));
               const w = bitmap.naturalWidth * span;
               const h = bitmap.naturalHeight * 0.06;
               const scale = Math.min(4, 96 / h, 1800 / w);
@@ -470,7 +471,7 @@ export async function createCardReader(signal, progress) {
             tessedit_pageseg_mode: PSM.SPARSE_TEXT,
           });
           for (const [y0, y1] of BANDS) {
-            if (signal.aborted) throw new Error("OCR durduruldu.");
+            if (signal.aborted) throw new Error(_t("m_7f1f6579"));
             const sy = bitmap.naturalHeight * y0,
               sh = bitmap.naturalHeight * (y1 - y0);
             const scale = Math.min(
@@ -512,7 +513,7 @@ export async function createCardReader(signal, progress) {
               tessedit_pageseg_mode: PSM.SINGLE_LINE,
             });
             for (const box of nameLines(result.data.blocks)) {
-              if (signal.aborted) throw new Error("OCR durduruldu.");
+              if (signal.aborted) throw new Error(_t("m_7f1f6579"));
               const pad = 6,
                 left = Math.max(0, box.x0 - pad),
                 top = Math.max(0, box.y0 - pad);
@@ -571,7 +572,7 @@ export async function createCardReader(signal, progress) {
           spatial.push(...(await readRegions(bitmap, false)));
         }
         canvas.width = canvas.height = 1;
-        if (signal.aborted) throw new Error("OCR durduruldu.");
+        if (signal.aborted) throw new Error(_t("m_7f1f6579"));
         return mergeCandidates(
           ...refined,
           ...bands,

@@ -11,6 +11,8 @@ CI yalnız elle başlatılır. Push, pull request veya `main` birleştirmesi hi�
 | `client/` | | ✓ | ✓ (`client/tests/` hariç) | | |
 | `Dockerfile`, `.dockerignore`, `compose*` | | | ✓ | | |
 | `mobile/` | | | | ✓ | ✓ (`mobile/__tests__/` hariç) |
+| `localization/` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `scripts/i18n/` | | ✓ | | | |
 | `contracts/` | ✓ | | | ✓ | |
 | Bir alanın kendi iş akışı | o alan | o alan | o alan | o alan | mobil ise ✓ |
 | `ci.yml`, `scripts/ci-changes.py` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -27,7 +29,7 @@ Birleştirmeden önce CI'ı dalın son commit'inde başlatın. Dal koruması kur
 | İş akışı | İçerik | Kapsamadığı |
 |---|---|---|
 | `backend.yml` | Kilitli restore, derleme, veritabansız testler, boş PostgreSQL 17 ile entegrasyon ve sözleşme testleri | Gerçek katalog, Google, Apple, Gemini |
-| `web.yml` | `npm ci`, birim testleri, derleme, sahte API yanıtlarıyla masaüstü ve telefon boyutunda ekran testleri | Safari, gerçek backend |
+| `web.yml` | `npm ci`, i18n kaynak/anahtar denetimi, birim testleri, derleme, sahte API yanıtlarıyla masaüstü ve telefon boyutunda ekran testleri | Safari, gerçek backend |
 | `image.yml` | Ortak imaj, içerik denetimi, boş veritabanında `--migrate`, kısıtlı rolle açılış, `/health`, web ve API yanıtı | Var olan verinin yükseltilmesi |
 | `mobile.yml` JS işi | TypeScript, Jest, iki platform için JS paketleme | Yerel derleme |
 | `mobile.yml` Android işi | JDK 17, `expo prebuild`, `assembleRelease` (arm64, x86_64), [deneme APK'sı](RELEASES.md#deneme-paketleri) | Mağaza imzası, cihazda çalıştırma |

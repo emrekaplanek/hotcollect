@@ -9,6 +9,8 @@ import sys
 # First match wins for documentation; every other rule adds its parts.
 DOCS = r'(docs/|.*\.md$|LICENSE)'
 RULES = [
+    (r'localization/', {"backend", "web", "image", "mobile", "native"}),
+    (r'scripts/i18n/', {"web"}),
     (r'(src/|tests/|migrations/|HotCollect\.slnx$|global\.json$|nuget\.config$|Directory\.)', {'backend'}),
     (r'client/', {'web'}),
     # Everything that ends up in, or describes, the shared web+backend image.

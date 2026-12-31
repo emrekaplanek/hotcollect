@@ -1,31 +1,29 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
 import { request } from "../lib";
 export default function AdminCatalog() {
+  useHCTranslation(["common","admincatalog"]);
+
   const { act, busy, revision, notify } = useApp();
   const [form, setForm] = useState(null);
   const models = useResource("/admin/catalog/models", revision);
   return (
     <section className="panel">
-      <h2>Doğrulanmış Üretici Kaydı</h2>
-      <p>
-        Yeni araç kaydı yalnız güvenilir üretici belgesiyle oluşturulur. Gemini
-        önerileri üretici verisi değildir. Mevcut çeşitleri ürün koduna göre
-        birleştirme.
-      </p>
+      <h2>{_t("m_e69e7aec")}</h2>
+      <p>{_t("m_368799e4")}</p>
       <div className="actions">
-        <button onClick={() => setForm("model")}>+ Araç Modeli Oluştur</button>
-        <button onClick={() => setForm("variant")}>
-          + Kataloğa Yeni Çeşit Ekle
-        </button>
+        <button onClick={() => setForm("model")}>{_t("m_3dc7f641")}</button>
+        <button onClick={() => setForm("variant")}>{_t("m_f93f11da")}</button>
       </div>
       {form && (
         <Modal
           title={
             form === "model"
-              ? "Üretici Verisinden Model"
-              : "Üretici Bilgileriyle Çeşit Ekle"
+              ? _t("m_0a0d8c7f")
+              : _t("m_e7fdf52b")
           }
           close={() => setForm(null)}
         >
@@ -44,7 +42,7 @@ export default function AdminCatalog() {
                         vehicleType: f.get("type") || null,
                         sourceUrl: f.get("url"),
                       }),
-                    "Model oluşturuldu.",
+                    _t("m_d26fe548"),
                   )
                 )
                   setForm(null);
@@ -75,7 +73,7 @@ export default function AdminCatalog() {
                       modelId: f.get("modelId"),
                       catalog,
                     }),
-                  "Katalog çeşidi oluşturuldu.",
+                  _t("m_49d3ff2f"),
                 );
                 if (result) {
                   setForm(null);
@@ -84,36 +82,26 @@ export default function AdminCatalog() {
               }
             }}
           >
-            <label>
-              Üretici belge bağlantısı
-              <input
+            <label>{_t("m_0b44be04")}<input
                 name="url"
                 type="url"
                 required
-                placeholder="https://…mattel.com/…"
+                placeholder={_t("m_253ff65d")}
               />
             </label>
-            <label>
-              Model adı
-              <input name="title" required maxLength={160} />
+            <label>{_t("m_570f483e")}<input name="title" required maxLength={160} />
             </label>
             {form === "model" ? (
               <>
-                <label>
-                  Marka
-                  <input name="brand" maxLength={100} />
+                <label>{_t("m_99709e73")}<input name="brand" maxLength={100} />
                 </label>
-                <label>
-                  Araç tipi
-                  <input name="type" maxLength={100} />
+                <label>{_t("m_91c40bfa")}<input name="type" maxLength={100} />
                 </label>
               </>
             ) : (
               <>
-                <label>
-                  Araç modeli
-                  <select name="modelId" required>
-                    <option value="">Doğrulanmış model seç</option>
+                <label>{_t("m_9be90ffe")}<select name="modelId" required>
+                    <option value="">{_t("m_491c52f6")}</option>
                     {models.data?.map((m) => (
                       <option value={m.id} key={m.id}>
                         {m.brand} · {m.model_name}
@@ -121,28 +109,26 @@ export default function AdminCatalog() {
                     ))}
                   </select>
                 </label>
-                <label>
-                  Üreticinin bu çeşide verdiği benzersiz kimlik
-                  <input
+                <label>{_t("m_70062e6d")}<input
                     name="sourceId"
                     required
                     maxLength={160}
-                    placeholder="Yalnız SKU değildir"
+                    placeholder={_t("m_9c8aa98d")}
                   />
                 </label>
                 <div className="form-grid">
                   {[
-                    ["sku", "Ürün kodu"],
-                    ["oem", "Marka"],
-                    ["release_year", "Çıkış yılı"],
-                    ["series_name", "Seri"],
-                    ["segment", "Kategori"],
-                    ["body_color", "Renk"],
+                    ["sku", _t("m_069b0bf2")],
+                    ["oem", _t("m_99709e73")],
+                    ["release_year", _t("m_9bb56d53")],
+                    ["series_name", _t("m_fdac3b34")],
+                    ["segment", _t("m_81ea5329")],
+                    ["body_color", _t("m_702c7783")],
                     ["wheel_types", "Jant"],
-                    ["scale", "Ölçek"],
-                    ["mainline_index", "Mainline numarası"],
-                    ["series_index", "Seri numarası"],
-                    ["rarity", "Kaynak nadirlik etiketi"],
+                    ["scale", _t("m_22088854")],
+                    ["mainline_index", _t("m_5f82c46c")],
+                    ["series_index", _t("m_5a977b7e")],
+                    ["rarity", _t("m_81080691")],
                   ].map(([k, t]) => (
                     <label key={k}>
                       {t}
@@ -156,20 +142,13 @@ export default function AdminCatalog() {
                     </label>
                   ))}
                 </div>
-                <label>
-                  Doğrulama gerekçesi
-                  <textarea name="evidence" required maxLength={4000} />
+                <label>{_t("m_369467fb")}<textarea name="evidence" required maxLength={4000} />
                 </label>
                 <label className="checkbox">
-                  <input required type="checkbox" />
-                  Bu çeşidi güvenilir üretici belgesinden doğruladım; Gemini
-                  önerisini kaynak olarak kullanmadım.
-                </label>
+                  <input required type="checkbox" />{_t("m_a00cde4c")}</label>
               </>
             )}
-            <button className="primary" disabled={busy}>
-              Kaydı Oluştur
-            </button>
+            <button className="primary" disabled={busy}>{_t("m_493be83d")}</button>
           </form>
         </Modal>
       )}

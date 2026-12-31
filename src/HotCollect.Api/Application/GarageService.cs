@@ -39,7 +39,7 @@ public sealed class GarageService(Database database,IConfiguration configuration
     {
         var known=await Database.Query(db,"SELECT user_id FROM hotcollect.garage_addresses WHERE kind=@k AND address=@a",ct,("k",kind),("a",address));
         if(known.Count>0){if(known[0]["user_id"] as string!=user)throw new AppError(409,taken);return;}
-        if((long)(await Database.Query(db,"SELECT count(*) AS n FROM hotcollect.garage_addresses WHERE kind=@k AND user_id=@u",ct,("k",kind),("u",user)))[0]["n"]!>=AddressesPerKind)throw new AppError(409,"Adresini en fazla "+(AddressesPerKind-1)+" kez değiştirebilirsin. Daha önce kullandığın bir adrese dönebilirsin.");
+        if((long)(await Database.Query(db,"SELECT count(*) AS n FROM hotcollect.garage_addresses WHERE kind=@k AND user_id=@u",ct,("k",kind),("u",user)))[0]["n"]!>=AddressesPerKind)throw new AppError(409,$"Adresini en fazla {AddressesPerKind-1} kez değiştirebilirsin. Daha önce kullandığın bir adrese dönebilirsin.");
         if(await Database.Execute(db,"INSERT INTO hotcollect.garage_addresses(kind,address,user_id) VALUES(@k,@a,@u) ON CONFLICT DO NOTHING",ct,("k",kind),("a",address),("u",user))==0)throw new AppError(409,taken);
     }
     // First sign-in step: replaces the generated hc-… address with a chosen @username.

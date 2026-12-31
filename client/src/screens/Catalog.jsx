@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui, metadata } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import "../catalogFilters.css";
@@ -15,7 +18,9 @@ const newSeed = () => Math.random().toString(36).slice(2, 10);
 const splitValues = (v) => (v ? String(v).split(SEP).filter(Boolean) : []);
 
 // Dropdown with a search box and checkboxes, so one facet can take several values.
-function MultiSelect({ label, options, selected, onChange }) {
+function MultiSelect({ label, options, selected, onChange, kind }) {
+  useHCTranslation(["common","catalog"]);
+
   const [open, setOpen] = useState(false),
     [find, setFind] = useState(""),
     box = useRef(null);
@@ -30,7 +35,7 @@ function MultiSelect({ label, options, selected, onChange }) {
       selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v],
     );
   const shown = options.filter((o) =>
-    o.toLocaleLowerCase("tr").includes(find.toLocaleLowerCase("tr")),
+    String(metadata(kind,o)).toLocaleLowerCase(getCulture()).includes(find.toLocaleLowerCase(getCulture())),
   );
   return (
     <div className="multi-select" ref={box}>
@@ -41,16 +46,16 @@ function MultiSelect({ label, options, selected, onChange }) {
         }
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={label}
+        aria-label={_ui(label)}
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       >
         <span>
           {selected.length === 0
-            ? "Tümü"
+            ? _t("m_c887d6f4")
             : selected.length === 1
-              ? selected[0]
-              : `${selected.length} seçili`}
+              ? metadata(kind,selected[0])
+              : _t("m_d6c24fb8", {p0: selected.length})}
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
@@ -62,7 +67,7 @@ function MultiSelect({ label, options, selected, onChange }) {
           {options.length > 8 && (
             <input
               autoFocus
-              placeholder={`${label} ara…`}
+              placeholder={_t("m_0328035f", {p0: label})}
               value={find}
               onChange={(e) => setFind(e.target.value)}
             />
@@ -79,19 +84,17 @@ function MultiSelect({ label, options, selected, onChange }) {
                   checked={selected.includes(o)}
                   onChange={() => toggle(o)}
                 />
-                <span>{o}</span>
+                <span>{metadata(kind,o)}</span>
               </label>
             ))}
-            {!shown.length && <p className="multi-empty">Sonuç yok</p>}
+            {!shown.length && <p className="multi-empty">{_t("m_f031050e")}</p>}
           </div>
           {selected.length > 0 && (
             <button
               type="button"
               className="multi-clear"
               onClick={() => onChange([])}
-            >
-              Seçimi temizle ({selected.length})
-            </button>
+            >{_t("m_31631448", {p0: selected.length})}</button>
           )}
         </div>
       )}
@@ -100,6 +103,8 @@ function MultiSelect({ label, options, selected, onChange }) {
 }
 
 export default function Catalog() {
+  useHCTranslation(["common","catalog"]);
+
   const { revision, open, collect, chooseList } = useApp();
   const initial = Object.fromEntries(
     new URLSearchParams(location.hash.split("?")[1] || ""),
@@ -175,17 +180,18 @@ export default function Catalog() {
   const form = (
     <div className="filter-grid">
       {[
-        ["brand", "Marka", "oem"],
-        ["year", "Çıkış yılı", "release_year"],
-        ["series", "Seri", "series_name"],
-        ["color", "Renk", "body_color"],
-        ["type", "Araç kategorisi", "segment"],
+        ["brand", _t("m_99709e73"), "oem"],
+        ["year", _t("m_9bb56d53"), "release_year"],
+        ["series", _t("m_fdac3b34"), "series_name"],
+        ["color", _t("m_702c7783"), "body_color"],
+        ["type", _t("m_9afcd532"), "segment"],
         ["rarity", "Nadirlik", "rarity"],
       ].map(([k, label, field]) => (
         <div className="filter-field" key={k}>
-          <span>{label}</span>
+          <span>{_ui(label)}</span>
           <MultiSelect
-            label={label}
+            label={_ui(label)}
+            kind={k==="color"?"color":k==="type"?"vehicle-type":""}
             options={(
               facets.data?.[field]?.map(({ value }) => String(value)) || []
             ).sort((a, b) =>
@@ -196,23 +202,19 @@ export default function Catalog() {
           />
         </div>
       ))}
-      <label>
-        Model
-        <input
+      <label>{_t("m_8285e8fa")}<input
           value={filters.model || ""}
           onChange={(e) => change("model", e.target.value)}
-          placeholder="Model adı"
+          placeholder={_t("m_570f483e")}
         />
       </label>
-      <label>
-        Koleksiyon durumu
-        <select
+      <label>{_t("m_00e820d3")}<select
           value={filters.owned || ""}
           onChange={(e) => change("owned", e.target.value)}
         >
-          <option value="">Tümü</option>
-          <option value="yes">Koleksiyonumda</option>
-          <option value="no">Koleksiyonumda değil</option>
+          <option value="">{_t("m_c887d6f4")}</option>
+          <option value="yes">{_t("m_49d48704")}</option>
+          <option value="no">{_t("m_6854694d")}</option>
         </select>
       </label>
       <label className="checkbox">
@@ -220,49 +222,42 @@ export default function Catalog() {
           type="checkbox"
           checked={filters.wishlist === "true"}
           onChange={(e) => change("wishlist", e.target.checked ? "true" : "")}
-        />
-        Almak İstediklerim
-      </label>
+        />{_t("m_6a4ea07a")}</label>
       <button
         onClick={() => {
           setFilters({});
           setPage(1);
         }}
-      >
-        Filtreleri Temizle
-      </button>
+      >{_t("m_6f69e83d")}</button>
     </div>
   );
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Katalog</h1>
-          <p>Aynı modelin renk ve jant çeşitlerini karşılaştır.</p>
+          <h1>{_t("m_d5d43710")}</h1>
+          <p>{_t("m_c82742ba")}</p>
         </div>
         <span className="counter">
-          {state.data?.total?.toLocaleString("tr-TR") ?? "—"} çeşit
-        </span>
+          {state.data?.total?.toLocaleString(getCulture()) ?? "—"}{_t("m_734ab8af")}</span>
       </div>
       <div className="catalog-toolbar">
         <label className="search-field">
           <Search size={20} />
           <input
-            aria-label="Katalogda ara"
-            placeholder="Model, marka veya ürün kodu ara…"
+            aria-label={_t("m_8d62f6e1")}
+            placeholder={_t("m_adefd0d4")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
         <button onClick={() => setDrawer(true)}>
-          <SlidersHorizontal size={18} />
-          Filtreler
-          {activeFilters > 0 && (
+          <SlidersHorizontal size={18} />{_t("m_8c12fa94")}{activeFilters > 0 && (
             <span className="filter-count">{activeFilters}</span>
           )}
         </button>
         <label className="sort-field">
-          <span className="sr-only">Sıralama</span>
+          <span className="sr-only">{_t("m_3daaae35")}</span>
           <select
             value={sort}
             onChange={(e) => {
@@ -270,10 +265,10 @@ export default function Catalog() {
               setPage(1);
             }}
           >
-            <option value="random">Karışık</option>
-            <option value="name">Model adına göre</option>
-            <option value="year">Çıkış yılına göre</option>
-            <option value="brand">Markaya göre</option>
+            <option value="random">{_t("m_8ecc25d5")}</option>
+            <option value="name">{_t("m_44395e65")}</option>
+            <option value="year">{_t("m_73b33d26")}</option>
+            <option value="brand">{_t("m_df64469f")}</option>
           </select>
         </label>
       </div>
@@ -296,14 +291,14 @@ export default function Catalog() {
                 }
               >
                 {one === "true"
-                  ? "İstek listemde"
+                  ? _t("m_d342ffb5")
                   : one === "yes"
-                    ? "Koleksiyonumda"
+                    ? _t("m_49d48704")
                     : one === "no"
-                      ? "Koleksiyonumda değil"
+                      ? _t("m_6854694d")
                       : one}
                 <X size={14} />
-                <span className="sr-only">Filtreyi kaldır</span>
+                <span className="sr-only">{_t("m_4db02efa")}</span>
               </button>
             )),
           )}
@@ -347,8 +342,8 @@ export default function Catalog() {
             </>
           ) : (
             <Empty
-              title="Bu aramaya uygun araç yok."
-              text="Aramanı kısalt veya bazı filtreleri kaldır."
+              title={_t("m_f10b8afe")}
+              text={_t("m_6946a988")}
               action={
                 <>
                   <button
@@ -358,9 +353,7 @@ export default function Catalog() {
                       setFilters({});
                       setPage(1);
                     }}
-                  >
-                    Aramayı Temizle
-                  </button>
+                  >{_t("m_8dce712b")}</button>
                   {term && <MissingVehicle query={term} />}
                 </>
               }
@@ -369,11 +362,9 @@ export default function Catalog() {
         }
       </Resource>
       {drawer && (
-        <Modal title="Kataloğu Filtrele" close={() => setDrawer(false)}>
+        <Modal title={_t("m_81edf93e")} close={() => setDrawer(false)}>
           {form}
-          <button className="primary full" onClick={() => setDrawer(false)}>
-            Sonuçları Göster
-          </button>
+          <button className="primary full" onClick={() => setDrawer(false)}>{_t("m_de27179e")}</button>
         </Modal>
       )}
     </>

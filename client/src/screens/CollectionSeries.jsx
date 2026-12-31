@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import {
   Layers,
@@ -11,9 +13,11 @@ import { Empty, Skeleton } from "../components";
 
 import VehicleImage from "../VehicleImage";
 export default function CollectionSeries({
-  title = "Serilerim",
+  title = _t("m_26ca305d"),
   showEmpty = false,
 }) {
+  useHCTranslation(["common","collectionseries"]);
+
   const { revision } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource("/collection/series?page=" + page, revision);
@@ -23,12 +27,10 @@ export default function CollectionSeries({
     if (state.loading) return <Skeleton />;
     return (
       <Empty
-        title="Henüz bir serin yok."
-        text="Koleksiyonuna araç ekledikçe serilerin ve ilerlemen burada görünür."
+        title={_t("m_df095def")}
+        text={_t("m_7e599edc")}
         action={
-          <a className="button primary" href="#catalog">
-            Kataloğu aç
-          </a>
+          <a className="button primary" href="#catalog">{_t("m_087021e1")}</a>
         }
       />
     );
@@ -36,7 +38,7 @@ export default function CollectionSeries({
   return (
     <section
       className="collection-series"
-      aria-label="Koleksiyonumdaki seriler"
+      aria-label={_t("m_36ded7b0")}
     >
       <header>
         <h2>{title}</h2>
@@ -44,7 +46,7 @@ export default function CollectionSeries({
           <div className="actions">
             <button
               className="icon-button"
-              aria-label="Önceki seriler"
+              aria-label={_t("m_374c4dfd")}
               disabled={page === 1 || state.loading}
               onClick={() => setPage((p) => p - 1)}
             >
@@ -52,7 +54,7 @@ export default function CollectionSeries({
             </button>
             <button
               className="icon-button"
-              aria-label="Sonraki seriler"
+              aria-label={_t("m_d618bb0a")}
               disabled={!state.data?.hasMore || state.loading}
               onClick={() => setPage((p) => p + 1)}
             >
@@ -62,7 +64,7 @@ export default function CollectionSeries({
         )}
       </header>
       {state.error ? (
-        <p role="alert">Seriler yüklenemedi.</p>
+        <p role="alert">{_t("m_6880dba4")}</p>
       ) : (
         <div className="collection-series-track">
           {(state.data?.items || []).map((s) => (
@@ -80,7 +82,7 @@ export default function CollectionSeries({
                   ...(s.segment != null ? { segment: s.segment } : {}),
                 })
               }
-              aria-label={`${s.name} · ${s.year || "Yıl bilinmiyor"} · ${s.segment || "Kategori bilinmiyor"}: ${s.owned}/${s.total} ${s.verified ? "seri varyantı" : "katalog kaydı"}`}
+              aria-label={_t("m_29a7f81b", {p0: s.name, p1: s.year || _t("m_f621e557"), p2: s.segment || _t("m_896e0857"), p3: s.owned, p4: s.total, p5: s.verified ? _t("m_db5d5714") : _t("m_ccdca554")})}
             >
               {s.preview_id && (
                 <div className="series-collection-art" aria-hidden="true">
@@ -103,20 +105,20 @@ export default function CollectionSeries({
                 <h3>{s.name}</h3>
                 <small>
                   {[s.year, s.segment].filter(Boolean).join(" · ") ||
-                    "Katalog serisi"}
+                    _t("m_6971184d")}
                 </small>
                 <span
                   title={
                     !s.verified
-                      ? "Katalog kapsamı doğrulanmadı; sayaç katalogdaki bilinen varyantları gösterir."
+                      ? _t("m_09dadfb5")
                       : undefined
                   }
                 >
                   {s.verified
                     ? s.owned === s.total
-                      ? "Seri tamamlandı"
-                      : "Doğrulanmış seri"
-                    : "Bilinen katalog"}
+                      ? _t("m_6eae7c28")
+                      : _t("m_f5e70f93")
+                    : _t("m_540a62cf")}
                 </span>
               </div>
               <div className="series-collection-count">

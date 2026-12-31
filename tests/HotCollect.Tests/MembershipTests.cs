@@ -258,6 +258,11 @@ using Xunit;
             foreach (var no in new[] { null, "1.1.0.1", "2.1.1.1", "1.1.1", "x" }) Assert.Contains("script-src 'self';", Policy(await Get(member, "/", consent: no)));
             var one = await Get(member, "/", consent: "1.0.1.0"); var nonce = System.Text.RegularExpressions.Regex.Match(Policy(one), "'nonce-([^']+)'").Groups[1].Value; Assert.NotEmpty(nonce);
             var html = await one.Content.ReadAsStringAsync(); Assert.Equal(System.Text.RegularExpressions.Regex.Count(html, "<script"), System.Text.RegularExpressions.Regex.Count(html, "<script nonce=\"" + System.Text.RegularExpressions.Regex.Escape(nonce))); Assert.DoesNotContain(nonce, Policy(await Get(member, "/", consent: "1.0.1.0")));
+            foreach(var lang in new[]{"tr","en"}) {
+                var localized=await Get(member,"/"+lang+"/app",consent:"1.0.1.0");Assert.Contains("'nonce-",Policy(localized));
+                Assert.Contains("lang=\""+(lang=="tr"?"tr-TR":"en-US")+"\"",await localized.Content.ReadAsStringAsync());
+                Assert.Contains("script-src 'self';",Policy(await Get(member,"/"+lang+"/app")));
+            }
             Assert.Contains("script-src 'self';", Policy(await Get(guest, "/", consent: "1.1.1.1")));
             // Same database, but a deployment that does not say "production": nothing an administrator saved can switch ads on.
             foreach (var stage in new[] { "test", "", "Prod" })

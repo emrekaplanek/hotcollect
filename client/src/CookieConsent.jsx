@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
 import React, { useState } from "react";
 import { consent, saveConsent, useConsent, NONE } from "./consent";
 import { useSite } from "./site";
@@ -39,6 +41,8 @@ function apply(choice, site) {
 }
 
 export function CookieChoices({ saved }) {
+  useHCTranslation(["common"]);
+
   const site = useSite();
   const chosen = useConsent();
   const [value, setValue] = useState(() =>
@@ -67,19 +71,15 @@ export function CookieChoices({ saved }) {
             onChange={(e) => setValue({ ...value, [key]: e.target.checked })}
           />
           <span>
-            <strong>{label}</strong>
+            <strong>{_ui(label)}</strong>
             <small>{note}</small>
           </span>
         </label>
       ))}
       <div className="cookie-actions">
-        <button className="primary">Tercihlerimi kaydet</button>
-        <button type="button" onClick={() => save(ALL)}>
-          Tümünü kabul et
-        </button>
-        <button type="button" onClick={() => save(NONE)}>
-          Zorunlu olmayanları reddet
-        </button>
+        <button className="primary">{_t("m_e18ef4dc")}</button>
+        <button type="button" onClick={() => save(ALL)}>{_t("m_a684da46")}</button>
+        <button type="button" onClick={() => save(NONE)}>{_t("m_362c2aab")}</button>
       </div>
     </form>
   );
@@ -87,6 +87,8 @@ export function CookieChoices({ saved }) {
 
 // Accepting and refusing take the same one tap. Nothing optional runs while this is open.
 export default function CookieConsent({ page }) {
+  useHCTranslation(["common"]);
+
   const site = useSite();
   const chosen = useConsent();
   const [open, setOpen] = useState(false);
@@ -97,27 +99,19 @@ export default function CookieConsent({ page }) {
   )
     return null;
   return (
-    <section className="cookie-banner" aria-label="Çerez tercihleri">
+    <section className="cookie-banner" aria-label={_t("m_9bb0f411")}>
       <div>
-        <h2>Çerez tercihin</h2>
-        <p>
-          Zorunlu çerezler siteyi çalıştırır. Analitik, reklam ve tercih için
-          olanları yalnız izin verirsen kullanırız.{" "}
-          <a href="/#cookies">Çerez politikası</a>
+        <h2>{_t("m_b27a2ea4")}</h2>
+        <p>{_t("m_fc86d39d")}{" "}
+          <a href="/#cookies">{_t("m_14347c0f")}</a>
         </p>
         {open ? (
           <CookieChoices />
         ) : (
           <div className="cookie-actions">
-            <button type="button" onClick={() => apply(ALL, site)}>
-              Tümünü kabul et
-            </button>
-            <button type="button" onClick={() => apply(NONE, site)}>
-              Zorunlu olmayanları reddet
-            </button>
-            <button type="button" onClick={() => setOpen(true)}>
-              Özelleştir
-            </button>
+            <button type="button" onClick={() => apply(ALL, site)}>{_t("m_a684da46")}</button>
+            <button type="button" onClick={() => apply(NONE, site)}>{_t("m_362c2aab")}</button>
+            <button type="button" onClick={() => setOpen(true)}>{_t("m_23cea553")}</button>
           </div>
         )}
       </div>

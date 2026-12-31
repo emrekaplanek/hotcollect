@@ -1,3 +1,6 @@
+import { ui as _ui, t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
+import { LanguagePicker } from "../i18n";
 import React from "react";
 import {
   ArrowDown,
@@ -48,38 +51,37 @@ const features = [
 ];
 
 export default function LandingPage({ notice, dismissNotice }) {
+  useHCTranslation(["common","landingpage"]);
+
   const { session, dark, setTheme } = useApp();
   const authError = new URLSearchParams(location.search).has("authError");
   return (
     <div className="landing-page">
-      <a className="skip" href="#landing-main">
-        İçeriğe geç
-      </a>
+      <a className="skip" href="#landing-main">{_t("m_0a89f3cb")}</a>
       <header className="landing-header" id="giris">
         <a
           className="brand landing-brand"
           href="#"
-          aria-label="HotCollect ana sayfa"
+          aria-label={_t("m_a8dd155e")}
         >
           <Logo alt="" />
         </a>
-        <nav className="landing-links" aria-label="Sayfa bölümleri">
-          <a href="#ozellikler">Özellikler</a>
-          <a href="#nasil-calisir">Nasıl çalışır?</a>
-          <a href="#merak-edilenler">Merak edilenler</a>
+        <nav className="landing-links" aria-label={_t("m_f80fdca8")}>
+          <a href="#ozellikler">{_t("m_0b289b97")}</a>
+          <a href="#nasil-calisir">{_t("m_5941876c")}</a>
+          <a href="#merak-edilenler">{_t("m_82f6d485")}</a>
         </nav>
-        <nav className="landing-auth" aria-label="Giriş seçenekleri">
+        <nav className="landing-auth" aria-label={_t("m_15d4c2bd")}>
+          <LanguagePicker />
           {session.google && (
             <a
               className="button primary landing-google-login"
-              href="/auth/google"
+              href={"/auth/google?returnUrl="+encodeURIComponent(location.pathname+location.search+location.hash)}
             >
-              <GoogleIcon />
-              Google ile giriş yap
-            </a>
+              <GoogleIcon />{_t("m_f3c89726")}</a>
           )}
           {!session.google && (
-            <span className="landing-login-pending">Giriş hazırlanıyor</span>
+            <span className="landing-login-pending">{_t("m_890edac3")}</span>
           )}
         </nav>
       </header>
@@ -87,48 +89,30 @@ export default function LandingPage({ notice, dismissNotice }) {
         {(authError || (session.googleEnabled && !session.google)) && (
           <div className="landing-notice">
             {authError && (
-              <p className="error" role="alert">
-                Google girişi tamamlanamadı. Sağ üstteki giriş düğmesinden
-                tekrar deneyebilirsin.
-              </p>
+              <p className="error" role="alert">{_t("m_9a6f0b24")}</p>
             )}
             {session.googleEnabled && !session.google && (
-              <p className="warning" role="status">
-                Google girişi için sunucu yapılandırması tamamlanmalı.
-              </p>
+              <p className="warning" role="status">{_t("m_9e667e00")}</p>
             )}
           </div>
         )}
         <section className="landing-hero" aria-labelledby="landing-heading">
           <div className="landing-hero-copy">
-            <h1 id="landing-heading">
-              Küçük araçlar.
-              <br />
-              <span>Büyük bir tutku.</span>
+            <h1 id="landing-heading">{_t("m_64b316ae")}<br />
+              <span>{_t("m_154fc9df")}</span>
             </h1>
-            <p className="landing-lead">
-              Katalogda araç ara, fiziksel kopyalarını kaydet ve listelerini
-              düzenle.
-            </p>
+            <p className="landing-lead">{_t("m_89d1210f")}</p>
             <div className="landing-hero-actions">
-              <a className="button primary" href="#ozellikler">
-                HotCollect’i keşfet
-                <ArrowDown size={17} />
+              <a className="button primary" href="#ozellikler">{_t("m_51038520")}<ArrowDown size={17} />
               </a>
-              <a className="landing-text-link" href="#nasil-calisir">
-                Nasıl çalışır?
-                <ArrowUpRight size={17} />
+              <a className="landing-text-link" href="#nasil-calisir">{_t("m_5941876c")}<ArrowUpRight size={17} />
               </a>
             </div>
             <div className="landing-trust">
               <span>
-                <Check size={15} />
-                Kartonetli & kartonetsiz
-              </span>
+                <Check size={15} />{_t("m_49c029fe")}</span>
               <span>
-                <LockKeyhole size={14} />
-                Sana özel koleksiyon
-              </span>
+                <LockKeyhole size={14} />{_t("m_07ca270b")}</span>
             </div>
           </div>
           <div className="landing-hero-visual">
@@ -140,7 +124,7 @@ export default function LandingPage({ notice, dismissNotice }) {
                 sizes="(min-width: 1000px) 540px, (min-width: 600px) 600px, 90vw"
                 width="960"
                 height="960"
-                alt="Turuncu X-ışınlı Skyline R34 illüstrasyonu"
+                alt={_t("m_144dd2c1")}
                 fetchPriority="high"
                 decoding="async"
               />
@@ -155,18 +139,15 @@ export default function LandingPage({ notice, dismissNotice }) {
           aria-labelledby="features-heading"
         >
           <div className="landing-section-heading">
-            <h2 id="features-heading">Koleksiyon yönetimi</h2>
-            <p>
-              İlk aracından en özel parçana kadar, koleksiyonunun her adımında
-              yanında.
-            </p>
+            <h2 id="features-heading">{_t("m_332510a8")}</h2>
+            <p>{_t("m_947b218c")}</p>
           </div>
           <div className="landing-feature-grid">
             {features.map(({ icon: Icon, title, text }) => (
               <article className="landing-feature" key={title}>
                 <Icon size={25} aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{_ui(title)}</h3>
+                <p>{_ui(text)}</p>
               </article>
             ))}
           </div>
@@ -188,36 +169,21 @@ export default function LandingPage({ notice, dismissNotice }) {
             </div>
           </div>
           <div className="landing-recognition-copy">
-            <h2 id="recognition-heading">Fotoğrafla tanıma</h2>
-            <p>
-              Kamera ya da galeriyle başla. Görsel çekim rehberleriyle aracını
-              kadraja al; yapay zekâ gözlemlerini katalog adaylarıyla
-              karşılaştır.
-            </p>
+            <h2 id="recognition-heading">{_t("m_756266a2")}</h2>
+            <p>{_t("m_997fb780")}</p>
             <ul>
               <li>
-                <Check />
-                Kartonetli ve kartonetsiz araçlar için ayrı çekim akışları.
-              </li>
+                <Check />{_t("m_161a3aae")}</li>
               <li>
-                <Check />
-                Renk, jant ve seri gibi ayırt edici detaylarla karşılaştırma.
-              </li>
+                <Check />{_t("m_29f64aa4")}</li>
               <li>
-                <Check />
-                Koleksiyonuna eklemeden önce son seçim her zaman sende.
-              </li>
+                <Check />{_t("m_787efd51")}</li>
             </ul>
             {session.mock && (
               <p className="landing-demo-note">
-                <CircleHelp size={16} />
-                Görsel tanıma bu ortamda demo modunda; gerçek araç analizi etkin
-                değil.
-              </p>
+                <CircleHelp size={16} />{_t("m_6cf568bb")}</p>
             )}
-            <a href="#nasil-calisir" className="landing-text-link">
-              Keşif akışını incele
-              <ArrowUpRight size={17} />
+            <a href="#nasil-calisir" className="landing-text-link">{_t("m_6e1b8049")}<ArrowUpRight size={17} />
             </a>
           </div>
         </section>
@@ -227,24 +193,24 @@ export default function LandingPage({ notice, dismissNotice }) {
           aria-labelledby="how-heading"
         >
           <div className="landing-section-heading">
-            <h2 id="how-heading">Nasıl çalışır?</h2>
+            <h2 id="how-heading">{_t("m_5941876c")}</h2>
           </div>
           <div className="landing-steps">
             {[
               {
                 icon: Library,
-                title: "Aracını keşfet",
-                text: "Katalogda ara veya fotoğrafla tanıma akışından başla.",
+                title: _t("m_5cacdbd4"),
+                text: _t("m_5745da84"),
               },
               {
                 icon: CheckCheck,
-                title: "Doğru çeşidi seç",
-                text: "Yıl, renk, jant ve seri detaylarını karşılaştır. Aracını sen onayla.",
+                title: _t("m_d19c8a0e"),
+                text: _t("m_358c7dd4"),
               },
               {
                 icon: Heart,
-                title: "Koleksiyonuna ekle",
-                text: "Koleksiyonuna ekle, fiziksel kopyalarını kaydet ya da özel bir listeye al.",
+                title: _t("m_f4e9482c"),
+                text: _t("m_8320a39b"),
               },
             ].map(({ icon: Icon, title, text }, i) => (
               <article key={title}>
@@ -252,8 +218,8 @@ export default function LandingPage({ notice, dismissNotice }) {
                   0{i + 1}
                   <Icon size={21} />
                 </div>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{_ui(title)}</h3>
+                <p>{_ui(text)}</p>
               </article>
             ))}
           </div>
@@ -261,11 +227,8 @@ export default function LandingPage({ notice, dismissNotice }) {
         <section className="landing-privacy">
           <ShieldCheck size={28} />
           <div>
-            <h2>Gizlilik</h2>
-            <p>
-              Kişisel fotoğrafların varsayılan olarak paylaşılmaz. Görsel analiz
-              ve genel katalog fotoğrafı katkısı için izinleri sen yönetirsin.
-            </p>
+            <h2>{_t("m_e71ffe3a")}</h2>
+            <p>{_t("m_cdb01830")}</p>
           </div>
         </section>
         <section
@@ -274,58 +237,54 @@ export default function LandingPage({ notice, dismissNotice }) {
           aria-labelledby="faq-heading"
         >
           <div>
-            <h2 id="faq-heading">Sık sorulan sorular</h2>
+            <h2 id="faq-heading">{_t("m_85f8e99e")}</h2>
           </div>
           <div className="landing-faq-list">
             {[
               {
-                q: "Aynı araçtan birden fazla varsa?",
-                a: "Her çeşit koleksiyonunda yalnızca bir kez listelenir. Her fiziksel kopyanın kondisyonunu, ambalajını ve alış bilgilerini ayrı kaydedebilirsin.",
+                q: _t("m_1bbb3428"),
+                a: _t("m_65fee3b4"),
               },
               {
-                q: "Sadece kartonetli araçlar için mi?",
-                a: "Kartonetli ve kartonetsiz araçlarını yönetebilirsin. Fotoğraf akışında da iki tür için ayrı seçim ve görsel çekim rehberleri bulunur.",
+                q: _t("m_5b999727"),
+                a: _t("m_00a0be85"),
               },
               {
-                q: "Telefondan kullanabilir miyim?",
-                a: "Evet. HotCollect mobil, tablet ve masaüstü tarayıcılarına uyumlu bir web uygulamasıdır. Kamera desteği cihazına, tarayıcına ve verdiğin izne bağlıdır.",
+                q: _t("m_89b1c3f1"),
+                a: _t("m_7790dc47"),
               },
             ].map(({ q, a }) => (
               <details key={q}>
                 <summary>
-                  {q}
+                  {_ui(q)}
                   <ChevronRight size={18} />
                 </summary>
-                <p>{a}</p>
+                <p>{_ui(a)}</p>
               </details>
             ))}
           </div>
         </section>
         <section className="landing-final">
-          <h2>Hesabına giriş yap</h2>
-          <a className="button primary" href="#giris">
-            Giriş seçenekleri
-            <ArrowUpRight size={18} />
+          <h2>{_t("m_31cf48ba")}</h2>
+          <a className="button primary" href="#giris">{_t("m_15d4c2bd")}<ArrowUpRight size={18} />
           </a>
           <div className="landing-final-line" />
         </section>
       </main>
       <footer className="landing-footer">
-        <a className="brand" href="#" aria-label="HotCollect ana sayfa">
+        <a className="brand" href="#" aria-label={_t("m_a8dd155e")}>
           <Logo alt="" />
         </a>
-        <p>Bağımsız bir koleksiyon uygulaması.</p>
+        <p>{_t("m_6ab25111")}</p>
         <div className="landing-footer-actions">
-          <a href="/tr/">Araç listeleri</a>
-          <a href="/en/" lang="en" hrefLang="en">
-            English
-          </a>
-          <a href="#pro">Fiyatlandırma</a>
-          <a href="#help">Yardım ve Gizlilik</a>
+          <a href="/tr/">{_t("m_505e7df3")}</a>
+          <a href="/en/" lang="en" hrefLang="en">{_t("m_1b9ae0bb")}</a>
+          <a href="#pro">{_t("m_2fefe73a")}</a>
+          <a href="#help">{_t("m_570d662f")}</a>
           <LegalLinks />
           <button
             className="icon-button"
-            aria-label="Temayı değiştir"
+            aria-label={_t("m_88dddd11")}
             onClick={() => setTheme(dark ? "light" : "dark")}
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -338,7 +297,7 @@ export default function LandingPage({ notice, dismissNotice }) {
           <button
             className="icon-button"
             onClick={dismissNotice}
-            aria-label="Bildirimi kapat"
+            aria-label={_t("m_90ff9319")}
           >
             ×
           </button>
@@ -349,6 +308,8 @@ export default function LandingPage({ notice, dismissNotice }) {
 }
 
 function GoogleIcon() {
+  useHCTranslation(["common","landingpage"]);
+
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path

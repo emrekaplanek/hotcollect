@@ -1,9 +1,13 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { useApp } from "../App";
 import { Modal } from "../components";
 import { request } from "../lib";
 
 export default function BulkCollection({ items, mode, close, done }) {
+  useHCTranslation(["common","bulkcollection"]);
+
   const { lists, act, busy } = useApp();
   const [target, setTarget] = useState(""),
     [condition, setCondition] = useState(""),
@@ -31,7 +35,7 @@ export default function BulkCollection({ items, mode, close, done }) {
         result.push(...groups.flat());
         if (result.length > 200)
           throw new Error(
-            "En fazla 200 fiziksel kopyayı birlikte düzenleyebilirsin. Daha az çeşit seç.",
+            _t("m_1df924dd"),
           );
       }
       if (!controller.signal.aborted) setCopies(result);
@@ -44,16 +48,16 @@ export default function BulkCollection({ items, mode, close, done }) {
     <Modal
       title={
         mode === "list"
-          ? "Seçilenleri listeye ekle"
-          : "Fiziksel kopyaları birlikte düzenle"
+          ? _t("m_a8e62d52")
+          : _t("m_9ba12532")
       }
       close={close}
     >
       <p>
-        <strong>{items.length} çeşit seçildi.</strong>{" "}
+        <strong>{_t("m_97433874", {p0: items.length})}</strong>{" "}
         {mode === "edit"
-          ? "Bu çeşitlerin tüm fiziksel kopyaları aşağıdadır. Mevcut filtre yalnız çeşitleri seçer; düzenleme tüm kopyalara uygulanır."
-          : "Araçlar koleksiyonunda kalır. Listede zaten bulunanlar tekrar eklenmez."}
+          ? _t("m_a37899f6")
+          : _t("m_bbd94f64")}
       </p>
       {error && (
         <p className="error" role="alert">
@@ -83,21 +87,19 @@ export default function BulkCollection({ items, mode, close, done }) {
                     "PUT",
                   ),
             mode === "list"
-              ? "Seçilen araçlar listeye eklendi."
-              : "Seçilen fiziksel kopyalar güncellendi.",
+              ? _t("m_54fbd4bb")
+              : _t("m_da840fe9"),
           );
           if (success) done();
         }}
       >
         {mode === "list" ? (
-          <label>
-            Hedef liste
-            <select
+          <label>{_t("m_c69d2f1e")}<select
               required
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             >
-              <option value="">Liste seç</option>
+              <option value="">{_t("m_ab6bc315")}</option>
               {lists.map((list) => (
                 <option key={list.id} value={list.id}>
                   {list.name}
@@ -108,16 +110,14 @@ export default function BulkCollection({ items, mode, close, done }) {
         ) : (
           <>
             {!copies && !error && (
-              <p role="status">Fiziksel kopyalar okunuyor…</p>
+              <p role="status">{_t("m_1d31bbc9")}</p>
             )}
             {copies && (
               <>
                 <p>
-                  <strong>{copies.length} fiziksel kopya güncellenecek.</strong>{" "}
-                  Değiştirme seçeneği mevcut değeri korur.
-                </p>
+                  <strong>{_t("m_9add2e76", {p0: copies.length})}</strong>{" "}{_t("m_d8d15b4a")}</p>
                 <details>
-                  <summary>Kopyaları incele ({copies.length})</summary>
+                  <summary>{_t("m_c79a72a6", {p0: copies.length})}</summary>
                   <ul>
                     {copies.map((copy) => (
                       <li key={copy.id}>
@@ -126,16 +126,16 @@ export default function BulkCollection({ items, mode, close, done }) {
                           {
                             Carded: "Kartonetli",
                             Loose: "Kartonetsiz",
-                            Unknown: "Ambalaj bilinmiyor",
+                            Unknown: _t("m_38cc4a1b"),
                           }[copy.packaging]
                         }{" "}
                         ·{" "}
                         {
                           {
                             Mint: "Kusursuz",
-                            Good: "İyi",
-                            Worn: "Yıpranmış",
-                            Unknown: "Kondisyon bilinmiyor",
+                            Good: _t("m_a29f67d1"),
+                            Worn: _t("m_6c7a4025"),
+                            Unknown: _t("m_8c6154f3"),
                           }[copy.condition]
                         }
                       </li>
@@ -144,29 +144,25 @@ export default function BulkCollection({ items, mode, close, done }) {
                 </details>
               </>
             )}
-            <label>
-              Kondisyon
-              <select
+            <label>{_t("m_ef704f6d")}<select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
               >
-                <option value="">Değiştirme</option>
-                <option value="Unknown">Bilinmiyor</option>
-                <option value="Mint">Kusursuz</option>
-                <option value="Good">İyi</option>
-                <option value="Worn">Yıpranmış</option>
+                <option value="">{_t("m_66c701c4")}</option>
+                <option value="Unknown">{_t("m_f70dcee9")}</option>
+                <option value="Mint">{_t("m_bf513535")}</option>
+                <option value="Good">{_t("m_a29f67d1")}</option>
+                <option value="Worn">{_t("m_6c7a4025")}</option>
               </select>
             </label>
-            <label>
-              Ambalaj
-              <select
+            <label>{_t("m_4a20ff45")}<select
                 value={packaging}
                 onChange={(e) => setPackaging(e.target.value)}
               >
-                <option value="">Değiştirme</option>
-                <option value="Unknown">Bilinmiyor</option>
-                <option value="Carded">Kartonetli</option>
-                <option value="Loose">Kartonetsiz</option>
+                <option value="">{_t("m_66c701c4")}</option>
+                <option value="Unknown">{_t("m_f70dcee9")}</option>
+                <option value="Carded">{_t("m_7fd090ac")}</option>
+                <option value="Loose">{_t("m_d6cdafa3")}</option>
               </select>
             </label>
           </>
@@ -184,8 +180,8 @@ export default function BulkCollection({ items, mode, close, done }) {
           {busy
             ? "Kaydediliyor…"
             : mode === "list"
-              ? "Listeye ekle"
-              : "Değişiklikleri uygula"}
+              ? _t("m_6a60916d")
+              : _t("m_5fde5170")}
         </button>
       </form>
     </Modal>

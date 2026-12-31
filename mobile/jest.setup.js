@@ -30,3 +30,6 @@ jest.mock("expo-iap", () => ({
   initConnection: jest.fn(async () => true), endConnection: jest.fn(async () => true), fetchProducts: jest.fn(async () => []), requestPurchase: jest.fn(async () => null),
   finishTransaction: jest.fn(async () => undefined), getAvailablePurchases: jest.fn(async () => []), deepLinkToSubscriptions: jest.fn(async () => undefined), isUserCancelledError: jest.fn(() => false),
 }));
+
+// Existing regression fixtures are Turkish; localization tests explicitly switch languages.
+require("./src/lib/locale-core").publishLocale("tr-TR");

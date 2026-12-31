@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
 import React, { useEffect, useState } from "react";
 import { request } from "./lib";
 import placeholder from "./assets/vehicle.webp";
@@ -31,6 +33,8 @@ async function lookup() {
 }
 
 function LocalImage({ id, title, detail }) {
+  useHCTranslation(["common"]);
+
   const [hash, setHash] = useState(null);
   const [retry, setRetry] = useState(false);
   useEffect(() => {
@@ -51,7 +55,7 @@ function LocalImage({ id, title, detail }) {
       <img
         loading="lazy"
         src={`/api/v1/local-images/${id}/${hash}`}
-        alt={title || "Araç fotoğrafı"}
+        alt={title || _t("m_caa36889")}
         onError={() => {
           setRetry(true);
           setHash(null);
@@ -63,13 +67,13 @@ function LocalImage({ id, title, detail }) {
       <img
         className="model-preview"
         src={placeholder}
-        alt="Temsili araç görseli"
+        alt={_t("m_ef270407")}
         loading="lazy"
       />
       {detail ? (
-        <p>Temsili görsel</p>
+        <p>{_t("m_2bd02a45")}</p>
       ) : (
-        <span className="placeholder-label">Temsili görsel</span>
+        <span className="placeholder-label">{_t("m_2bd02a45")}</span>
       )}
     </>
   );
@@ -80,6 +84,8 @@ export default function VehicleImage({
   detail = false,
   publicView = false,
 }) {
+  useHCTranslation(["common"]);
+
   const [failed, setFailed] = useState(null);
   if (item.photo_id && failed !== item.photo_id)
     return (
@@ -91,7 +97,7 @@ export default function VehicleImage({
           "photos/" +
           item.photo_id
         }
-        alt={item.catalog?.title || "Araç fotoğrafı"}
+        alt={item.catalog?.title || _t("m_caa36889")}
         onError={() => {
           setFailed(item.photo_id);
         }}

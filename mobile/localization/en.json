@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "The camera is used to photograph your model vehicle.",
+    "NSPhotoLibraryUsageDescription": "Your photo library opens so you can choose a vehicle photo.",
+    "CFBundleDisplayName": "HotCollect"
+  },
+  "android": {
+    "app_name": "HotCollect"
+  }
+}

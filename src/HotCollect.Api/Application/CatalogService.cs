@@ -36,7 +36,11 @@ public sealed class CatalogService(Database database,LocalImages localImages)
         Filter("ocrModel", normalizedModel, prefix
             ? $"({NormalizedTitle} LIKE @ocrModel||'%' OR {YearInFront})"
             : NormalizedTitle + "=@ocrModel");
-        Filter("q", Database.Like(q.Q), "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%')");
+        if (!string.IsNullOrWhiteSpace(q.Q)) {
+            var color=CatalogTerms.Color(q.Q);
+            args.Add(("qColors", color is null?Array.Empty<string>():color=="Gray"?new[]{"%Gray%","%Grey%"}:new[]{"%"+color+"%"}));
+            Filter("q", Database.Like(CatalogTerms.SearchAlias(q.Q)??q.Q), "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%' OR v.catalog->>'body_color' ILIKE ANY(@qColors) OR v.catalog->>'segment' ILIKE '%'||@q||'%' OR EXISTS(SELECT 1 FROM hotcollect.localized_content lc WHERE ((lc.kind='color' AND lc.key=v.catalog->>'body_color') OR (lc.kind='vehicle-type' AND lc.key=v.catalog->>'segment')) AND lc.title ILIKE '%'||@q||'%'))");
+        }
         Filter("model", Database.Like(q.Model), "v.catalog->>'title' ILIKE '%'||@model||'%'");
         // Facet filters accept several values joined with "|" (any of them matches).
         void AnyOf(string key, string? value, string field)

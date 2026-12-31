@@ -1,3 +1,4 @@
+import { t as _t } from "../locale.js";
 import { startOcrDiagnostic } from "./diagnostics.js";
 import { catalogSteps, normalizeName } from "./cardText.js";
 
@@ -35,7 +36,7 @@ export async function readLoose(images, { thorough, signal, progress }) {
   );
   const ended = new Promise((_, reject) =>
     stop.signal.addEventListener("abort", () =>
-      reject(new Error("OCR durduruldu.")),
+      reject(new Error(_t("m_7f1f6579"))),
     ),
   );
   const work = async () => {

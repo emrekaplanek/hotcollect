@@ -387,3 +387,9 @@ Kartonetli tarama web ve mobilde fotoğraf/metin içermeyen teşhis özeti gönd
 ## VPS dağıtımı
 
 [İşletim kılavuzu](docs/VPS.md). GitHub Actions imajı üretir. VPS aynı GHCR digest'ini testten canlıya geçirir. Mobil paketler ayrı ve elle üretilir.
+
+## Türkçe / English (web + native)
+
+Üst bardaki dil seçici veya profil/ayarlar, sayfayı yenilemeden Türkçe ve İngilizce arasında geçiş yapar. Oturumlu tercih hesapta, ziyaretçi tercihi cihazda saklanır. Araç/model/seri isimleri ve kişisel içerikler çevrilmez. Migration **027** yalnız kullanıcı dil tercihi ve yönetilebilir içerik karşılıklarını ekler; katalog değişmez. Yeni environment variable gerekmez.
+
+Mevcut `.env` ile `docker compose up -d --build --wait app` migration servisini tamamlayarak uygulamayı 3000 portunda başlatır. Web geliştirme: `npm --prefix client run dev -- --port 5199`; native: `npm --prefix mobile start`. Kaynak kontrolü: `npm --prefix client run i18n:check`; derleme: `npm --prefix client run build`; native tip kontrolü: `npm --prefix mobile run typecheck`. Ayrıntılı mimari, endpoint'ler, dil ekleme, cache/SEO ve yayın sınırları: [I18N](docs/I18N.md), [test raporu](docs/I18N_TEST_RESULTS.md).

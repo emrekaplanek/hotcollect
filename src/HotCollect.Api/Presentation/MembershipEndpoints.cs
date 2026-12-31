@@ -105,7 +105,7 @@ public static partial class MembershipEndpoints
                 .Replace("script-src 'self'", "script-src 'self' https://www.googletagmanager.com")
                 .Replace("connect-src 'self'", "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com")
                 .Replace("img-src 'self'", "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com");
-        if (c.Request.Path != "/" && c.Request.Path != "/index.html" || c.User.Identity?.IsAuthenticated != true) { await next(c); return; }
+        if ((!LocaleEndpoints.IsAppPath(c.Request.Path) && c.Request.Path != "/" && c.Request.Path != "/index.html") || c.User.Identity?.IsAuthenticated != true) { await next(c); return; }
         var ads = await settings.Ads(ct);
         if (!AdPolicy.Web(ads, services.GetRequiredService<Deployment>().Stage, c.Request.Host.Host).Live || !Consent.Read(c.Request, (await settings.Site(ct)).ConsentVersion).Advertising) { await next(c); return; }
         var (staff, pro) = await services.GetRequiredService<MembershipService>().Standing(User(c.User), ct);
@@ -114,7 +114,9 @@ public static partial class MembershipEndpoints
         if (!file.Exists) { await next(c); return; }
         using var reader = new StreamReader(file.CreateReadStream());
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
-        var html = Scripts().Replace(await reader.ReadToEndAsync(ct), m => $"{m.Value} nonce=\"{nonce}\"").Replace("<head>", $"<head><meta property=\"csp-nonce\" nonce=\"{nonce}\">");
+        var source=await reader.ReadToEndAsync(ct);
+        if(LocaleEndpoints.IsAppPath(c.Request.Path))source=LocaleEndpoints.AppHtml(source,System.Globalization.CultureInfo.CurrentUICulture.Name);
+        var html = Scripts().Replace(source, m => $"{m.Value} nonce=\"{nonce}\"").Replace("<head>", $"<head><meta property=\"csp-nonce\" nonce=\"{nonce}\">");
         c.Response.Headers.ContentSecurityPolicy = $"default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-src https:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'";
         c.Response.Headers.CacheControl = "no-store";
         // Google checks that an ad really runs on the site that registered it.

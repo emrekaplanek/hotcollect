@@ -1,20 +1,13 @@
+import {t as _t} from "./locale.js";
 // What each card counts and what clicking it opens, shown behind the (i) button.
 export const KPI_INFO = {
-  physical_count:
-    "Elindeki her fiziksel kopya. Aynı araçtan 3 tane varsa 3 sayılır. Tıklayınca koleksiyonunun tamamı açılır.",
-  variant_count:
-    "Katalogdaki farklı çeşitler (renk, jant veya seri farkı). Aynı çeşidin kopyaları 1 sayılır. Tıklayınca koleksiyonunun tamamı açılır; her çeşit tek kart olarak görünür.",
-  model_count:
-    "Farklı model adları. Kırmızı ve mavi Twin Mill iki çeşittir ama tek model sayılır. Tıklayınca koleksiyonunun tamamı açılır.",
-  treasure_hunt:
-    "Katalogda Treasure Hunt olarak işaretli araçlardaki kopyaların. Tıklayınca yalnız Treasure Hunt araçların listelenir.",
-  super_treasure_hunt:
-    "Katalogda Super Treasure Hunt olarak işaretli araçlardaki kopyaların. Tıklayınca yalnız bu araçlar listelenir.",
-  completed_series:
-    "Tamlığı doğrulanmış ve katalogdaki tüm çeşitlerine sahip olduğun seriler. Tıklayınca bu serilerdeki araçların listelenir.",
-  carded:
-    "Ambalajı Kartonetli olarak kaydettiğin kopyalar. Tıklayınca kartonetli kopyası olan araçlar listelenir.",
-  rare: "Katalogda Treasure Hunt veya Super Treasure Hunt olarak işaretli araçlardaki kopyaların toplamı. Tıklayınca yalnız bu nadir araçlar listelenir.",
-  loose:
-    "Ambalajı Kartonetsiz olarak kaydettiğin kopyalar. Tıklayınca kartonetsiz kopyası olan araçlar listelenir.",
+  get physical_count(){return _t("m_b1f71d7b");},
+  get variant_count(){return _t("m_1b2ddc5b");},
+  get model_count(){return _t("m_a66dc56a");},
+  get treasure_hunt(){return _t("m_d44ff0c9");},
+  get super_treasure_hunt(){return _t("m_b6d18026");},
+  get completed_series(){return _t("m_79a6a4e2");},
+  get carded(){return _t("m_4eb63480");},
+  get rare(){return _t("m_fd8ee171");},
+  get loose(){return _t("m_478084f0");},
 };

@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
@@ -27,19 +30,21 @@ const KINDS = {
 const ALIASES = { car: "Araç", brand: "Marka", series: "Seri" };
 
 export default function AdminSeo() {
+  useHCTranslation(["common","adminseo"]);
+
   const { revision } = useApp();
   const state = useResource("/admin/seo", revision);
   const report = useResource("/admin/seo/report", revision);
   return (
     <Page
-      title="Google ve açık sayfalar"
-      text="Giriş yapmadan okunabilen sayfalar, Google'da görünme ve rehberler."
+      title={_t("m_4a154386")}
+      text={_t("m_88ef9e49")}
     >
       <Resource state={report}>
         {(r) => (
           <>
             <section className="panel">
-              <h2>{r.open ? "Google'a açık" : "Google'a kapalı"}</h2>
+              <h2>{r.open ? _t("m_908fac8e") : _t("m_15fd1022")}</h2>
               {r.reasons.length > 0 && (
                 <ul>
                   {r.reasons.map((x) => (
@@ -47,18 +52,16 @@ export default function AdminSeo() {
                   ))}
                 </ul>
               )}
-              <p>
-                Site haritasında {r.sitemap.toLocaleString("tr-TR")} sayfa var.
-                {!r.vehicles &&
-                  " Katalog verisinin kullanım izni işaretlenmediği için araç sayfaları bunun dışında."}
+              <p>{_t("m_bfc3c138")}{r.sitemap.toLocaleString(getCulture())}{_t("m_75ff332a")}{!r.vehicles &&
+                  _t("m_c7898d12")}
               </p>
               <p>
-                <a href="/tr/">Türkçe sayfaları aç</a> ·{" "}
-                <a href="/en/">İngilizce sayfaları aç</a>
+                <a href="/tr/">{_t("m_2b5059fe")}</a> ·{" "}
+                <a href="/en/">{_t("m_e3cbb7b6")}</a>
               </p>
             </section>
             <section className="panel">
-              <h2>Ayarlar</h2>
+              <h2>{_t("m_9ffa56bf")}</h2>
               <Resource state={state}>
                 {(d) => (
                   <SettingsForm
@@ -73,11 +76,11 @@ export default function AdminSeo() {
               </Resource>
             </section>
             <section className="panel">
-              <h2>Katalogdaki eksikler</h2>
+              <h2>{_t("m_5e10f16d")}</h2>
               <ul>
                 {r.issues.map((x) => (
                   <li key={x.label}>
-                    {x.label}: {x.count.toLocaleString("tr-TR")}
+                    {_ui(x.label)}: {x.count.toLocaleString(getCulture())}
                   </li>
                 ))}
               </ul>
@@ -95,19 +98,21 @@ const risks = (next, old) =>
   [
     next.indexing &&
       !old.indexing &&
-      "Google ve diğer arama motorları kalıcı alan adındaki sayfaları listeleyebilecek. Listeden silinmek günler sürebilir.",
+      _t("m_2d90d4ae"),
     next.vehicles &&
       !old.vehicles &&
-      "Katalogdan üretilen bütün sayfalar arama motorlarına sunulacak. Katalog verisini yayınlama hakkı netleşti mi?",
+      _t("m_a725705e"),
     next.memberPhotos &&
       !old.memberPhotos &&
-      "Üyelerin katalog için onay verdiği fotoğraflar giriş yapmadan görülebilecek.",
+      _t("m_5480288f"),
     !next.pages &&
       old.pages &&
-      "Giriş gerektirmeyen bütün sayfalar kapanacak; paylaşılmış bağlantıları çalışmayacak.",
+      _t("m_2d2b36da"),
   ].filter(Boolean);
 
 function Fields({ field, toggle, set, value, report }) {
+  useHCTranslation(["common","adminseo"]);
+
   const [kind, setKind] = useState("year.tr");
   const template = report.templates.find((t) => t.key === kind);
   // Keys contain a dot, so the record is replaced as a whole.
@@ -133,64 +138,58 @@ function Fields({ field, toggle, set, value, report }) {
   return (
     <>
       <fieldset>
-        <legend>Genel</legend>
+        <legend>{_t("m_433def14")}</legend>
         {toggle(
           "pages",
-          "Açık sayfalar yayında",
-          "Araç, yıl, seri ve rehber sayfaları giriş yapmadan açılır.",
+          _t("m_ae6b574b"),
+          _t("m_c230a70f"),
         )}
         {toggle(
           "indexing",
-          "Google'da listelensin",
-          "Yalnız canlı ortamda ve kalıcı alan adında etki eder.",
+          _t("m_ce346018"),
+          _t("m_dbdd8e63"),
         )}
         {toggle(
           "vehicles",
-          "Katalog verisinin kullanım izni netleşti",
-          "İşaretlenene kadar araçlardan üretilen sayfalar Google'a kapalı kalır.",
+          _t("m_f4ec74b2"),
+          _t("m_5e7eab6b"),
         )}
         {toggle(
           "memberPhotos",
-          "Üye fotoğrafları açık sayfalarda görünsün",
-          "Yalnız onaylanan ve sahibinin izin verdiği fotoğraflar. Veri kaynağının fotoğrafları hiç gösterilmez.",
+          _t("m_b6999007"),
+          _t("m_4b06706d"),
         )}
         {toggle(
           "widgets",
-          "Araç ve koleksiyon kartları başka sitelere eklenebilsin",
+          _t("m_6f041c43"),
         )}
-        {field("verification", "Search Console doğrulama kodu", {
+        {field("verification", _t("m_8d6cce9b"), {
           maxLength: 100,
-          note: "HTML etiketi yönteminde content değerini yaz.",
+          note: _t("m_f52a8a74"),
         })}
       </fieldset>
       <details>
-        <summary>Sayfa başlıkları ve açıklamaları</summary>
-        <label>
-          Sayfa türü
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+        <summary>{_t("m_b82d39b7")}</summary>
+        <label>{_t("m_c7d7048d")}<select value={kind} onChange={(e) => setKind(e.target.value)}>
             {report.templates.map((t) => {
               const [name, lang] = t.key.split(".");
               return (
                 <option key={t.key} value={t.key}>
                   {KINDS[name] || name} ·{" "}
-                  {lang === "tr" ? "Türkçe" : "İngilizce"}
+                  {lang === "tr" ? _t("m_ca98de7e") : _t("m_11fa8ba6")}
                 </option>
               );
             })}
           </select>
         </label>
-        <label>
-          Başlık
-          <input
+        <label>{_t("m_cf304c33")}<input
             maxLength={200}
             placeholder={template.title}
             value={value.templates[kind]?.title || ""}
             onChange={(e) => text("title", e.target.value)}
           />
         </label>
-        <label>
-          Açıklama
-          <textarea
+        <label>{_t("m_3ed27d84")}<textarea
             maxLength={400}
             rows={3}
             placeholder={template.description}
@@ -198,43 +197,36 @@ function Fields({ field, toggle, set, value, report }) {
             onChange={(e) => text("description", e.target.value)}
           />
         </label>
-        <small>
-          Boş bırakırsan hazır metin kullanılır. Kullanabileceğin alanlar:{" "}
+        <small>{_t("m_c8b50c8a")}{" "}
           {template.fields.map((f) => `{${f}}`).join(", ")}
         </small>
       </details>
       <details>
-        <summary>Tek bir sayfayı değiştir ({value.overrides.length})</summary>
+        <summary>{_t("m_7c036dc4", {p0: value.overrides.length})}</summary>
         {value.overrides.map((o, i) => (
           <fieldset key={i}>
-            <legend>{o.path || "Yeni sayfa"}</legend>
-            <label>
-              Sayfa adresi
-              <input
+            <legend>{o.path || _t("m_91cbf3dc")}</legend>
+            <label>{_t("m_748625fb")}<input
                 required
-                placeholder="/tr/years/2026"
+                placeholder={_t("m_872a9450")}
                 value={o.path}
                 onChange={(e) => change(i, { path: e.target.value.trim() })}
               />
             </label>
-            <label>
-              Başlık
-              <input
+            <label>{_t("m_cf304c33")}<input
                 maxLength={200}
                 value={o.title}
                 onChange={(e) => change(i, { title: e.target.value })}
               />
             </label>
-            <label>
-              Açıklama
-              <input
+            <label>{_t("m_3ed27d84")}<input
                 maxLength={400}
                 value={o.description}
                 onChange={(e) => change(i, { description: e.target.value })}
               />
             </label>
             <Switch
-              label="Google'a kapat"
+              label={_t("m_4f39a7df")}
               checked={o.closed}
               onChange={(e) => change(i, { closed: e.target.checked })}
             />
@@ -246,9 +238,7 @@ function Fields({ field, toggle, set, value, report }) {
                   value.overrides.filter((_, k) => k !== i),
                 )
               }
-            >
-              Kaldır
-            </button>
+            >{_t("m_2a243d1e")}</button>
           </fieldset>
         ))}
         <button
@@ -259,49 +249,40 @@ function Fields({ field, toggle, set, value, report }) {
               { path: "", title: "", description: "", closed: false },
             ])
           }
-        >
-          Sayfa ekle
-        </button>
+        >{_t("m_3cdea558")}</button>
       </details>
       <details>
-        <summary>Aynı olan adlar ({value.aliases.length})</summary>
-        <p>
-          Katalogda iki ayrı yazımla duran adları tek sayfada toplar. Eski adres
-          yenisine yönlenir; katalog kaydı değişmez.
-        </p>
+        <summary>{_t("m_79561c45", {p0: value.aliases.length})}</summary>
+        <p>{_t("m_3d9cb9be")}</p>
         {value.aliases.map((a, i) => (
           <p key={a.kind + a.from}>
             {ALIASES[a.kind]}: {a.from} → {a.to}{" "}
             <button
               type="button"
-              aria-label={`${a.from} eşleştirmesini kaldır`}
+              aria-label={_t("m_4e31d69a", {p0: a.from})}
               onClick={() =>
                 set(
                   "aliases",
                   value.aliases.filter((_, k) => k !== i),
                 )
               }
-            >
-              Kaldır
-            </button>
+            >{_t("m_2a243d1e")}</button>
           </p>
         ))}
-        {suggestions.length > 0 && <h3>Aynı olabilecekler</h3>}
+        {suggestions.length > 0 && <h3>{_t("m_9118db16")}</h3>}
         {suggestions.slice(0, 20).map((s) => (
           <p key={s.kind + s.from}>
             {ALIASES[s.kind]}: {s.fromName} → {s.toName}{" "}
             <button
               type="button"
-              aria-label={`${s.fromName} ile ${s.toName} aynı`}
+              aria-label={_t("m_f26aa79b", {p0: s.fromName, p1: s.toName})}
               onClick={() =>
                 set("aliases", [
                   ...value.aliases,
                   { kind: s.kind, from: s.from, to: s.to },
                 ])
               }
-            >
-              Aynı
-            </button>
+            >{_t("m_038dc186")}</button>
           </p>
         ))}
       </details>
@@ -310,12 +291,14 @@ function Fields({ field, toggle, set, value, report }) {
 }
 
 function Preview() {
+  useHCTranslation(["common","adminseo"]);
+
   const { act, busy } = useApp();
   const [path, setPath] = useState("/tr/years/2026");
   const [result, setResult] = useState(null);
   return (
     <section className="panel">
-      <h2>Bir sayfanın Google görünümü</h2>
+      <h2>{_t("m_e903e968")}</h2>
       <form
         className="settings-form"
         onSubmit={(e) => {
@@ -329,24 +312,19 @@ function Preview() {
           );
         }}
       >
-        <label>
-          Sayfa adresi
-          <input value={path} onChange={(e) => setPath(e.target.value)} />
+        <label>{_t("m_748625fb")}<input value={path} onChange={(e) => setPath(e.target.value)} />
         </label>
-        <button disabled={busy}>Göster</button>
+        <button disabled={busy}>{_t("m_d038116c")}</button>
       </form>
       {result &&
         (result.redirect ? (
-          <p>Bu adres {result.redirect} adresine yönleniyor.</p>
+          <p>{_t("m_70523701", {p0: result.redirect})}</p>
         ) : (
           <div role="status">
             <h3>{result.title}</h3>
             <p>{result.description}</p>
-            <p>
-              Başlık {result.title.length}, açıklama {result.description.length}{" "}
-              karakter. Asıl adres: {result.canonical}
-            </p>
-            <p>{result.listed ? "Google'a açık." : "Google'a kapalı:"}</p>
+            <p>{_t("m_d33552bb", {p0: result.title.length, p1: result.description.length, p2: " ", p3: result.canonical})}</p>
+            <p>{result.listed ? _t("m_322cbfe0") : _t("m_b56055c8")}</p>
             <ul>
               {result.reasons.map((x) => (
                 <li key={x}>{x}</li>
@@ -360,12 +338,14 @@ function Preview() {
 
 const empty = { slug: "", title: "", description: "", body: "" };
 function Documents() {
+  useHCTranslation(["common","adminseo"]);
+
   const { revision } = useApp();
   const state = useResource("/admin/seo/documents", revision);
   const [open, setOpen] = useState(null);
   return (
     <section className="panel">
-      <h2>Rehberler ve seçilmiş listeler</h2>
+      <h2>{_t("m_f1690866")}</h2>
       <Resource state={state}>
         {(all) => {
           const rows = Array.isArray(all) ? all : [];
@@ -386,19 +366,17 @@ function Documents() {
                       {d.content.tr?.title || d.content.en?.title}
                     </strong>
                     <small>
-                      {d.kind === "guide" ? "Rehber" : "Liste"} ·{" "}
-                      {d.published ? "Yayında" : "Taslak"}
+                      {d.kind === "guide" ? "Rehber" : _t("m_fbe2c98c")} ·{" "}
+                      {d.published ? _t("m_0b65ec56") : "Taslak"}
                     </small>
-                    <button type="button" onClick={() => setOpen({ id: d.id })}>
-                      Düzenle
-                    </button>
+                    <button type="button" onClick={() => setOpen({ id: d.id })}>{_t("m_4d81c255")}</button>
                   </li>
                 ))}
               </ul>
               <div className="actions">
                 {[
-                  ["guide", "Yeni rehber"],
-                  ["collection", "Yeni liste"],
+                  ["guide", _t("m_37cbd702")],
+                  ["collection", _t("m_6746bd0d")],
                 ].map(([kind, label]) => (
                   <button
                     type="button"
@@ -418,7 +396,7 @@ function Documents() {
                       });
                     }}
                   >
-                    {label}
+                    {_ui(label)}
                   </button>
                 ))}
               </div>
@@ -430,6 +408,8 @@ function Documents() {
   );
 }
 function DocumentForm({ doc, close }) {
+  useHCTranslation(["common","adminseo"]);
+
   const { act, busy } = useApp();
   const [content, setContent] = useState({
     tr: { ...empty, ...doc.content.tr },
@@ -462,85 +442,65 @@ function DocumentForm({ doc, close }) {
               },
               "PUT",
             ),
-          published ? "Kaydedildi ve yayında." : "Taslak kaydedildi.",
+          published ? _t("m_a9da8315") : _t("m_9a7051d5"),
         );
       }}
     >
-      <label>
-        Dil
-        <select
+      <label>{_t("m_34691c46")}<select
           value={lang}
           onChange={(e) => {
             setLang(e.target.value);
             setHtml(null);
           }}
         >
-          <option value="tr">Türkçe</option>
-          <option value="en">İngilizce</option>
+          <option value="tr">{_t("m_ca98de7e")}</option>
+          <option value="en">{_t("m_11fa8ba6")}</option>
         </select>
       </label>
-      <label>
-        Başlık
-        <input
+      <label>{_t("m_cf304c33")}<input
           maxLength={160}
           value={text.title}
           onChange={(e) => change("title", e.target.value)}
         />
       </label>
-      <label>
-        Adres adı
-        <input
+      <label>{_t("m_854fc7a2")}<input
           maxLength={90}
           value={text.slug}
           onChange={(e) => change("slug", e.target.value)}
         />
-        <small>
-          Küçük harf, rakam ve tire. Yayından sonra değiştirirsen eski bağlantı
-          çalışmaz.
-        </small>
+        <small>{_t("m_c1527bc6")}</small>
       </label>
-      <label>
-        Kısa açıklama
-        <input
+      <label>{_t("m_778f5406")}<input
           maxLength={300}
           value={text.description}
           onChange={(e) => change("description", e.target.value)}
         />
       </label>
-      <label>
-        Metin
-        <textarea
+      <label>{_t("m_8b3d7a8a")}<textarea
           rows={16}
           maxLength={30000}
           value={text.body}
           onChange={(e) => change("body", e.target.value)}
         />
-        <small>
-          ## ara başlık, - liste maddesi, **kalın**, [yazı](/tr/years/2026)
-          bağlantı.
-        </small>
+        <small>{_t("m_653e57c8")}</small>
       </label>
       {doc.kind === "collection" && (
-        <label>
-          Araçlar
-          <textarea
+        <label>{_t("m_9c2e2e09")}<textarea
             rows={6}
             value={cars}
             onChange={(e) => setCars(e.target.value)}
           />
-          <small>Her satıra bir araç. /tr/cars/ sonrasındaki adı yaz.</small>
+          <small>{_t("m_fcd0e980")}</small>
         </label>
       )}
       <Switch
-        label="Yayında"
+        label={_t("m_0b65ec56")}
         note="Bilgileri kontrol etmeden açma; açınca herkes okuyabilir."
         checked={published}
         onChange={(e) => setPublished(e.target.checked)}
       />
       <div className="actions">
-        <button className="primary" disabled={busy}>
-          Kaydet
-        </button>
+        <button className="primary" disabled={busy}>{_t("m_80a231d5")}</button>
         <button
           type="button"
           disabled={busy}
@@ -551,12 +511,8 @@ function DocumentForm({ doc, close }) {
               ),
             )
           }
-        >
-          Metni önizle
-        </button>
-        <button type="button" onClick={close}>
-          Listeye dön
-        </button>
+        >{_t("m_bc1532c8")}</button>
+        <button type="button" onClick={close}>{_t("m_b1691e7e")}</button>
       </div>
       {/* The server escapes the text and allows only its own few tags. */}
       {html !== null && <article dangerouslySetInnerHTML={{ __html: html }} />}

@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import Constants from "expo-constants";
 import React, { useState } from "react";
 import { Platform } from "react-native";
@@ -13,24 +15,26 @@ export const seesProblems = (session: Session | null) => !!session?.admin && can
 
 /** Help page: the text goes to the admin panel, never to a third party. */
 export function ReportProblem() {
+  useHCTranslation(["common","problems"]);
+
   const { act, busy } = useApp();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const send = async () => {
     const body = { message, client: Platform.OS === "ios" ? "ios" : "android", appVersion: Constants.expoConfig?.version ?? "" };
-    if (await act(() => request("/problem-reports", body), "Bildirimin yönetime iletildi.")) {
+    if (await act(() => request("/problem-reports", body), _t("m_11dc4469"))) {
       setMessage("");
       setOpen(false);
     }
   };
   return (
     <>
-      <Button title="Teknik Sorun Bildir" onPress={() => setOpen(true)} />
+      <Button title={_t("m_1d168586")} onPress={() => setOpen(true)} />
       {open ? (
-        <Sheet title="Teknik Sorun Bildir" close={() => setOpen(false)}>
-          <Field label="Ne yaparken, ne oldu?" multiline maxLength={2000} value={message} onChangeText={setMessage} />
-          <T kind="small">Bildirimini yöneticiler okur; uygulama sürümü ve telefon türü (iOS veya Android) eklenir. Parola, telefon veya adres yazma. Sonuçlandığında Bildirimler ekranında görürsün.</T>
-          <Button kind="primary" title="Gönder" loading={busy} disabled={message.trim().length < 10} onPress={() => void send()} />
+        <Sheet title={_t("m_1d168586")} close={() => setOpen(false)}>
+          <Field label={_t("m_e7710959")} multiline maxLength={2000} value={message} onChangeText={setMessage} />
+          <T kind="small">{_t("m_a412d0b9")}</T>
+          <Button kind="primary" title={_t("m_5228efad")} loading={busy} disabled={message.trim().length < 10} onPress={() => void send()} />
         </Sheet>
       ) : null}
     </>
@@ -38,6 +42,8 @@ export function ReportProblem() {
 }
 
 export function ProblemsScreen() {
+  useHCTranslation(["common","problems"]);
+
   const { session, revision, act, busy } = useApp();
   const allowed = seesProblems(session);
   const [status, setStatus] = useState("Open");
@@ -45,21 +51,21 @@ export function ProblemsScreen() {
   const [chosen, setChosen] = useState<Data | null>(null);
   const [resolution, setResolution] = useState("");
   const state = useResource<Data>(allowed ? "/admin/problem-reports?" + query({ status, page }) : null, revision);
-  if (!allowed) return <Screen title="Teknik sorun bildirimleri"><T>Bu alan için yönetici yetkisi gerekir.</T></Screen>;
+  if (!allowed) return <Screen title={_t("m_9bc6f45e")}><T>{_t("m_46b85ff9")}</T></Screen>;
   return (
-    <Screen title="Teknik sorun bildirimleri">
-      <Select label="Durum" options={STATES} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
+    <Screen title={_t("m_9bc6f45e")}>
+      <Select label={_t("m_27c7e486")} options={STATES} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
       <Resource state={state}>
         {(d) => (
           <>
-            {!d.items.length ? <T kind="muted">{status === "Open" ? "Bekleyen bildirim yok." : "Sonuçlanan bildirim yok."}</T> : null}
+            {!d.items.length ? <T kind="muted">{status === "Open" ? _t("m_27e60553") : _t("m_5d5fe208")}</T> : null}
             {d.items.map((r: Data) => (
               <Panel key={r.id}>
-                <T kind="small">{r.reporter_name || "Adı kayıtlı değil"} · {[clients[r.client], r.app_version].filter(Boolean).join(" ")} · {moment(r.created_at)}</T>
+                <T kind="small">{r.reporter_name || _t("m_e2fd264f")} · {[clients[r.client], r.app_version].filter(Boolean).join(" ")} · {moment(r.created_at)}</T>
                 <T>{r.message}</T>
                 {r.status === "Resolved"
-                  ? <T kind="muted">{r.reviewer_name || "Yönetici"} · {moment(r.reviewed_at)}{r.resolution ? ` · Yanıt: ${r.resolution}` : ""}</T>
-                  : <Button title="Sonuçlandır" onPress={() => (setChosen(r), setResolution(""))} />}
+                  ? <T kind="muted">{r.reviewer_name || _t("m_36211850")} · {moment(r.reviewed_at)}{r.resolution ? _t("m_cc7ce1c5", {p0: r.resolution}) : ""}</T>
+                  : <Button title={_t("m_a6d3b909")} onPress={() => (setChosen(r), setResolution(""))} />}
               </Panel>
             ))}
             <Pager page={d.page} total={Number(d.total)} size={d.pageSize} setPage={setPage} />
@@ -67,10 +73,10 @@ export function ProblemsScreen() {
         )}
       </Resource>
       {chosen ? (
-        <Sheet title="Bildirimi Sonuçlandır" close={() => setChosen(null)}>
+        <Sheet title={_t("m_28d46e42")} close={() => setChosen(null)}>
           <T>{chosen.message}</T>
-          <Field label="Kullanıcıya yanıt (isteğe bağlı)" multiline maxLength={1000} value={resolution} onChangeText={setResolution} />
-          <Button kind="primary" title="Sonuçlandır" loading={busy} onPress={async () => (await act(() => request("/admin/problem-reports/" + chosen.id, { resolution }, "PUT"), "Bildirim sonuçlandırıldı.")) && setChosen(null)} />
+          <Field label={_t("m_1eec998b")} multiline maxLength={1000} value={resolution} onChangeText={setResolution} />
+          <Button kind="primary" title={_t("m_a6d3b909")} loading={busy} onPress={async () => (await act(() => request("/admin/problem-reports/" + chosen.id, { resolution }, "PUT"), _t("m_390dde05"))) && setChosen(null)} />
         </Sheet>
       ) : null}
     </Screen>

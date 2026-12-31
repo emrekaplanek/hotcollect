@@ -19,6 +19,7 @@ const config: ExpoConfig = {
   scheme: "hotcollect",
   version,
   orientation: "default",
+  locales:{en:"./localization/en.json",tr:"./localization/tr.json"},
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
   ios: {
@@ -29,7 +30,8 @@ const config: ExpoConfig = {
     usesAppleSignIn: process.env.HOTCOLLECT_APPLE_SIGN_IN === "1",
     associatedDomains: host ? [`applinks:${host}`] : undefined,
     infoPlist: {
-      CFBundleDevelopmentRegion: "tr",
+      CFBundleDevelopmentRegion: "en",
+      CFBundleLocalizations: ["en","tr"],
       ITSAppUsesNonExemptEncryption: false,
       // Plain HTTP is allowed only for local addresses during development. Expo's template allows it unless it is set here.
       NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: !production },
@@ -55,8 +57,8 @@ const config: ExpoConfig = {
     "expo-web-browser",
     ["expo-secure-store", { faceIDPermission: false }],
     ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
-    ["expo-camera", { cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false, recordAudioAndroid: false }],
-    ["expo-image-picker", { photosPermission: "Seçtiğin araç fotoğrafını kullanmak için galeri açılır.", cameraPermission: "Aracının fotoğrafını çekmek için kamera kullanılır.", microphonePermission: false }],
+    ["expo-camera", { cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false, recordAudioAndroid: false }],
+    ["expo-image-picker", { photosPermission: "Choose a vehicle photo from your photo library.", cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
     ["react-native-google-mobile-ads", {
       iosAppId: admob.ios ?? "ca-app-pub-3940256099942544~1458002511",

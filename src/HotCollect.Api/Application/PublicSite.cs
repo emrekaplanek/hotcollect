@@ -275,7 +275,7 @@ public sealed partial class PublicSite(Database database, SettingsService settin
             """, """
             <p class="lead">Not sure which car you have? Take a photo and HotCollect shows the catalogue entries that may match.</p>
             <h2>How it works</h2><ol><li><strong>Carded car:</strong> the name and product code on the card are read on your device and looked up in the catalogue.</li><li><strong>Loose car:</strong> the text under the car is read first. If that is not enough and you agree, the photo is assessed by AI.</li><li><strong>You decide:</strong> compare the suggested cars and confirm the right one.</li></ol>
-            <h2>Good to know</h2><ul><li>Versions that differ only in colour or wheels look very similar, so check the result.</li><li>You can tell us about cars that are missing from the catalogue.</li><li>A photo is never sent to the AI service without your permission.</li><li>The app's own screens are currently in Turkish.</li></ul>
+            <h2>Good to know</h2><ul><li>Versions that differ only in colour or wheels look very similar, so check the result.</li><li>You can tell us about cars that are missing from the catalogue.</li><li>A photo is never sent to the AI service without your permission.</li><li>The web and mobile apps support Turkish and English.</li></ul>
             """) : L(lang, """
             <p class="lead">Neyin var, neyin eksik, neyi arıyorsun? Hepsini tek yerde tut.</p>
             <h2>Neleri kaydedebilirsin?</h2><ul><li>Her fiziksel kopyayı ayrı ayrı: durumu, kartoneti, alış fiyatı ve notun</li><li>Eksik araçlarını seri seri</li><li>İstek listeni ve kendi listelerini</li><li>Yıl, marka ve seriye göre koleksiyon istatistiklerini</li></ul>
@@ -283,7 +283,7 @@ public sealed partial class PublicSite(Database database, SettingsService settin
             """, """
             <p class="lead">What do you own, what is missing, what are you looking for? Keep it all in one place.</p>
             <h2>What can you record?</h2><ul><li>Every physical copy on its own: condition, packaging, price paid and notes</li><li>Missing cars, series by series</li><li>A wishlist and lists of your own</li><li>Collection statistics by year, brand and series</li></ul>
-            <h2>What is visible?</h2><p>Your collection is private. You can share it and stop sharing whenever you like. Prices and notes are never part of a shared page.</p><p>The app's own screens are currently in Turkish.</p>
+            <h2>What is visible?</h2><p>Your collection is private. You can share it and stop sharing whenever you like. Prices and notes are never part of a shared page.</p><p>The web and mobile apps support Turkish and English.</p>
             """);
         body += $"<p class=\"actions\">{A("/", L(lang, "Ücretsiz başla", "Start for free"), "button")}{A($"/{lang}/{(photo ? "features/collection-tracker" : "features/photo-recognition")}", photo ? L(lang, "Koleksiyon takibi", "Track your collection") : L(lang, "Fotoğraftan araç bulma", "Find a car from a photo"))}</p>";
         var p = New(kind, lang, "/features/" + folder, photo ? L(lang, "Fotoğraftan Hot Wheels aracı bul", "Find a Hot Wheels car from a photo") : L(lang, "Hot Wheels koleksiyonunu takip et", "Track your Hot Wheels collection"), body, false);

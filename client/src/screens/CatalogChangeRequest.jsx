@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp } from "../App";
 import { Modal } from "../components";
@@ -9,6 +11,8 @@ const known = (v) => v !== null && v !== undefined && v !== "";
 
 // A user suggests fixes to a vehicle's catalog fields; an admin approves them.
 export default function CatalogChangeRequest({ variantId, catalog, close }) {
+  useHCTranslation(["common","catalogchangerequest"]);
+
   const { act, busy, notify } = useApp();
   const fields = EDITABLE_FIELDS.filter(
     ([, key]) => key === "title" || Object.hasOwn(catalog, key),
@@ -32,16 +36,14 @@ export default function CatalogChangeRequest({ variantId, catalog, close }) {
   );
   const count = Object.keys(changed).length;
   return (
-    <Modal title="Bilgi Düzeltme Öner" wide close={close}>
+    <Modal title={_t("m_481c2ba6")} wide close={close}>
       <p className="change-intro">
-        <strong>{catalog.title}</strong> için değiştirmek istediğin alanları
-        düzelt. Yalnız değiştirdiğin alanlar admin onayına gider.
-      </p>
+        <strong>{catalog.title}</strong>{_t("m_2187648c")}</p>
       <form
         className="form"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!count) return notify("Mevcut bilgilerden farklı bir değer gir.");
+          if (!count) return notify(_t("m_578aaddd"));
           if (
             await act(
               () =>
@@ -49,7 +51,7 @@ export default function CatalogChangeRequest({ variantId, catalog, close }) {
                   changes: changed,
                   note: note.trim() || null,
                 }),
-              "Düzeltme önerin admin onayına gönderildi.",
+              _t("m_6baaaad6"),
             )
           )
             close();
@@ -69,39 +71,35 @@ export default function CatalogChangeRequest({ variantId, catalog, close }) {
                 }
               >
                 <span className="change-label">
-                  {label}
-                  {unknown && <em>Bilinmiyor</em>}
+                  {_ui(label)}
+                  {unknown && <em>{_t("m_f70dcee9")}</em>}
                 </span>
                 <input
                   value={values[key]}
                   inputMode={key === "release_year" ? "numeric" : undefined}
                   maxLength={key === "title" ? 160 : 120}
-                  placeholder={unknown ? "Biliyorsan yaz" : ""}
+                  placeholder={unknown ? _t("m_eee0208f") : ""}
                   onChange={(e) =>
                     setValues((old) => ({ ...old, [key]: e.target.value }))
                   }
                 />
-                {edited && <small>Şu an: {shownValue(catalog[key])}</small>}
+                {edited && <small>{_t("m_3140692b")}{shownValue(catalog[key])}</small>}
               </label>
             );
           })}
         </div>
-        <label>
-          Açıklama (isteğe bağlı)
-          <textarea
+        <label>{_t("m_73b88ea1")}<textarea
             rows={3}
             maxLength={1000}
             value={note}
-            placeholder="Örneğin: Kartonetin arkasında 2015 yazıyor."
+            placeholder={_t("m_2593e1aa")}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
         <div className="modal-actions">
-          <button type="button" onClick={close}>
-            Vazgeç
-          </button>
+          <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
           <button className="primary" disabled={busy || !count}>
-            {count ? `${count} değişikliği gönder` : "Değişiklik yok"}
+            {count ? _t("m_162ce312", {p0: count}) : _t("m_56f6ebbc")}
           </button>
         </div>
       </form>

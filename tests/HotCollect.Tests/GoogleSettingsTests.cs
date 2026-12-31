@@ -66,14 +66,18 @@ public sealed class GoogleFlowTests
         }
     }
     [Theory]
-    [InlineData(true,"/#admin")]
-    [InlineData(false,"/")]
-    public async Task GoogleCallbackUsesVerifiedProviderEmailForRoleAndLanding(bool verified,string landing)
+    [InlineData(true,"/#admin", "/")]
+    [InlineData(true,"/en/app#admin", "/en/app")]
+    [InlineData(true,"/tr/app#admin", "/tr/app")]
+    [InlineData(false,"/en/app", "/en/app")]
+    [InlineData(true,"/en/app#catalog", "/en/app#catalog")]
+    [InlineData(false,"/", "/")]
+    public async Task GoogleCallbackUsesVerifiedProviderEmailForRoleAndLanding(bool verified,string landing,string returnUrl)
     {
         using var factory=new GoogleFactory();using var client=factory.CreateClient(new(){AllowAutoRedirect=false,BaseAddress=new Uri("https://localhost:3000")});
         var options=factory.Services.GetRequiredService<IOptionsMonitor<GoogleOptions>>().Get(GoogleDefaults.AuthenticationScheme);
         using var backchannel=new HttpClient(new FakeGoogle(verified));options.Backchannel=backchannel;
-        var challenge=await client.GetAsync("/auth/google");
+        var challenge=await client.GetAsync("/auth/google?returnUrl="+Uri.EscapeDataString(returnUrl));
         var query=Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
         var response=await client.GetAsync("/signin-google?code=synthetic-code&state="+Uri.EscapeDataString(query["state"].ToString()));
         Assert.Equal("select_account", query["prompt"]);

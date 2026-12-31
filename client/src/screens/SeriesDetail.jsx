@@ -1,8 +1,12 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { VehicleCard, Pager } from "../components";
 export default function SeriesDetail() {
+  useHCTranslation(["common","seriesdetail"]);
+
   const { revision, open, collect, chooseList } = useApp();
   const scope = new URLSearchParams(location.hash.split("?")[1] || "");
   const [page, setPage] = useState(1);
@@ -16,12 +20,10 @@ export default function SeriesDetail() {
   return (
     <>
       <a className="button back-link" href="#collection?view=series">
-        <ArrowLeft size={18} />
-        Serilerime dön
-      </a>
+        <ArrowLeft size={18} />{_t("m_a5655318")}</a>
       <div className="page-heading">
         <div>
-          <h1>{scope.get("name") || "Seri"}</h1>
+          <h1>{scope.get("name") || _t("m_fdac3b34")}</h1>
           <p>
             {[scope.get("year"), scope.get("segment")]
               .filter(Boolean)
@@ -38,10 +40,10 @@ export default function SeriesDetail() {
               </strong>
               <span>
                 {d.verified
-                  ? "seri varyantı koleksiyonunda"
-                  : "bilinen katalog varyantı koleksiyonunda"}
+                  ? _t("m_bfedae50")
+                  : _t("m_eeab312b")}
               </span>
-              <small>Sahip oldukların en üstte.</small>
+              <small>{_t("m_4e9f8f9a")}</small>
             </div>
             <div className="vehicle-grid">
               {d.items.map((item) => (
@@ -54,7 +56,7 @@ export default function SeriesDetail() {
                 />
               ))}
             </div>
-            {!d.items.length && <p>Bu seri kapsamında araç bulunamadı.</p>}
+            {!d.items.length && <p>{_t("m_c5b7c44b")}</p>}
             <Pager page={page} total={d.total} size={24} setPage={setPage} />
           </>
         )}

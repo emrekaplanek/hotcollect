@@ -1,10 +1,14 @@
 import SwiftUI
 import WidgetKit
 
+// Widget text follows the system language; no account or preference data is shared with the extension.
+private func scanText(_ tr: String, _ en: String) -> String {
+  Locale.current.language.languageCode?.identifier == "tr" ? tr : en
+}
 // The widget holds no account data. It only opens the app, which checks the plan and the sign-in.
 enum ScanKind: String {
   case carded, loose
-  var title: String { self == .carded ? "Kartonetli" : "Kartonetsiz" }
+  var title: String { self == .carded ? scanText("Kartonetli", "Carded") : scanText("Kartonetsiz", "Loose") }
   var symbol: String { self == .carded ? "rectangle.portrait.on.rectangle.portrait" : "car.side" }
   var url: URL { URL(string: "hotcollect://scan?type=\(rawValue)&from=widget")! }
 }
@@ -40,7 +44,7 @@ struct ScanTile: View {
     .background(.black)
     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(kind.title) araç tara")
+    .accessibilityLabel(scanText("\(kind.title) araç tara", "Scan a \(kind.title.lowercased()) vehicle"))
   }
   // A tinted Home Screen would otherwise turn the picture into a plain block.
   @ViewBuilder var art: some View {
@@ -71,7 +75,7 @@ struct SingleView: View {
           AccessoryWidgetBackground()
           Image(systemName: kind.symbol).font(.system(size: 22, weight: .semibold))
         }
-        .accessibilityLabel("\(kind.title) araç tara")
+        .accessibilityLabel(scanText("\(kind.title) araç tara", "Scan a \(kind.title.lowercased()) vehicle"))
         .accessoryBackground()
       } else {
         VStack(alignment: .leading, spacing: 10) {
@@ -93,24 +97,24 @@ extension View {
 struct BothWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScan", provider: ScanProvider()) { _ in BothView() }
-      .configurationDisplayName("Hızlı tarama")
-      .description("Kartonetli veya kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.")
+      .configurationDisplayName(Text(scanText("Hızlı tarama", "Quick scan")))
+      .description(Text(scanText("Kartonetli veya kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a carded or loose vehicle with one tap. For Pro members.")))
       .supportedFamilies([.systemMedium])
   }
 }
 struct CardedWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScanCarded", provider: ScanProvider()) { _ in SingleView(kind: .carded) }
-      .configurationDisplayName("Kartonetli tara")
-      .description("Kartonetli aracını tek dokunuşla tara. Pro üyelere özel.")
+      .configurationDisplayName(Text(scanText("Kartonetli tara", "Scan carded")))
+      .description(Text(scanText("Kartonetli aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a carded vehicle with one tap. For Pro members.")))
       .supportedFamilies([.systemSmall, .accessoryCircular])
   }
 }
 struct LooseWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScanLoose", provider: ScanProvider()) { _ in SingleView(kind: .loose) }
-      .configurationDisplayName("Kartonetsiz tara")
-      .description("Kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.")
+      .configurationDisplayName(Text(scanText("Kartonetsiz tara", "Scan loose")))
+      .description(Text(scanText("Kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a loose vehicle with one tap. For Pro members.")))
       .supportedFamilies([.systemSmall, .accessoryCircular])
   }
 }

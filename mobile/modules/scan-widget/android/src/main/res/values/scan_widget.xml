@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="scan_widget_name">HotCollect hızlı tarama</string>
-  <string name="scan_widget_description">Kartonetli veya kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.</string>
-  <string name="scan_widget_title">HotCollect · Hızlı tarama</string>
-  <string name="scan_widget_carded">Kartonetli</string>
-  <string name="scan_widget_loose">Kartonetsiz</string>
-  <string name="scan_widget_carded_label">Kartonetli araç tara</string>
-  <string name="scan_widget_loose_label">Kartonetsiz araç tara</string>
+  <string name="scan_widget_name">HotCollect quick scan</string>
+  <string name="scan_widget_description">Scan a carded or loose vehicle with one tap. For Pro members.</string>
+  <string name="scan_widget_title">HotCollect · Quick scan</string>
+  <string name="scan_widget_carded">Carded</string>
+  <string name="scan_widget_loose">Loose</string>
+  <string name="scan_widget_carded_label">Scan a carded vehicle</string>
+  <string name="scan_widget_loose_label">Scan a loose vehicle</string>
 </resources>

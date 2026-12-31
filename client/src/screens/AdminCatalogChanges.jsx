@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
@@ -7,13 +10,15 @@ import { fieldLabel, shownValue } from "../catalogFields";
 import "../catalogChanges.css";
 
 const when = (value) =>
-  new Date(value).toLocaleString("tr-TR", {
+  new Date(value).toLocaleString(getCulture(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
 // Admin queue of user-suggested catalog fixes: approve applies them, reject needs a reason.
 export default function AdminCatalogChanges() {
+  useHCTranslation(["common","admincatalogchanges"]);
+
   const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1);
   const [rejecting, setRejecting] = useState(null);
@@ -28,18 +33,18 @@ export default function AdminCatalogChanges() {
           "PUT",
         ),
       decision === "Approved"
-        ? "Düzeltme onaylandı, katalog güncellendi."
-        : "Düzeltme önerisi reddedildi.",
+        ? _t("m_8709a295")
+        : _t("m_a30eb898"),
     );
   return (
     <section>
-      <h2 ref={top}>Bilgi Düzeltme Talepleri</h2>
+      <h2 ref={top}>{_t("m_091f4a35")}</h2>
       {rejecting && (
         <RejectChange
           busy={busy}
           close={() => setRejecting(null)}
           submit={async (reason) => {
-            if (await review(rejecting.id, "Rejected", reason))
+            if (await review(rejecting.id, _t("m_f050c067"), reason))
               setRejecting(null);
           }}
         />
@@ -58,22 +63,22 @@ export default function AdminCatalogChanges() {
                         href={"/#vehicle/" + r.variant_id}
                         target="_blank"
                         rel="noopener"
-                        aria-label="Aracı yeni sekmede aç"
-                        title="Yeni sekmede aç"
+                        aria-label={_t("m_db3b0130")}
+                        title={_t("m_e88b51d2")}
                       >
                         <ExternalLink size={14} aria-hidden="true" />
                       </a>
                     </header>
                     <small>
-                      {r.requester_name || "Adı kayıtlı değil"} ·{" "}
+                      {r.requester_name || _t("m_e2fd264f")} ·{" "}
                       {when(r.created_at)}
                     </small>
                     <table className="change-table">
                       <thead>
                         <tr>
-                          <th scope="col">Alan</th>
-                          <th scope="col">Mevcut</th>
-                          <th scope="col">Önerilen</th>
+                          <th scope="col">{_t("m_6fc85ac7")}</th>
+                          <th scope="col">{_t("m_8533de81")}</th>
+                          <th scope="col">{_t("m_1a824c44")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -100,16 +105,12 @@ export default function AdminCatalogChanges() {
                         className="primary"
                         disabled={busy}
                         onClick={() => review(r.id, "Approved")}
-                      >
-                        Onayla
-                      </button>
+                      >{_t("m_317646a5")}</button>
                       <button
                         className="danger"
                         disabled={busy}
                         onClick={() => setRejecting(r)}
-                      >
-                        Reddet
-                      </button>
+                      >{_t("m_03619c19")}</button>
                     </div>
                   </article>
                 ))}
@@ -123,7 +124,7 @@ export default function AdminCatalogChanges() {
               />
             </>
           ) : (
-            <p className="soft-empty">Onay bekleyen düzeltme önerisi yok.</p>
+            <p className="soft-empty">{_t("m_b0979a9b")}</p>
           )
         }
       </Resource>
@@ -132,9 +133,11 @@ export default function AdminCatalogChanges() {
 }
 
 function RejectChange({ busy, close, submit }) {
+  useHCTranslation(["common","admincatalogchanges"]);
+
   const [reason, setReason] = useState("");
   return (
-    <Modal title="Düzeltme Önerisini Reddet" close={close}>
+    <Modal title={_t("m_fd5d3153")} close={close}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -142,9 +145,7 @@ function RejectChange({ busy, close, submit }) {
           if (reason.trim()) submit(reason.trim());
         }}
       >
-        <label>
-          Reddetme gerekçesi
-          <textarea
+        <label>{_t("m_4ffc1431")}<textarea
             rows={3}
             maxLength={1000}
             required
@@ -153,12 +154,8 @@ function RejectChange({ busy, close, submit }) {
           />
         </label>
         <div className="modal-actions">
-          <button type="button" onClick={close}>
-            Vazgeç
-          </button>
-          <button className="danger" disabled={busy || !reason.trim()}>
-            Reddet
-          </button>
+          <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
+          <button className="danger" disabled={busy || !reason.trim()}>{_t("m_03619c19")}</button>
         </div>
       </form>
     </Modal>

@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Model aracının fotoğrafını çekmek için kamera kullanılır.",
+    "NSPhotoLibraryUsageDescription": "Araç fotoğrafı seçebilmen için fotoğraf arşivi açılır.",
+    "CFBundleDisplayName": "HotCollect"
+  },
+  "android": {
+    "app_name": "HotCollect"
+  }
+}

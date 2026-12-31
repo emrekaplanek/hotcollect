@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { Modal } from "../components";
 import { useApp } from "../App";
@@ -8,20 +10,20 @@ const PHRASE = "HESABIMI SİL";
 const plain = (text) => text.trim().replace(/[iıİ]/g, "I").toUpperCase();
 
 export default function DeleteAccount() {
+  useHCTranslation(["common","deleteaccount"]);
+
   const { act, busy, session } = useApp();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   if (session.owner)
     return (
-      <p className="muted">Kurucu Admin hesabı korunur ve buradan silinemez.</p>
+      <p className="muted">{_t("m_31c657b9")}</p>
     );
   return (
     <>
-      <button className="danger" onClick={() => setOpen(true)}>
-        Hesabımı Sil
-      </button>
+      <button className="danger" onClick={() => setOpen(true)}>{_t("m_5245b52d")}</button>
       {open && (
-        <Modal title="Hesabını sil" close={() => !busy && setOpen(false)}>
+        <Modal title={_t("m_9ce84a32")} close={() => !busy && setOpen(false)}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -34,18 +36,9 @@ export default function DeleteAccount() {
             }}
           >
             <p>
-              <strong>Bu işlem geri alınamaz.</strong> Koleksiyonun, listelerin,
-              garajın, fotoğrafların, taramaların, taleplerin ve Hot Point’lerin
-              kalıcı olarak silinir. Tüm cihazlardaki oturumların kapanır.
-            </p>
-            <p>
-              Topluluk gönderilerinin metni ve fotoğrafı silinir; başkalarının
-              yanıtları kalır ve gönderi “Silinmiş kullanıcı” olarak görünür.
-              Yayımlanan katalog fotoğrafların da kaldırılır.
-            </p>
-            <label>
-              Onaylamak için {PHRASE} yaz
-              <input
+              <strong>{_t("m_39a1984c")}</strong>{_t("m_21bee539")}</p>
+            <p>{_t("m_6d636d92")}</p>
+            <label>{_t("m_13a290eb")}{PHRASE}{_t("m_5fa9ddaf")}<input
                 autoComplete="off"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -56,14 +49,12 @@ export default function DeleteAccount() {
                 type="button"
                 disabled={busy}
                 onClick={() => setOpen(false)}
-              >
-                Vazgeç
-              </button>
+              >{_t("m_5ad62e9f")}</button>
               <button
                 className="danger"
                 disabled={busy || plain(text) !== plain(PHRASE)}
               >
-                {busy ? "Siliniyor…" : "Hesabımı Kalıcı Olarak Sil"}
+                {busy ? "Siliniyor…" : _t("m_c596b16c")}
               </button>
             </div>
           </form>

@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
 import { PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from "@expo-google-fonts/plus-jakarta-sans";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
@@ -5,8 +7,8 @@ import { type Href, Stack, useGlobalSearchParams, usePathname, useRouter } from 
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import React, { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import { View, ActivityIndicator } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppProvider, useApp } from "@/lib/state";
 import { isPublicRoute } from "@/lib/links";
@@ -21,18 +23,22 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  useHCTranslation(["common"]);
+
   const [ready, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_700Bold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   if (!ready && !failed) return null;
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <Root />
+        <Suspense fallback={<ActivityIndicator accessibilityLabel={_t("m_f966496b")}/>}><Root /></Suspense>
       </AppProvider>
     </SafeAreaProvider>
   );
 }
 
 function Root() {
+  useHCTranslation(["common"]);
+
   const { colors: c, dark, session, sessionError, signedIn, mine, mineState, toast, comparisonIds, clearComparison } = useApp();
   const [comparing, setComparing] = useState(false);
   const insets = useSafeAreaInsets();
@@ -60,9 +66,9 @@ function Root() {
         {!gate && signedIn && comparisonIds.length > 0 ? (
           <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 62, alignItems: "center" }} pointerEvents="box-none">
             <Row wrap style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.accent, borderRadius: radius.l, padding: 10, maxWidth: 560 }}>
-              <T kind="small" accessibilityLiveRegion="polite" color={c.text} style={{ flex: 1, minWidth: 90, fontFamily: fonts.medium }}>{comparisonIds.length}/4 çeşit seçildi</T>
-              <Button compact title="Temizle" label="Karşılaştırma seçimini temizle" onPress={clearComparison} />
-              <Button compact kind="primary" title="Karşılaştır" disabled={comparisonIds.length < 2} onPress={() => setComparing(true)} />
+              <T kind="small" accessibilityLiveRegion="polite" color={c.text} style={{ flex: 1, minWidth: 90, fontFamily: fonts.medium }}>{comparisonIds.length}{_t("m_dcdd80b9")}</T>
+              <Button compact title={_t("m_bcf9f69d")} label={_t("m_b0ed21e5")} onPress={clearComparison} />
+              <Button compact kind="primary" title={_t("m_0ceefb66")} disabled={comparisonIds.length < 2} onPress={() => setComparing(true)} />
             </Row>
           </View>
         ) : null}
@@ -80,6 +86,8 @@ function Root() {
 }
 
 function Screens({ signedIn }: { signedIn: boolean }) {
+  useHCTranslation(["common"]);
+
   const { colors: c } = useApp();
   const router = useRouter();
   const pathname = usePathname();
@@ -112,44 +120,45 @@ function Screens({ signedIn }: { signedIn: boolean }) {
     }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "HotCollect" }} />
-        <Stack.Screen name="menu" options={{ title: "Diğer" }} />
-        <Stack.Screen name="vehicle/[id]" options={{ title: "Araç detayı" }} />
-        <Stack.Screen name="series" options={{ title: "Seri" }} />
-        <Stack.Screen name="lists/index" options={{ title: "Listelerim" }} />
-        <Stack.Screen name="lists/[id]" options={{ title: "Liste" }} />
-        <Stack.Screen name="stats" options={{ title: "İstatistikler" }} />
-        <Stack.Screen name="scans" options={{ title: "Taramalarım" }} />
-        <Stack.Screen name="requests" options={{ title: "Doğrulama Taleplerim" }} />
-        <Stack.Screen name="notifications" options={{ title: "Bildirimler" }} />
-        <Stack.Screen name="settings" options={{ title: "Ayarlarım" }} />
+        <Stack.Screen name="menu" options={{ title: _t("m_b28e5860") }} />
+        <Stack.Screen name="vehicle/[id]" options={{ title: _t("m_d6744820") }} />
+        <Stack.Screen name="series" options={{ title: _t("m_fdac3b34") }} />
+        <Stack.Screen name="lists/index" options={{ title: _t("m_9d8bad15") }} />
+        <Stack.Screen name="lists/[id]" options={{ title: _t("m_fbe2c98c") }} />
+        <Stack.Screen name="stats" options={{ title: _t("m_d48d5222") }} />
+        <Stack.Screen name="scans" options={{ title: _t("m_d7c3851e") }} />
+        <Stack.Screen name="requests" options={{ title: _t("m_96df701a") }} />
+        <Stack.Screen name="notifications" options={{ title: _ui("Bildirimler") }} />
+        <Stack.Screen name="settings" options={{ title: _t("m_0b8427a5") }} />
         <Stack.Screen name="pro" options={{ title: "Pro" }} />
-        <Stack.Screen name="garage-settings" options={{ title: "Garaj ayarları" }} />
-        <Stack.Screen name="admin/index" options={{ title: "Admin Paneli" }} />
-        <Stack.Screen name="admin/review" options={{ title: "Katalog incelemeleri" }} />
-        <Stack.Screen name="admin/users" options={{ title: "Kullanıcılar" }} />
-        <Stack.Screen name="admin/plans" options={{ title: "Üyelik ve ödeme" }} />
-        <Stack.Screen name="admin/ads" options={{ title: "Reklamlar" }} />
-        <Stack.Screen name="admin/analytics" options={{ title: "Analytics ve Firebase" }} />
-        <Stack.Screen name="admin/site" options={{ title: "Marka ve hukuki bilgiler" }} />
-        <Stack.Screen name="admin/seo" options={{ title: "Google ve açık sayfalar" }} />
-        <Stack.Screen name="admin/scan-rules" options={{ title: "Tarama hakkı ve Hot Point" }} />
-        <Stack.Screen name="admin/diagnostics" options={{ title: "Reklam ve ölçüm teşhisi" }} />
-        <Stack.Screen name="admin/admins" options={{ title: "Yöneticiler" }} />
-        <Stack.Screen name="admin/problems" options={{ title: "Teknik sorun bildirimleri" }} />
-        <Stack.Screen name="admin/missing/index" options={{ title: "Eksik araç bildirimleri" }} />
-        <Stack.Screen name="admin/missing/[id]" options={{ title: "Eksik araç bildirimi" }} />
-        <Stack.Screen name="admin/scans" options={{ title: "Üye taramaları" }} />
-        <Stack.Screen name="admin/moderation" options={{ title: "Topluluk moderasyonu" }} />
+        <Stack.Screen name="garage-settings" options={{ title: _t("m_81252655") }} />
+        <Stack.Screen name="admin/index" options={{ title: _t("m_5cd28fc9") }} />
+        <Stack.Screen name="admin/review" options={{ title: _t("m_f0a4d638") }} />
+        <Stack.Screen name="admin/users" options={{ title: _t("m_ba50dac0") }} />
+        <Stack.Screen name="admin/plans" options={{ title: _t("m_52705067") }} />
+        <Stack.Screen name="admin/ads" options={{ title: _ui("Reklamlar") }} />
+        <Stack.Screen name="admin/analytics" options={{ title: _t("m_da816351") }} />
+        <Stack.Screen name="admin/site" options={{ title: _t("m_bad1ced3") }} />
+        <Stack.Screen name="admin/localization" options={{title:_t("localization.title")}} />
+        <Stack.Screen name="admin/seo" options={{ title: _t("m_4a154386") }} />
+        <Stack.Screen name="admin/scan-rules" options={{ title: _t("m_8580c6b7") }} />
+        <Stack.Screen name="admin/diagnostics" options={{ title: _t("m_d65075ad") }} />
+        <Stack.Screen name="admin/admins" options={{ title: _t("m_88969aa3") }} />
+        <Stack.Screen name="admin/problems" options={{ title: _t("m_9bc6f45e") }} />
+        <Stack.Screen name="admin/missing/index" options={{ title: _t("m_76fa4895") }} />
+        <Stack.Screen name="admin/missing/[id]" options={{ title: _t("m_89a55a8e") }} />
+        <Stack.Screen name="admin/scans" options={{ title: _t("m_935d8705") }} />
+        <Stack.Screen name="admin/moderation" options={{ title: _t("m_364a1dfb") }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" options={{ headerShown: false, title: "HotCollect", animation: "fade" }} />
       </Stack.Protected>
-      <Stack.Screen name="explore" options={{ title: "Topluluk" }} />
-      <Stack.Screen name="u/[username]" options={{ title: "Profil" }} />
-      <Stack.Screen name="garaj/[id]" options={{ title: "Garaj" }} />
-      <Stack.Screen name="topic/[id]" options={{ title: "Konu" }} />
-      <Stack.Screen name="help" options={{ title: "Yardım ve Gizlilik" }} />
-      <Stack.Screen name="+not-found" options={{ title: "Bulunamadı" }} />
+      <Stack.Screen name="explore" options={{ title: _ui("Topluluk") }} />
+      <Stack.Screen name="u/[username]" options={{ title: _t("m_8b01539f") }} />
+      <Stack.Screen name="garaj/[id]" options={{ title: _ui("Garaj") }} />
+      <Stack.Screen name="topic/[id]" options={{ title: _ui("Konu") }} />
+      <Stack.Screen name="help" options={{ title: _t("m_570d662f") }} />
+      <Stack.Screen name="+not-found" options={{ title: _t("m_4ed383e3") }} />
     </Stack>
   );
 }

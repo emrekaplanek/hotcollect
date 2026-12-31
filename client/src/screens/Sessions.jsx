@@ -1,21 +1,23 @@
+import { getCulture } from '../locale.js';
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React from "react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
 const when = (value) =>
-  new Date(value).toLocaleString("tr-TR", {
+  new Date(value).toLocaleString(getCulture(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 export default function Sessions() {
+  useHCTranslation(["common","sessions"]);
+
   const { act, busy, revision } = useApp();
   const sessions = useResource("/sessions", revision);
   return (
     <section aria-labelledby="sessions-title">
-      <h2 id="sessions-title">Açık oturumlar</h2>
-      <p>
-        Hesabının açık olduğu tarayıcılar ve mobil uygulamalar. Tanımadığın bir
-        oturum görürsen kapat.
-      </p>
+      <h2 id="sessions-title">{_t("m_03465520")}</h2>
+      <p>{_t("m_a5fa46eb")}</p>
       <Resource state={sessions}>
         {(list) =>
           list.length ? (
@@ -23,7 +25,7 @@ export default function Sessions() {
               {list.map((s) => {
                 const name =
                   s.device ||
-                  (s.kind === "mobile" ? "Mobil uygulama" : "Tarayıcı");
+                  (s.kind === "mobile" ? _t("m_c15d2b33") : _t("m_83cc94e5"));
                 return (
                   <article className="panel actions" key={s.id}>
                     <div>
@@ -31,11 +33,10 @@ export default function Sessions() {
                       {s.current && (
                         <>
                           {" "}
-                          <span className="status-badge">Bu cihaz</span>
+                          <span className="status-badge">{_t("m_de520893")}</span>
                         </>
                       )}
-                      <p className="muted">
-                        Giriş: {when(s.created_at)} · Son kullanım:{" "}
+                      <p className="muted">{_t("m_66cd2b19")}{when(s.created_at)}{_t("m_e9a9129b")}{" "}
                         {when(s.last_used_at)}
                       </p>
                     </div>
@@ -43,17 +44,15 @@ export default function Sessions() {
                       <button
                         className="danger"
                         disabled={busy}
-                        aria-label={`Oturumu Sonlandır: ${name}`}
+                        aria-label={_t("m_1aa1c99a", {p0: name})}
                         onClick={() =>
                           act(
                             () =>
                               request("/sessions/" + s.id, undefined, "DELETE"),
-                            "Oturum kapatıldı.",
+                            _t("m_58107e5a"),
                           )
                         }
-                      >
-                        Oturumu Sonlandır
-                      </button>
+                      >{_t("m_38953314")}</button>
                     )}
                   </article>
                 );
@@ -65,21 +64,19 @@ export default function Sessions() {
                   onClick={() => {
                     if (
                       confirm(
-                        "Bu cihaz dışındaki tüm oturumlar kapatılsın mı? Diğer cihazlarda yeniden giriş yapman gerekir.",
+                        _t("m_af62e19d"),
                       )
                     )
                       act(
                         () => request("/sessions/revoke-others", {}),
-                        "Diğer oturumlar kapatıldı.",
+                        _t("m_1d3ae4c8"),
                       );
                   }}
-                >
-                  Diğer Tüm Oturumları Kapat
-                </button>
+                >{_t("m_e965313c")}</button>
               )}
             </div>
           ) : (
-            <p className="soft-empty">Bu profil için kayıtlı oturum yok.</p>
+            <p className="soft-empty">{_t("m_fae0afeb")}</p>
           )
         }
       </Resource>

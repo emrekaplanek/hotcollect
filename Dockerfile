@@ -3,6 +3,7 @@ WORKDIR /build
 COPY client/package*.json client/
 RUN npm ci --prefix client
 COPY client/ client/
+COPY localization/ localization/
 RUN npm --prefix client run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api
@@ -12,6 +13,7 @@ COPY src/HotCollect.Api/*.csproj src/HotCollect.Api/packages.lock.json src/HotCo
 RUN dotnet restore src/HotCollect.Api --locked-mode
 COPY src/HotCollect.Api/ src/HotCollect.Api/
 COPY migrations/ migrations/
+COPY localization/backend/ localization/backend/
 COPY --from=web /build/src/HotCollect.Api/wwwroot/ src/HotCollect.Api/wwwroot/
 RUN dotnet publish src/HotCollect.Api -c Release --no-restore -o /app
 

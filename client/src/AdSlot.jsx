@@ -1,3 +1,5 @@
+import { t as _t } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "./App";
 import { request } from "./lib";
@@ -79,7 +81,7 @@ export function useAdvertising(placement, items) {
   if (site.ready && site.ads !== mode) return null;
   const place = ads.places?.[placement] || {};
   if (items !== undefined && items < (place.minItems || 0)) return null;
-  const wide = matchMedia("(min-width: 768px)").matches;
+  const wide = matchMedia(_t("m_16edbba8")).matches;
   if (
     (place.device === "desktop" && !wide) ||
     (place.device === "mobile" && wide)
@@ -96,15 +98,15 @@ export function useAdvertising(placement, items) {
 
 // `items`: how many real entries the page shows; a page with too little content gets no ad.
 export default function AdSlot({ placement, items }) {
+  useHCTranslation(["common"]);
+
   const ad = useAdvertising(placement, items);
   if (!ad) return null;
   return (
-    <aside className={"ad-slot ad-" + placement} aria-label="Reklam">
-      <small>Reklam</small>
+    <aside className={"ad-slot ad-" + placement} aria-label={_t("m_8e378c7d")}>
+      <small>{_t("m_8e378c7d")}</small>
       {ad.test ? (
-        <div className="ad-slot-test">
-          Deneme modu: {AD_PLACES[placement].name} reklamı burada görünecek.
-        </div>
+        <div className="ad-slot-test">{_t("m_4dffe693", {p0: AD_PLACES[placement].name})}</div>
       ) : (
         <GoogleAd {...ad} placement={placement} />
       )}
@@ -112,6 +114,8 @@ export default function AdSlot({ placement, items }) {
   );
 }
 function GoogleAd({ clientId, slot, placement }) {
+  useHCTranslation(["common"]);
+
   const box = useRef(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

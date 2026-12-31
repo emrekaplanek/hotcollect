@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -53,6 +55,8 @@ const angleLabels = {
 // Up to three photos; the previews share the row equally (100%, 50/50, 33/33/33).
 const MAX_PHOTOS = 3;
 export default function Scan() {
+  useHCTranslation(["common","scan"]);
+
   const { notify, act, busy, open, chooseList, session, membership, refresh } =
     useApp();
   const [type, setType] = useState(null),
@@ -165,8 +169,8 @@ export default function Scan() {
       setStep("");
       notify(
         r.result.ai.isMock
-          ? "Demo sonucu: Fotoğraflar Gemini tarafından analiz edilmedi."
-          : "Analiz tamamlandı. Doğru çeşidi sen onaylamalısın.",
+          ? _t("m_c89e6ccb")
+          : _t("m_a70bb863"),
       );
     } catch (e) {
       const locked = e.code === "pro_required";
@@ -247,7 +251,7 @@ export default function Scan() {
       {hiddenInputs}
       <div className="page-heading">
         <div>
-          <h1>Araç Tara</h1>
+          <h1>{_t("m_9f0fbc9c")}</h1>
         </div>
         {type && (
           <button
@@ -257,9 +261,7 @@ export default function Scan() {
               setImages([]);
               setResult(null);
             }}
-          >
-            ← Tür Seçimi
-          </button>
+          >{_t("m_4e81899d")}</button>
         )}
       </div>
       {!type ? (
@@ -268,13 +270,13 @@ export default function Scan() {
             {[
               [
                 "Carded",
-                "Kartonetli Araç Tara",
-                "Kartonet üzerindeki isim, kod ve seri bilgilerini birlikte oku.",
+                _t("m_2b89d16f"),
+                _t("m_7e5cc6d3"),
               ],
               [
                 "Loose",
-                "Kartonetsiz Araç Tara",
-                "Gövde, renk ve jant detaylarından yola çık.",
+                _t("m_726d68d8"),
+                _t("m_8fc53927"),
               ],
             ].map(([t, title, text]) => (
               <article className="scan-type" key={t}>
@@ -287,13 +289,9 @@ export default function Scan() {
                       className="primary"
                       onClick={() => select(t, "camera")}
                     >
-                      <Camera size={18} />
-                      Fotoğraf Çek
-                    </button>
+                      <Camera size={18} />{_t("m_d114cc60")}</button>
                     <button onClick={() => select(t, "gallery")}>
-                      <ImageIcon size={18} />
-                      Galeriden Yükle
-                    </button>
+                      <ImageIcon size={18} />{_t("m_74c4f5d3")}</button>
                   </div>
                 </div>
               </article>
@@ -304,12 +302,10 @@ export default function Scan() {
         <>
           <div className="section-heading">
             <h2>
-              {type === "Carded" ? "Kartonetli araç" : "Kartonetsiz araç"}
+              {type === "Carded" ? _t("m_ba7e207f") : _t("m_b6d7d92e")}
             </h2>
             <button onClick={() => setGuide("help")}>
-              <HelpCircle size={18} />
-              Çekim Rehberi
-            </button>
+              <HelpCircle size={18} />{_t("m_c7ed274b")}</button>
           </div>
           {images.length ? (
             <>
@@ -318,17 +314,16 @@ export default function Scan() {
                   <figure key={index} className={analyzing ? "analyzing" : ""}>
                     <img
                       src={imageUrl(image)}
-                      alt={"Yüklediğin araç fotoğrafı " + (index + 1)}
+                      alt={_t("m_39da4e65", {p0: index + 1})}
                     />
                     {analyzing && <div className="scan-line" />}
-                    <figcaption>
-                      Fotoğraf {index + 1}
+                    <figcaption>{_t("m_21de9371")}{index + 1}
                       <div className="actions">
                         <button
                           className="icon-button"
                           disabled={analyzing}
                           onClick={() => setEditing(index)}
-                          aria-label={"Fotoğraf " + (index + 1) + " düzenle"}
+                          aria-label={_t("m_4d399fb9", {p0: index + 1})}
                         >
                           <Crop size={17} />
                         </button>
@@ -341,7 +336,7 @@ export default function Scan() {
                             );
                             setResult(null);
                           }}
-                          aria-label={"Fotoğraf " + (index + 1) + " kaldır"}
+                          aria-label={_t("m_73dc981a", {p0: index + 1})}
                         >
                           <Trash2 size={17} />
                         </button>
@@ -351,9 +346,7 @@ export default function Scan() {
                 ))}
               </div>
               {quality && (
-                <p className="warning" role="status">
-                  {quality} Bu kontrol yaklaşık bir uyarıdır.
-                </p>
+                <p className="warning" role="status">{_t("m_655e87be", {p0: quality})}</p>
               )}
               {type === "Carded" ? (
                 <CardedScan
@@ -368,32 +361,20 @@ export default function Scan() {
                       disabled={analyzing || images.length >= MAX_PHOTOS}
                       onClick={() => setCamera(true)}
                     >
-                      <Camera size={18} />
-                      Fotoğraf Çek
-                    </button>
+                      <Camera size={18} />{_t("m_d114cc60")}</button>
                     <button
                       disabled={analyzing || images.length >= MAX_PHOTOS}
                       onClick={() => fileRef.current.click()}
                     >
-                      <ImageIcon size={18} />
-                      Galeriden Ekle
-                    </button>
+                      <ImageIcon size={18} />{_t("m_0315c9f9")}</button>
                   </div>
                   <AiConsent
                     value={consent}
                     onChange={setConsent}
                     disabled={analyzing}
-                  >
-                    Taban yazısı okunamazsa fotoğraflarımın araç tanıma amacıyla
-                    Google Gemini'ye gönderilmesini onaylıyorum. Kişisel bilgi
-                    içermeyen görseller kullanacağım. Genel katalogda yayımlama
-                    izni vermiyorum.
-                  </AiConsent>
+                  >{_t("m_3252ecf2")}</AiConsent>
                   {session.mock && (
-                    <p className="warning">
-                      Demo modu: API anahtarı yok. Gerçek görsel tanıma
-                      yapılmayacak ve eşleşme üretilmeyecek.
-                    </p>
+                    <p className="warning">{_t("m_348fc9b4")}</p>
                   )}
                   <button
                     className="primary scan-analyze"
@@ -402,16 +383,16 @@ export default function Scan() {
                   >
                     <ScanSearch size={26} aria-hidden="true" />
                     {analyzing
-                      ? "Fotoğraf ve katalog analizi sürüyor…"
-                      : "Analizi Başlat"}
+                      ? _t("m_13e6f4aa")
+                      : _t("m_9f7f89aa")}
                   </button>
                   <AiRights />
                   {step === "ocr" && (
                     <ScanMethod
                       method="ocr"
-                      title="Görsel tarama"
+                      title={_t("m_7a7cc152")}
                       detail={
-                        progress || "Araçtaki yazılar cihazında okunuyor…"
+                        progress || _t("m_597eb914")
                       }
                       working
                     />
@@ -419,8 +400,8 @@ export default function Scan() {
                   {step === "consent" && (
                     <ScanOutcome
                       ref={outcome}
-                      title="Eşleşme bulunamadı"
-                      text="Araçtaki yazılardan sonuç çıkmadı. Yapay zekâ ile aramak için yukarıdaki izni işaretleyip yeniden dene."
+                      title={_t("m_a876cb11")}
+                      text={_t("m_50afbe5d")}
                     />
                   )}
                   {step === "locked" && (
@@ -431,17 +412,13 @@ export default function Scan() {
                   {step === "ai" && (
                     <ScanMethod
                       method="ai"
-                      title="AI taraması · Gemini"
-                      detail="İzin verdiğin fotoğrafların analiz yanıtı bekleniyor."
+                      title={_t("m_6ad50d2b")}
+                      detail={_t("m_2082e8fb")}
                       working
                     />
                   )}
                   {step === "ai" && (
-                    <p role="status" className="analysis-status">
-                      Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog
-                      adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme
-                      yüzdesi gösterilmez.
-                    </p>
+                    <p role="status" className="analysis-status">{_t("m_7d5fdd75")}</p>
                   )}
                 </>
               )}
@@ -449,20 +426,16 @@ export default function Scan() {
           ) : (
             <div className="empty">
               <ScanArtwork type={type} />
-              <h2>Aracını kadraja al.</h2>
+              <h2>{_t("m_4d26d269")}</h2>
               <p>
                 {type === "Carded"
-                  ? "Kartonetin tamamını yukarıdan, paralel ve yansımasız çek."
-                  : "İlk fotoğrafı sağ ön çaprazdan, hafif yukarıdan yaklaşık 45° açıyla çek."}
+                  ? _t("m_6bf3d841")
+                  : _t("m_f4138e90")}
               </p>
               <div className="actions">
                 <button className="primary" onClick={() => setCamera(true)}>
-                  <Camera size={18} />
-                  Kamerayı Aç
-                </button>
-                <button onClick={() => fileRef.current.click()}>
-                  Galeriden Yükle
-                </button>
+                  <Camera size={18} />{_t("m_b6a19900")}</button>
+                <button onClick={() => fileRef.current.click()}>{_t("m_74c4f5d3")}</button>
               </div>
             </div>
           )}
@@ -476,11 +449,11 @@ export default function Scan() {
                   <ScanOutcome
                     ref={outcome}
                     problem
-                    title="AI taraması tamamlanamadı"
-                    text="Sorun geçici olabilir. Bu tarama hakkından düşmedi; biraz sonra yeniden deneyebilirsin."
+                    title={_t("m_12f101ce")}
+                    text={_t("m_7d4ca48a")}
                   />
                 )}
-                <ScanOptions title="Nasıl devam edelim?">
+                <ScanOptions title={_t("m_662293b2")}>
                   <MissingVehicle images={images} packaging="Loose" look="tile" />
                 </ScanOptions>
               </>
@@ -489,10 +462,10 @@ export default function Scan() {
             <section className="recognition-result" ref={outcome}>
               <ScanMethod
                 method="ocr"
-                title="Görsel tarama · Eşleşme bulundu"
-                detail="Araçtaki yazı cihazında okundu. Yapay zekâ hakkın kullanılmadı."
+                title={_t("m_e2dcccda")}
+                detail={_t("m_5051edda")}
               />
-              <h2>Aracını seç</h2>
+              <h2>{_t("m_9e4a86e9")}</h2>
               <div className="vehicle-grid">
                 {read.map((item) => (
                   <VehicleCard
@@ -508,12 +481,8 @@ export default function Scan() {
                               catalog: item.catalog,
                             })
                           }
-                        >
-                          Koleksiyonuma Ekle
-                        </button>
-                        <button onClick={() => chooseList(item)}>
-                          Listeme Ekle
-                        </button>
+                        >{_t("m_e3300f5d")}</button>
+                        <button onClick={() => chooseList(item)}>{_t("m_b530f451")}</button>
                       </>
                     }
                   />
@@ -521,16 +490,16 @@ export default function Scan() {
               </div>
               {!analyzing && (
                 <ScanOptions
-                  title="Aradığın araç bunlar değil mi?"
-                  text="Sonuç istediğin gibi değilse biriyle devam et."
+                  title={_t("m_225ec377")}
+                  text={_t("m_65efddd3")}
                 >
                   <ScanOption
                     icon={RotateCcw}
-                    title="Yeniden tara"
+                    title={_t("m_e8ef5e69")}
                     hint={
                       paysWithPoint(membership)
-                        ? "Bu kez yapay zekâ incelesin (1 Hot Point)"
-                        : "Bu kez yapay zekâ incelesin"
+                        ? _t("m_1da77d95")
+                        : _t("m_d5c37f40")
                     }
                     onClick={askAi}
                   />
@@ -547,12 +516,12 @@ export default function Scan() {
                   title={
                     result.result.ai.features?.modelName
                       ? IDENTIFIED
-                      : "Eşleşme bulunamadı"
+                      : _t("m_a876cb11")
                   }
                   text={
                     result.result.ai.features?.modelName
-                      ? `Yapay zekâya göre bu araç: ${result.result.ai.features.modelName}. Bildir, inceleyip ekleyelim.`
-                      : "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık."
+                      ? _t("m_cae38f20", {p0: result.result.ai.features.modelName})
+                      : _t("m_1083203a")
                   }
                 >
                   <MissingVehicle
@@ -567,32 +536,32 @@ export default function Scan() {
                 method="ai"
                 title={
                   result.result.ai.isMock
-                    ? "AI taraması yapılmadı · Demo sonucu"
+                    ? _t("m_70f75ba0")
                     : result.cached
-                      ? "AI taraması · Önceki sonuç"
-                      : "AI taraması · Tamamlandı"
+                      ? _t("m_8f523008")
+                      : _t("m_70ec27e8")
                 }
                 detail={
                   result.result.ai.isMock
                     ? result.cached
-                      ? "Önceki demo sonucu kullanıldı; fotoğraftan araç özellikleri çıkarılmadı."
-                      : "Örnek yanıt alındı; fotoğraf gerçek Gemini ile analiz edilmedi."
+                      ? _t("m_9f287058")
+                      : _t("m_58bc88e4")
                     : result.cached
-                      ? "Daha önce alınmış AI sonucu kullanıldı; yeni analiz istenmedi."
-                      : "Fotoğraflar Gemini ile incelendi. Doğru katalog çeşidini sen onaylamalısın."
+                      ? _t("m_da2bd4ff")
+                      : _t("m_cda54421")
                 }
               />
               <div className="section-heading">
-                <h2>Katalog adayları</h2>
-                <span className="status-badge">Kullanıcı onayı gerekiyor</span>
+                <h2>{_t("m_9bdb78cd")}</h2>
+                <span className="status-badge">{_t("m_f1cdfe9e")}</span>
               </div>
               <p>
                 {result.result.ai.isMock
-                  ? "Demo sonucu; fotoğraftan özellik çıkarılmadı."
-                  : "Bu puanlar eşleştirme kurallarının sonucudur; doğruluk olasılığı değildir."}
+                  ? _t("m_70302896")
+                  : _t("m_170716d5")}
               </p>
               <details>
-                <summary>Yapay zekânın gözlemlerini incele</summary>
+                <summary>{_t("m_5912f004")}</summary>
                 <AiFeatures features={result.result.ai.features} />
               </details>
               {result.result.matches.length ? (
@@ -608,16 +577,12 @@ export default function Scan() {
                         open={open}
                         extra={
                           <>
-                            <button onClick={() => setAdd(m)}>
-                              Koleksiyonuma Ekle
-                            </button>
+                            <button onClick={() => setAdd(m)}>{_t("m_e3300f5d")}</button>
                             <button
                               onClick={() =>
                                 chooseList({ variant_id: m.variantId })
                               }
-                            >
-                              Listeme Ekle
-                            </button>
+                            >{_t("m_b530f451")}</button>
                           </>
                         }
                       />
@@ -628,23 +593,16 @@ export default function Scan() {
                   ))}
                 </div>
               ) : (
-                <p className="soft-empty">
-                  Güvenilir bir katalog adayı bulunamadı. Tahminden yeni araç
-                  kaydı oluşturulmadı.
-                </p>
+                <p className="soft-empty">{_t("m_ebd50953")}</p>
               )}
               <details className="panel" open={!result.result.matches.length}>
-                <summary>Bu Araç Değil / Hiçbiri</summary>
-                <p>
-                  Hiçbir aday doğru değilse yönetici doğrulaması isteyebilirsin.
-                </p>
-                <label>
-                  Açıklaman
-                  <textarea
+                <summary>{_t("m_d065a783")}</summary>
+                <p>{_t("m_181030cb")}</p>
+                <label>{_t("m_cf5c375e")}<textarea
                     maxLength={4000}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Ayırt edici bir detay biliyorsan ekle…"
+                    placeholder={_t("m_bead84ab")}
                   />
                 </label>
                 <button
@@ -657,15 +615,15 @@ export default function Scan() {
                             analysisId: result.id,
                             description,
                           }),
-                        "Doğrulama talebin oluşturuldu. Doğrulama Taleplerim ekranından takip edebilirsin.",
+                        _t("m_79b166dd"),
                       )
                     )
                       setRequested(result.id);
                   }}
                 >
                   {requested === result.id
-                    ? "Doğrulama talebin gönderildi"
-                    : "Hiçbiri · Doğrulama Talebi Oluştur"}
+                    ? _t("m_f2bd8472")
+                    : _t("m_7da57fcb")}
                 </button>
               </details>
               {(result.result.matches.length > 0 ||
@@ -680,11 +638,8 @@ export default function Scan() {
               )}
               {result.result.ai.features.suggestedAngles?.length > 0 && (
                 <div className="panel">
-                  <h3>Ek açı eşleşmeyi iyileştirebilir</h3>
-                  <p>
-                    Yalnızca aracı ayırt etmeye yardımcı olabilecek önerilen
-                    açıları kullan.
-                  </p>
+                  <h3>{_t("m_df78a195")}</h3>
+                  <p>{_t("m_280be1ba")}</p>
                   <div className="actions">
                     {result.result.ai.features.suggestedAngles.map((a) => (
                       <button
@@ -731,7 +686,7 @@ export default function Scan() {
       )}
       {add && (
         <Modal
-          title="Seçtiğim Çeşidi Koleksiyona Ekle"
+          title={_t("m_206780ab")}
           close={() => setAdd(null)}
         >
           <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
@@ -746,7 +701,7 @@ export default function Scan() {
                       instance,
                       addCopy: false,
                     }),
-                  "Seçtiğin araç eklendi.",
+                  _t("m_0fc0b6e6"),
                 )
               )
                 setAdd(null);
@@ -758,11 +713,13 @@ export default function Scan() {
   );
 }
 function Guide({ type, angle, close, complete }) {
+  useHCTranslation(["common","scan"]);
+
   const carded = type === "Carded";
   const side = !carded && ["Left", "Right"].includes(angle);
   return (
     <Modal
-      title={carded ? "Kartonetli Çekim Rehberi" : "Kartonetsiz Çekim Rehberi"}
+      title={carded ? _t("m_11e26e3c") : _t("m_ef3afdef")}
       close={close}
     >
       {angle === "Front" ? (
@@ -772,57 +729,55 @@ function Guide({ type, angle, close, complete }) {
       )}
       <h3>
         {carded
-          ? "Tam üstten. Tam kadraj. Yansımasız."
-          : angleLabels[angle] || "Sağ ön çapraz · 45°"}
+          ? _t("m_02e835c4")
+          : angleLabels[angle] || _t("m_71f5a4e3")}
       </h3>
       <div className="guide-grid">
         <div className="good-example">
-          <span>✓ DOĞRU</span>
+          <span>{_t("m_d33bced6")}</span>
           <ScanArtwork type={side ? "Side" : type} />
           <p>
             {carded
-              ? "Telefon kartonete paralel; tüm kenarlar ve yazılar kadrajda."
-              : "Araç mat zeminde; ön yüz, sağ yan ve jantlar birlikte görünüyor."}
+              ? _t("m_43687eef")
+              : _t("m_643c82c3")}
           </p>
         </div>
         <div className="bad-example">
-          <span>× KAÇIN</span>
+          <span>{_t("m_a3540b48")}</span>
           <div className="glare-example">
             <ScanArtwork type={side ? "Side" : type} />
             <div />
           </div>
           <p>
             {carded
-              ? "Parlama, kesik kartonet ve eğik açı yazıları gizler."
-              : "Bulanıklık, karanlık ve kesik kadraj ayırt edici detayları gizler."}
+              ? _t("m_a73bce4c")
+              : _t("m_9ed6e698")}
           </p>
         </div>
       </div>
       {!carded && angle === "Front" && (
         <figure className="scan-side-example">
           <ScanArtwork type="Side" sizes="260px" />
-          <figcaption>
-            Yan detay örneği · İlk çekimde ön çapraz açıyı kullan.
-          </figcaption>
+          <figcaption>{_t("m_4193b026")}</figcaption>
         </figure>
       )}
       <ul className="guide-tips">
-        <li>Sade, mat zemin ve yumuşak dolaylı ışık kullan.</li>
+        <li>{_t("m_e9c220ce")}</li>
         <li>
           {carded
-            ? "Kartonetin tamamını ve ürün kodunu net göster; flash kullanmaktan kaçın."
-            : "Kamerayı hafif yukarıda tut; modelin şeklini ve tekerleklerini göster."}
+            ? _t("m_e09d70cb")
+            : _t("m_701518d7")}
         </li>
-        <li>Yüz, insan yansıması ve kişisel bilgileri kadraja alma.</li>
-        <li>Başlangıçta tek fotoğraf yeterli. Gerekirse ek açı istenir.</li>
+        <li>{_t("m_2298f842")}</li>
+        <li>{_t("m_8454fdb4")}</li>
       </ul>
-      <button className="primary full" onClick={complete}>
-        Anladım, Devam Et
-      </button>
+      <button className="primary full" onClick={complete}>{_t("m_e1a3ba43")}</button>
     </Modal>
   );
 }
 function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
+  useHCTranslation(["common","scan"]);
+
   const video = useRef(),
     stream = useRef();
   const [error, setError] = useState(""),
@@ -839,7 +794,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
         setError(
-          "Bu tarayıcıda canlı kamera kullanılamıyor. Fotoğraf seçiciyi veya galeriyi kullan.",
+          _t("m_4b871272"),
         );
         return;
       }
@@ -865,8 +820,8 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
         if (!cancelled)
           setError(
             e.name === "NotAllowedError"
-              ? "Kamera izni verilmedi. Tarayıcı ayarlarından izin verebilir veya galeriden yükleyebilirsin."
-              : "Kamera açılamadı. Başka bir uygulama kullanıyor olabilir; galeriden de devam edebilirsin.",
+              ? _t("m_72d4bed2")
+              : _t("m_6c916b39"),
           );
       }
     }
@@ -917,18 +872,18 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
         <button
           className="icon-button"
           onClick={close}
-          aria-label="Kameradan Çık"
+          aria-label={_t("m_73caf6a4")}
         >
           <ArrowLeft />
         </button>
         <span>
           {type === "Carded" ? "Kartonetli" : "Kartonetsiz"} ·{" "}
-          {type === "Carded" ? "Tam üstten" : angleLabels[angle]}
+          {type === "Carded" ? _t("m_c3b61839") : angleLabels[angle]}
         </span>
         <button
           className="icon-button"
           onClick={help}
-          aria-label="Çekim Rehberi"
+          aria-label={_t("m_c7ed274b")}
         >
           <HelpCircle />
         </button>
@@ -939,7 +894,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
           muted
           playsInline
           autoPlay
-          aria-label="Canlı kamera önizlemesi"
+          aria-label={_t("m_2f908c05")}
         />
         {overlay && (
           <span
@@ -957,28 +912,28 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
         {error && (
           <div className="camera-error" role="alert">
             <p>{error}</p>
-            <button onClick={fallback}>Cihazın Fotoğraf Seçicisini Aç</button>
-            <button onClick={gallery}>Galeriden Yükle</button>
+            <button onClick={fallback}>{_t("m_b4931e8a")}</button>
+            <button onClick={gallery}>{_t("m_74c4f5d3")}</button>
           </div>
         )}
       </div>
       <p>
         {type === "Carded"
-          ? "Tüm kartoneti hizala. Yansımaları azalt."
-          : "Sağ ön çaprazdan, hafif yukarıdan çek. Kılavuz yaklaşık hizalama içindir."}
+          ? _t("m_c0decd84")
+          : _t("m_7af4ce2f")}
       </p>
       <div className="camera-controls">
         <button
           className="icon-button"
           onClick={gallery}
-          aria-label="Galeriden Yükle"
+          aria-label={_t("m_74c4f5d3")}
         >
           <ImageIcon />
         </button>
         <button
           className="icon-button"
           onClick={() => setOverlay(!overlay)}
-          aria-label={overlay ? "Kılavuzu Gizle" : "Kılavuzu Göster"}
+          aria-label={overlay ? _t("m_77a1f42f") : _t("m_cd0e8047")}
         >
           <Eye />
         </button>
@@ -986,7 +941,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
           className="shutter"
           disabled={!ready}
           onClick={snap}
-          aria-label="Fotoğraf Çek"
+          aria-label={_t("m_d114cc60")}
         >
           <span />
         </button>
@@ -996,7 +951,7 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
             onClick={() =>
               setFacing(facing === "environment" ? "user" : "environment")
             }
-            aria-label="Kamerayı Değiştir"
+            aria-label={_t("m_793f2b3b")}
           >
             <RefreshCw />
           </button>
@@ -1005,18 +960,20 @@ function CameraView({ type, angle, capture, close, help, gallery, fallback }) {
           <button
             className="icon-button"
             onClick={toggleTorch}
-            aria-label="Flash Kontrolü"
+            aria-label={_t("m_52a21908")}
             aria-pressed={torch}
           >
             <Zap />
           </button>
         )}
       </div>
-      <small>Hizalama çizgileri fotoğrafa ve Gemini'ye gönderilmez.</small>
+      <small>{_t("m_3795df4f")}</small>
     </div>
   );
 }
 function ImageEditor({ image, save, close }) {
+  useHCTranslation(["common","scan"]);
+
   const canvas = useRef(),
     [rotation, setRotation] = useState(0),
     [crop, setCrop] = useState(100),
@@ -1047,14 +1004,10 @@ function ImageEditor({ image, save, close }) {
     );
   }, [loaded, rotation, crop]);
   return (
-    <Modal title="Fotoğrafı Düzenle" close={close}>
+    <Modal title={_t("m_bd206c12")} close={close}>
       <canvas ref={canvas} className="edit-canvas" />
-      <p className="warning">
-        Kırpma ürün kodunu, kartonet yazılarını veya ayırt edici araç
-        detaylarını çıkarmamalı.
-      </p>
-      <label>
-        Merkezden kırpma · %{crop}
+      <p className="warning">{_t("m_ebf147a3")}</p>
+      <label>{_t("m_0bbb1b5c")}{crop}
         <input
           type="range"
           min="60"
@@ -1065,17 +1018,13 @@ function ImageEditor({ image, save, close }) {
       </label>
       <div className="actions">
         <button onClick={() => setRotation((r) => (r + 90) % 360)}>
-          <RotateCw size={18} />
-          90° Döndür
-        </button>
+          <RotateCw size={18} />{_t("m_d7a0fbea")}</button>
         <button
           onClick={() => {
             setRotation(0);
             setCrop(100);
           }}
-        >
-          Sıfırla
-        </button>
+        >{_t("m_4cf27c11")}</button>
         <button
           className="primary"
           onClick={() =>
@@ -1084,9 +1033,7 @@ function ImageEditor({ image, save, close }) {
               data: canvas.current.toDataURL("image/jpeg", 0.88).split(",")[1],
             })
           }
-        >
-          Düzenlemeyi Uygula
-        </button>
+        >{_t("m_2d991eb6")}</button>
       </div>
     </Modal>
   );
@@ -1096,7 +1043,7 @@ async function qualityHint(image) {
     const i = new Image();
     i.onload = () => {
       if (i.width < 400 || i.height < 400)
-        return resolve("Çözünürlük düşük; yazılar okunamayabilir.");
+        return resolve(_t("m_2cf80ff4"));
       const c = document.createElement("canvas");
       c.width = 64;
       c.height = 64;
@@ -1109,13 +1056,13 @@ async function qualityHint(image) {
       const avg = sum / (64 * 64);
       resolve(
         avg < 40
-          ? "Fotoğraf karanlık görünüyor. Dolaylı ışığı artır."
+          ? _t("m_1f75402c")
           : avg > 235
-            ? "Fotoğraf çok parlak görünüyor. Yansımaları azalt."
+            ? _t("m_41a4d450")
             : "",
       );
     };
-    i.onerror = () => resolve("Fotoğraf önizlemesi açılamadı.");
+    i.onerror = () => resolve(_t("m_e1d1e1da"));
     i.src = imageUrl(image);
   });
 }

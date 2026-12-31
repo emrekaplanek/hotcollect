@@ -1,35 +1,37 @@
+import { getCulture } from './locale-core';
+import { t as _t } from "./locale-core";
 import type { Row } from "./api";
 
 export const details = (...values: unknown[]) => values.filter(Boolean).join(" · ");
 export const variantDetails = (c: Row = {}) => details(c.release_year, c.body_color, c.wheel_types);
-export const number = (v: unknown) => Number(v ?? 0).toLocaleString("tr-TR");
+export const number = (v: unknown) => Number(v ?? 0).toLocaleString(getCulture());
 export const money = (v: unknown, currency: string) => {
   try {
-    return new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(Number(v));
+    return new Intl.NumberFormat(getCulture(), { style: "currency", currency }).format(Number(v));
   } catch {
     return `${number(v)} ${currency}`;
   }
 };
-export const day = (v: string) => new Date(v).toLocaleDateString("tr-TR");
+export const day = (v: string) => new Date(v).toLocaleDateString(getCulture());
 export const moment = (v: string) =>
-  new Date(v).toLocaleString("tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date(v).toLocaleString(getCulture(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const initials = (name?: string | null) =>
   name?.trim().split(/\s+/).slice(0, 2).map((s) => s[0]).join("").toLocaleUpperCase("tr-TR") || "";
 
 export const statuses: Record<string, string> = {
-  Pending: "Bekliyor",
-  InReview: "İnceleniyor",
-  AdditionalInformationRequired: "Ek bilgi / fotoğraf gerekli",
-  Approved: "Onaylandı",
-  Rejected: "Reddedildi",
-  Resolved: "Sonuçlandı",
-  Private: "Kişisel",
-  Processing: "İşleniyor",
-  Inconclusive: "Belirsiz",
-  Failed: "Başarısız",
-  Removed: "Kaldırıldı",
-  Replaced: "Yenisiyle değiştirildi",
-  Gallery: "Katalogda",
+  get Pending(){return _t("m_6ff84080");},
+  get InReview(){return _t("m_a91dd1e9");},
+  get AdditionalInformationRequired(){return _t("m_270f8ac4");},
+  get Approved(){return _t("m_bd81f7ba");},
+  get Rejected(){return _t("m_62e5e6cb");},
+  get Resolved(){return _t("m_ddd36c01");},
+  get Private(){return _t("m_a00871df");},
+  get Processing(){return _t("m_aaf957d0");},
+  get Inconclusive(){return _t("m_8309ae97");},
+  get Failed(){return _t("m_1993fb21");},
+  get Removed(){return _t("m_fcb4013c");},
+  get Replaced(){return _t("m_03ca1443");},
+  get Gallery(){return _t("m_de609f47");},
 };
 /** Hot Wheels product codes such as CFH97, X1234 or 12345. */
 export const isProductCode = (text: string) => /^([A-Z]{3}\d{2}|[A-Z]\d{4}|\d{5})(-[A-Z0-9]{1,5})?$/i.test(text);
@@ -61,15 +63,19 @@ export const defaultInstance: Instance = {
   version: 1,
 };
 /** Accepts "1.250,50" and "1250.50"; null means the text is not a valid price. */
-export function parsePrice(text: string): number | null {
+export function parsePrice(text: string, culture=getCulture()): number | null {
   const value = text.trim().replace(/\s/g, "");
   if (!/^\d[\d.,]*$/.test(value)) return null;
   const comma = value.lastIndexOf(",");
   const dot = value.lastIndexOf(".");
   let plain = value;
-  if (comma > dot) plain = value.replace(/\./g, "").replace(",", ".");
+  if (comma >= 0 && dot < 0 && culture === "en-US") {
+    if (!/^\d{1,3}(,\d{3})+$/.test(value)) return null;
+    plain=value.replace(/,/g, "");
+  }
+  else if (comma > dot) plain = value.replace(/\./g, "").replace(",", ".");
   else if (comma >= 0) plain = value.replace(/,/g, "");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(value)) plain = value.replace(/\./g, "");
+  else if (culture === "tr-TR" && /^\d{1,3}(\.\d{3})+$/.test(value)) plain = value.replace(/\./g, "");
   const result = Number(plain);
   return Number.isFinite(result) && result <= 999_999_999_999 ? result : null;
 }
@@ -92,9 +98,9 @@ export const comparisonFields: [string, string][] = [
 ];
 /** An absent field, a null and an empty text are three different facts in the source catalog. */
 export function fieldValue(catalog: Row, key: string) {
-  if (!has(catalog, key)) return "Kaynakta alan yok";
+  if (!has(catalog, key)) return _t("m_15e104b4");
   if (catalog[key] === null) return "Bilinmiyor";
-  if (catalog[key] === "") return "Boş";
+  if (catalog[key] === "") return _t("m_b0c9b193");
   return String(catalog[key]);
 }
 export const differs = (items: Row[], key: string) =>

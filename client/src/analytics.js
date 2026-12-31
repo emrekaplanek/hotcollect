@@ -1,3 +1,4 @@
+import { getCulture, getPreferredLanguage } from "./locale-state.js";
 // The only file that talks to Google Analytics. Screens never send anything themselves: page views come from the
 // address, most events from the API calls below.
 import { allows, useConsent } from "./consent.js";
@@ -6,6 +7,7 @@ import { siteConfig, subscribeSite } from "./site.js";
 // Every event with the only parameters it may carry. An unknown event or parameter is dropped, so a name, an e-mail,
 // a search text or a photo cannot slip in. Google's own names are used where they exist.
 export const EVENTS = {
+  language_changed: ["language"],
   page_view: ["page_location", "page_title", "page_referrer"],
   sign_up: ["method"],
   login: ["method"],
@@ -64,7 +66,7 @@ const PAGES = {
 export function pageOf(pathname, hash) {
   const open = pathname.match(/^\/(tr|en)(?:\/|$)([a-z-]*)/);
   // Pages for everyone: the address is only a car, a year or a guide. A collector's page would name a person.
-  if (open)
+  if (open && open[2] !== "app")
     return open[2] === "collectors"
       ? { path: `/${open[1]}/collectors`, title: "Açık koleksiyon" }
       : {
@@ -133,7 +135,7 @@ export function track(name, params) {
     const kept = settings && clean(name, params);
     if (!kept || (name !== "page_view" && !settings.events)) return false;
     if (!start(settings)) return false;
-    gtag("event", name, kept);
+    gtag("event", name, { ...kept, app_language: getCulture(), ...(getPreferredLanguage()?{preferred_language:getPreferredLanguage()}:{}) });
     return true;
   } catch {
     // Measuring must never break what is measured.

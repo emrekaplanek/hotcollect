@@ -1,3 +1,6 @@
+import { synchronizeLocale } from "./i18n";
+import { t as _t } from "./locale-core";
+import { useLocale as useHCTranslation } from "./i18n";
 import { Image } from "expo-image";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, useColorScheme } from "react-native";
@@ -10,6 +13,8 @@ import { usePreference } from "./storage";
 
 export type Session = {
   authenticated: boolean;
+  locale?:string|null;
+  localeVersion?:number;
   name?: string | null;
   email?: string | null;
   picture?: string | null;
@@ -72,7 +77,7 @@ type App = {
 export const AppContext = createContext<App | null>(null);
 export function useApp() {
   const value = useContext(AppContext);
-  if (!value) throw new Error("AppProvider gerekli.");
+  if (!value) throw new Error(_t("m_56f5228e"));
   return value;
 }
 export const useColors = () => useApp().colors;
@@ -98,6 +103,8 @@ export function useResource<T = any>(path: string | null, revision = 0): Resourc
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  useHCTranslation(["common"]);
+
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -119,7 +126,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const loadSession = useCallback(async () => {
     try {
-      setSession(await request<Session>("/session"));
+      const next=await request<Session>("/session");
+      setSession(next);
+      await synchronizeLocale(next);
       setSessionError("");
     } catch (e) {
       setSessionError((e as Error).message);
@@ -140,7 +149,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       void forgetSession().then(() => {
         dropAccount();
         setSession((old) => ({ authenticated: false, google: true, mock: old?.mock }));
-        notify("Oturumun sona erdi. Tekrar giriş yap.");
+        notify(_t("m_302ce154"));
         void loadSession();
       });
     });
@@ -202,7 +211,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSigningIn(true);
         try {
           if (!(await (provider === "apple" ? signInWithApple() : signInWithGoogle()))) {
-            notify("Giriş iptal edildi.");
+            notify(_t("m_572df774"));
             return false;
           }
           dropAccount();
@@ -233,17 +242,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         pending.route = null;
         dropAccount();
         await loadSession();
-      }, "Hesabın ve verilerin silindi.")),
+      }, _t("m_5980e51e"))),
       mine: mineState.data, mineState, lists, membership, pro, revision, refresh, busy, act, toast, notify,
       wish: async (item) => {
         const list = lists.find((l) => l.kind === "wishlist");
-        if (!list) return notify("Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.");
-        await act(() => request(`/lists/${list.id}/items`, { variantId: item.variant_id }), "İstek listene eklendi.");
+        if (!list) return notify(_t("m_286d99f2"));
+        await act(() => request(`/lists/${list.id}/items`, { variantId: item.variant_id }), _t("m_3f348c4c"));
       },
       collecting, collect, picking, chooseList, comparisonIds,
       toggleComparison: (id) => {
         if (comparisonIds.includes(id)) setComparisonIds(comparisonIds.filter((x) => x !== id));
-        else if (comparisonIds.length >= 4) notify("En fazla 4 çeşidi karşılaştırabilirsin. Önce birini çıkar.");
+        else if (comparisonIds.length >= 4) notify(_t("m_f6f982aa"));
         else setComparisonIds([...comparisonIds, id]);
       },
       clearComparison: () => setComparisonIds([]),

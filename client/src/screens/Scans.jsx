@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useRef, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Empty, Modal, Pager } from "../components";
@@ -7,24 +10,26 @@ import AiFeatures from "./AiFeatures";
 import "../catalogChanges.css";
 
 const day = (value) =>
-  new Date(value).toLocaleDateString("tr-TR", { dateStyle: "medium" });
+  new Date(value).toLocaleDateString(getCulture(), { dateStyle: "medium" });
 const when = (value) =>
-  new Date(value).toLocaleString("tr-TR", {
+  new Date(value).toLocaleString(getCulture(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 const kind = (s) => (s.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz");
 const member = (s) =>
-  [s.member_name || "Adı kayıtlı değil", s.username && "@" + s.username]
+  [s.member_name || _t("m_e2fd264f"), s.username && "@" + s.username]
     .filter(Boolean)
     .join(" · ");
 const expiry = (s) =>
   s.expires_at
     ? `${day(s.expires_at)} tarihinde silinir`
-    : "Doğrulama talebi sonuçlanana kadar saklanır";
+    : _t("m_16a4dced");
 
 // The member's own scans, or with `admin` everyone's. Members cannot delete: administrators review scans for misuse.
 export default function Scans({ admin = false }) {
+  useHCTranslation(["common","scans"]);
+
   const { session, revision } = useApp();
   const allowed =
     !admin ||
@@ -43,22 +48,19 @@ export default function Scans({ admin = false }) {
         : `/recognitions?page=${page}`,
     revision,
   );
-  if (!allowed) return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
+  if (!allowed) return <p role="alert">{_t("m_46b85ff9")}</p>;
   return (
     <>
       {admin && <AdminBack />}
       <div className="page-heading">
         <div>
-          <h1 ref={top}>{admin ? "Üye taramaları" : "Taramalarım"}</h1>
+          <h1 ref={top}>{admin ? _t("m_935d8705") : _t("m_d7c3851e")}</h1>
           <p>
             {admin
-              ? "Bir taramayı açtığında bu işlem geçmişine yazılır. Taramalar 30 gün sonra silinir."
-              : "Görsel analize gönderdiğin fotoğraflar 30 gün saklanır. Kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir."}
+              ? _t("m_47f944b5")
+              : _t("m_cc31d434")}
           </p>
-          <p className="muted">
-            Kartondaki yazıdan cihazda bulunan araçlar burada görünmez, çünkü o
-            fotoğraflar cihazdan çıkmaz.
-          </p>
+          <p className="muted">{_t("m_934d1619")}</p>
         </div>
       </div>
       {admin && (
@@ -71,13 +73,13 @@ export default function Scans({ admin = false }) {
           }}
         >
           <input
-            aria-label="Üye ara"
-            placeholder="Ad veya kullanıcı adı"
+            aria-label={_t("m_fcc434af")}
+            placeholder={_t("m_265d82f5")}
             maxLength={100}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <button>Ara</button>
+          <button>{_t("m_9efb58a1")}</button>
         </form>
       )}
       <Resource state={state}>
@@ -92,12 +94,10 @@ export default function Scans({ admin = false }) {
                     onClick={() => setChosen(s)}
                   >
                     <div>
-                      <strong>{s.model_name || "Tanımlanamayan araç"}</strong>
+                      <strong>{s.model_name || _t("m_ee7d4d75")}</strong>
                       {admin && <p>{member(s)}</p>}
                       <small>
-                        {when(s.created_at)} · {kind(s)} · {s.photo_count}{" "}
-                        fotoğraf
-                      </small>
+                        {when(s.created_at)} · {kind(s)} · {s.photo_count}{" "}{_t("m_0f191e91")}</small>
                       <small>{expiry(s)}</small>
                     </div>
                   </button>
@@ -114,18 +114,16 @@ export default function Scans({ admin = false }) {
           ) : (
             <Empty
               title={
-                term ? "Bu aramaya uygun tarama yok." : "Saklanan tarama yok."
+                term ? _t("m_cb9efc7b") : _t("m_050adac7")
               }
               text={
                 admin
-                  ? "Üyelerin görsel analize gönderdiği taramalar burada görünür."
-                  : "Araç Ara ekranında görsel analize gönderdiğin fotoğraflar burada görünür."
+                  ? _t("m_23a5a832")
+                  : _t("m_75a4fa24")
               }
               action={
                 !admin && (
-                  <a className="button primary" href="#scan">
-                    Araç Tara
-                  </a>
+                  <a className="button primary" href="#scan">{_t("m_9f0fbc9c")}</a>
                 )
               }
             />
@@ -140,13 +138,15 @@ export default function Scans({ admin = false }) {
 }
 
 function ScanDetail({ scan, admin, close }) {
+  useHCTranslation(["common","scans"]);
+
   const { open } = useApp();
   // No revision here: a background refresh must not record a second view.
   const state = useResource(
     (admin ? "/admin/scans/" : "/recognitions/") + scan.id,
   );
   return (
-    <Modal title="Tarama" close={close} wide>
+    <Modal title={_t("m_7d96ac6d")} close={close} wide>
       {admin && <p>{member(scan)}</p>}
       <small>
         {when(scan.created_at)} · {kind(scan)} · {expiry(scan)}
@@ -159,16 +159,15 @@ function ScanDetail({ scan, admin, close }) {
                 <img
                   key={i}
                   src={imageUrl(p)}
-                  alt={"Taranan fotoğraf " + (i + 1)}
+                  alt={_t("m_ddc32e28", {p0: i + 1})}
                 />
               ))}
             </div>
-            <h3>
-              Yapay zekânın gözlemleri {s.result?.ai?.isMock && "· Demo"}
+            <h3>{_t("m_f2b48889")}{s.result?.ai?.isMock && _t("m_bff03685")}
             </h3>
             <AiFeatures features={s.result?.ai?.features} />
-            <h3>Katalog eşleşmeleri</h3>
-            {!s.result?.matches?.length && <p>Eşleşen katalog kaydı yok.</p>}
+            <h3>{_t("m_40a5fd74")}</h3>
+            {!s.result?.matches?.length && <p>{_t("m_ee1cdea0")}</p>}
             <div className="stack">
               {s.result?.matches?.map((m) => (
                 <button
@@ -178,7 +177,7 @@ function ScanDetail({ scan, admin, close }) {
                     open({ variant_id: m.variantId });
                   }}
                 >
-                  {m.catalog?.title} · {m.catalog?.release_year ?? "Yıl bilinmiyor"}
+                  {m.catalog?.title} · {m.catalog?.release_year ?? _t("m_f621e557")}
                 </button>
               ))}
             </div>

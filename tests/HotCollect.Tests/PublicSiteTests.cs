@@ -69,7 +69,9 @@ using Match = System.Text.RegularExpressions.Match;
         Assert.StartsWith("application/", (await c.GetAsync("/api/v1/yok")).Content.Headers.ContentType?.MediaType ?? "application/none");
         // A search text is shown as text.
         Assert.DoesNotContain("<script>alert", await Page(c, "/tr/find?q=%3Cscript%3Ealert(1)%3C/script%3E"));
-        var download = await c.GetAsync("/indir"); var install = await download.Content.ReadAsStringAsync(); Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        // This assertion covers the Turkish download text; the default application language is now English.
+        using var downloadRequest=new HttpRequestMessage(HttpMethod.Get,"/indir");downloadRequest.Headers.AcceptLanguage.ParseAdd("tr-TR");
+        var download = await c.SendAsync(downloadRequest); var install = await download.Content.ReadAsStringAsync(); Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.Contains("href=\"https://hotcollect.app/downloads/hotcollect.apk\"", install); Assert.Contains("Ana Ekrana Ekle", install); Assert.True(download.Headers.Contains("X-Robots-Tag")); Assert.Contains("<meta name=\"robots\" content=\"noindex\">", install); Assert.DoesNotContain("canonical", install);
         var robots = await c.GetStringAsync("/robots.txt"); Assert.Contains("Allow: /", robots); Assert.DoesNotContain("Sitemap", robots); Assert.DoesNotContain("Disallow", robots);
         var card = await c.GetAsync("/og.png?p=" + variant); Assert.Equal("image/png", card.Content.Headers.ContentType!.MediaType); Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/og.png?p=https://example.test/")).StatusCode);

@@ -1,3 +1,5 @@
+import { t as _t } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
 import React, {
   useEffect,
   useRef,
@@ -24,6 +26,8 @@ import { readStored, writeStored } from "./lib";
 import { swatch } from "./bodyColor";
 
 export function Modal({ title, children, close, wide = false }) {
+  useHCTranslation(["common"]);
+
   const ref = useRef();
   // The key listener is added once, so it reads the current close handler from here.
   const latest = useRef(close);
@@ -81,7 +85,7 @@ export function Modal({ title, children, close, wide = false }) {
       >
         <header>
           <h2>{title}</h2>
-          <button className="icon-button" onClick={close} aria-label="Kapat">
+          <button className="icon-button" onClick={close} aria-label={_t("m_66e09026")}>
             <X />
           </button>
         </header>
@@ -91,16 +95,20 @@ export function Modal({ title, children, close, wide = false }) {
   );
 }
 export function ColorDot({ name }) {
+  useHCTranslation(["common"]);
+
   const background = swatch(name);
   return background ? (
     <i className="color-dot" style={{ background }} aria-hidden="true" />
   ) : null;
 }
 export function Empty({
-  title = "Henüz araç yok.",
-  text = "İlk aracını tara veya katalogdan bir çeşit seç.",
+  title = _t("m_e2553452"),
+  text = _t("m_fd40603c"),
   action,
 }) {
+  useHCTranslation(["common"]);
+
   return (
     <div className="empty">
       <Car size={48} />
@@ -123,6 +131,8 @@ function subscribeLoads(listener) {
   return () => loadListeners.delete(listener);
 }
 export function LoadingOverlay() {
+  useHCTranslation(["common"]);
+
   const loading = useSyncExternalStore(subscribeLoads, () => pendingLoads > 0);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -136,18 +146,20 @@ export function LoadingOverlay() {
     <div className="loading-overlay" role="status" aria-live="polite">
       <img className="loading-light" src={loadingLight} alt="" />
       <img className="loading-dark" src={loadingDark} alt="" />
-      <span className="sr-only">Yükleniyor…</span>
+      <span className="sr-only">{_t("m_e937c437")}</span>
     </div>,
     document.body,
   );
 }
 export function Skeleton() {
+  useHCTranslation(["common"]);
+
   useEffect(() => {
     changeLoads(1);
     return () => changeLoads(-1);
   }, []);
   return (
-    <div className="vehicle-grid" aria-label="Yükleniyor" aria-busy="true">
+    <div className="vehicle-grid" aria-label={_t("m_f966496b")} aria-busy="true">
       {Array.from({ length: 6 }, (_, i) => (
         <div className="skeleton" key={i} />
       ))}
@@ -155,6 +167,8 @@ export function Skeleton() {
   );
 }
 export function VehicleCard({ item, open, collect, pickList, extra }) {
+  useHCTranslation(["common"]);
+
   const { comparisonIds, toggleComparison } = useApp();
   const c = item.catalog || {};
   const rare = c.rarity;
@@ -163,7 +177,7 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
       <button
         className="vehicle-open"
         onClick={() => open(item)}
-        aria-label={`${c.title || "Bilinmeyen model"} detayları`}
+        aria-label={_t("m_e13827ac", {p0: c.title || "Bilinmeyen model"})}
       >
         <div className="vehicle-photo">
           <VehicleImage item={item} />
@@ -180,25 +194,24 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
             <span
               className="ownership"
               role="img"
-              aria-label="Koleksiyonumda"
-              title="Koleksiyonumda"
+              aria-label={_t("m_49d48704")}
+              title={_t("m_49d48704")}
             >
               <Check size={18} strokeWidth={3} aria-hidden="true" />
-              <span>
-                Koleksiyonunda{item.quantity ? ` · ${item.quantity} adet` : ""}
+              <span>{_t("m_da08cfed")}{item.quantity ? ` · ${item.quantity} adet` : ""}
               </span>
             </span>
           )}
         </div>
         <div className="vehicle-copy">
-          <h3>{c.title || "Model belirtilmemiş"}</h3>
+          <h3>{c.title || _t("m_b2e05a90")}</h3>
           <p className="vehicle-color">
             <ColorDot name={c.body_color} />
-            {c.body_color || "Renk bilinmiyor"}
+            {c.body_color || _t("m_448613cd")}
           </p>
           <p>
             {[c.release_year, c.series_name].filter(Boolean).join(", ") ||
-              "Seri belirtilmemiş"}
+              _t("m_cc834a5e")}
           </p>
         </div>
       </button>
@@ -208,28 +221,26 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           <button
             className="primary card-collect"
             onClick={() => collect(item)}
-            aria-label={`${c.title || "Araç"} koleksiyonuma ekle`}
+            aria-label={_t("m_8db88c6b", {p0: c.title || _t("m_8babf632")})}
           >
             <Car size={17} aria-hidden="true" />
             <span className="label-long">
               {item.owned || item.quantity
-                ? "Kopya Ekle"
-                : "Koleksiyonuma Ekle"}
+                ? _t("m_922e9e16")
+                : _t("m_e3300f5d")}
             </span>
-            <span className="label-short" aria-hidden="true">
-              Ekle
-            </span>
+            <span className="label-short" aria-hidden="true">{_t("m_9c45e5e6")}</span>
           </button>
         )}
         <button
           className="icon-button compare-toggle"
           aria-pressed={comparisonIds.includes(item.variant_id)}
           onClick={() => toggleComparison(item.variant_id)}
-          aria-label={`${c.title || "Araç"} karşılaştırma seçimi`}
+          aria-label={_t("m_85ac96d8", {p0: c.title || "Araç"})}
           title={
             comparisonIds.includes(item.variant_id)
-              ? "Karşılaştırmadan çıkar"
-              : "Karşılaştırmaya ekle"
+              ? _t("m_f8658355")
+              : _t("m_fdff6b0d")
           }
         >
           <ArrowLeftRight size={18} aria-hidden="true" />
@@ -238,8 +249,8 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           <button
             className="card-list"
             onClick={() => pickList(item)}
-            aria-label={`${c.title || "Araç"} listelerime ekle`}
-            title="Listelerime ekle"
+            aria-label={_t("m_19f391fd", {p0: c.title || _t("m_8babf632")})}
+            title={_t("m_09c689df")}
           >
             <Plus size={19} aria-hidden="true" />
           </button>
@@ -281,6 +292,8 @@ export function pageNumbers(page, pages) {
   return out;
 }
 export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
+  useHCTranslation(["common"]);
+
   const pages = Math.max(1, Math.ceil(Number(total || 0) / size));
   // Removing the last item of the last page leaves an empty page; step back to one that exists.
   useEffect(() => {
@@ -296,17 +309,17 @@ export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
   if (!total || (pages <= 1 && (!setSize || total <= PAGE_SIZES[0])))
     return null;
   return (
-    <nav className="pager" aria-label="Sayfalama">
+    <nav className="pager" aria-label={_t("m_312563fc")}>
       {pages > 1 && (
         <div className="pager-pages">
           <button
             className="pager-step"
-            aria-label="Önceki"
+            aria-label={_t("m_2037d289")}
             disabled={page <= 1}
             onClick={() => goTo(page - 1)}
           >
             <ChevronLeft size={17} aria-hidden="true" />
-            <span className="pager-step-text">Önceki</span>
+            <span className="pager-step-text">{_t("m_2037d289")}</span>
           </button>
           {pageNumbers(page, pages).map((p) =>
             typeof p === "string" ? (
@@ -318,7 +331,7 @@ export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
                 key={p}
                 className={"pager-number" + (p === page ? " active" : "")}
                 aria-current={p === page ? "page" : undefined}
-                aria-label={`Sayfa ${p}`}
+                aria-label={_t("m_af10ec03", {p0: p})}
                 onClick={() => p !== page && goTo(p)}
               >
                 {p}
@@ -327,19 +340,17 @@ export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
           )}
           <button
             className="pager-step"
-            aria-label="Sonraki"
+            aria-label={_t("m_c2bc7132")}
             disabled={page >= pages}
             onClick={() => goTo(page + 1)}
           >
-            <span className="pager-step-text">Sonraki</span>
+            <span className="pager-step-text">{_t("m_c2bc7132")}</span>
             <ChevronRight size={17} aria-hidden="true" />
           </button>
         </div>
       )}
       {setSize && (
-        <label className="pager-size">
-          Sayfa başına
-          <select
+        <label className="pager-size">{_t("m_3862a7db")}<select
             value={size}
             onChange={(e) => {
               setSize(Number(e.target.value));
@@ -347,9 +358,7 @@ export function Pager({ page, total, size = 24, setPage, setSize, anchor }) {
             }}
           >
             {PAGE_SIZES.map((n) => (
-              <option key={n} value={n}>
-                {n} araç
-              </option>
+              <option key={n} value={n}>{_t("count.vehicles", {count: n})}</option>
             ))}
           </select>
         </label>

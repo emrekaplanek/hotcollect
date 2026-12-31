@@ -5,6 +5,8 @@ spec = importlib.util.spec_from_file_location('ci', Path(__file__).with_name('ci
 ci = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ci)
 CASES = [
+    (["localization/en-US/common.json"],set(ci.PARTS)),
+    (["scripts/i18n/check.cjs"],{"web"}),
     (['mobile/src/app/help.tsx'], {'mobile', 'native'}),
     (['mobile/__tests__/rules.test.ts'], {'mobile'}),
     (['mobile/package-lock.json'], {'mobile', 'native'}),

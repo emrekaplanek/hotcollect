@@ -1,3 +1,7 @@
+import { getCulture } from './locale.js';
+import { listDisplayName, t as _t, ui as _ui } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
+import { LanguagePicker, synchronizeLocale } from "./i18n";
 import React, {
   createContext,
   lazy,
@@ -100,6 +104,7 @@ const AdminAnalytics = settingsPage("AdminAnalytics");
 const AdminSite = settingsPage("AdminSite");
 const AdminScanRules = settingsPage("AdminScanRules");
 const AdminDiagnostics = settingsPage("AdminDiagnostics");
+const AdminLocalization=lazy(()=>import('./screens/AdminLocalization'));
 const AdminSeo = lazy(() => import("./screens/AdminSeo"));
 const LandingPage = lazy(() => import("./landing/LandingPage"));
 const Catalog = lazy(() => import("./screens/Catalog"));
@@ -145,6 +150,8 @@ export function useResource(path, revision = 0) {
   return state;
 }
 export function Resource({ state, children }) {
+  useHCTranslation(["common"]);
+
   if (state.loading && !state.data) return <Skeleton />;
   if (state.error)
     return (
@@ -181,23 +188,27 @@ const nav = [
 ];
 // Earned Hot Points beside the theme button; hidden until the user has at least one.
 function HotPoints({ revision }) {
+  useHCTranslation(["common"]);
+
   const points = useResource("/hot-points", revision);
   const total = Number(points.data?.total) || 0;
   if (!total) return null;
-  const label = `${total.toLocaleString("tr-TR")} Hot Point`;
+  const label = `${total.toLocaleString(getCulture())} Hot Point`;
   return (
     <a
       className="hot-points-badge"
       href="#profile"
-      aria-label={label + " kazandın"}
-      title={label}
+      aria-label={_t("m_ca9569bf", {p0: label})}
+      title={_ui(label)}
     >
       <GoldWheel />
-      <strong>{total.toLocaleString("tr-TR")}</strong>
+      <strong>{total.toLocaleString(getCulture())}</strong>
     </a>
   );
 }
 function GoldWheel() {
+  useHCTranslation(["common"]);
+
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <defs>
@@ -226,10 +237,12 @@ function GoldWheel() {
   );
 }
 function MoreMenu({ base, admin, pro, mobile = false }) {
+  useHCTranslation(["common"]);
+
   const links = mobile
     ? [nav.find(([id]) => id === "lists"), ...nav.slice(6)]
     : nav.slice(6);
-  if (admin) links.push(["admin", "Admin Paneli", Shield]);
+  if (admin) links.push(["admin", _t("m_5cd28fc9"), Shield]);
   return (
     <details
       className="more-menu"
@@ -250,13 +263,13 @@ function MoreMenu({ base, admin, pro, mobile = false }) {
         }
       >
         {mobile && <Menu size={20} aria-hidden="true" />}
-        <span>Diğer</span>
+        <span>{_t("m_b28e5860")}</span>
         {!mobile && <ChevronDown size={18} aria-hidden="true" />}
       </summary>
       {/* Safari does not focus tapped links; a focusable panel keeps onBlur from closing the menu before the tap lands. */}
       <div tabIndex={-1}>
         {[
-          ["pro", pro ? "Pro üyeliğim" : "Pro'ya yükselt", Crown],
+          ["pro", pro ? _t("m_9fa27f50") : _t("m_44097489"), Crown],
           ...links,
         ].map(([id, label, Icon]) => (
           <a
@@ -267,7 +280,7 @@ function MoreMenu({ base, admin, pro, mobile = false }) {
             onClick={(e) => (e.currentTarget.closest("details").open = false)}
           >
             <Icon size={18} />
-            {label}
+            {_ui(label)}
           </a>
         ))}
       </div>
@@ -276,6 +289,8 @@ function MoreMenu({ base, admin, pro, mobile = false }) {
 }
 // Finds a vehicle from any screen; the catalog has its own, live search field.
 function QuickSearch({ className = "" }) {
+  useHCTranslation(["common"]);
+
   const [q, setQ] = useState("");
   return (
     <form
@@ -293,18 +308,18 @@ function QuickSearch({ className = "" }) {
       <input
         type="search"
         enterKeyHint="search"
-        aria-label="Araç arama"
-        placeholder="Model, marka veya ürün kodu"
+        aria-label={_t("m_ac54c416")}
+        placeholder={_t("m_94f53224")}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <button type="submit" disabled={!q.trim()}>
-        Ara
-      </button>
+      <button type="submit" disabled={!q.trim()}>{_t("m_9efb58a1")}</button>
     </form>
   );
 }
 export default function App() {
+  useHCTranslation(["common"]);
+
   return (
     <>
       <AppScreens />
@@ -314,6 +329,8 @@ export default function App() {
   );
 }
 function ConsentLayer() {
+  useHCTranslation(["common"]);
+
   const [page, setPage] = useState(location.hash.slice(1));
   useEffect(() => {
     const change = () => setPage(location.hash.slice(1));
@@ -324,6 +341,8 @@ function ConsentLayer() {
   return <CookieConsent page={page} />;
 }
 function AppScreens() {
+  useHCTranslation(["common"]);
+
   const [session, setSession] = useState(null),
     [error, setError] = useState(""),
     [page, setPage] = useState(location.hash.slice(1) || "home"),
@@ -347,7 +366,7 @@ function AppScreens() {
     setComparisonIds((ids) => ids.filter((value) => value !== id));
   const toggleComparison = (id) => {
     if (!comparisonIds.includes(id) && comparisonIds.length >= 4) {
-      setToast("En fazla 4 çeşidi karşılaştırabilirsin. Önce birini çıkar.");
+      setToast(_t("m_f6f982aa"));
       return;
     }
     setComparisonIds((ids) =>
@@ -370,7 +389,9 @@ function AppScreens() {
   const refresh = () => setRevision((v) => v + 1);
   async function loadSession() {
     try {
-      setSession(await request("/session"));
+      const next = await request("/session");
+      setSession(next);
+      await synchronizeLocale(next);
     } catch (e) {
       setError(e.message);
     }
@@ -397,7 +418,7 @@ function AppScreens() {
     });
   }, []);
   useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
+    const media = matchMedia(_t("m_90c7ea41"));
     const apply = () => {
       setSystemDark(media.matches);
       document.documentElement.dataset.theme =
@@ -473,13 +494,13 @@ function AppScreens() {
     const list = lists.data?.find?.((l) => l.kind === "wishlist");
     if (!list)
       return setToast(
-        "Almak İstediklerim listesi bulunamadı. Listelerim ekranını yenile.",
+        _t("m_286d99f2"),
       );
     if (
       await act(
         () =>
           request(`/lists/${list.id}/items`, { variantId: item.variant_id }),
-        "İstek listene eklendi.",
+        _t("m_3f348c4c"),
       )
     )
       track("add_to_wishlist");
@@ -515,7 +536,7 @@ function AppScreens() {
           <Logo className="logo-signin" />
         </h1>
         <p role="alert">{error}</p>
-        <button onClick={() => location.reload()}>Yeniden dene</button>
+        <button onClick={() => location.reload()}>{_t("m_30cd1f85")}</button>
       </main>
     );
   if (!session)
@@ -527,7 +548,7 @@ function AppScreens() {
         <Skeleton />
       </main>
     );
-  const publicMatch = location.pathname.match(/^\/(garaj|u)\/([^/]+)\/?$/);
+  const publicMatch = location.pathname.match(/^\/(?:tr\/|en\/)?(garaj|u)\/([^/]+)\/?$/);
   if (
     publicMatch ||
     (!session.authenticated && page.split(/[/?]/)[0] === "community")
@@ -542,9 +563,7 @@ function AppScreens() {
             />
           ) : (
             <main className="public-garage">
-              <a className="back-link" href="/">
-                ← HotCollect
-              </a>
+              <a className="back-link" href="/">{_t("m_e8de3d3e")}</a>
               <Community />
             </main>
           )}
@@ -599,9 +618,7 @@ function AppScreens() {
         >
           {["help", "pro", ...LEGAL].includes(page.split(/[/?]/)[0]) ? (
             <main className="public-help">
-              <a className="back-link" href="#home">
-                ← HotCollect ana sayfa
-              </a>
+              <a className="back-link" href="#home">{_t("m_98f32ea6")}</a>
               {LEGAL.includes(page) ? (
                 <Legal page={page} notify={setToast} />
               ) : page.startsWith("pro") ? (
@@ -621,11 +638,9 @@ function AppScreens() {
   return (
     <Context.Provider value={value}>
       <div className="app-shell">
-        <a className="skip" href="#main">
-          İçeriğe geç
-        </a>
+        <a className="skip" href="#main">{_t("m_0a89f3cb")}</a>
         <aside className="sidebar">
-          <a href="#home" className="brand" aria-label="HotCollect ana sayfa">
+          <a href="#home" className="brand" aria-label={_t("m_a8dd155e")}>
             <Logo alt="" />
           </a>
 
@@ -638,7 +653,7 @@ function AppScreens() {
                 className={base === id ? "active" : ""}
               >
                 <Icon size={19} />
-                {label}
+                {_ui(label)}
               </a>
             ))}
             <MoreMenu
@@ -653,7 +668,7 @@ function AppScreens() {
             <a
               href="#home"
               className="mobile-brand brand"
-              aria-label="HotCollect ana sayfa"
+              aria-label={_t("m_a8dd155e")}
             >
               <Logo alt="" />
             </a>
@@ -662,7 +677,7 @@ function AppScreens() {
             <div className="top-actions">
               <button
                 className="icon-button"
-                aria-label="Temayı değiştir"
+                aria-label={_t("m_88dddd11")}
                 onClick={() => setTheme(dark ? "light" : "dark")}
               >
                 {dark ? <Sun size={20} /> : <Moon size={20} />}
@@ -674,6 +689,7 @@ function AppScreens() {
                 pro={pro}
                 mobile
               />
+              <LanguagePicker />
               <AccountMenu
                 session={session}
                 pro={pro}
@@ -742,6 +758,8 @@ function AppScreens() {
                 <AdminAnalytics />
               ) : base === "admin-site" ? (
                 <AdminSite />
+              ) : base === "admin-localization" ? (
+                <AdminLocalization />
               ) : base === "admin-seo" ? (
                 <AdminSeo />
               ) : base === "admin-scan-rules" ? (
@@ -754,12 +772,10 @@ function AppScreens() {
                 <Profile />
               ) : (
                 <Empty
-                  title="Bu sayfa bulunamadı."
-                  text="Ana sayfaya dönerek devam edebilirsin."
+                  title={_t("m_4e799ba2")}
+                  text={_t("m_cc1f53a1")}
                   action={
-                    <a className="button primary" href="#home">
-                      Ana Sayfa
-                    </a>
+                    <a className="button primary" href="#home">{_t("m_0fbc0487")}</a>
                   }
                 />
               )}
@@ -767,21 +783,21 @@ function AppScreens() {
           </main>
           <footer className="app-footer">
             <Logo className="logo-footer" />
-            <a href="#pro">Fiyatlandırma</a>
-            <a href="#help">Yardım ve Gizlilik</a>
+            <a href="#pro">{_t("m_2fefe73a")}</a>
+            <a href="#help">{_t("m_570d662f")}</a>
             <LegalLinks />
           </footer>
         </div>
-        <nav className="bottom-nav" aria-label="Mobil navigasyon">
+        <nav className="bottom-nav" aria-label={_t("m_871e2fb9")}>
           {[
-            ["home", "Ana Sayfa", Home],
-            ["catalog", "Katalog", Library],
-            ["scan", "Araç Tara", Camera],
-            ["collection", "Koleksiyonum", Car],
+            ["home", _t("m_0fbc0487"), Home],
+            ["catalog", _t("m_d5d43710"), Library],
+            ["scan", _t("m_9f0fbc9c"), Camera],
+            ["collection", _t("m_6ec6d0bb"), Car],
             ["community", "Topluluk", Users],
           ].map(([id, label, Icon]) => (
             <a
-              aria-label={label}
+              aria-label={_ui(label)}
               href={"#" + id}
               key={id}
               aria-current={base === id ? "page" : undefined}
@@ -793,7 +809,7 @@ function AppScreens() {
               <span>
                 <Icon size={22} />
               </span>
-              <small>{label}</small>
+              <small>{_ui(label)}</small>
             </a>
           ))}
         </nav>
@@ -801,24 +817,20 @@ function AppScreens() {
         {comparisonIds.length > 0 && (
           <aside
             className="comparison-tray"
-            aria-label="Karşılaştırma seçimleri"
+            aria-label={_t("m_352bdac9")}
           >
-            <span role="status">{comparisonIds.length}/4 çeşit seçildi</span>
+            <span role="status">{comparisonIds.length}{_t("m_dcdd80b9")}</span>
             <button
               className="primary"
               disabled={comparisonIds.length < 2}
               onClick={() => setComparing(true)}
-            >
-              Karşılaştır
-            </button>
+            >{_t("m_0ceefb66")}</button>
             <button
               onClick={() => {
                 setComparisonIds([]);
                 setComparing(false);
               }}
-            >
-              Seçimi temizle
-            </button>
+            >{_t("m_fba63539")}</button>
           </aside>
         )}
         {comparing && comparisonIds.length > 0 && (
@@ -830,13 +842,13 @@ function AppScreens() {
           <Modal
             title={
               collecting.owned || collecting.quantity
-                ? "Yeni Fiziksel Kopya"
-                : "Koleksiyonuma Ekle"
+                ? _t("m_2b7a92f5")
+                : _t("m_e3300f5d")
             }
             close={() => setCollecting(null)}
           >
             <p className="modal-subtitle">
-              {collecting.catalog?.title || "Araç"}
+              {collecting.catalog?.title || _t("m_8babf632")}
             </p>
             <Suspense fallback={<Skeleton />}>
               <InstanceForm
@@ -872,7 +884,7 @@ function AppScreens() {
           </Modal>
         )}
         {listPicker && (
-          <Modal title="Listeme Ekle" close={() => setListPicker(null)}>
+          <Modal title={_t("m_b530f451")} close={() => setListPicker(null)}>
             <div className="stack">
               {Array.isArray(lists.data) &&
                 lists.data.map((l) => (
@@ -886,7 +898,7 @@ function AppScreens() {
                             request(`/lists/${l.id}/items`, {
                               variantId: listPicker.variant_id,
                             }),
-                          "Listeye eklendi.",
+                          _t("m_6c322f2c"),
                         )
                       ) {
                         if (l.kind === "wishlist") track("add_to_wishlist");
@@ -894,17 +906,15 @@ function AppScreens() {
                       }
                     }}
                   >
-                    {l.name}
-                    <span>{l.count} araç</span>
+                    {listDisplayName(l)}
+                    <span>{_t("m_c259fd0c", {p0: l.count})}</span>
                   </button>
                 ))}
               <a
                 className="button"
                 href="#lists"
                 onClick={() => setListPicker(null)}
-              >
-                + Yeni Liste Oluştur
-              </a>
+              >{_t("m_67bb59e8")}</a>
             </div>
           </Modal>
         )}
@@ -913,6 +923,8 @@ function AppScreens() {
   );
 }
 function Toast({ text, close }) {
+  useHCTranslation(["common"]);
+
   if (!text) return null;
   return (
     <div className="toast" role="status">
@@ -920,7 +932,7 @@ function Toast({ text, close }) {
       <button
         className="icon-button"
         onClick={close}
-        aria-label="Bildirimi kapat"
+        aria-label={_t("m_90ff9319")}
       >
         ×
       </button>
@@ -928,6 +940,8 @@ function Toast({ text, close }) {
   );
 }
 function HomePage() {
+  useHCTranslation(["common"]);
+
   const { revision, open, collect, chooseList } = useApp();
   const stats = useResource("/statistics", revision),
     recent = useResource("/collection?page=1", revision),
@@ -942,29 +956,23 @@ function HomePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Ana Sayfa</h1>
+          <h1>{_t("m_0fbc0487")}</h1>
           {t?.physical_count > 0 && (
-            <p>
-              Koleksiyonunda {Number(t.physical_count).toLocaleString("tr-TR")}{" "}
-              araç
-              {t.variant_count > 0 &&
-                `, ${Number(t.variant_count).toLocaleString("tr-TR")} farklı çeşit`}{" "}
-              var. <a href="#stats">İstatistiklerini gör</a>
+            <p>{_t("m_da08cfed")}{Number(t.physical_count).toLocaleString(getCulture())}{" "}{_t("m_0906d412")}{t.variant_count > 0 &&
+                _t("m_b373dafa", {p0: Number(t.variant_count).toLocaleString(getCulture())})}{" "}{_t("m_09ab87b0")}<a href="#stats">{_t("m_e5569e9d")}</a>
             </p>
           )}
         </div>
         <a className="button primary desktop-only" href="#scan">
-          <Camera size={18} />
-          Araç Tara
-        </a>
+          <Camera size={18} />{_t("m_9f0fbc9c")}</a>
       </div>
       <QuickSearch className="page-search" />
       <GettingStarted count={t?.physical_count} />
       <HomeSpotlight />
       <section>
         <div className="section-heading">
-          <h2>Garajına son eklenenler</h2>
-          <a href="#collection">Tüm koleksiyonun</a>
+          <h2>{_t("m_2bc1d7af")}</h2>
+          <a href="#collection">{_t("m_7ca3f06b")}</a>
         </div>
         <Resource state={recent}>
           {(d) =>
@@ -982,9 +990,7 @@ function HomePage() {
             ) : (
               <Empty
                 action={
-                  <a className="button primary" href="#catalog">
-                    İlk Aracını Ekle
-                  </a>
+                  <a className="button primary" href="#catalog">{_t("m_2a1d2548")}</a>
                 }
               />
             )
@@ -994,11 +1000,10 @@ function HomePage() {
       <AdSlot placement="home" items={recent.data?.items?.length ?? 0} />
       <section className="scan-banner">
         <div>
-          <h2>Fotoğrafla araç ara</h2>
-          <p>Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</p>
+          <h2>{_t("m_ff082d87")}</h2>
+          <p>{_t("m_e68af2da")}</p>
           <a className="button primary" href="#scan">
-            <Camera size={18} /> Aracını Tara
-          </a>
+            <Camera size={18} />{_t("m_f471463a")}</a>
         </div>
         <div className="scan-banner-arts">
           <ScanArtwork
@@ -1013,18 +1018,16 @@ function HomePage() {
           />
         </div>
       </section>
-      <CollectionSeries title="Seri vitrinin" />
+      <CollectionSeries title={_t("m_7226117f")} />
       <WishlistPreview />
       <section>
         <div className="section-heading">
           <div>
-            <h2>Katalogdan araç ekle</h2>
+            <h2>{_t("m_5f418d25")}</h2>
           </div>
-          <a href="#catalog">Tüm katalog</a>
+          <a href="#catalog">{_t("m_16e83ef7")}</a>
         </div>
-        <p className="muted">
-          Tüm katalogdan rastgele seçilir; sayfayı her açtığında değişir.
-        </p>
+        <p className="muted">{_t("m_9564a689")}</p>
         <Resource state={discover}>
           {(d) => (
             <div className="vehicle-grid horizontal-mobile">
@@ -1049,20 +1052,22 @@ export function Kpi({
   label,
   value,
   href = "#stats",
-  hint = "Koleksiyonun ↗",
+  hint = _t("m_24e26f87"),
   info,
 }) {
+  useHCTranslation(["common"]);
+
   const card = (
     <a
       className="kpi"
       href={href}
       aria-describedby={info ? "kpi-info-home-" + info : undefined}
     >
-      <span>{label}</span>
+      <span>{_ui(label)}</span>
       <strong>
-        {value === undefined ? "—" : Number(value).toLocaleString("tr-TR")}
+        {value === undefined ? "—" : Number(value).toLocaleString(getCulture())}
       </strong>
-      <small>{hint}</small>
+      <small>{_ui(hint)}</small>
     </a>
   );
   if (!info) return card;
@@ -1072,17 +1077,17 @@ export function Kpi({
       <button
         type="button"
         className="info-tip"
-        aria-label={label + " hakkında bilgi"}
-      >
-        i
-        <span role="tooltip" id={"kpi-info-home-" + info}>
-          {KPI_INFO[info]}
+        aria-label={_t("m_707930dd", {p0: label})}
+      >{_t("m_ec0c35c4")}<span role="tooltip" id={"kpi-info-home-" + info}>
+          {_ui(KPI_INFO[info])}
         </span>
       </button>
     </div>
   );
 }
 function WishlistPreview() {
+  useHCTranslation(["common"]);
+
   const { lists, revision, open, collect, chooseList } = useApp();
   const list = lists.find?.((l) => l.kind === "wishlist");
   const state = useResource(
@@ -1092,8 +1097,8 @@ function WishlistPreview() {
   return (
     <section>
       <div className="section-heading">
-        <h2>İstek listen</h2>
-        <a href={list ? "#lists/" + list.id : "#lists"}>Tüm istek listen</a>
+        <h2>{_t("m_ab741b4f")}</h2>
+        <a href={list ? "#lists/" + list.id : "#lists"}>{_t("m_ca7ce8d3")}</a>
       </div>
       {state.data?.items?.length ? (
         <div className="vehicle-grid horizontal-mobile">
@@ -1108,21 +1113,21 @@ function WishlistPreview() {
           ))}
         </div>
       ) : (
-        <p className="soft-empty">
-          Katalogdaki + simgesiyle araçları listelerine ekle.
-        </p>
+        <p className="soft-empty">{_t("m_54f3be1b")}</p>
       )}
     </section>
   );
 }
 function Notifications() {
+  useHCTranslation(["common"]);
+
   const { revision, act, open } = useApp();
   const state = useResource("/notifications", revision);
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Bildirimler</h1>
+          <h1>{_t("m_341083b0")}</h1>
         </div>
       </div>
       <CommunityNotices />
@@ -1133,14 +1138,14 @@ function Notifications() {
               {d.map((n) => (
                 <article className="panel" key={n.id}>
                   <small>
-                    {new Date(n.created_at).toLocaleString("tr-TR")}
+                    {new Date(n.created_at).toLocaleString(getCulture())}
                   </small>
                   <p>{n.message}</p>
                   <div className="actions">
                     {n.variant_id && (
-                      <button onClick={() => open(n)}>Aracı Gör</button>
+                      <button onClick={() => open(n)}>{_t("m_44862288")}</button>
                     )}
-                    {n.request_id && <a href="#requests">Talebe Git</a>}
+                    {n.request_id && <a href="#requests">{_t("m_ac12a964")}</a>}
                     {!n.read_at && (
                       <button
                         onClick={() =>
@@ -1148,9 +1153,7 @@ function Notifications() {
                             request(`/notifications/${n.id}/read`, {}, "PUT"),
                           )
                         }
-                      >
-                        Okundu İşaretle
-                      </button>
+                      >{_t("m_311c1e11")}</button>
                     )}
                   </div>
                 </article>
@@ -1158,8 +1161,8 @@ function Notifications() {
             </div>
           ) : (
             <Empty
-              title="Henüz bildirim yok."
-              text="Doğrulama taleplerinle ilgili gelişmeler burada görünecek."
+              title={_t("m_661b7ec3")}
+              text={_t("m_77a112b9")}
             />
           )
         }

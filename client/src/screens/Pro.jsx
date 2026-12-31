@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { Check, Crown, Sparkles } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
@@ -9,12 +12,12 @@ import "../community.css";
 import "../membership.css";
 
 const lira = (v) =>
-  new Intl.NumberFormat("tr-TR", {
+  new Intl.NumberFormat(getCulture(), {
     style: "currency",
     currency: "TRY",
     minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2,
   }).format(v);
-const day = (v) => new Date(v).toLocaleDateString("tr-TR");
+const day = (v) => new Date(v).toLocaleDateString(getCulture());
 const sources = {
   iyzico: "Web aboneliği",
   apple: "App Store aboneliği",
@@ -24,24 +27,27 @@ const sources = {
 
 // How many lifetime AI scans a Standard member has left; nothing for Pro.
 export function AiRights({ link = true }) {
+  useHCTranslation(["common","pro"]);
+
   const { membership: m } = useApp();
   if (typeof m?.aiLeft !== "number") return null;
   return (
     <p className="ai-rights">
-      <span>
-        Kalan yapay zekâ tarama hakkın:{" "}
+      <span>{_t("m_8c0ad354")}{" "}
         <strong>
           {m.aiLeft}/{m.aiLimit}
         </strong>
-        {m.hotPoints > 0 && ` · ${m.hotPoints} Hot Point (tarama başına 1)`}
+        {m.hotPoints > 0 && _t("m_57e4d7e9", {p0: m.hotPoints})}
       </span>
-      {link && <a href="#pro">Pro'ya yükselt</a>}
+      {link && <a href="#pro">{_t("m_44097489")}</a>}
     </p>
   );
 }
 
 // Turns Hot Points into bonus scans. Nothing is shown until an administrator has set the rate.
 export function ConvertPoints() {
+  useHCTranslation(["common","pro"]);
+
   const { membership: m, act, busy } = useApp();
   const [scans, setScans] = useState(1);
   const [key, setKey] = useState(() => crypto.randomUUID());
@@ -50,10 +56,7 @@ export function ConvertPoints() {
   if (!rate) return null;
   if (most < 1)
     return (
-      <p className="muted">
-        {rate} Hot Point ile 1 tarama hakkı alabilirsin. Şu an {m.hotPoints}{" "}
-        puanın var.
-      </p>
+      <p className="muted">{_t("m_7de2bbc4", {p0: rate, p1: m.hotPoints, p2: " "})}</p>
     );
   return (
     <form
@@ -64,7 +67,7 @@ export function ConvertPoints() {
         if (
           await act(
             () => request("/hot-points/convert", { scans, key }),
-            `${scans} tarama hakkı eklendi.`,
+            _t("m_375f2823", {p0: scans}),
           )
         ) {
           setKey(crypto.randomUUID());
@@ -72,9 +75,7 @@ export function ConvertPoints() {
         }
       }}
     >
-      <label>
-        Hot Point ile tarama hakkı al ({rate} puan = 1 hak)
-        <input
+      <label>{_t("m_0f847767")}{rate}{_t("m_bf39a744")}<input
           type="number"
           min={1}
           max={most}
@@ -86,40 +87,40 @@ export function ConvertPoints() {
           }}
         />
       </label>
-      <button disabled={busy}>{scans * rate} Hot Point kullan</button>
+      <button disabled={busy}>{_t("m_bed6f7af", {p0: scans * rate})}</button>
     </form>
   );
 }
 
 // Shown wherever a Standard member needs what only Pro offers.
 export function ProOffer({ title, text }) {
+  useHCTranslation(["common","pro"]);
+
   return (
-    <section className="panel pro-offer" aria-label="Pro teklifi" role="status">
+    <section className="panel pro-offer" aria-label={_t("m_81aa7346")} role="status">
       <h3>{title}</h3>
       <p>{text}</p>
       <a className="button primary" href="#pro">
-        <Crown size={18} aria-hidden="true" />
-        Pro'ya yükselt
-      </a>
+        <Crown size={18} aria-hidden="true" />{_t("m_44097489")}</a>
     </section>
   );
 }
 export const NotRead = () => (
   <ProOffer
-    title="Maalesef fotoğraf çözümlenemedi"
-    text="Yapay zekâ destekli arama, yazısı okunamayan araçları gövdesinden, renginden ve jantından arar. Ücretsiz haklarını kullandın ve Hot Point'in yok. Onaylanan her fotoğraf katkın bir tarama daha kazandırır; Pro ile sınırsız tarayabilirsin."
+    title={_t("m_833ba52e")}
+    text={_t("m_9b33647c")}
   />
 );
 
 const standard = (limit) => [
-  ["Koleksiyonuna sınırsız araç ekle"],
-  ["Kartonet ve taban yazısını sınırsız oku", "Okuma kendi cihazında yapılır."],
-  ["Katalog, listeler, istatistikler ve topluluk"],
+  [_t("m_7cde97c0")],
+  [_t("m_1efb70e6"), _t("m_8af5de2c")],
+  [_t("m_006289cb")],
   [
     limit === null
-      ? "Sınırlı sayıda yapay zekâ taraması"
-      : `Toplam ${limit} yapay zekâ taraması`,
-    "Hak bir kez verilir. Bitince her tarama 1 Hot Point."],
+      ? _t("m_898f8642")
+      : _t("m_57b0df2e", {p0: limit}),
+    _t("m_04b24dcc")],
 ];
 const pro = [
   ["Sınırsız yapay zekâ taraması", "Yazısı okunamayan araçlar da aranır."],
@@ -145,6 +146,8 @@ const Features = ({ items }) => (
 );
 
 export default function Pro() {
+  useHCTranslation(["common","pro"]);
+
   const { session, membership, revision } = useApp();
   const signedIn = session.authenticated;
   const pricing = useResource("/pricing", revision);
@@ -162,20 +165,17 @@ export default function Pro() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Fiyatlandırma</h1>
-          <p>İki planda da koleksiyonuna sınırsız araç ekleyebilirsin.</p>
+          <h1>{_t("m_2fefe73a")}</h1>
+          <p>{_t("m_b31566dd")}</p>
         </div>
       </div>
       {returned === "tamam" && isPro && (
         <p className="panel" role="status">
-          <strong>Ödemen alındı, Pro planın açıldı.</strong>
+          <strong>{_t("m_006eb9be")}</strong>
         </p>
       )}
       {returned === "bekliyor" && !isPro && (
-        <p className="warning" role="status">
-          Ödemen henüz doğrulanmadı. Kartından çekim yapıldıysa Pro planın bir
-          saat içinde kendiliğinden açılır; yeniden ödeme yapma.
-        </p>
+        <p className="warning" role="status">{_t("m_759fb1ea")}</p>
       )}
       {isPro && <MyPro membership={membership} />}
       <Resource state={pricing}>
@@ -183,13 +183,13 @@ export default function Pro() {
           <div className="plans">
             <section className="panel plan" aria-labelledby="plan-standard">
               <header>
-                <h2 id="plan-standard">Standart</h2>
+                <h2 id="plan-standard">{_t("m_f0169238")}</h2>
                 {signedIn && membership && !isPro && (
-                  <span className="plan-badge">Şu anki planın</span>
+                  <span className="plan-badge">{_t("m_efcf55b1")}</span>
                 )}
               </header>
               <div className="plan-price">
-                <strong>Ücretsiz</strong>
+                <strong>{_t("m_b89146f7")}</strong>
               </div>
               <Features items={standard(membership?.scans?.limit ?? scanLimit)} />
               {!isPro && <AiRights link={false} />}
@@ -199,25 +199,23 @@ export default function Pro() {
               <header>
                 <h2 id="plan-pro">Pro</h2>
                 {isPro ? (
-                  <span className="plan-badge pro">Şu anki planın</span>
+                  <span className="plan-badge pro">{_t("m_efcf55b1")}</span>
                 ) : (
                   p.percent > 0 && (
-                    <span className="plan-badge pro">%{p.percent} indirim</span>
+                    <span className="plan-badge pro">{_t("m_a404202c", {p0: p.percent})}</span>
                   )
                 )}
               </header>
               <div className="plan-price">
-                <strong>{lira(p.amount)}</strong> / yıl
-                {p.percent > 0 && (
+                <strong>{lira(p.amount)}</strong>{_t("m_a2d483fc")}{p.percent > 0 && (
                   <p>
                     {p.showOldPrice ? (
                       <>
-                        <span className="sr-only">Önceki fiyat</span>
+                        <span className="sr-only">{_t("m_19db3e14")}</span>
                         <del>{lira(p.listAmount)}</del>
                       </>
                     ) : (
-                      <span>
-                        Lansman indirimi. Lansman sonrası {lira(p.listAmount)}.
+                      <span>{_t("m_cb59eecd")}{lira(p.listAmount)}.
                       </span>
                     )}
                   </p>
@@ -226,24 +224,15 @@ export default function Pro() {
               <Features items={pro} />
               {!isPro &&
                 (!signedIn ? (
-                  <a className="button primary" href="/auth/google">
-                    Giriş yap ve Pro'ya yükselt
-                  </a>
+                  <a className="button primary" href="/auth/google">{_t("m_c5fa91a0")}</a>
                 ) : membership?.stores?.web ? (
                   <button className="primary" onClick={() => setBuying(true)}>
-                    <Crown size={18} aria-hidden="true" />
-                    Pro'ya yükselt
-                  </button>
+                    <Crown size={18} aria-hidden="true" />{_t("m_44097489")}</button>
                 ) : (
                   <>
                     <button className="primary" disabled>
-                      <Crown size={18} aria-hidden="true" />
-                      Pro'ya yükselt
-                    </button>
-                    <p role="status">
-                      Ödeme henüz açılmadı. Açıldığında buradan Pro'ya
-                      geçebileceksin.
-                    </p>
+                      <Crown size={18} aria-hidden="true" />{_t("m_44097489")}</button>
+                    <p role="status">{_t("m_e7d9c160")}</p>
                   </>
                 ))}
             </section>
@@ -252,22 +241,14 @@ export default function Pro() {
       </Resource>
       {session.aiTrial && (
         <p className="muted">
-          <Sparkles size={16} aria-hidden="true" /> Yapay zekâ taraması deneme
-          aşamasında. Yoğun saatlerde Google'ın ücretsiz kullanım sınırı
-          dolabilir; bu durumda tarama kısa süre bekletilir ve hakkından düşmez.
-        </p>
+          <Sparkles size={16} aria-hidden="true" />{_t("m_87245508")}</p>
       )}
-      <p className="muted plan-terms">
-        Üyelik bir yıllıktır.{" "}
+      <p className="muted plan-terms">{_t("m_14aed4e3")}{" "}
         {pricing.data?.termsUrl && (
-          <a href={pricing.data.termsUrl} target="_blank" rel="noreferrer">
-            Satış sözleşmesi ve ön bilgilendirme
-          </a>
+          <a href={pricing.data.termsUrl} target="_blank" rel="noreferrer">{_t("m_6dae199c")}</a>
         )}{" "}
         {pricing.data?.privacyUrl && (
-          <a href={pricing.data.privacyUrl} target="_blank" rel="noreferrer">
-            Gizlilik politikası
-          </a>
+          <a href={pricing.data.privacyUrl} target="_blank" rel="noreferrer">{_t("m_5d75f917")}</a>
         )}
       </p>
       {buying && (
@@ -278,65 +259,54 @@ export default function Pro() {
 }
 
 function MyPro({ membership: m }) {
+  useHCTranslation(["common","pro"]);
+
   const { act, busy } = useApp();
   const s = m.subscription;
   const renew = (autoRenew) =>
     act(
       () => request("/membership/renewal", { autoRenew }, "PUT"),
-      autoRenew ? "Otomatik yenileme açıldı." : "Otomatik yenileme kapatıldı.",
+      autoRenew ? _t("m_6c4064f3") : _t("m_cdbf4142"),
     );
   return (
     <section className="panel" aria-labelledby="my-pro">
-      <h2 id="my-pro">Pro üyeliğin açık</h2>
+      <h2 id="my-pro">{_t("m_4baa7a4f")}</h2>
       <p>
-        {s ? sources[s.source] : "Yönetici hesapları her zaman Pro'dur."}
+        {s ? sources[s.source] : _t("m_16759c36")}
         {s?.paid_until && ` · ${day(s.paid_until)} tarihine kadar`}
-        {s?.test && " · Deneme ödemesi"}
+        {s?.test && _t("m_3531d311")}
       </p>
       {s?.source === "iyzico" &&
         (s.auto_renew ? (
           <>
-            <p>
-              Otomatik yenileme açık. Üyeliğin bu tarihte yenilenir ve kartından
-              o günkü yıllık ücret çekilir. 14 gün önce haber veririz.
-            </p>
-            <button disabled={busy} onClick={() => renew(false)}>
-              Otomatik yenilemeyi kapat
-            </button>
+            <p>{_t("m_efd11bdb")}</p>
+            <button disabled={busy} onClick={() => renew(false)}>{_t("m_1dcef3c8")}</button>
           </>
         ) : (
           <>
-            <p>
-              Otomatik yenileme kapalı; üyeliğin bu tarihte biter. Pro
-              özelliklerin kesilmesin istiyorsan açık tutmanı öneririz.
-              İstediğin zaman kapatabilirsin.
-            </p>
+            <p>{_t("m_28dcfbbb")}</p>
             <button
               className="primary"
               disabled={busy}
               onClick={() => renew(true)}
-            >
-              Otomatik yenilemeyi aç (önerilir)
-            </button>
+            >{_t("m_dd9686cd")}</button>
           </>
         ))}
       {(s?.source === "apple" || s?.source === "google") && (
-        <p>
-          Yenilemeyi telefonundaki{" "}
-          {s.source === "apple" ? "App Store" : "Google Play"} abonelik
-          ayarlarından yönetebilirsin. Pro özelliklerin kesilmemesi için
-          otomatik yenilemeyi açık tutmanı öneririz.
-        </p>
+        <p>{_t("m_d90bda5e")}{" "}
+          {s.source === "apple" ? _t("m_56b8f375") : _t("m_9d56abbc")}{_t("m_e819a367")}</p>
       )}
     </section>
   );
 }
 
 function Checkout({ pricing, close }) {
+  useHCTranslation(["common","pro"]);
+
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   return (
-    <Modal title="Pro'ya yükselt" close={close}>
+    <Modal title={_t("m_44097489")} close={close}>
       <form
         className="community-form"
         onSubmit={async (e) => {
@@ -356,22 +326,18 @@ function Checkout({ pricing, close }) {
           }
         }}
       >
-        <p>
-          Yıllık {lira(pricing.amount)}. Fatura ve ödeme için iyzico bu
-          bilgileri ister; HotCollect saklamaz. Kart bilgini bir sonraki sayfada
-          iyzico'nun formuna yazarsın.
-        </p>
+        <p>{_t("m_6665d113")}{lira(pricing.amount)}{_t("m_2992040a")}</p>
         {[
-          ["name", "Ad", "given-name", 60],
+          ["name", _t("m_46d54a78"), "given-name", 60],
           ["surname", "Soyad", "family-name", 60],
-          ["phone", "Cep telefonu", "tel", 20, "tel"],
-          ["identityNumber", "T.C. kimlik numarası", "off", 11, "numeric"],
-          ["address", "Fatura adresi", "street-address", 300],
-          ["city", "Şehir", "address-level1", 60],
-          ["zipCode", "Posta kodu (isteğe bağlı)", "postal-code", 5, "numeric"],
+          ["phone", _t("m_ac630f83"), "tel", 20, "tel"],
+          ["identityNumber", _t("m_a871a103"), "off", 11, "numeric"],
+          ["address", _t("m_ec56c77a"), "street-address", 300],
+          ["city", _t("m_8a5a4437"), "address-level1", 60],
+          ["zipCode", _t("m_02a444f8"), "postal-code", 5, "numeric"],
         ].map(([name, label, auto, max, mode]) => (
           <label key={name}>
-            {label}
+            {_ui(label)}
             <input
               name={name}
               autoComplete={auto}
@@ -384,23 +350,16 @@ function Checkout({ pricing, close }) {
         <label className="community-check">
           <input type="checkbox" name="acceptTerms" required />
           <span>
-            <a href={pricing.termsUrl} target="_blank" rel="noreferrer">
-              Satış sözleşmesini ve ön bilgilendirme formunu
-            </a>{" "}
-            okudum, onaylıyorum.
-          </span>
+            <a href={pricing.termsUrl} target="_blank" rel="noreferrer">{_t("m_d13a20b1")}</a>{" "}{_t("m_3dbccfb6")}</span>
         </label>
-        <p className="muted">
-          Bu ödeme bir yıllık üyelik içindir. Otomatik yenilemeyi ödemeden sonra
-          açabilirsin.
-        </p>
+        <p className="muted">{_t("m_6eeb8508")}</p>
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
         <button className="primary" disabled={sending}>
-          {sending ? "Ödeme sayfası açılıyor…" : "Ödemeye geç"}
+          {sending ? _t("m_4fd5b266") : _t("m_12968553")}
         </button>
       </form>
     </Modal>

@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp } from "../App";
 import {
@@ -6,6 +8,8 @@ import {
   writePreference,
 } from "../collectorTools";
 export default function SavedFilters({ page, query }) {
+  useHCTranslation(["common","savedfilters"]);
+
   const { session, notify } = useApp();
   const key = preferenceKey(session, "saved-filters-" + page);
   const [saved, setSaved] = useState(() => {
@@ -21,7 +25,7 @@ export default function SavedFilters({ page, query }) {
     [name, setName] = useState("");
   const save = (next) => {
     if (!writePreference(key, next))
-      notify("Tarayıcı filtreyi saklayamadı. Depolama izinlerini kontrol et.");
+      notify(_t("m_3dd361fc"));
     setSaved(next);
   };
   // Nothing saved and nothing to save: the row would only push the vehicles down.
@@ -31,8 +35,8 @@ export default function SavedFilters({ page, query }) {
   if (!saved.length && !active) return null;
   return (
     <details className="saved-filters">
-      <summary>Kayıtlı filtreler ({saved.length})</summary>
-      <p className="muted">Bu hesap için yalnız bu tarayıcıda saklanır.</p>
+      <summary>{_t("m_db88efb0", {p0: saved.length})}</summary>
+      <p className="muted">{_t("m_cf7499c8")}</p>
       <form
         className="actions"
         onSubmit={(e) => {
@@ -48,17 +52,15 @@ export default function SavedFilters({ page, query }) {
           setName("");
         }}
       >
-        <label>
-          Filtre adı
-          <input
+        <label>{_t("m_7993ad6d")}<input
             maxLength={50}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Örn. Kartonetli Premium"
+            placeholder={_t("m_e84294f7")}
           />
         </label>
-        <button>Mevcut filtreyi kaydet</button>
+        <button>{_t("m_2c85086f")}</button>
       </form>
       <ul>
         {saved.map((filter, i) => (
@@ -68,10 +70,8 @@ export default function SavedFilters({ page, query }) {
             </a>
             <button
               onClick={() => save(saved.filter((_, index) => index !== i))}
-              aria-label={`${filter.name} kayıtlı filtresini kaldır`}
-            >
-              Kaldır
-            </button>
+              aria-label={_t("m_1247c6d0", {p0: filter.name})}
+            >{_t("m_2a243d1e")}</button>
           </li>
         ))}
       </ul>

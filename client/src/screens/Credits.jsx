@@ -1,9 +1,12 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
 import { request } from "../lib";
 
-const n = (v) => Number(v || 0).toLocaleString("tr-TR");
+const n = (v) => Number(v || 0).toLocaleString(getCulture());
 const kinds = {
   AdminGrant: "Yönetici ekledi",
   AdminDeduction: "Yönetici düştü",
@@ -33,6 +36,8 @@ export const newKey = () => crypto.randomUUID();
 
 // One member's scan rights and points. Everything here changes only this member.
 export default function Credits({ user, close }) {
+  useHCTranslation(["common","credits"]);
+
   const { session, revision } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource(
@@ -41,32 +46,32 @@ export default function Credits({ user, close }) {
   );
   const may = session.owner || session.permissions?.includes("CreditsManage");
   return (
-    <Modal title="Haklar ve puanlar" close={close} wide>
-      <h3>{user.display_name || user.verified_email || "İsimsiz hesap"}</h3>
+    <Modal title={_t("m_c5c58128")} close={close} wide>
+      <h3>{user.display_name || user.verified_email || _t("m_0d649e75")}</h3>
       <Resource state={state}>
         {(d) => (
           <div className="stack">
             <dl className="member-stats">
               {[
-                ["Genel limit", n(d.rights.base)],
+                [_t("m_1c13c07f"), n(d.rights.base)],
                 [
-                  "Kişisel limit",
+                  _t("m_3f4e74ec"),
                   d.rights.override === null ? "Yok" : n(d.rights.override),
                 ],
-                ["Kullanılan standart", n(d.rights.used)],
-                ["Kalan standart", n(d.rights.standardLeft)],
-                ["Bonus tarama", n(d.rights.bonus)],
+                [_t("m_0b3183cd"), n(d.rights.used)],
+                [_t("m_76a5dbe1"), n(d.rights.standardLeft)],
+                [_t("m_caf652a8"), n(d.rights.bonus)],
                 [
-                  "Toplam kullanılabilir",
+                  _t("m_b36bae51"),
                   d.rights.total === null
-                    ? "Sınırsız (Pro)"
+                    ? _t("m_87e1b102")
                     : n(d.rights.total),
                 ],
-                ["Hot Point", n(d.hotPoints)],
-                ["Limit yenilenmesi", "Yok, bir kez verilir"],
+                [_t("m_45bb9cd2"), n(d.hotPoints)],
+                [_t("m_c173a400"), _t("m_181d770e")],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt>{label}</dt>
+                  <dt>{_ui(label)}</dt>
                   <dd>{value}</dd>
                 </div>
               ))}
@@ -77,25 +82,25 @@ export default function Credits({ user, close }) {
                 <Change key={d.version} user={user} data={d} />
               )}
             <section>
-              <h3>Hareketler</h3>
+              <h3>{_t("m_b61059b0")}</h3>
               {d.entries.length ? (
                 <div className="table-scroll">
                   <table>
                     <thead>
                       <tr>
-                        <th>Tarih</th>
-                        <th>Hesap</th>
-                        <th>İşlem</th>
-                        <th>Miktar</th>
-                        <th>Bakiye</th>
-                        <th>Açıklama</th>
+                        <th>{_t("m_b85fd9c5")}</th>
+                        <th>{_t("m_1c280cbe")}</th>
+                        <th>{_t("m_2727fa6a")}</th>
+                        <th>{_t("m_080b7bf7")}</th>
+                        <th>{_t("m_1a41fd86")}</th>
+                        <th>{_t("m_3ed27d84")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {d.entries.map((e, i) => (
                         <tr key={e.id + e.type + i}>
                           <th scope="row">
-                            {new Date(e.created_at).toLocaleString("tr-TR")}
+                            {new Date(e.created_at).toLocaleString(getCulture())}
                           </th>
                           <td>{accounts[e.account]}</td>
                           <td>{kinds[e.type] || e.type}</td>
@@ -115,22 +120,18 @@ export default function Credits({ user, close }) {
                   </table>
                 </div>
               ) : (
-                <p>Henüz hareket yok.</p>
+                <p>{_t("m_c079c33d")}</p>
               )}
               {(page > 1 || d.hasMore) && (
                 <div className="actions">
                   <button
                     disabled={page === 1}
                     onClick={() => setPage(page - 1)}
-                  >
-                    Önceki
-                  </button>
+                  >{_t("m_2037d289")}</button>
                   <button
                     disabled={!d.hasMore}
                     onClick={() => setPage(page + 1)}
-                  >
-                    Sonraki
-                  </button>
+                  >{_t("m_c2bc7132")}</button>
                 </div>
               )}
             </section>
@@ -142,6 +143,8 @@ export default function Credits({ user, close }) {
 }
 
 function Change({ user, data }) {
+  useHCTranslation(["common","credits"]);
+
   const { act, busy } = useApp();
   const [action, setAction] = useState("scan+");
   const [amount, setAmount] = useState("");
@@ -161,7 +164,7 @@ function Change({ user, data }) {
     setKey(newKey());
   };
   const summary = remove
-    ? `Genel limit (${n(data.rights.base)}) yeniden geçerli olur.`
+    ? _t("m_45c7e1af", {p0: n(data.rights.base)})
     : limit
       ? `Standart limit ${n(data.rights.limit)} yerine ${n(value)} olur.`
       : `${accounts[account]} bakiyesi ${n(balance)} yerine ${n(after)} olur.`;
@@ -191,7 +194,7 @@ function Change({ user, data }) {
                   },
                   "PUT",
                 ),
-          "İşlem kaydedildi.",
+          _t("m_4bae4a0e"),
         );
         setAsking(false);
         if (ok) {
@@ -201,9 +204,7 @@ function Change({ user, data }) {
         }
       }}
     >
-      <label>
-        İşlem
-        <select value={action} onChange={reset(setAction)}>
+      <label>{_t("m_2727fa6a")}<select value={action} onChange={reset(setAction)}>
           {Object.entries(actions).map(([k, [text]]) => (
             <option
               key={k}
@@ -217,7 +218,7 @@ function Change({ user, data }) {
       </label>
       {!remove && (
         <label>
-          {limit ? "Yeni limit" : "Miktar"}
+          {limit ? _t("m_33d3cb9d") : "Miktar"}
           <input
             type="number"
             required
@@ -230,9 +231,7 @@ function Change({ user, data }) {
           />
         </label>
       )}
-      <label>
-        Açıklama
-        <textarea
+      <label>{_t("m_3ed27d84")}<textarea
           required
           maxLength={1000}
           value={reason}
@@ -240,18 +239,14 @@ function Change({ user, data }) {
         />
       </label>
       {asking && (
-        <p className="warning" role="alert">
-          {label}: {summary} Onaylıyor musun?
-        </p>
+        <p className="warning" role="alert">{_t("m_d6baf5fb", {p0: label, p1: summary})}</p>
       )}
       <div className="actions">
         <button className="primary" disabled={busy || !reason.trim()}>
-          {asking ? "Onayla" : "Devam"}
+          {asking ? _t("m_317646a5") : _t("m_a6d41ede")}
         </button>
         {asking && (
-          <button type="button" onClick={() => setAsking(false)}>
-            Vazgeç
-          </button>
+          <button type="button" onClick={() => setAsking(false)}>{_t("m_5ad62e9f")}</button>
         )}
       </div>
     </form>

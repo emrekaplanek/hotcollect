@@ -4262,3 +4262,7 @@ body:has(.comparison-tray) .content {
 [data-theme="light"] .spotlight-tabs > button[aria-pressed="true"] {
   color: var(--series-text);
 }
+
+.language-picker { display: inline-flex; align-items: center; gap: var(--space-sm); }
+.language-picker select { min-height:44px; max-width:120px; padding:6px 8px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); }
+.language-picker small { max-width:220px; }

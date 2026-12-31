@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React from "react";
 import { useApp } from "../App";
 import { readStored, writeStored } from "../lib";
@@ -26,22 +28,16 @@ export const canUseAi = (m) => m?.aiLeft !== 0 || m?.hotPoints > 0;
 export const paysWithPoint = (m) => m?.aiLeft === 0 && m?.hotPoints > 0;
 // On Google's free service the photos may also be used by Google, so the consent must say so.
 export const ScanNotice = () => (
-  <>
-    Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili
-    yöneticiler inceleyebilir.
-    {useApp().session?.aiTrial && (
+  <>{_t("m_ce8c53bd")}{useApp().session?.aiTrial && (
       <>
-        {" "}
-        Deneme sürümünde Google'ın ücretsiz hizmeti kullanılır: Google
-        fotoğrafları kendi ürünlerini geliştirmek için kullanabilir ve
-        çalışanları inceleyebilir. 18 yaşından büyüğüm; fotoğrafta kişi, plaka
-        veya özel bilgi yok.
-      </>
+        {" "}{_t("m_2504626c")}</>
     )}
   </>
 );
 // Stands right above "Analizi Başlat": AI only runs when this is ticked and the device found nothing.
 export function AiConsent({ value, onChange, disabled, children }) {
+  useHCTranslation(["common","aifeatures"]);
+
   const { membership: m } = useApp();
   return (
     <>
@@ -60,27 +56,25 @@ export function AiConsent({ value, onChange, disabled, children }) {
         </span>
       </label>
       {value && paysWithPoint(m) && (
-        <p className="warning">
-          Ücretsiz yapay zekâ hakkın bitti. Yapay zekâ devreye girerse 1 Hot
-          Point kullanılır; {m.hotPoints} puanın var. Sonuç alınamazsa puanın
-          geri verilir.
-        </p>
+        <p className="warning">{_t("m_d1a16e94", {p0: m.hotPoints})}</p>
       )}
     </>
   );
 }
 // Readable list of what the photo analysis noticed; empty fields are left out.
 export default function AiFeatures({ features = {} }) {
+  useHCTranslation(["common","aifeatures"]);
+
   const rows = Object.entries(labels)
     .map(([key, label]) => [label, [features[key]].flat().filter(Boolean)])
     .filter(([, values]) => values.length);
   if (!rows.length)
-    return <p>Fotoğraftan ayırt edici bir özellik okunamadı.</p>;
+    return <p>{_t("m_74c467a2")}</p>;
   return (
     <dl className="ai-features">
       {rows.map(([label, values]) => (
         <div key={label}>
-          <dt>{label}</dt>
+          <dt>{_ui(label)}</dt>
           <dd>{values.join(", ")}</dd>
         </div>
       ))}

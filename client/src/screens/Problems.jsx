@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useRef, useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal, Pager } from "../components";
@@ -7,13 +10,15 @@ import "../catalogChanges.css";
 
 const clients = { web: "Web", ios: "iOS", android: "Android" };
 const when = (value) =>
-  new Date(value).toLocaleString("tr-TR", {
+  new Date(value).toLocaleString(getCulture(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
 // Help page: sends the text to the admin panel, never to a third party.
 export function ReportProblem() {
+  useHCTranslation(["common","problems"]);
+
   const { session, act, busy } = useApp();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -21,9 +26,9 @@ export function ReportProblem() {
   if (!session?.authenticated) return null;
   return (
     <>
-      <button onClick={() => setOpen(true)}>Teknik Sorun Bildir</button>
+      <button onClick={() => setOpen(true)}>{_t("m_1d168586")}</button>
       {open && (
-        <Modal title="Teknik Sorun Bildir" close={() => setOpen(false)}>
+        <Modal title={_t("m_1d168586")} close={() => setOpen(false)}>
           <form
             className="form"
             onSubmit={async (e) => {
@@ -32,7 +37,7 @@ export function ReportProblem() {
                 ready &&
                 (await act(
                   () => request("/problem-reports", { message, client: "web" }),
-                  "Bildirimin yönetime iletildi.",
+                  _t("m_11dc4469"),
                 ))
               ) {
                 setMessage("");
@@ -40,9 +45,7 @@ export function ReportProblem() {
               }
             }}
           >
-            <label>
-              Ne yaparken, ne oldu?
-              <textarea
+            <label>{_t("m_e7710959")}<textarea
                 rows={6}
                 minLength={10}
                 maxLength={2000}
@@ -51,17 +54,10 @@ export function ReportProblem() {
                 onChange={(e) => setMessage(e.target.value)}
               />
             </label>
-            <small>
-              Bildirimini yöneticiler okur. Parola, telefon veya adres yazma.
-              Sonuçlandığında Bildirimler sayfanda görürsün.
-            </small>
+            <small>{_t("m_94e0f371")}</small>
             <div className="modal-actions">
-              <button type="button" onClick={() => setOpen(false)}>
-                Vazgeç
-              </button>
-              <button className="primary" disabled={busy || !ready}>
-                Gönder
-              </button>
+              <button type="button" onClick={() => setOpen(false)}>{_t("m_5ad62e9f")}</button>
+              <button className="primary" disabled={busy || !ready}>{_t("m_5228efad")}</button>
             </div>
           </form>
         </Modal>
@@ -71,6 +67,8 @@ export function ReportProblem() {
 }
 
 export default function AdminProblems() {
+  useHCTranslation(["common","problems"]);
+
   const { session, revision, act, busy } = useApp();
   const allowed =
     session.admin &&
@@ -86,24 +84,22 @@ export default function AdminProblems() {
       : "/session",
     revision,
   );
-  if (!allowed) return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
+  if (!allowed) return <p role="alert">{_t("m_46b85ff9")}</p>;
   return (
     <>
       <AdminBack />
       <div className="page-heading">
-        <h1 ref={top}>Teknik sorun bildirimleri</h1>
+        <h1 ref={top}>{_t("m_9bc6f45e")}</h1>
       </div>
-      <label className="status-filter">
-        Durum
-        <select
+      <label className="status-filter">{_t("m_27c7e486")}<select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
             setPage(1);
           }}
         >
-          <option value="Open">Bekleyen</option>
-          <option value="Resolved">Sonuçlanan</option>
+          <option value="Open">{_t("m_4d534b42")}</option>
+          <option value="Resolved">{_t("m_28cd264d")}</option>
         </select>
       </label>
       <Resource state={state}>
@@ -114,7 +110,7 @@ export default function AdminProblems() {
                 {d.items.map((r) => (
                   <article className="panel change-card" key={r.id}>
                     <small>
-                      {r.reporter_name || "Adı kayıtlı değil"} ·{" "}
+                      {r.reporter_name || _t("m_e2fd264f")} ·{" "}
                       {[clients[r.client], r.app_version]
                         .filter(Boolean)
                         .join(" ")}{" "}
@@ -123,8 +119,8 @@ export default function AdminProblems() {
                     <p className="problem-text">{r.message}</p>
                     {r.status === "Resolved" ? (
                       <small>
-                        {r.reviewer_name || "Yönetici"} · {when(r.reviewed_at)}
-                        {r.resolution ? ` · Yanıt: ${r.resolution}` : ""}
+                        {r.reviewer_name || _t("m_36211850")} · {when(r.reviewed_at)}
+                        {r.resolution ? _t("m_cc7ce1c5", {p0: r.resolution}) : ""}
                       </small>
                     ) : (
                       <div className="change-actions">
@@ -135,9 +131,7 @@ export default function AdminProblems() {
                             setChosen(r);
                             setResolution("");
                           }}
-                        >
-                          Sonuçlandır
-                        </button>
+                        >{_t("m_a6d3b909")}</button>
                       </div>
                     )}
                   </article>
@@ -154,14 +148,14 @@ export default function AdminProblems() {
           ) : (
             <p className="soft-empty">
               {status === "Open"
-                ? "Bekleyen bildirim yok."
-                : "Sonuçlanan bildirim yok."}
+                ? _t("m_27e60553")
+                : _t("m_5d5fe208")}
             </p>
           )
         }
       </Resource>
       {chosen && (
-        <Modal title="Bildirimi Sonuçlandır" close={() => setChosen(null)}>
+        <Modal title={_t("m_28d46e42")} close={() => setChosen(null)}>
           <form
             className="form"
             onSubmit={async (e) => {
@@ -174,16 +168,14 @@ export default function AdminProblems() {
                       { resolution },
                       "PUT",
                     ),
-                  "Bildirim sonuçlandırıldı.",
+                  _t("m_390dde05"),
                 )
               )
                 setChosen(null);
             }}
           >
             <p className="problem-text">{chosen.message}</p>
-            <label>
-              Kullanıcıya yanıt (isteğe bağlı)
-              <textarea
+            <label>{_t("m_1eec998b")}<textarea
                 rows={3}
                 maxLength={1000}
                 value={resolution}
@@ -191,12 +183,8 @@ export default function AdminProblems() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" onClick={() => setChosen(null)}>
-                Vazgeç
-              </button>
-              <button className="primary" disabled={busy}>
-                Sonuçlandır
-              </button>
+              <button type="button" onClick={() => setChosen(null)}>{_t("m_5ad62e9f")}</button>
+              <button className="primary" disabled={busy}>{_t("m_a6d3b909")}</button>
             </div>
           </form>
         </Modal>

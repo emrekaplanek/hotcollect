@@ -1,3 +1,5 @@
+import { t as _t } from "../../lib/locale-core";
+import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import { Camera } from "lucide-react-native";
 import React, { useState } from "react";
@@ -14,6 +16,8 @@ import { fonts, radius } from "@/ui/theme";
 import { VehicleCard } from "@/ui/vehicle";
 
 export default function Home() {
+  useHCTranslation(["common"]);
+
   const { revision, lists } = useApp();
   const c = useColors();
   const router = useRouter();
@@ -34,42 +38,42 @@ export default function Home() {
     <Screen>
       <View style={{ gap: 12 }}>
         <View style={{ gap: 2 }}>
-          <T kind="h1">Ana Sayfa</T>
+          <T kind="h1">{_t("m_0fbc0487")}</T>
           {totals?.physical_count ? (
-            <Tap label={`Koleksiyonunda ${number(totals.physical_count)} araç, ${number(totals.variant_count)} farklı çeşit var. İstatistiklerini gör`} onPress={() => router.push("/stats")} style={{ minHeight: 44, justifyContent: "center" }}>
-              <T kind="muted">Koleksiyonunda {number(totals.physical_count)} araç, {number(totals.variant_count)} farklı çeşit var. <T kind="muted" color={c.accentText} style={{ fontFamily: fonts.medium, textDecorationLine: "underline" }}>İstatistiklerini gör</T></T>
+            <Tap label={_t("m_566124d5", {p0: number(totals.physical_count), p1: number(totals.variant_count)})} onPress={() => router.push("/stats")} style={{ minHeight: 44, justifyContent: "center" }}>
+              <T kind="muted">{_t("m_da08cfed")}{number(totals.physical_count)}{_t("m_73c01d9a")}{number(totals.variant_count)}{_t("m_6a76475d")}<T kind="muted" color={c.accentText} style={{ fontFamily: fonts.medium, textDecorationLine: "underline" }}>{_t("m_e5569e9d")}</T></T>
             </Tap>
           ) : null}
         </View>
-        <SearchBox label="Araç arama" placeholder="Model, marka veya ürün kodu" value={q} onChange={setQ} onSubmit={search} />
+        <SearchBox label={_t("m_ac54c416")} placeholder={_t("m_94f53224")} value={q} onChange={setQ} onSubmit={search} />
       </View>
       <GettingStarted count={stats.data?.totals?.physical_count} />
       <HomeSpotlight />
-      <Section title="Garajına son eklenenler" action="Tüm koleksiyonun" onAction={() => router.navigate("/collection")}>
+      <Section title={_t("m_2bc1d7af")} action={_t("m_7ca3f06b")} onAction={() => router.navigate("/collection")}>
         <Resource state={recent}>
           {(d) => d.items.length
             ? <Grid items={d.items.slice(0, 4) as Data[]} id={(i) => i.id} render={(i) => <VehicleCard item={i} pickList />} />
-            : <Empty title="Henüz araç yok." text="İlk aracını tara veya katalogdan bir çeşit seç." action="İlk Aracını Ekle" onAction={() => router.navigate("/catalog")} />}
+            : <Empty title={_t("m_e2553452")} text={_t("m_fd40603c")} action={_t("m_2a1d2548")} onAction={() => router.navigate("/catalog")} />}
         </Resource>
       </Section>
       <Panel>
         <Row gap={14}>
           <View style={{ flex: 1, gap: 6 }}>
-            <T kind="h2">Fotoğrafla araç ara</T>
-            <T kind="muted">Kartonetli veya kartonetsiz. Bir fotoğrafla başla.</T>
+            <T kind="h2">{_t("m_ff082d87")}</T>
+            <T kind="muted">{_t("m_e68af2da")}</T>
           </View>
           <Image accessibilityIgnoresInvertColors source={require("@assets/scan-loose.jpg")} style={{ width: 104, height: 104, borderRadius: radius.m, backgroundColor: "#000" }} resizeMode="cover" />
         </Row>
-        <Button kind="primary" icon={Camera} title="Aracını Tara" onPress={() => router.navigate("/scan")} />
+        <Button kind="primary" icon={Camera} title={_t("m_f471463a")} onPress={() => router.navigate("/scan")} />
       </Panel>
-      <CollectionSeries title="Seri vitrinin" />
-      <Section title="İstek listen" action="Tüm istek listen" onAction={() => router.push((wishlist ? `/lists/${wishlist.id}` : "/lists") as Href)}>
+      <CollectionSeries title={_t("m_7226117f")} />
+      <Section title={_t("m_ab741b4f")} action={_t("m_ca7ce8d3")} onAction={() => router.push((wishlist ? `/lists/${wishlist.id}` : "/lists") as Href)}>
         {wishes.data?.items?.length
           ? <Grid items={wishes.data.items.slice(0, 4) as Data[]} id={(i) => i.variant_id} render={(i) => <VehicleCard item={i} collect pickList />} />
-          : <T kind="muted">Katalogdaki + simgesiyle araçları listelerine ekle.</T>}
+          : <T kind="muted">{_t("m_54f3be1b")}</T>}
       </Section>
-      <Section title="Katalogdan araç ekle" action="Tüm katalog" onAction={() => router.navigate("/catalog")}>
-        <T kind="muted">Tüm katalogdan rastgele seçilir; uygulamayı her açtığında değişir.</T>
+      <Section title={_t("m_5f418d25")} action={_t("m_16e83ef7")} onAction={() => router.navigate("/catalog")}>
+        <T kind="muted">{_t("m_53d47678")}</T>
         <Resource state={discover}>{(d) => <Grid items={d.items as Data[]} id={(i) => i.variant_id} render={(i) => <VehicleCard item={i} collect pickList />} />}</Resource>
       </Section>
       <HomeCommunity />

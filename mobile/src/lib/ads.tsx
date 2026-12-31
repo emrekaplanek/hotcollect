@@ -1,3 +1,4 @@
+import {t as _t} from "./locale-core";
 import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -75,8 +76,8 @@ export function AdSlot({ placement }: { placement: Placement }) {
   }, [unit]);
   if (!unit || !ready || failed) return null;
   return (
-    <View style={{ alignItems: "center", gap: 4 }} accessibilityLabel="Reklam">
-      <T kind="small" style={{ alignSelf: "flex-start" }}>Reklam</T>
+    <View style={{ alignItems: "center", gap: 4 }} accessibilityLabel={_t("m_8e378c7d")}>
+      <T kind="small" style={{ alignSelf: "flex-start" }}>{_t("m_8e378c7d")}</T>
       <BannerAd key={unit} unitId={unit} size={BannerAdSize.MEDIUM_RECTANGLE} requestOptions={options} onAdFailedToLoad={() => setFailed(true)} onAdImpression={() => report(placement, "impression")} onAdClicked={() => report(placement, "click")} />
     </View>
   );

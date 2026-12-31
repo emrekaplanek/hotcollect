@@ -1,7 +1,9 @@
+import { t as _t, ui as _ui } from "./locale-core";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
+export class PhotoError extends Error {}
 export type Photo = { mimeType: string; data: string; width: number; height: number };
 /** Only these two fields go to the backend. */
 export const payload = (p: Photo) => ({ mimeType: p.mimeType, data: p.data });
@@ -35,7 +37,7 @@ export async function process(uri: string, edit: Edit = {}, quality = 0.88, base
 }
 /** Same limits as the web and the backend: longest side 1600 px, JPEG, at most 4 MB. */
 export async function preparePhoto(uri: string, width: number, height: number): Promise<Photo> {
-  if (Math.min(width, height) < MIN_SIDE) throw new Error("Fotoğraf çok küçük. En az 160 piksel kenarlı bir fotoğraf seç.");
+  if (Math.min(width, height) < MIN_SIDE) throw new PhotoError(_t("m_4d5c091e"));
   const long = Math.max(width, height);
   const scale = Math.min(1, MAX_SIDE / long);
   const edit = scale < 1 ? { width: Math.round(width * scale) } : {};
@@ -44,22 +46,22 @@ export async function preparePhoto(uri: string, width: number, height: number): 
     remove(saved.uri);
     if (saved.base64 && saved.base64.length * 0.75 <= MAX_BYTES) return { mimeType: "image/jpeg", data: saved.base64, width: saved.width, height: saved.height };
   }
-  throw new Error("Fotoğraf en fazla 4 MB olabilir.");
+  throw new PhotoError(_t("m_509ada01"));
 }
 const UNREADABLE = "Fotoğraf açılamadı. JPEG, PNG veya WebP biçiminde başka bir fotoğraf seç.";
 /** The system photo picker needs no gallery permission. Null means the person closed it. */
 export async function pickPhoto(): Promise<Photo | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], exif: false, quality: 1 }).catch(() => {
     // For example a photo that was deleted but is still listed, or one that is only in the cloud.
-    throw new Error(UNREADABLE);
+    throw new PhotoError(_ui(UNREADABLE));
   });
   if (result.canceled || !result.assets?.[0]) return null;
   const { uri, width, height } = result.assets[0];
   try {
     return await preparePhoto(uri, width, height);
   } catch (e) {
-    if (e instanceof Error && /Fotoğraf/.test(e.message)) throw e;
-    throw new Error(UNREADABLE);
+    if (e instanceof PhotoError) throw e;
+    throw new PhotoError(_ui(UNREADABLE));
   } finally {
     remove(uri);
   }
@@ -76,13 +78,13 @@ export async function editPhoto(photo: Photo, rotation: number, crop: number): P
     crop: crop < 100 ? { originX: Math.floor((w - width) / 2), originY: Math.floor((h - height) / 2), width, height } : undefined,
   });
   remove(saved.uri);
-  if (!saved.base64) throw new Error("Fotoğraf düzenlenemedi.");
+  if (!saved.base64) throw new PhotoError(_t("m_cd8076c3"));
   return { mimeType: "image/jpeg", data: saved.base64, width: saved.width, height: saved.height };
 }
 export function qualityText(photo: { width: number; height: number }, brightness: number | null) {
-  if (photo.width < 400 || photo.height < 400) return "Çözünürlük düşük; yazılar okunamayabilir.";
+  if (photo.width < 400 || photo.height < 400) return _t("m_2cf80ff4");
   if (brightness === null) return "";
-  if (brightness < 40) return "Fotoğraf karanlık görünüyor. Dolaylı ışığı artır.";
-  if (brightness > 235) return "Fotoğraf çok parlak görünüyor. Yansımaları azalt.";
+  if (brightness < 40) return _t("m_1f75402c");
+  if (brightness > 235) return _t("m_41a4d450");
   return "";
 }

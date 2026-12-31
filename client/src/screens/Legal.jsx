@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React from "react";
 import { useSite } from "../site";
 import { CookieChoices } from "../CookieConsent";
@@ -14,18 +16,18 @@ const List = ({ items }) => (
 );
 
 function owner(site) {
-  const blank = (name) => `[${name} henüz girilmedi]`;
+  const blank = (name) => _t("m_e5eeb1ec", {p0: name});
   return {
     brand: site.brand || "HotCollect",
-    company: site.company || blank("Şirket unvanı"),
+    company: site.company || blank(_t("m_7bf2213d")),
     address: site.address || blank("Adres"),
-    email: site.email || blank("İletişim e-postası"),
+    email: site.email || blank(_t("m_4fea323d")),
     domain: site.domain || location.hostname,
   };
 }
 const Contact = ({ o }) => (
   <section>
-    <h2>İletişim</h2>
+    <h2>{_t("m_24b530a6")}</h2>
     <P>
       {o.company}
       <br />
@@ -37,220 +39,157 @@ const Contact = ({ o }) => (
 );
 
 function Privacy({ o }) {
+  useHCTranslation(["common","legal"]);
+
   return (
     <>
       <section>
-        <h2>Biz kimiz?</h2>
-        <P>
-          {o.brand}, {o.domain} adresinde ve mobil uygulamalarda sunulan, model
-          araç koleksiyoncuları için bağımsız bir uygulamadır. Hizmeti{" "}
-          {o.company} işletir.
-        </P>
+        <h2>{_t("m_20ada417")}</h2>
+        <P>{_t("m_88e05a79", {p0: o.brand, p1: o.domain, p2: " ", p3: o.company})}</P>
       </section>
       <section>
-        <h2>Hangi bilgileri tutuyoruz?</h2>
+        <h2>{_t("m_23bf49dd")}</h2>
         <List
           items={[
-            "Hesap: Google veya Apple hesap kimliğin, adın, varsa profil fotoğrafının adresi ve Google'ın doğruladığı e-posta. Şifreni hiç görmeyiz.",
-            "Koleksiyonun: araçların, kopyaların, notların, alış bilgilerin ve listelerin. Sen paylaşmadıkça yalnız sana görünür.",
-            "Fotoğraflar: kendi araç fotoğrafların, katalog katkıların, topluluk fotoğrafların ve eksik araç bildirimlerin. Konum ve çekim bilgisi yüklemede silinir.",
-            "Taramalar: yapay zekâya gönderdiğin fotoğraf ve sonucu.",
-            "Tarama hakkı ve Hot Point hareketleri: ne zaman, neden eklendiği veya düştüğü.",
-            "Oturum: giriş ve son kullanım zamanı ile kısa cihaz adı. Oturum kaydında IP adresi tutulmaz.",
-            "Kullanım: uygulamayı açtığın günler ve cihazında yaptığın tarama sayısı.",
-            "Üyelik: planın, ödeme sağlayıcısının abonelik numarası, tutar ve bitiş tarihi. Kart bilgin bize gelmez.",
+            _t("m_25e7abd0"),
+            _t("m_7c9c829b"),
+            _t("m_e7a24f1d"),
+            _t("m_ad7fe2b1"),
+            _t("m_7d1e7820"),
+            _t("m_b37c8e8e"),
+            _t("m_929a9037"),
+            _t("m_229dfb84"),
           ]}
         />
       </section>
       <section>
-        <h2>Fotoğraflar ve yapay zekâ</h2>
-        <P>
-          Kartonet ve taban yazısı önce cihazında okunur. Yapay zekâ taramasını
-          onaylarsan fotoğraf Google Gemini'ye gönderilir. Bu fotoğraflar 30 gün
-          saklanır, kötüye kullanımı önlemek için yetkili yöneticiler
-          inceleyebilir ve sonra silinir. Açık bir doğrulama talebine bağlı
-          tarama, talep sonuçlanana kadar kalır.
-        </P>
-        <P>
-          Google'ın ücretsiz hizmeti kullanıldığında Google fotoğrafları kendi
-          ürünlerini geliştirmek için kullanabilir. Bu durum tarama ekranındaki
-          izin metninde ayrıca yazar.
-        </P>
+        <h2>{_t("m_c28d02b7")}</h2>
+        <P>{_t("m_fec728ed")}</P>
+        <P>{_t("m_ba016787")}</P>
       </section>
       <section>
-        <h2>Kimlerle paylaşılır?</h2>
+        <h2>{_t("m_705ba635")}</h2>
         <List
           items={[
-            "Google ve Apple ile giriş: kimliğini doğrulamak için.",
-            "Google Gemini: yalnız onayladığın taramalar ile yöneticinin değerlendirdiği eksik araç bildirimlerinin fotoğrafları.",
-            "iyzico, App Store ve Google Play: Pro üyelik ödemesi için. iyzico'nun istediği ad, telefon, kimlik numarası ve adres yalnız iletilir, bizde saklanmaz.",
-            "Google AdSense (web) ve Google AdMob (mobil): reklamlar açıksa ve izin verdiysen. Reklamlar kişiselleştirilmez; Google yine de IP adresi ve cihaz bilgisi alır.",
-            "Google Analytics: açıksa ve izin verdiysen, hangi ekranların kullanıldığı. Ad, e-posta, arama metni ve fotoğraf gönderilmez.",
-            "Firebase: şu anda web sitesinde ve uygulamalarda çalışmıyor. Açılırsa bu metin önce güncellenir.",
+            _t("m_abbedd90"),
+            _t("m_f72474ef"),
+            _t("m_9a5c0a08"),
+            _t("m_e877c195"),
+            _t("m_817e3a16"),
+            _t("m_aa8037db"),
           ]}
         />
-        <P>
-          Google hizmetleri verileri Türkiye dışındaki sunucularda işleyebilir.
-        </P>
+        <P>{_t("m_f0c5e6e7")}</P>
       </section>
       <section>
-        <h2>Ne kadar saklanır, nasıl silinir?</h2>
-        <P>
-          Hesabını Ayarlarım → Hesap ve veri bölümünden kendin silebilirsin.
-          Koleksiyonun, listelerin, fotoğrafların, taramaların, puan ve hak
-          kayıtların hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin
-          kaldırılarak kalır. Kısıtlı bir hesap silinirse, kısıtlamanın
-          aşılmaması için yalnız giriş kimliği saklanır. Yedekler bu işlemle
-          hemen temizlenmez.
-        </P>
-        <P>
-          Bir oturum 7 gün kullanılmazsa veya 30 günü doldurursa geçersiz olur.
-        </P>
+        <h2>{_t("m_bd1f65ba")}</h2>
+        <P>{_t("m_8b943ca5")}</P>
+        <P>{_t("m_aaa21bca")}</P>
       </section>
     </>
   );
 }
 
 function Cookies() {
+  useHCTranslation(["common","legal"]);
+
   return (
     <>
       <section>
-        <h2>Zorunlu</h2>
-        <P>
-          Bunlar olmadan giriş yapamaz veya seçimini hatırlayamayız; izin
-          gerektirmez.
-        </P>
+        <h2>{_t("m_6d311954")}</h2>
+        <P>{_t("m_a08615b1")}</P>
         <List
           items={[
-            "hotcollect.session: oturumun. En çok 30 gün.",
-            "Giriş sırasında kısa süreli güvenlik çerezleri.",
-            "hotcollect.consent: bu sayfadaki tercihin. 180 gün.",
-            "Tarayıcı deposunda: yapay zekâ izninin son hâli, kaydettiğin filtreler ve son katalog görünümü.",
+            _t("m_ffb9322b"),
+            _t("m_d3224b31"),
+            _t("m_d2c82ade"),
+            _t("m_f4e6fd20"),
           ]}
         />
       </section>
       <section>
-        <h2>Analitik</h2>
-        <P>
-          Google Analytics (_ga ve _ga_ ile başlayan çerezler). Yalnız izin
-          verirsen yüklenir; izni geri aldığında çerezleri sileriz.
-        </P>
+        <h2>{_t("m_f9c49b72")}</h2>
+        <P>{_t("m_7612b577")}</P>
       </section>
       <section>
-        <h2>Reklam</h2>
-        <P>
-          Google AdSense çerezleri. Reklamlar açıksa ve izin verdiysen yüklenir.
-          Pro üyelere reklam gösterilmez.
-        </P>
+        <h2>{_t("m_8e378c7d")}</h2>
+        <P>{_t("m_19453f14")}</P>
       </section>
       <section>
-        <h2>Tercih</h2>
-        <P>
-          Tema, sayfa boyutu ve çekim rehberi seçimin tarayıcı deposunda
-          tutulur. İzin vermezsen seçimlerin yalnız o ziyaret boyunca geçerli
-          olur.
-        </P>
+        <h2>{_t("m_ccd30948")}</h2>
+        <P>{_t("m_a038077e")}</P>
       </section>
-      <a className="button" href="/#cookie-preferences">
-        Çerez tercihlerimi değiştir
-      </a>
+      <a className="button" href="/#cookie-preferences">{_t("m_a313eebe")}</a>
     </>
   );
 }
 
 function Terms({ o }) {
+  useHCTranslation(["common","legal"]);
+
   return (
     <>
       <section>
-        <h2>Hizmet</h2>
-        <P>
-          {o.brand} koleksiyonunu kaydetmeni, katalogda aramanı ve istersen
-          paylaşmanı sağlar. Bağımsız bir uygulamadır; Mattel veya başka bir
-          üreticiyle bağlantısı yoktur. Markalar ve katalog görselleri hak
-          sahiplerine aittir.
-        </P>
+        <h2>{_t("m_800fe3e6")}</h2>
+        <P>{_t("m_3ad2a9ae", {p0: o.brand})}</P>
       </section>
       <section>
-        <h2>Hesabın ve paylaşımların</h2>
+        <h2>{_t("m_72608578")}</h2>
         <List
           items={[
-            "Hesabından yapılan işlemlerden sen sorumlusun.",
-            "Yalnız paylaşma hakkına sahip olduğun fotoğraf ve metinleri yükle.",
-            "Topluluk kurallarına aykırı içerik kaldırılabilir, hesap kısıtlanabilir. Karara itiraz edebilirsin.",
+            _t("m_45112e75"),
+            _t("m_6b77ed5b"),
+            _t("m_8204394e"),
           ]}
         />
       </section>
       <section>
-        <h2>Yapay zekâ taraması, Hot Point ve haklar</h2>
-        <P>
-          Tarama sonuçları tahmindir; doğru aracı sen seçersin. Tarama hakları
-          ve Hot Point uygulama içi haklardır: parayla alınıp satılamaz,
-          başkasına devredilemez ve nakde çevrilemez. Sonuç alınamayan taramanın
-          hakkı geri verilir.
-        </P>
+        <h2>{_t("m_cc9b8bbc")}</h2>
+        <P>{_t("m_11c69547")}</P>
       </section>
       <section>
-        <h2>Pro üyelik</h2>
-        <P>
-          Fiyat, süre ve yenileme koşulları{" "}
-          <a href="/#pro">Fiyatlandırma sayfasında</a> ve satış sözleşmesinde
-          yazar.
-        </P>
+        <h2>{_t("m_a4359702")}</h2>
+        <P>{_t("m_5971d299")}{" "}
+          <a href="/#pro">{_t("m_c022c19d")}</a>{_t("m_36206abd")}</P>
       </section>
     </>
   );
 }
 
 function Kvkk({ o }) {
+  useHCTranslation(["common","legal"]);
+
   return (
     <>
       <section>
-        <h2>Veri sorumlusu</h2>
-        <P>
-          6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri
-          sorumlusu {o.company}.
-        </P>
+        <h2>{_t("m_b8fc7d70")}</h2>
+        <P>{_t("m_55901b02", {p0: o.company})}</P>
       </section>
       <section>
-        <h2>İşlenen veriler ve amaçları</h2>
+        <h2>{_t("m_a71680cc")}</h2>
         <List
           items={[
-            "Kimlik ve iletişim (ad, doğrulanmış e-posta, giriş kimliği): hesabını açmak ve korumak.",
-            "Koleksiyon ve içerik verileri: hizmeti sunmak.",
-            "Görsel veriler (yüklediğin fotoğraflar): aracı tanımak, onaylarsan katalogda yayımlamak.",
-            "İşlem güvenliği (oturum, denetim kayıtları): kötüye kullanımı önlemek.",
-            "Müşteri işlem (üyelik ve ödeme kaydı): Pro üyeliğini yürütmek.",
-            "Kullanım verileri: izin verirsen ürünü geliştirmek ve reklam göstermek.",
+            _t("m_c5340e42"),
+            _t("m_79aa7a8e"),
+            _t("m_83859a2d"),
+            _t("m_4f1b8687"),
+            _t("m_c4ec8c61"),
+            _t("m_ebfb4fa1"),
           ]}
         />
       </section>
       <section>
-        <h2>Toplama yöntemi ve hukuki sebep</h2>
-        <P>
-          Veriler web sitesi ve mobil uygulama üzerinden elektronik ortamda
-          toplanır. Hesap, koleksiyon ve üyelik verileri sözleşmenin kurulması
-          ve ifası; güvenlik kayıtları meşru menfaat; yapay zekâ taraması,
-          analitik ve reklam ise açık rıza sebebine dayanır. Bu eşleştirme
-          yayından önce hukukçu tarafından doğrulanmalıdır.
-        </P>
+        <h2>{_t("m_8ad95844")}</h2>
+        <P>{_t("m_f306dd9b")}</P>
       </section>
       <section>
-        <h2>Aktarım</h2>
-        <P>
-          Alıcılar ve aktarım amaçları{" "}
-          <a href="/#privacy">Gizlilik politikasında</a> tek tek yazar. Google
-          ve Apple hizmetlerinde veriler yurt dışına aktarılabilir.
-        </P>
+        <h2>{_t("m_6d49f0ce")}</h2>
+        <P>{_t("m_1bd31662")}{" "}
+          <a href="/#privacy">{_t("m_85d17fc4")}</a>{_t("m_24c595b8")}</P>
       </section>
       <section>
-        <h2>Hakların</h2>
-        <P>
-          Kanunun 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme,
-          bilgi isteme, düzeltilmesini veya silinmesini isteme, aktarıldığı
-          kişileri bilme, otomatik analiz sonucuna itiraz etme ve zararının
-          giderilmesini isteme hakkın var. Başvurunu {o.email} adresine
-          gönderebilirsin.
-        </P>
+        <h2>{_t("m_be23bfad")}</h2>
+        <P>{_t("m_3311f5b2", {p0: o.email})}</P>
       </section>
     </>
   );
@@ -266,6 +205,8 @@ const PAGES = {
 export const LEGAL = Object.keys(PAGES);
 
 export function LegalLinks() {
+  useHCTranslation(["common","legal"]);
+
   return LEGAL.map((id) => (
     <a key={id} href={"/#" + id}>
       {PAGES[id][0]}
@@ -274,6 +215,8 @@ export function LegalLinks() {
 }
 
 export default function Legal({ page, notify }) {
+  useHCTranslation(["common","legal"]);
+
   const { site } = useSite();
   const [title, Text] = PAGES[page];
   const o = owner(site);
@@ -285,22 +228,17 @@ export default function Legal({ page, notify }) {
       {Text ? (
         <>
           {!site.legalReviewed && (
-            <p className="warning" role="note">
-              Bu metin taslaktır. Yayından önce şirket bilgileri tamamlanmalı ve
-              yetkili bir hukukçu tarafından incelenmelidir.
-            </p>
+            <p className="warning" role="note">{_t("m_91291d45")}</p>
           )}
           <Text o={o} />
           {page !== "cookies" && <Contact o={o} />}
         </>
       ) : (
         <section className="panel">
-          <p>
-            Tercihini istediğin zaman değiştirebilirsin. Zorunlu çerezler
-            kapatılamaz. Ayrıntılar <a href="/#cookies">Çerez politikasında</a>.
+          <p>{_t("m_56670d78")}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
           </p>
           <CookieChoices
-            saved={() => notify("Çerez tercihlerin kaydedildi.")}
+            saved={() => notify(_t("m_2fa36939"))}
           />
         </section>
       )}

@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { formatPercent, t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import { KPI_INFO } from "../kpiInfo";
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
@@ -24,6 +27,8 @@ import {
 } from "lucide-react";
 
 function HuntIcon() {
+  useHCTranslation(["common","stats"]);
+
   return (
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="16" cy="16" r="14" />
@@ -40,6 +45,8 @@ function HuntIcon() {
 }
 
 function SuperHuntIcon() {
+  useHCTranslation(["common","stats"]);
+
   return (
     <svg
       viewBox="0 0 32 32"
@@ -56,6 +63,8 @@ function SuperHuntIcon() {
 }
 
 export default function Stats() {
+  useHCTranslation(["common","stats"]);
+
   const { revision } = useApp();
   const state = useResource("/statistics", revision);
   // Charts are closed on phones to keep the page short; larger screens show them.
@@ -64,8 +73,8 @@ export default function Stats() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Koleksiyon istatistikleri</h1>
-          <p>Gerçek kopyalarından hesaplanan koleksiyon istatistiklerin.</p>
+          <h1>{_t("m_955418ce")}</h1>
+          <p>{_t("m_282f9ed1")}</p>
         </div>
       </div>
       <Resource state={state}>
@@ -73,9 +82,9 @@ export default function Stats() {
           <>
             <div className="kpi-grid stats-kpis">
               {[
-                ["physical_count", "Fiziksel araç", Car, "#collection"],
-                ["variant_count", "Çeşit sayısı", Layers, "#collection"],
-                ["model_count", "Farklı model etiketi", Tags, "#collection"],
+                ["physical_count", _t("m_9561b651"), Car, "#collection"],
+                ["variant_count", _t("m_596b0f1b"), Layers, "#collection"],
+                ["model_count", _t("m_9e8bb2e6"), Tags, "#collection"],
                 [
                   "treasure_hunt",
                   "Treasure Hunt",
@@ -90,7 +99,7 @@ export default function Stats() {
                 ],
                 [
                   "completed_series",
-                  "Tamamlanan seri",
+                  _t("m_7cd1f766"),
                   Trophy,
                   collectionHref("completedSeries"),
                 ],
@@ -116,22 +125,20 @@ export default function Stats() {
                     <div className="metric-icon" aria-hidden="true">
                       <Icon />
                     </div>
-                    <span>{label}</span>
+                    <span>{_ui(label)}</span>
                     <strong>
                       {d.totals[k] === undefined
                         ? "—"
-                        : Number(d.totals[k]).toLocaleString("tr-TR")}
+                        : Number(d.totals[k]).toLocaleString(getCulture())}
                     </strong>
-                    <small>Araçları gör</small>
+                    <small>{_t("m_738b7309")}</small>
                   </a>
                   <button
                     type="button"
                     className="info-tip"
-                    aria-label={label + " hakkında bilgi"}
-                  >
-                    i
-                    <span role="tooltip" id={"kpi-info-" + k}>
-                      {KPI_INFO[k]}
+                    aria-label={_t("m_707930dd", {p0: label})}
+                  >{_t("m_ec0c35c4")}<span role="tooltip" id={"kpi-info-" + k}>
+                      {_ui(KPI_INFO[k])}
                     </span>
                   </button>
                 </div>
@@ -141,9 +148,7 @@ export default function Stats() {
               <h2 className="panel-title">
                 <span className="panel-icon" aria-hidden="true">
                   <Wallet size={18} />
-                </span>
-                Kayıtlı harcama
-              </h2>
+                </span>{_t("m_df866b5f")}</h2>
               <div className="spending">
                 {d.spending.length ? (
                   d.spending.map((s) => (
@@ -153,29 +158,24 @@ export default function Stats() {
                       href={collectionHref("spending", s.currency)}
                     >
                       <strong>{money(s.amount, s.currency)}</strong>
-                      <p>{s.priced_count} fiziksel kopyanın alış fiyatı</p>
+                      <p>{_t("m_9c3af4ae", {p0: s.priced_count})}</p>
                     </a>
                   ))
                 ) : (
-                  <p>Henüz alış fiyatı girilmedi.</p>
+                  <p>{_t("m_c7fdb3ab")}</p>
                 )}
               </div>
               <p className="muted">
-                <a href={collectionHref("unpriced")}>
-                  {d.totals.unpriced} kopyanın fiyatı bilinmiyor
-                </a>
-                ; sıfır kabul edilmedi. Para birimleri birleştirilmez. Piyasa
-                değeri hesaplanmaz.
-              </p>
+                <a href={collectionHref("unpriced")}>{_t("m_820f7e2a", {p0: d.totals.unpriced})}</a>{_t("m_90c269ae")}</p>
             </section>
             <div className="chart-grid">
               {[
-                ["brand", "Marka dağılımı", Factory],
-                ["year", "Çıkış yılı dağılımı", CalendarDays],
-                ["series", "Seri dağılımı", ListOrdered],
-                ["packaging", "Ambalaj dağılımı", Package],
-                ["monthly", "Aylık edinimler", CalendarRange],
-                ["yearly", "Yıllık edinimler", CalendarClock],
+                ["brand", _t("m_1a0041af"), Factory],
+                ["year", _t("m_222092cf"), CalendarDays],
+                ["series", _t("m_57322d02"), ListOrdered],
+                ["packaging", _t("m_316bbe09"), Package],
+                ["monthly", _t("m_be8e2c86"), CalendarRange],
+                ["yearly", _t("m_2e640ce0"), CalendarClock],
               ].map(([key, title, Icon]) => (
                 <details
                   className="panel stat-panel stat-disclosure"
@@ -190,12 +190,9 @@ export default function Stats() {
                   </summary>
                   <Bars data={d.charts[key]} kind={key} />
                   {["monthly", "yearly"].includes(key) && (
-                    <p className="muted">
-                      Satın alma tarihi; bilinmiyorsa eklenme tarihi.{" "}
+                    <p className="muted">{_t("m_85af274b")}{" "}
                       <a href={collectionHref("dateFallback")}>
-                        {d.totals.acquisition_date_fallback ?? 0} kopyada
-                        eklenme tarihi kullanıldı.
-                      </a>
+                        {d.totals.acquisition_date_fallback ?? 0}{_t("m_73e78e77")}</a>
                     </p>
                   )}
                 </details>
@@ -203,7 +200,7 @@ export default function Stats() {
             </div>
 
             <details id="stats-series" className="panel stat-disclosure">
-              <summary>Seri tamamlama ({d.series.length})</summary>
+              <summary>{_t("m_0f0660d0", {p0: d.series.length})}</summary>
               <div className="series-grid">
                 {d.series.map((s, i) => (
                   <article className="series-card" key={i}>
@@ -217,29 +214,26 @@ export default function Stats() {
                         {s.name}
                       </a>
                     </h3>
-                    <p>{details(s.year, s.segment) || "Kategori bilinmiyor"}</p>
+                    <p>{details(s.year, s.segment) || _t("m_896e0857")}</p>
                     <a
                       className="series-progress-link"
                       href={collectionHref("seriesScope", s.name, {
                         scopeYear: s.year,
                         scopeSegment: s.segment,
                       })}
-                      aria-label={s.name + " serisindeki araçlarım"}
+                      aria-label={_t("m_0295e767", {p0: s.name})}
                     >
-                      <strong>{s.owned} çeşit koleksiyonunda</strong>
+                      <strong>{_t("m_40e1034b", {p0: s.owned})}</strong>
                       {s.completeness_verified ? (
                         <>
                           <progress value={s.owned} max={s.total} />
                           <p>
-                            %{Math.round((s.owned / s.total) * 100)} · {s.owned}
+                            {formatPercent(Math.round((s.owned / s.total) * 100))} · {s.owned}
                             /{s.total}
                           </p>
                         </>
                       ) : (
-                        <p>
-                          Kapsam doğrulanmadı. Kesin tamamlanma yüzdesi
-                          gösterilmez.
-                        </p>
+                        <p>{_t("m_b02a1ae0")}</p>
                       )}
                     </a>
                     <div className="actions">
@@ -249,9 +243,7 @@ export default function Stats() {
                           scopeYear: s.year,
                           scopeSegment: s.segment,
                         })}
-                      >
-                        Sahip Olduklarım
-                      </a>
+                      >{_t("m_b7a541ec")}</a>
                       <a
                         className="button"
                         href={
@@ -263,17 +255,13 @@ export default function Stats() {
                             owned: "no",
                           })
                         }
-                      >
-                        Eksik Araçlar
-                      </a>
+                      >{_t("m_a59ad5b0")}</a>
                     </div>
                   </article>
                 ))}
               </div>
               {!d.series.length && (
-                <p className="soft-empty">
-                  Koleksiyonuna araç ekledikçe seri takibi burada görünür.
-                </p>
+                <p className="soft-empty">{_t("m_9432da5c")}</p>
               )}
             </details>
           </>
@@ -283,6 +271,8 @@ export default function Stats() {
   );
 }
 function Bars({ data, kind }) {
+  useHCTranslation(["common","stats"]);
+
   const max = Math.max(1, ...data.map((x) => x.count));
   return (
     <div className="bar-chart">
@@ -292,7 +282,7 @@ function Bars({ data, kind }) {
             className="bar-row"
             key={i}
             href={collectionHref(kind, x.label)}
-            aria-label={`${chartValue(kind === "packaging" ? packagingLabels[x.label] || x.label : x.label)}: ${x.count} araç`}
+            aria-label={_t("m_7bbb455b", {p0: chartValue(kind === "packaging" ? packagingLabels[x.label] || x.label : x.label), p1: x.count})}
           >
             <span
               title={chartValue(
@@ -312,7 +302,7 @@ function Bars({ data, kind }) {
           </a>
         ))
       ) : (
-        <p>Henüz veri yok.</p>
+        <p>{_t("m_dba6eb03")}</p>
       )}
     </div>
   );

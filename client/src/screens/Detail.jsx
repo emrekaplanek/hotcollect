@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui, metadata } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -26,19 +28,20 @@ import CatalogChangeRequest from "./CatalogChangeRequest";
 import { SPEC_GROUPS } from "../catalogFields";
 // "In my collection" badge on the title row; the tooltip explains it and links to the copies.
 function OwnedBadge({ item }) {
+  useHCTranslation(["common","detail"]);
+
   const copies = Number(item.owned_copies) || 0;
   const text =
     copies > 0
-      ? `Bu çeşitten koleksiyonunda ${copies} fiziksel kopya var. Kopyalarını görmek için tıkla.`
-      : "Bu çeşit koleksiyonunda. Görmek için tıkla.";
+      ? _t("m_31a5fda2", {p0: copies})
+      : _t("m_96305168");
   return (
     <a
       className="owned-badge"
       href={"#collection?q=" + encodeURIComponent(item.catalog.title || "")}
       aria-describedby="owned-badge-tip"
     >
-      <Check size={15} aria-hidden="true" />
-      Koleksiyonumda{copies > 1 ? ` · ${copies}` : ""}
+      <Check size={15} aria-hidden="true" />{_t("m_49d48704")}{copies > 1 ? ` · ${copies}` : ""}
       <span role="tooltip" id="owned-badge-tip">
         {text}
       </span>
@@ -46,6 +49,8 @@ function OwnedBadge({ item }) {
   );
 }
 export default function Detail({ id }) {
+  useHCTranslation(["common","detail"]);
+
   const {
       session,
       revision,
@@ -94,7 +99,7 @@ export default function Detail({ id }) {
                   className="back-link"
                 >
                   <ArrowLeft size={16} aria-hidden="true" />{" "}
-                  {fromGarage ? back.label : "Kataloğa dön"}
+                  {fromGarage ? back.label : _t("m_99d0011f")}
                 </a>
               );
             })()}
@@ -109,20 +114,13 @@ export default function Detail({ id }) {
                   <aside className="detail-contribute">
                     <Camera size={20} aria-hidden="true" />
                     <div>
-                      <strong>Bu aracın fotoğrafı sende var mı?</strong>
+                      <strong>{_t("m_5f362d78")}</strong>
                       {item.contribution_reserved ? (
-                        <p>
-                          Bu araç için admin onayı bekleyen bir fotoğraf katkısı
-                          var.
-                        </p>
+                        <p>{_t("m_71c405de")}</p>
                       ) : (
                         <>
-                          <p>
-                            Fotoğrafın admin onayından sonra katalogda görünür.
-                          </p>
-                          <button onClick={() => setContribute(true)}>
-                            Kendi Fotoğrafımla Kataloğa Katkıda Bulun
-                          </button>
+                          <p>{_t("m_cc891d28")}</p>
+                          <button onClick={() => setContribute(true)}>{_t("m_63bb99c8")}</button>
                         </>
                       )}
                     </div>
@@ -130,21 +128,13 @@ export default function Detail({ id }) {
                   <aside className="detail-contribute">
                     <PencilLine size={20} aria-hidden="true" />
                     <div>
-                      <strong>Bilgilerde eksik ya da hata mı var?</strong>
+                      <strong>{_t("m_8a56ff18")}</strong>
                       {item.change_pending ? (
-                        <p>
-                          Bu araç için gönderdiğin düzeltme önerisi admin
-                          onayında.
-                        </p>
+                        <p>{_t("m_6cae179e")}</p>
                       ) : (
                         <>
-                          <p>
-                            Bilinmeyen ya da yanlış alanlar için düzeltme öner.
-                            Admin onayından sonra katalogda güncellenir.
-                          </p>
-                          <button onClick={() => setSuggest(true)}>
-                            Bilgi Düzeltme Öner
-                          </button>
+                          <p>{_t("m_188ea19e")}</p>
+                          <button onClick={() => setSuggest(true)}>{_t("m_481c2ba6")}</button>
                         </>
                       )}
                     </div>
@@ -154,7 +144,7 @@ export default function Detail({ id }) {
               <section className="detail-info">
                 <p className="detail-origin">
                   {[c.oem, c.release_year].filter(Boolean).join(", ") ||
-                    "Marka ve yıl bilinmiyor"}
+                    _t("m_b0bc6732")}
                 </p>
                 <div className="detail-title">
                   <h1>{c.title}</h1>
@@ -175,22 +165,20 @@ export default function Detail({ id }) {
                   <button className="primary" onClick={openAdd}>
                     <Car size={18} aria-hidden="true" />
                     {item.owned
-                      ? "Yeni Fiziksel Kopya Ekle"
-                      : "Koleksiyonuma Ekle"}
+                      ? _t("m_096a9934")
+                      : _t("m_e3300f5d")}
                   </button>
                   <button onClick={() => chooseList(item)}>
-                    <Plus size={18} aria-hidden="true" />
-                    Listeme Ekle
-                  </button>
+                    <Plus size={18} aria-hidden="true" />{_t("m_b530f451")}</button>
                   <button
                     className="icon-button compare-toggle"
                     aria-pressed={comparisonIds.includes(id)}
                     onClick={() => toggleComparison(id)}
-                    aria-label="Karşılaştırma seçimi"
+                    aria-label={_t("m_2bcef55a")}
                     title={
                       comparisonIds.includes(id)
-                        ? "Karşılaştırmadan çıkar"
-                        : "Karşılaştırmaya ekle"
+                        ? _t("m_f8658355")
+                        : _t("m_fdff6b0d")
                     }
                   >
                     <ArrowLeftRight size={18} aria-hidden="true" />
@@ -199,9 +187,7 @@ export default function Detail({ id }) {
                 <p>
                   <a
                     href={`/tr/cars/v/v-${id.replaceAll("-", "").slice(0, 10)}`}
-                  >
-                    Üye olmadan açılan sayfası
-                  </a>
+                  >{_t("m_2f8f1eff")}</a>
                 </p>
                 <div className="spec-panel">
                   {SPEC_GROUPS.map(([title, Icon, fields], g) => (
@@ -211,24 +197,24 @@ export default function Detail({ id }) {
                     >
                       <h2>
                         <Icon size={15} aria-hidden="true" />
-                        {title}
+                        {_ui(title)}
                       </h2>
                       <dl className="specs">
                         {fields
                           .filter(([, k]) => Object.hasOwn(c, k))
                           .map(([label, k]) => (
                             <div key={k}>
-                              <dt>{label}</dt>
+                              <dt>{_ui(label)}</dt>
                               <dd
                                 className={
                                   c[k] == null || c[k] === "" ? "unknown" : ""
                                 }
                               >
                                 {c[k] === null
-                                  ? "Bilinmiyor"
+                                  ? _ui("Bilinmiyor")
                                   : c[k] === ""
-                                    ? "Boş"
-                                    : c[k]}
+                                    ? _t("m_b0c9b193")
+                                    : metadata(k.includes("color")?"color":k==="segment"?"vehicle-type":"",c[k])}
                               </dd>
                             </div>
                           ))}
@@ -242,7 +228,7 @@ export default function Detail({ id }) {
             {add && (
               <Modal
                 title={
-                  item.owned ? "Yeni Fiziksel Kopya" : "Koleksiyonuma Ekle"
+                  item.owned ? _t("m_2b7a92f5") : _t("m_e3300f5d")
                 }
                 close={() => setAdd(false)}
               >
@@ -288,7 +274,7 @@ export default function Detail({ id }) {
             )}
             {report && (
               <Modal
-                title="Fotoğrafı Şikâyet Et"
+                title={_t("m_272af07b")}
                 close={() => setReport(false)}
               >
                 <form
@@ -303,22 +289,20 @@ export default function Detail({ id }) {
                             reason: f.get("reason"),
                             notes: f.get("notes"),
                           }),
-                        "Şikâyetin kaydedildi.",
+                        _t("m_95067f4e"),
                       )
                     )
                       setReport(false);
                   }}
                 >
-                  <label>
-                    Neden
-                    <select name="reason">
+                  <label>{_t("m_c312191b")}<select name="reason">
                       {[
-                        ["Inappropriate", "Uygunsuz içerik"],
-                        ["PersonalData", "Kişisel veri"],
-                        ["WrongVehicle", "Yanlış araç"],
-                        ["LowQuality", "Düşük kalite"],
-                        ["Copyright", "Telif hakkı"],
-                        ["Other", "Diğer"],
+                        ["Inappropriate", _t("m_c981b292")],
+                        ["PersonalData", _t("m_7eaf8c29")],
+                        ["WrongVehicle", _t("m_9343a3c0")],
+                        ["LowQuality", _t("m_177992c5")],
+                        ["Copyright", _t("m_05a7ccd9")],
+                        ["Other", _t("m_b28e5860")],
                       ].map(([v, t]) => (
                         <option value={v} key={v}>
                           {t}
@@ -326,13 +310,9 @@ export default function Detail({ id }) {
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Açıklama
-                    <textarea name="notes" maxLength={1000} />
+                  <label>{_t("m_3ed27d84")}<textarea name="notes" maxLength={1000} />
                   </label>
-                  <button className="primary" disabled={busy}>
-                    Şikâyeti Gönder
-                  </button>
+                  <button className="primary" disabled={busy}>{_t("m_206f7b30")}</button>
                 </form>
               </Modal>
             )}

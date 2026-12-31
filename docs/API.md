@@ -244,3 +244,6 @@ Queue Pending kayıtlar ve eski Resolved/decision=null metin yanıtlarını içe
 
 ## Kartonet OCR teşhisi
 `POST /api/v1/ocr-diagnostics`: oturumlu istemcinin sınırlı sayısal teşhis özeti; başarılı alım 204. Alanlar `id`, `platform`, `region`, `kind` (`Carded` veya `Loose`, isteğe bağlı), `outcome`, `durationMs`, `passes`, `codes`, `models`, `lines`, `searches:[{mode,status,count}]` (`mode`: sku, model, prefix, fuzzy, loose). Beklenmeyen alanlar reddedilir; fotoğraf veya OCR/sorgu metni kabul edilmez. Ayrı limit 20/dakika; Gemini çağrısı/kotası yoktur. İstemci bildirimi ve kalıcı günlük dosyaların sınırları: [OCR_DIAGNOSTICS](OCR_DIAGNOSTICS.md).
+
+## Dil ve içerik çevirileri (027)
+GET/PUT `/api/v1/preferences/locale`: oturum sahibinin `locale`/`localeVersion` tercihi. Yazma `{culture,version}`; eski sürüm 409 `locale_conflict`. `X-HotCollect-Locale` ve `Accept-Language` desteklenir; error code dilden bağımsızdır. GET `/api/v1/localization/content` İngilizce fallback ve sayfalama; GET/PUT `/api/v1/admin/localization` SettingsManage ister. Yeni içerik `kind,key,culture,title,description,version`; güncelleme 409 conflict ve audit. Ayrıntı [I18N](I18N.md).

@@ -36,7 +36,7 @@ test("public landing promotes the product and keeps sign-in at the top right", a
   const auth = page.getByRole("navigation", { name: "Giriş seçenekleri" });
   await expect(
     auth.getByRole("link", { name: "Google ile giriş yap", exact: true }),
-  ).toHaveAttribute("href", "/auth/google");
+  ).toHaveAttribute("href", "/auth/google?returnUrl=%2F");
   await expect(
     auth.getByRole("button", { name: "Yerel garajı aç" }),
   ).toHaveCount(0);

@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t } from "../locale.js";
+import { LanguagePicker, useLocale as useHCTranslation } from "../i18n";
 import React, { lazy, Suspense, useState } from "react";
 import { Skeleton } from "../components";
 import { ConvertPoints } from "./Pro";
@@ -10,8 +13,10 @@ const ProfileSettings = lazy(() =>
   import("./Community").then((m) => ({ default: m.ProfileSettings })),
 );
 const megabytes = (bytes) =>
-  (bytes / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+  (bytes / 1048576).toLocaleString(getCulture(), { maximumFractionDigits: 1 });
 export default function Profile() {
+  useHCTranslation(["common","profile"]);
+
   const { session, theme, setTheme, act, busy, loadSession, revision } =
     useApp();
   const [pointPage, setPointPage] = useState(1);
@@ -26,31 +31,27 @@ export default function Profile() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Ayarlarım</h1>
+          <h1>{_t("m_0b8427a5")}</h1>
           <p>{session.name}</p>
           {session.email && <small>{session.email}</small>}
-          {session.admin && <p className="status-badge">Yönetici hesabı</p>}
+          {session.admin && <p className="status-badge">{_t("m_2e1ce3ba")}</p>}
         </div>
       </div>
       <AccountStanding />
+      <section className="panel"><h2>{getCulture()==="tr-TR"?"Dil":"Language"}</h2><LanguagePicker/></section>
       <div className="profile-grid">
         <section className="panel">
           <Resource state={points}>
             {(d) => (
               <span className="hot-points-badge">
-                <strong>{d.total}</strong> Hot Point
-              </span>
+                <strong>{d.total}</strong>{_t("m_45bb9cd2")}</span>
             )}
           </Resource>
-          <p>
-            İlk onaylanan araç fotoğrafı katkın 1 Hot Point kazandırır. Aynı
-            araç veya görsel tekrar puan kazandırmaz. Ücretsiz yapay zekâ
-            hakkın bitince 1 puan bir tarama yapar.
-          </p>
+          <p>{_t("m_92575f0e")}</p>
           <ConvertPoints />
-          <a href="#help">Puanlar nasıl çalışır? →</a>
+          <a href="#help">{_t("m_d499714f")}</a>
           <details className="point-history">
-            <summary>Puan geçmişi</summary>
+            <summary>{_t("m_71caa06e")}</summary>
             <Resource state={history}>
               {(data) => (
                 <>
@@ -66,58 +67,49 @@ export default function Profile() {
                             entry.title
                           )}{" "}
                           · {entry.points > 0 && "+"}
-                          {entry.points} Hot Point ·{" "}
+                          {entry.points}{_t("m_73a19653")}{" "}
                           {new Date(entry.created_at).toLocaleDateString(
-                            "tr-TR",
+                            getCulture(),
                           )}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p>
-                      Henüz puan kazanmadın. Araç detayından fotoğraf katkısı
-                      yapabilirsin.
-                    </p>
+                    <p>{_t("m_0420de3b")}</p>
                   )}
                   <div className="actions">
                     <button
                       disabled={pointPage === 1}
                       onClick={() => setPointPage((p) => p - 1)}
-                    >
-                      Önceki puanlar
-                    </button>
-                    <span>Sayfa {pointPage}</span>
+                    >{_t("m_181c2e7a")}</button>
+                    <span>{_t("m_af10ec03", {p0: pointPage})}</span>
                     <button
                       disabled={!data.hasMore}
                       onClick={() => setPointPage((p) => p + 1)}
-                    >
-                      Sonraki puanlar
-                    </button>
+                    >{_t("m_74cd270d")}</button>
                   </div>
                 </>
               )}
             </Resource>
           </details>
-          <h2>Görünüm</h2>
-          <label>
-            Tema tercihi
-            <select value={theme} onChange={(e) => setTheme(e.target.value)}>
-              <option value="system">Sistem Tercihi</option>
-              <option value="light">Açık Tema</option>
-              <option value="dark">Koyu Tema</option>
+          <h2>{_t("m_2059a0db")}</h2>
+          <label>{_t("m_494e229c")}<select value={theme} onChange={(e) => setTheme(e.target.value)}>
+              <option value="system">{_t("m_915e43b4")}</option>
+              <option value="light">{_t("m_af7076f2")}</option>
+              <option value="dark">{_t("m_5e449606")}</option>
             </select>
           </label>
-          <h2>Garajın</h2>
+          <h2>{_t("m_bd4839a5")}</h2>
           <div className="stack">
             {[
-              ["garage-settings", "Garaj ayarları"],
+              ["garage-settings", _t("m_81252655")],
               ["community", "Topluluk"],
-              ["community-moderation", "Topluluk moderasyonu"],
-              ["lists", "Listelerim"],
-              ["stats", "İstatistikler"],
-              ["requests", "Doğrulama Taleplerim"],
+              ["community-moderation", _t("m_364a1dfb")],
+              ["lists", _t("m_9d8bad15")],
+              ["stats", _t("m_d48d5222")],
+              ["requests", _t("m_96df701a")],
               ["notifications", "Bildirimler"],
-              ["help", "Yardım ve Gizlilik"],
+              ["help", _t("m_570d662f")],
             ]
               .filter(
                 ([p]) =>
@@ -131,24 +123,17 @@ export default function Profile() {
                 </a>
               ))}
             {(session.admin || session.moderator) && (
-              <a className="button" href="#admin">
-                Admin Paneli ↗
-              </a>
+              <a className="button" href="#admin">{_t("m_b1f42ed4")}</a>
             )}
           </div>
         </section>
         <section className="panel">
-          <h2>Hesap ve veri</h2>
-          <p>
-            Fotoğrafların varsayılan olarak kişiseldir. Araç tanımada görseller
-            onayınla Google Gemini’ye gönderilir, 30 gün saklanır ve kötüye
-            kullanımı önlemek için yetkili yöneticiler inceleyebilir. Katalog
-            katkılarını yönetici inceler.
-          </p>
+          <h2>{_t("m_ed882915")}</h2>
+          <p>{_t("m_6fcdba52")}</p>
           <p>
             {session.mock
-              ? "Demo modu açık. Görseller Gemini tarafından analiz edilmez."
-              : "Gemini sonuçları tahmindir; katalog eşleşmelerini sen onaylarsın."}
+              ? _t("m_dc7dd983")
+              : _t("m_8c73b449")}
           </p>
 
           <button
@@ -160,26 +145,22 @@ export default function Profile() {
                 go("home");
               })
             }
-          >
-            Oturumu Kapat
-          </button>
-          <h2>Hesabı silme</h2>
-          <p>Hesabını ve ona bağlı verilerini kalıcı olarak silebilirsin.</p>
+          >{_t("m_cbd1e11b")}</button>
+          <h2>{_t("m_1b9c7c4d")}</h2>
+          <p>{_t("m_e3d3f2e9")}</p>
           <DeleteAccount />
           {session.developmentLogin && (
             <>
-              <h3>Yerel geliştirme profilleri</h3>
-              <p className="muted">
-                Yerel profillerin koleksiyonları asıl hesabından ayrıdır.
-              </p>
+              <h3>{_t("m_deb14bed")}</h3>
+              <p className="muted">{_t("m_9753c0be")}</p>
               <div className="actions">
                 {[
                   ...(session.developmentProfile
-                    ? [["owner", "Asıl hesabıma dön"]]
+                    ? [["owner", _t("m_4bddd0cc")]]
                     : []),
                   ["collector", "Koleksiyoncu"],
-                  ["second", "İkinci Kullanıcı"],
-                  ["admin", "Yönetici"],
+                  ["second", _t("m_cfed3715")],
+                  ["admin", _t("m_36211850")],
                 ].map(([id, t]) => (
                   <button
                     key={id}
@@ -188,7 +169,7 @@ export default function Profile() {
                       act(async () => {
                         await request("/development-login/" + id, {});
                         window.location.reload();
-                      }, "Yerel profil değiştirildi.")
+                      }, _t("m_ea18aef1"))
                     }
                   >
                     {t}
@@ -206,13 +187,10 @@ export default function Profile() {
       </section>
       <Sessions />
       <section>
-        <h2>Fotoğraflarım ve paylaşım izinlerim</h2>
+        <h2>{_t("m_2f43b85c")}</h2>
         {storage.data?.limit > 0 && (
-          <p className="muted">
-            Fotoğraf alanın: {megabytes(storage.data.used)} /{" "}
-            {megabytes(storage.data.limit)} MB dolu. Yayımlanan katalog
-            fotoğrafların bu alana sayılmaz.
-          </p>
+          <p className="muted">{_t("m_d4712d68")}{megabytes(storage.data.used)} /{" "}
+            {megabytes(storage.data.limit)}{_t("m_1aaf28ac")}</p>
         )}
         <Resource state={photos}>
           {(d) =>
@@ -224,13 +202,11 @@ export default function Profile() {
                       <strong>{statuses[p.status] || p.status}</strong>
                       <p>
                         {p.consent
-                          ? "Genel katalog paylaşım izni verildi."
-                          : "Genel paylaşım izni yok."}
+                          ? _t("m_a6af6cf8")
+                          : _t("m_08d0bbef")}
                       </p>
                     </div>
-                    <a className="button" href={"#vehicle/" + p.variant_id}>
-                      Aracı Gör
-                    </a>
+                    <a className="button" href={"#vehicle/" + p.variant_id}>{_t("m_44862288")}</a>
                     {p.status !== "Removed" && (
                       <button
                         disabled={busy}
@@ -238,24 +214,22 @@ export default function Profile() {
                         onClick={() => {
                           if (
                             confirm(
-                              "Fotoğraf silinsin ve varsa katalog paylaşım izni geri çekilsin mi?",
+                              _t("m_d15db56f"),
                             )
                           )
                             act(
                               () =>
                                 request("/photos/" + p.id, undefined, "DELETE"),
-                              "Fotoğraf kaldırıldı, paylaşım izni geri çekildi.",
+                              _t("m_6b2c9f3c"),
                             );
                         }}
-                      >
-                        Fotoğrafı Sil / İzni Geri Çek
-                      </button>
+                      >{_t("m_1afa2eb0")}</button>
                     )}
                   </article>
                 ))}
               </div>
             ) : (
-              <p className="soft-empty">Henüz fotoğraf yüklemedin.</p>
+              <p className="soft-empty">{_t("m_4d442b0a")}</p>
             )
           }
         </Resource>

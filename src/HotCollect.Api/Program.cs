@@ -65,8 +65,8 @@ if (googleReady) auth.AddGoogle(o =>
         if (context.Identity is not null)
         {
             GoogleAdminAuthorization.Apply(context.Identity, context.User, builder.Configuration);
-            if (context.Properties.RedirectUri == "/" && context.Identity.HasClaim(context.Identity.RoleClaimType, "Admin"))
-                context.Properties.RedirectUri = "/#admin";
+            if (context.Properties.RedirectUri is "/" or "/tr/app" or "/en/app" && context.Identity.HasClaim(context.Identity.RoleClaimType, "Admin"))
+                context.Properties.RedirectUri += "#admin";
         }
         return Task.CompletedTask;
     };
@@ -83,6 +83,12 @@ builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = 14_000_000
 if (mvpEnabled) { builder.AddMvp(); builder.AddMembership(); builder.AddPublicSite(); }
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics",LogLevel.Warning);
 builder.Logging.AddJsonConsole();
+builder.Services.AddLocalization();
+builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptions>(o=>{
+ o.SetDefaultCulture("en-US").AddSupportedCultures(LocaleService.Supported).AddSupportedUICultures(LocaleService.Supported);
+ o.RequestCultureProviders.Clear();o.RequestCultureProviders.Add(new RequestLanguage());o.RequestCultureProviders.Add(new Microsoft.AspNetCore.Localization.AcceptLanguageHeaderRequestCultureProvider());
+ o.ApplyCurrentCultureToResponseHeaders=true;
+});
 var app = builder.Build();
 if (string.IsNullOrWhiteSpace(builder.Configuration["DataProtection:KeySecret"]))
     app.Logger.LogWarning("Session keys are stored unencrypted because DataProtection__KeySecret is not set.");
@@ -107,8 +113,8 @@ app.Use(async (context, next) =>
         };
         if (status >= 500) app.Logger.LogError("Request failed type={Type} sqlState={SqlState} trace={Trace}", ex.GetType().Name, (ex as PostgresException)?.SqlState, context.TraceIdentifier);
         context.Response.StatusCode = status;
-        if ((ex as AppError)?.Code is { } code) await context.Response.WriteAsJsonAsync(new { error = message, code, traceId = context.TraceIdentifier });
-        else await context.Response.WriteAsJsonAsync(new { error = message, traceId = context.TraceIdentifier });
+        var code=(ex as AppError)?.Code??LocaleText.Code(message,status);
+        await context.Response.WriteAsJsonAsync(new { error=LocaleText.Error(message,status,context.Features.Get<Microsoft.AspNetCore.Localization.IRequestCultureFeature>()?.RequestCulture.UICulture.Name),code,traceId=context.TraceIdentifier });
     }
 });
 var trusted = builder.Configuration["TrustedProxies"]?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -140,6 +146,7 @@ app.Use(async (ctx, next) =>
 });
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseAuthentication();
+app.UseRequestLocalization();
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Development:LoginEnabled"))
     app.Use(DevelopmentProfiles.Apply);
 // Before Guard: a rejected request must not reserve a database connection.
@@ -180,7 +187,7 @@ var files = new StaticFileOptions
 };
 app.UseDefaultFiles(); app.UseStaticFiles(files);
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
-app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem("Google OAuth ayarları henüz yapılandırılmadı.", statusCode: 503));
+app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem(LocaleText.Message("Google OAuth ayarları henüz yapılandırılmadı."), statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
 
 api.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
@@ -191,7 +198,8 @@ if (mvpEnabled)
     app.MapPost("/auth/mobile/token", (MobileTokenInput input, MobileAuth mobile, HttpContext ctx, CancellationToken ct) => mobile.Exchange(input, ctx, ct));
     app.MapPost("/auth/mobile/apple", (AppleSignInInput input, AppleSignIn apple, IConfiguration config, HttpContext ctx, CancellationToken ct) => AppleSignIn.IsConfigured(config) ? apple.Exchange(input, ctx, ct) : throw new AppError(503, "Apple ile giriş henüz yapılandırılmadı."));
 }
-if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); app.MapMembership(); app.MapPublicSite(); }
+if (mvpEnabled) { app.MapMvp(); app.MapCommunity(); app.MapMembership(); app.MapLocalePages();
+app.MapPublicSite(); }
 // Every screen of the app lives behind "/#…", so any other address does not exist and says so.
 app.MapFallbackToFile("/", "index.html", files);
 if (mvpEnabled) app.MapFallback((HttpContext c, SettingsService s, CancellationToken ct) => HttpMethods.IsGet(c.Request.Method) || HttpMethods.IsHead(c.Request.Method) ? PublicEndpoints.NotFound(c, "tr", s, ct) : Task.FromResult(Results.NotFound()));

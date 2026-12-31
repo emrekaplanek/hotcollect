@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
@@ -8,6 +10,8 @@ export default function PostComposer({
   space = null,
   list = null,
 }) {
+  useHCTranslation(["common","postcomposer"]);
+
   const { act, busy, revision, session } = useApp();
   const categories = useResource("/community/categories", revision);
   const [form, set] = useState({
@@ -24,7 +28,7 @@ export default function PostComposer({
   const [image, setImage] = useState(null),
     [error, setError] = useState("");
   return (
-    <Modal title="Toplulukta paylaş" close={close}>
+    <Modal title={_t("m_54a3c9c4")} close={close}>
       <form
         className="community-form"
         onSubmit={async (e) => {
@@ -39,38 +43,32 @@ export default function PostComposer({
                   image,
                 }),
               image
-                ? "Paylaşımın gönderildi; fotoğraf incelendikten sonra yayımlanacak."
-                : "Paylaşımın yayımlandı.",
+                ? _t("m_98826bab")
+                : _t("m_e742cd0f"),
             )
           )
             close();
         }}
       >
-        <label>
-          Paylaşım türü
-          <select
+        <label>{_t("m_91ed7ef9")}<select
             value={form.postType}
             onChange={(e) => set({ ...form, postType: e.target.value })}
           >
-            <option value="Update">Koleksiyon hikâyesi</option>
-            <option value="Vehicle">Yeni araç</option>
-            <option value="Showcase">Garaj / liste vitrini</option>
-            <option value="Question">Soru</option>
-            <option value="Guide">Rehber ve deneyim</option>
+            <option value="Update">{_t("m_a5645817")}</option>
+            <option value="Vehicle">{_t("m_9bec2ec9")}</option>
+            <option value="Showcase">{_t("m_a6a83197")}</option>
+            <option value="Question">{_t("m_8359a65e")}</option>
+            <option value="Guide">{_t("m_ba3cf2fd")}</option>
           </select>
         </label>
-        <label>
-          Başlık
-          <input
+        <label>{_t("m_cf304c33")}<input
             required
             maxLength={120}
             value={form.title}
             onChange={(e) => set({ ...form, title: e.target.value })}
           />
         </label>
-        <label>
-          Ne paylaşmak istersin?
-          <textarea
+        <label>{_t("m_d70e54b9")}<textarea
             required
             maxLength={3000}
             rows={4}
@@ -80,13 +78,11 @@ export default function PostComposer({
         </label>
         <Resource state={categories}>
           {(d) => (
-            <label>
-              Kategori
-              <select
+            <label>{_t("m_81ea5329")}<select
                 value={form.category}
                 onChange={(e) => set({ ...form, category: e.target.value })}
               >
-                <option value="">Koleksiyon Vitrini</option>
+                <option value="">{_t("m_894321fa")}</option>
                 {d
                   .filter(
                     (c) => !c.archived && (!c.admin_only || session.admin),
@@ -101,14 +97,9 @@ export default function PostComposer({
           )}
         </Resource>
         {(variant || space || list) && (
-          <p className="status-badge">
-            Seçtiğin {variant ? "araç" : space ? "garaj" : "liste"} bu paylaşıma
-            bağlanacak.
-          </p>
+          <p className="status-badge">{_t("m_6cf52239")}{variant ? _t("m_0906d412") : space ? "garaj" : "liste"}{_t("m_c6797c5a")}</p>
         )}
-        <label>
-          Fotoğraf ekle (isteğe bağlı)
-          <input
+        <label>{_t("m_3da03545")}<input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={async (e) => {
@@ -127,7 +118,7 @@ export default function PostComposer({
             <img
               className="social-upload-preview"
               src={imageUrl(image)}
-              alt="Paylaşım fotoğrafı önizlemesi"
+              alt={_t("m_e6f94b08")}
             />
             <button
               type="button"
@@ -135,9 +126,7 @@ export default function PostComposer({
                 setImage(null);
                 set({ ...form, photoConsent: false });
               }}
-            >
-              Fotoğrafı kaldır
-            </button>
+            >{_t("m_40e523b3")}</button>
             <label className="check">
               <input
                 type="checkbox"
@@ -146,29 +135,21 @@ export default function PostComposer({
                 onChange={(e) =>
                   set({ ...form, photoConsent: e.target.checked })
                 }
-              />
-              Bu fotoğrafı paylaşma hakkım var ve toplulukta yayımlanmasına izin
-              veriyorum.
-            </label>
+              />{_t("m_605c3d94")}</label>
           </>
         )}
         {error && <p role="alert">{error}</p>}
         <small>
           {image
-            ? "Fotoğraflı paylaşımlar fotoğraf incelendikten sonra yayımlanır."
-            : "Paylaşımın hemen yayımlanır."}{" "}
-          Uygunsuz ifadeler otomatik engellenir. Özel notların ve alış
-          bilgilerin eklenmez.
-        </small>
+            ? _t("m_3dba82a2")
+            : _t("m_1a66d1fa")}{" "}{_t("m_efdf079c")}</small>
         <div className="actions">
-          <button type="button" onClick={close}>
-            Vazgeç
-          </button>
+          <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
           <button
             className="primary"
             disabled={busy || (!!image && !form.photoConsent)}
           >
-            {image ? "Gönder" : "Paylaş"}
+            {image ? _t("m_5228efad") : _t("m_e5aada5f")}
           </button>
         </div>
       </form>

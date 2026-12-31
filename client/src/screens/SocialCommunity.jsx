@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import {
   Users,
@@ -39,6 +42,8 @@ function navigation() {
   };
 }
 function Avatar({ name, picture, small = false }) {
+  useHCTranslation(["common","socialcommunity"]);
+
   return (
     <PersonAvatar
       name={name}
@@ -49,24 +54,24 @@ function Avatar({ name, picture, small = false }) {
   );
 }
 function PageControls({ page, setPage, more }) {
+  useHCTranslation(["common","socialcommunity"]);
+
   return (
     <div className="social-pagination">
-      <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-        Önceki
-      </button>
-      <small>Sayfa {page}</small>
-      <button disabled={!more} onClick={() => setPage(page + 1)}>
-        Sonraki
-      </button>
+      <button disabled={page === 1} onClick={() => setPage(page - 1)}>{_t("m_2037d289")}</button>
+      <small>{_t("m_af10ec03", {p0: page})}</small>
+      <button disabled={!more} onClick={() => setPage(page + 1)}>{_t("m_c2bc7132")}</button>
     </div>
   );
 }
 export function GarageCard({ garage: g, currency }) {
+  useHCTranslation(["common","socialcommunity"]);
+
   return (
     <a className="social-garage-card" href={"/u/" + g.username}>
       <div className="social-garage-cover">
         <Car size={66} strokeWidth={1} aria-hidden="true" />
-        <span>HOTCOLLECT GARAJI</span>
+        <span>{_t("m_088d191e")}</span>
       </div>
       <div className="social-garage-content">
         <Avatar name={g.display_name} picture={g.picture} />
@@ -95,22 +100,17 @@ export function GarageCard({ garage: g, currency }) {
         <div className="social-garage-metrics">
           <span>
             <Heart size={15} />
-            {g.votes || 0} beğeni
-          </span>
+            {g.votes || 0}{_t("m_73b55711")}</span>
           {g.variants != null && (
             <span>
               <Layers size={15} />
-              {g.variants} varyant
-            </span>
+              {g.variants}{_t("m_5b3b4156")}</span>
           )}
         </div>
         {g.spending != null && (
-          <small>
-            Kayıtlı alış: {g.spending} {currency} · kullanıcı beyanı
-          </small>
+          <small>{_t("m_778362cf", {p0: g.spending, p1: currency})}</small>
         )}
-        <span className="social-visit">
-          Profili keşfet <ArrowUpRight size={16} />
+        <span className="social-visit">{_t("m_9b4e25e6")}<ArrowUpRight size={16} />
         </span>
       </div>
     </a>
@@ -124,6 +124,8 @@ const postTypes = {
   Guide: "Rehber",
 };
 export function TopicCard({ post, open }) {
+  useHCTranslation(["common","socialcommunity"]);
+
   const { session, act, busy } = useApp();
   return (
     <article className="social-post">
@@ -132,7 +134,7 @@ export function TopicCard({ post, open }) {
           <a
             className="social-avatar-link"
             href={"/u/" + post.author_username}
-            aria-label={(post.author_name || "Koleksiyoncu") + " profili"}
+            aria-label={(post.author_name || _t("m_6a99aad1")) + " profili"}
           >
             <Avatar name={post.author_name} picture={post.author_picture} />
           </a>
@@ -148,7 +150,7 @@ export function TopicCard({ post, open }) {
             <strong>{post.author_name || "Koleksiyoncu"}</strong>
           )}
           <small>
-            {new Date(post.created_at).toLocaleString("tr-TR", {
+            {new Date(post.created_at).toLocaleString(getCulture(), {
               day: "numeric",
               month: "short",
               hour: "2-digit",
@@ -167,22 +169,20 @@ export function TopicCard({ post, open }) {
           className="social-post-image"
           loading="lazy"
           src={"/api/v1/community/content/" + post.id + "/image"}
-          alt={post.title + " paylaşım fotoğrafı"}
+          alt={_t("m_0f9f2eec", {p0: post.title})}
         />
       )}
       <div className="actions social-post-links">
         {post.variant_id && (
           <a href={"/#vehicle/" + post.variant_id}>
-            {post.vehicle_title || "Aracı incele"} →
+            {post.vehicle_title || _t("m_e944f2e3")} →
           </a>
         )}
         {post.space_id && (
-          <a href={"/garaj/" + post.space_id}>Garajı incele →</a>
+          <a href={"/garaj/" + post.space_id}>{_t("m_fe65b54d")}</a>
         )}
         {post.list_id && post.author_username && (
-          <a href={"/u/" + post.author_username + "?list=" + post.list_id}>
-            Listeyi incele →
-          </a>
+          <a href={"/u/" + post.author_username + "?list=" + post.list_id}>{_t("m_edcc7a00")}</a>
         )}
       </div>
       <footer>
@@ -198,7 +198,7 @@ export function TopicCard({ post, open }) {
                       { active: !post.liked },
                       "PUT",
                     ),
-                  post.liked ? "Beğeni geri alındı." : "Beğenildi.",
+                  post.liked ? _t("m_efa27baf") : _t("m_7798613a"),
                 )
               : location.assign(
                   "/auth/google?returnUrl=" +
@@ -207,17 +207,16 @@ export function TopicCard({ post, open }) {
           }
         >
           <Heart size={18} />
-          {post.likes || 0} beğeni
-        </button>
+          {post.likes || 0}{_t("m_73b55711")}</button>
         <button onClick={() => open(post.id)}>
-          <MessageCircle size={18} />
-          Sohbete katıl
-        </button>
+          <MessageCircle size={18} />{_t("m_63dc6d1e")}</button>
       </footer>
     </article>
   );
 }
 export default function SocialCommunity({ Forum, MyContent }) {
+  useHCTranslation(["common","socialcommunity"]);
+
   const { session, revision, mine } = useApp();
   const initial = navigation();
   const [tab, setTab] = useState(initial.tab);
@@ -292,9 +291,9 @@ export default function SocialCommunity({ Forum, MyContent }) {
     (g) => g.public_id === session.publicId,
   );
   const tabs = [
-    ["feed", "Akış", Rss],
-    ["following", "Takip Ettiklerin", Heart],
-    ["explore", "Keşfet", Compass],
+    ["feed", _t("m_7c542059"), Rss],
+    ["following", _t("m_9fb6ec77"), Heart],
+    ["explore", _t("m_de824d31"), Compass],
     ["topics", "Konular", MessageCircle],
   ].filter(([id]) => session.authenticated || id !== "following");
   return (
@@ -302,13 +301,13 @@ export default function SocialCommunity({ Forum, MyContent }) {
       {compose && <PostComposer close={() => setCompose(false)} />}
       <header className="social-header">
         <div>
-          <span className="eyebrow">AYNI TUTKU, FARKLI GARAJLAR</span>
-          <h1>Topluluk</h1>
-          <p>Koleksiyonlarını keşfet, hikâyelere katıl.</p>
+          <span className="eyebrow">{_t("m_30c05b3e")}</span>
+          <h1>{_t("m_17ee12ed")}</h1>
+          <p>{_t("m_2cfe2105")}</p>
         </div>
       </header>
       <div className="social-tabbar">
-        <nav className="social-tabs" aria-label="Topluluk bölümleri">
+        <nav className="social-tabs" aria-label={_t("m_6f7fe70c")}>
           {tabs.map(([id, label, Icon]) => (
             <button
               key={id}
@@ -322,13 +321,13 @@ export default function SocialCommunity({ Forum, MyContent }) {
               }}
             >
               <Icon size={18} />
-              {label}
+              {_ui(label)}
             </button>
           ))}
         </nav>
         <label className="social-search">
           <Search size={20} aria-hidden="true" />
-          <span className="sr-only">Toplulukta ara</span>
+          <span className="sr-only">{_t("m_d4ce7628")}</span>
           <input
             type="search"
             value={q}
@@ -336,7 +335,7 @@ export default function SocialCommunity({ Forum, MyContent }) {
               setQ(e.target.value);
               if (e.target.value.trim()) change("explore");
             }}
-            placeholder="@kullanıcı, koleksiyoncu veya garaj ara"
+            placeholder={_t("m_37d9d331")}
           />
         </label>
       </div>
@@ -348,25 +347,21 @@ export default function SocialCommunity({ Forum, MyContent }) {
                 name={mine?.display_name || session.name}
                 picture={session.picture}
               />
-              <button onClick={() => setCompose(true)}>
-                Koleksiyon dünyasında neler var?
-              </button>
+              <button onClick={() => setCompose(true)}>{_t("m_04e203e4")}</button>
               <div>
                 <button
                   className="share-primary"
                   onClick={() => setCompose(true)}
                 >
-                  <MessageCircle size={17} />
-                  Paylaşım oluştur
-                </button>
+                  <MessageCircle size={17} />{_t("m_246e3477")}</button>
               </div>
             </section>
           )}
           {tab === "feed" && (
             <>
               <div className="social-section-heading">
-                <h2>Koleksiyoncuların gündemi</h2>
-                <span>En yeni paylaşımlar</span>
+                <h2>{_t("m_8fa49731")}</h2>
+                <span>{_t("m_ac82f0de")}</span>
               </div>
               <Resource state={posts}>
                 {(d) => (
@@ -384,19 +379,14 @@ export default function SocialCommunity({ Forum, MyContent }) {
                         <div className="social-empty-icon">
                           <MessageCircle size={36} />
                         </div>
-                        <h2>İlk sohbet burada başlasın.</h2>
-                        <p>
-                          Yeni bulduğun bir aracı, tamamladığın bir seriyi veya
-                          koleksiyon hikâyeni konuşalım.
-                        </p>
+                        <h2>{_t("m_3748b287")}</h2>
+                        <p>{_t("m_68c2a52e")}</p>
                         {session.authenticated && (
                           <button
                             className="primary"
                             onClick={() => setCompose(true)}
                           >
-                            <Plus size={18} />
-                            İlk paylaşımı oluştur
-                          </button>
+                            <Plus size={18} />{_t("m_9d7f619f")}</button>
                         )}
                       </section>
                     )}
@@ -413,8 +403,8 @@ export default function SocialCommunity({ Forum, MyContent }) {
           {tab === "following" && (
             <>
               <div className="social-section-heading">
-                <h2>Takip ettiğin insanların paylaşımları</h2>
-                <span>Takip ettiğin koleksiyoncular</span>
+                <h2>{_t("m_3b69e0df")}</h2>
+                <span>{_t("m_15a8dd1d")}</span>
               </div>
               <Resource state={following}>
                 {(d) => (
@@ -432,16 +422,12 @@ export default function SocialCommunity({ Forum, MyContent }) {
                         <div className="social-empty-icon">
                           <Users size={36} />
                         </div>
-                        <h2>Akışını koleksiyoncularla doldur.</h2>
-                        <p>
-                          Koleksiyoncuları takip et; paylaştıkları hikâyeleri
-                          burada gör.
-                        </p>
+                        <h2>{_t("m_6b076615")}</h2>
+                        <p>{_t("m_bba18862")}</p>
                         <button
                           className="primary"
                           onClick={() => change("explore")}
-                        >
-                          Koleksiyoncuları keşfet <Compass size={18} />
+                        >{_t("m_fcd86c4d")}<Compass size={18} />
                         </button>
                       </section>
                     )}
@@ -460,15 +446,13 @@ export default function SocialCommunity({ Forum, MyContent }) {
               <div className="social-section-heading">
                 <div>
                   <h2>
-                    {term ? "Arama sonuçları" : "Koleksiyon dünyasını keşfet"}
+                    {term ? _t("m_2d01770d") : _t("m_edd947a4")}
                   </h2>
-                  <small>
-                    Kullanıcı adı, görünen ad veya garaj adıyla bul.
-                  </small>
+                  <small>{_t("m_86013b85")}</small>
                 </div>
                 {discoveryKind === "people" && (
                   <label className="social-sort">
-                    <span className="sr-only">Garajları sırala</span>
+                    <span className="sr-only">{_t("m_21d2a49e")}</span>
                     <select
                       value={sort}
                       onChange={(e) => {
@@ -478,18 +462,18 @@ export default function SocialCommunity({ Forum, MyContent }) {
                     >
                       {sorts.map(([value, label]) => (
                         <option key={value} value={value}>
-                          {label}
+                          {_ui(label)}
                         </option>
                       ))}
                     </select>
                   </label>
                 )}
               </div>
-              <nav className="social-discovery-tabs" aria-label="Keşif türü">
+              <nav className="social-discovery-tabs" aria-label={_t("m_bf07ef75")}>
                 {[
                   ["people", "Koleksiyoncular"],
                   ["spaces", "Garajlar"],
-                  ["lists", "Listeler"],
+                  ["lists", _t("m_ca34f097")],
                 ].map(([id, label]) => (
                   <button
                     key={id}
@@ -499,14 +483,12 @@ export default function SocialCommunity({ Forum, MyContent }) {
                       setPage(1);
                     }}
                   >
-                    {label}
+                    {_ui(label)}
                   </button>
                 ))}
               </nav>
               {discoveryKind === "people" && sort === "spending" && (
-                <label>
-                  Para birimi
-                  <select
+                <label>{_t("m_d099302b")}<select
                     value={currency}
                     onChange={(e) => {
                       setCurrency(e.target.value);
@@ -555,11 +537,11 @@ export default function SocialCommunity({ Forum, MyContent }) {
                               </small>
                               <h3>{g.name}</h3>
                               <p>{g.description}</p>
-                              <strong>{g.vehicles} araç</strong>
+                              <strong>{_t("m_c259fd0c", {p0: g.vehicles})}</strong>
                               <span>
                                 {discoveryKind === "spaces"
-                                  ? "Garaja göz at"
-                                  : "Listeyi keşfet"}{" "}
+                                  ? _t("m_7054b8a9")
+                                  : _t("m_081b0736")}{" "}
                                 ↗
                               </span>
                             </a>
@@ -569,11 +551,8 @@ export default function SocialCommunity({ Forum, MyContent }) {
                     ) : (
                       <section className="social-empty">
                         <Search size={34} />
-                        <h2>Bu görünümde sonuç bulunamadı.</h2>
-                        <p>
-                          Farklı bir kullanıcı adı veya garaj adı
-                          deneyebilirsin.
-                        </p>
+                        <h2>{_t("m_a8fdb82b")}</h2>
+                        <p>{_t("m_847f747b")}</p>
                       </section>
                     )}
                     <PageControls
@@ -597,15 +576,15 @@ export default function SocialCommunity({ Forum, MyContent }) {
               />
               <div>
                 <h2>
-                  {session.authenticated ? "Senin profilin" : "Sen de katıl"}
+                  {session.authenticated ? _t("m_51ef6df3") : _t("m_2a63e151")}
                 </h2>
-                <small>Koleksiyonunun sosyal yüzü</small>
+                <small>{_t("m_3f4bec53")}</small>
               </div>
             </div>
             <p>
               {session.authenticated
-                ? "Profilini düzenle, vitrindeki araçlarını seç ve koleksiyoncularla buluş."
-                : "Giriş yaparak kendi garajını oluştur ve koleksiyoncularla buluş."}
+                ? _t("m_4c939bd3")
+                : _t("m_1fca2d50")}
             </p>
             <a
               className="button"
@@ -617,15 +596,15 @@ export default function SocialCommunity({ Forum, MyContent }) {
               }
             >
               <Settings size={16} />
-              {session.authenticated ? "Profilimi düzenle" : "Topluluğa katıl"}
+              {session.authenticated ? _t("m_3ac93fde") : _t("m_be5110a1")}
             </a>
           </section>
           <section className="social-rail-card">
             <header>
-              <h2>Koleksiyoncular</h2>
+              <h2>{_t("m_42211420")}</h2>
               <button
                 onClick={() => change("explore")}
-                aria-label="Tüm koleksiyoncuları gör"
+                aria-label={_t("m_b1c4d20b")}
               >
                 <ArrowUpRight size={18} />
               </button>
@@ -648,20 +627,15 @@ export default function SocialCommunity({ Forum, MyContent }) {
             ) : (
               <div className="social-rail-empty">
                 <Users size={26} />
-                <p>Yeni koleksiyoncular katıldıkça burada keşfedebilirsin.</p>
+                <p>{_t("m_3500be88")}</p>
               </div>
             )}
           </section>
           <section className="social-rail-card social-guidelines">
             <ShieldCheck size={22} />
-            <h2>Ortak tutkuya saygı.</h2>
-            <p>
-              Hikâyeni paylaş, kişisel bilgileri koru. Metin paylaşımları hemen,
-              fotoğraflılar incelendikten sonra yayımlanır; uygunsuz içerik
-              otomatik engellenir, şikâyet edilenleri moderatörler inceler.
-            </p>
-            <a href="#help">
-              Topluluk ve gizlilik rehberi <ArrowUpRight size={14} />
+            <h2>{_t("m_deb28ab6")}</h2>
+            <p>{_t("m_297777f5")}</p>
+            <a href="#help">{_t("m_904961ea")}<ArrowUpRight size={14} />
             </a>
           </section>
         </aside>

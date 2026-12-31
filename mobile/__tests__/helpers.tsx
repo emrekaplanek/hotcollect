@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react-native";
-import React from "react";
+import React, {Suspense} from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppProvider } from "@/lib/state";
 
@@ -23,7 +23,7 @@ export const member = { authenticated: true, publicId: "me", name: "Test", accou
 export const base = { "GET /session": member, "GET /lists": [], "GET /community/mine": { username: "test", generated: false }, "GET /hot-points": { total: 0 } };
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 export async function show(ui: React.ReactElement) {
-  const view = render(<SafeAreaProvider initialMetrics={metrics}><AppProvider>{ui}</AppProvider></SafeAreaProvider>);
+  const view = render(<SafeAreaProvider initialMetrics={metrics}><AppProvider><Suspense fallback={null}>{ui}</Suspense></AppProvider></SafeAreaProvider>);
   await act(async () => void (await new Promise((done) => setTimeout(done, 20))));
   return view;
 }

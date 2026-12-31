@@ -1,3 +1,4 @@
+import { t as _t } from "./locale-core";
 import {
   deepLinkToSubscriptions, endConnection, fetchProducts, finishTransaction, getAvailablePurchases, initConnection, isUserCancelledError, purchaseErrorListener, purchaseUpdatedListener, requestPurchase,
   type ProductSubscription, type Purchase,
@@ -24,10 +25,10 @@ export function useStore(productId: string | null, account: string | undefined) 
   const asked = useRef(false);
   const accept = async (purchase: Purchase) => {
     try {
-      if (!(await deliver(purchase))) return notify("Ödemen mağaza tarafından onaylanınca Pro planın açılacak.");
+      if (!(await deliver(purchase))) return notify(_t("m_1fef9148"));
       await loadSession();
       refresh();
-      notify("Pro planın açıldı.");
+      notify(_t("m_604ef27c"));
     } catch (e) {
       // Not finished in the store, so it is offered again the next time this screen opens.
       if (asked.current) notify((e as Error).message);
@@ -42,7 +43,7 @@ export function useStore(productId: string | null, account: string | undefined) 
     const updated = purchaseUpdatedListener((p) => p.productId === productId && void accept(p));
     const failed = purchaseErrorListener((e) => {
       setBuying(false);
-      if (!isUserCancelledError(e)) notify("Satın alma tamamlanamadı. Mağaza hesabını kontrol edip tekrar dene.");
+      if (!isUserCancelledError(e)) notify(_t("m_af7998d8"));
     });
     (async () => {
       await initConnection();
@@ -82,9 +83,9 @@ export function useStore(productId: string | null, account: string | undefined) 
     try {
       const mine = (await getAvailablePurchases()).filter((p) => p.productId === productId);
       if (mine.length) return await accept(mine[0]);
-      notify("Bu mağaza hesabında Pro aboneliği bulunamadı.");
+      notify(_t("m_6af46195"));
     } catch {
-      notify("Mağazaya ulaşılamadı. Biraz sonra tekrar dene.");
+      notify(_t("m_1620ccf4"));
     }
     setBuying(false);
   };

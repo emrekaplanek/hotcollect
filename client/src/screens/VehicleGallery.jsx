@@ -1,9 +1,13 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { request } from "../lib";
 import placeholder from "../assets/vehicle.webp";
 
 export default function VehicleGallery({ item, onReport }) {
+  useHCTranslation(["common","vehiclegallery"]);
+
   const id = item.variant_id;
   // Published by members and administrators; only these can be reported.
   const approved = [item.photo_id, ...(item.gallery || [])]
@@ -73,7 +77,7 @@ export default function VehicleGallery({ item, onReport }) {
     <div
       className="vehicle-gallery"
       role="region"
-      aria-label="Araç fotoğrafları"
+      aria-label={_t("m_2c529f78")}
       tabIndex={multiple ? 0 : undefined}
       onKeyDown={keyDown}
     >
@@ -119,9 +123,9 @@ export default function VehicleGallery({ item, onReport }) {
             <img
               className="model-preview"
               src={placeholder}
-              alt="Temsili araç görseli"
+              alt={_t("m_ef270407")}
             />
-            <span className="placeholder-label">Temsili görsel</span>
+            <span className="placeholder-label">{_t("m_2bd02a45")}</span>
           </>
         )}
         {item.catalog.rarity && (
@@ -132,7 +136,7 @@ export default function VehicleGallery({ item, onReport }) {
         <div className="gallery-controls">
           <button
             className="icon-button"
-            aria-label="Önceki fotoğraf"
+            aria-label={_t("m_46c9d647")}
             onClick={() => move(-1)}
           >
             <ChevronLeft />
@@ -142,7 +146,7 @@ export default function VehicleGallery({ item, onReport }) {
           </span>
           <button
             className="icon-button"
-            aria-label="Sonraki fotoğraf"
+            aria-label={_t("m_09974ec2")}
             onClick={() => move(1)}
           >
             <ChevronRight />
@@ -150,9 +154,7 @@ export default function VehicleGallery({ item, onReport }) {
         </div>
       )}
       {shown && (
-        <button className="gallery-report" onClick={() => onReport(shown.id)}>
-          Fotoğrafı Şikâyet Et
-        </button>
+        <button className="gallery-report" onClick={() => onReport(shown.id)}>{_t("m_272af07b")}</button>
       )}
     </div>
   );

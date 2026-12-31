@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -32,6 +34,8 @@ const selections = [
   },
 ];
 export default function HomeSpotlight() {
+  useHCTranslation(["common","homespotlight"]);
+
   const { revision, open, wish, busy } = useApp();
   const sth = useResource(
     "/catalog?" +
@@ -73,7 +77,7 @@ export default function HomeSpotlight() {
   // so the slides start turning as soon as the home page opens.
   const [focused, setFocused] = useState(false);
   useEffect(() => {
-    const m = matchMedia("(prefers-reduced-motion: reduce)");
+    const m = matchMedia(_t("m_e6bfcf01"));
     const changed = () => setReduced(m.matches);
     m.addEventListener("change", changed);
     return () => m.removeEventListener("change", changed);
@@ -95,18 +99,17 @@ export default function HomeSpotlight() {
     return (
       <section
         className="spotlight-empty panel"
-        aria-label="2027 nadir araç vitrini"
+        aria-label={_t("m_90814118")}
       >
-        <h2>Keşfetmeye değer detaylar.</h2>
+        <h2>{_t("m_7523594e")}</h2>
         <p role="status">
           {loading
-            ? "Vitrin hazırlanıyor…"
+            ? _t("m_11f4dc9b")
             : states.some((s) => s.error)
-              ? "Vitrin şu anda yüklenemedi."
-              : "Bu seçkide henüz katalog kaydı yok."}
+              ? _t("m_09932a42")
+              : _t("m_9094a11d")}
         </p>
-        <a className="button" href="#catalog?year=2027">
-          2027 kataloğuna göz at <ArrowUpRight size={17} />
+        <a className="button" href="#catalog?year=2027">{_t("m_dd3d611b")}<ArrowUpRight size={17} />
         </a>
       </section>
     );
@@ -116,7 +119,7 @@ export default function HomeSpotlight() {
     <section
       className={"home-spotlight " + selection.tone}
       aria-roledescription="karusel"
-      aria-label="2027 nadir araç vitrini"
+      aria-label={_t("m_90814118")}
       onFocusCapture={(e) => {
         if (e.target.matches?.(":focus-visible")) setFocused(true);
       }}
@@ -125,8 +128,8 @@ export default function HomeSpotlight() {
       }}
     >
       <div className="spotlight-topline">
-        <strong>2027 kataloğundan nadir araçlar</strong>
-        <a href="#catalog?year=2027">2027 kataloğu</a>
+        <strong>{_t("m_7d81604d")}</strong>
+        <a href="#catalog?year=2027">{_t("m_05f10eee")}</a>
       </div>
       <div
         className="spotlight-main"
@@ -150,9 +153,9 @@ export default function HomeSpotlight() {
           aria-live={paused ? "polite" : "off"}
           aria-atomic="true"
         >
-          <span className="spotlight-rarity">{selection.label}</span>
+          <span className="spotlight-rarity">{_ui(selection.label)}</span>
           <p className="spotlight-kicker">{selection.tag}</p>
-          <h2>{c.title || "Katalog aracı"}</h2>
+          <h2>{c.title || _t("m_34fe914a")}</h2>
           <p className="spotlight-details">
             {c.body_color && (
               <span className="vehicle-color">
@@ -169,35 +172,30 @@ export default function HomeSpotlight() {
             </small>
           )}
           <div className="actions">
-            <button className="spotlight-primary" onClick={() => open(item)}>
-              Aracı incele
-            </button>
+            <button className="spotlight-primary" onClick={() => open(item)}>{_t("m_e944f2e3")}</button>
             <button
               className="spotlight-wish"
               disabled={busy}
               onClick={() => wish(item)}
             >
-              <Heart size={18} />
-              İstek listeme
-            </button>
+              <Heart size={18} />{_t("m_01c8e885")}</button>
           </div>
         </div>
         <button
           className="spotlight-visual"
           onClick={() => open(item)}
-          aria-label={(c.title || "Araç") + " detayları"}
+          aria-label={_t("m_e13827ac", {p0: c.title || _t("m_8babf632")})}
           key={item.variant_id}
         >
           <VehicleImage item={item} detail />
           {item.owned && (
             <span className="spotlight-owned">
-              <Check size={16} strokeWidth={3} /> Koleksiyonumda
-            </span>
+              <Check size={16} strokeWidth={3} />{_t("m_49d48704")}</span>
           )}
         </button>
       </div>
       <footer className="spotlight-footer">
-        <div className="spotlight-tabs" aria-label="Vitrin seçkisi">
+        <div className="spotlight-tabs" aria-label={_t("m_f15ddaf4")}>
           {selections.map((s, i) => {
             const first = slides.findIndex(
               (x) => x.selection.short === s.short,
@@ -222,7 +220,7 @@ export default function HomeSpotlight() {
             <button
               className="icon-button"
               aria-label={
-                paused ? "Otomatik geçişi başlat" : "Otomatik geçişi durdur"
+                paused ? _t("m_a5b98104") : _t("m_58a1a8f5")
               }
               onClick={() => {
                 setPaused(!paused);
@@ -235,7 +233,7 @@ export default function HomeSpotlight() {
           <button
             className="icon-button"
             disabled={slides.length < 2}
-            aria-label="Önceki vitrin aracı"
+            aria-label={_t("m_fb266de5")}
             onClick={() => move(-1)}
           >
             <ChevronLeft size={22} />
@@ -247,16 +245,14 @@ export default function HomeSpotlight() {
           <button
             className="icon-button"
             disabled={slides.length < 2}
-            aria-label="Sonraki vitrin aracı"
+            aria-label={_t("m_5064d5b8")}
             onClick={() => move(1)}
           >
             <ChevronRight size={22} />
           </button>
         </div>
       </footer>
-      <small className="spotlight-note">
-        2027 kataloğu kısmi; kayıtlar güncellendikçe vitrin değişir.
-      </small>
+      <small className="spotlight-note">{_t("m_9ebe2eea")}</small>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { t as _t } from "./locale.js";
+import { useLocale as useHCTranslation } from "./i18n";
 import React from "react";
 import cardedSmall from "./assets/scan/carded-480.jpg";
 import carded from "./assets/scan/carded-900.jpg";
@@ -29,8 +31,10 @@ const artwork = {
 export default function ScanArtwork({
   type = "Loose",
   className = "",
-  sizes = "(max-width: 639px) 90vw, 480px",
+  sizes = _t("m_8f00bc6f"),
 }) {
+  useHCTranslation(["common"]);
+
   const [small, large, alt] = artwork[type] || artwork.Loose;
   // The wrapper keeps the old .scan-artwork sizing hooks; the overlay is
   // decorative motion (sweep beam + glow) and stops under reduced motion.

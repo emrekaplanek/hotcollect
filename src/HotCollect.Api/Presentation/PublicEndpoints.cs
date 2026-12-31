@@ -109,6 +109,17 @@ public static class PublicEndpoints
                 <section><h2>iPhone</h2><p>iPhone'da indirme gerekmez, siteyi uygulama gibi ana ekranına ekleyebilirsin.</p>
                 <ol><li><a href="/">hotcollect.app</a> adresini Safari'de aç.</li><li>Paylaş düğmesine dokun.</li><li>"Ana Ekrana Ekle"yi seç.</li></ol></section>
                 """ };
+        var culture=CultureInfo.CurrentUICulture.Name;
+        page.Lang=LocaleService.Normalize(culture)=="tr-TR"?"tr":"en";
+        page.Heading=LocaleText.Message(page.Heading,culture);page.Title=LocaleText.Message("Uygulamayı indir | ",culture)+site.Brand;page.Description=LocaleText.Message(page.Description,culture);
+        // Only this application's own static download instructions are translated, never user-authored HTML.
+        page.Body=System.Text.RegularExpressions.Regex.Replace(page.Body,@">([^<>]+)<",match=>{
+            var source=System.Net.WebUtility.HtmlDecode(match.Groups[1].Value);var trimmed=source.Trim();
+            if(trimmed.Length==0)return match.Value;
+            var translated=LocaleText.Message(trimmed,culture);if(translated==trimmed)return match.Value;
+            var leading=source[..(source.Length-source.TrimStart().Length)];var trailing=source[(source.TrimEnd().Length)..];
+            return ">"+System.Net.WebUtility.HtmlEncode(leading+translated+trailing)+"<";
+        });
         return Results.Content(Layout(page, site, await settings.Seo(ct), "", false), "text/html; charset=utf-8");
     }
     public static async Task<IResult> NotFound(HttpContext c, string lang, SettingsService settings, CancellationToken ct)
@@ -116,7 +127,7 @@ public static class PublicEndpoints
         var tr = lang != "en"; var site = await settings.Site(ct); var seo = await settings.Seo(ct); c.Response.Headers.CacheControl = "no-store"; c.Response.StatusCode = 404;
         var links = seo.Pages ? $"<a href=\"/{lang}/find\">{(tr ? "Araç ara" : "Search cars")}</a>" : "";
         var page = new PublicPage { Kind = "missing", Lang = lang, Path = $"/{lang}/", Heading = tr ? "Bu sayfa bulunamadı" : "This page was not found", Thin = true, Title = (tr ? "Sayfa bulunamadı | " : "Page not found | ") + site.Brand, Languages = [],
-            Body = $"<p class=\"lead\">{(tr ? "Adres yanlış yazılmış veya sayfa kaldırılmış olabilir." : "The address may be mistyped, or the page may have been removed.")}</p><p class=\"actions\"><a class=\"button\" href=\"/\">{(tr ? "Ana sayfaya dön" : "Go to the home page")}</a>{links}</p>" };
+            Body = $"<p class=\"lead\">{(tr ? "Adres yanlış yazılmış veya sayfa kaldırılmış olabilir." : "The address may be mistyped, or the page may have been removed.")}</p><p class=\"actions\"><a class=\"button\" href=\"/{lang}/app\">{(tr ? "Ana sayfaya dön" : "Go to the home page")}</a>{links}</p>" };
         return Results.Content(Layout(page, site, seo, "", false), "text/html; charset=utf-8", statusCode: 404);
     }
 
@@ -139,11 +150,11 @@ public static class PublicEndpoints
         if (!missing && Data(p, site, origin) is { } data) h.Append("<script type=\"application/ld+json\">").Append(data).Append("</script>");
         h.Append($"</head><body><a class=\"skip\" href=\"#main\">{L("İçeriğe geç", "Skip to content")}</a><header><a class=\"brand\" href=\"/{p.Lang}/\">{brand}</a>");
         if (seo.Pages) h.Append($"<nav aria-label=\"{L("Ana menü", "Main menu")}\"><a href=\"/{p.Lang}/cars\">{L("Araçlar", "Cars")}</a><a href=\"/{p.Lang}/years\">{L("Yıllar", "Years")}</a><a href=\"/{p.Lang}/treasure-hunt\">Treasure Hunt</a><a href=\"/{p.Lang}/guides\">{L("Rehberler", "Guides")}</a><a href=\"/{p.Lang}/find\">{L("Ara", "Search")}</a></nav>");
-        var other = tr ? "en" : "tr"; h.Append($"<div class=\"side\">{(missing || !p.Languages.TryGetValue(other, out var twin) ? "" : $"<a lang=\"{other}\" hreflang=\"{other}\" href=\"{E(twin)}\">{(tr ? "English" : "Türkçe")}</a>")}<a class=\"button\" href=\"/\">{L("Uygulamayı aç", "Open the app")}</a></div></header><main id=\"main\">");
+        var other = tr ? "en" : "tr"; h.Append($"<div class=\"side\">{(missing || !p.Languages.TryGetValue(other, out var twin) ? "" : $"<a lang=\"{other}\" hreflang=\"{other}\" href=\"{E(twin)}\">{(tr ? "English" : "Türkçe")}</a>")}<a class=\"button\" href=\"/{p.Lang}/app\">{L("Uygulamayı aç", "Open the app")}</a></div></header><main id=\"main\">");
         if (p.Crumbs.Count > 1) h.Append($"<nav class=\"crumbs\" aria-label=\"{L("Konum", "Breadcrumb")}\"><ol>{string.Concat(p.Crumbs.Select((x, i) => i == p.Crumbs.Count - 1 ? $"<li aria-current=\"page\">{E(x.Name)}</li>" : $"<li><a href=\"{E(x.Path)}\">{E(x.Name)}</a></li>"))}</ol></nav>");
         h.Append($"<h1>{E(p.Heading)}</h1>").Append(p.Body.Replace("{origin}", E(origin)));
         // Independence from the maker of the cars is said on every page.
-        h.Append($"</main><footer><p>{L($"{brand} bağımsız bir koleksiyon uygulamasıdır. Mattel ile bağlantısı yoktur ve onun tarafından desteklenmez. Hot Wheels, Mattel'in tescilli markasıdır.", $"{brand} is an independent collecting app. It is not affiliated with or endorsed by Mattel. Hot Wheels is a registered trademark of Mattel.")}</p><nav aria-label=\"{L("Alt menü", "Footer")}\">{(seo.Pages ? $"<a href=\"/{p.Lang}/brands\">{L("Markalar", "Brands")}</a><a href=\"/{p.Lang}/series\">{L("Seriler", "Series")}</a><a href=\"/{p.Lang}/super-treasure-hunt\">Super Treasure Hunt</a><a href=\"/{p.Lang}/features/photo-recognition\">{L("Fotoğraftan bulma", "Photo recognition")}</a><a href=\"/{p.Lang}/features/collection-tracker\">{L("Koleksiyon takibi", "Collection tracker")}</a>" : "")}<a href=\"/#privacy\">{L("Gizlilik", "Privacy (Turkish)")}</a><a href=\"/#cookies\">{L("Çerezler", "Cookies (Turkish)")}</a></nav></footer></body></html>");
+        h.Append($"</main><footer><p>{L($"{brand} bağımsız bir koleksiyon uygulamasıdır. Mattel ile bağlantısı yoktur ve onun tarafından desteklenmez. Hot Wheels, Mattel'in tescilli markasıdır.", $"{brand} is an independent collecting app. It is not affiliated with or endorsed by Mattel. Hot Wheels is a registered trademark of Mattel.")}</p><nav aria-label=\"{L("Alt menü", "Footer")}\">{(seo.Pages ? $"<a href=\"/{p.Lang}/brands\">{L("Markalar", "Brands")}</a><a href=\"/{p.Lang}/series\">{L("Seriler", "Series")}</a><a href=\"/{p.Lang}/super-treasure-hunt\">Super Treasure Hunt</a><a href=\"/{p.Lang}/features/photo-recognition\">{L("Fotoğraftan bulma", "Photo recognition")}</a><a href=\"/{p.Lang}/features/collection-tracker\">{L("Koleksiyon takibi", "Collection tracker")}</a>" : "")}<a href=\"/{p.Lang}/app#privacy\">{L("Gizlilik", "Privacy")}</a><a href=\"/{p.Lang}/app#cookies\">{L("Çerezler", "Cookies")}</a></nav></footer></body></html>");
         return h.ToString();
     }
     static string? Data(PublicPage p, SiteSettings site, string origin)
@@ -164,14 +175,33 @@ public static class PublicEndpoints
 
     static async Task<IResult> Sitemap(string? name, HttpContext c, PublicSite s, SettingsService x, Deployment d, CancellationToken ct)
     {
+        static string E(string value)=>System.Net.WebUtility.HtmlEncode(value);
         var site = await x.Site(ct); if (!SeoPolicy.Open(await x.Seo(ct), site, d.Stage, c.Request.Host.Host)) return Results.NotFound();
         var map = await s.Map(ct); var origin = "https://" + site.Domain; var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-        if (name is null) { xml.Append("<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"); foreach (var part in map.Keys) xml.Append($"<sitemap><loc>{origin}/sitemaps/{part}.xml</loc></sitemap>"); xml.Append("</sitemapindex>"); }
+        if (name is null)
+        {
+            xml.Append("<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+            foreach(var part in map.Keys)
+                xml.Append($"<sitemap><loc>{E(origin)}/sitemaps/{E(part)}.xml</loc></sitemap>");
+            xml.Append("</sitemapindex>");
+        }
         else
         {
-            if (!map.TryGetValue(name, out var items)) return Results.NotFound(); xml.Append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
-            // Without a trustworthy date of change none is given; the import date says nothing about the page.
-            foreach (var (path, updated) in items) { xml.Append("<url><loc>").Append(origin).Append(path).Append("</loc>"); if (updated is { } at) xml.Append("<lastmod>").Append(at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append("</lastmod>"); xml.Append("</url>"); }
+            // PublicSite already splits each sitemap by language and keeps existing addresses stable.
+            if(!map.TryGetValue(name,out var items))return Results.NotFound();
+            var paths=map.Values.SelectMany(v=>v).Select(x=>x.Path).ToHashSet(StringComparer.Ordinal);
+            xml.Append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">");
+            foreach(var (path,updated) in items)
+            {
+                xml.Append("<url><loc>").Append(E(origin+path)).Append("</loc>");
+                if(updated is {} at)xml.Append("<lastmod>").Append(at.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)).Append("</lastmod>");
+                if(path.StartsWith("/tr/")||path.StartsWith("/en/")) {
+                    var tr="/tr"+path[3..];var en="/en"+path[3..];
+                    if(paths.Contains(tr)&&paths.Contains(en))
+                        xml.Append($"<xhtml:link rel=\"alternate\" hreflang=\"tr\" href=\"{E(origin+tr)}\"/><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"{E(origin+en)}\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{E(origin+en)}\"/>");
+                }
+                xml.Append("</url>");
+            }
             xml.Append("</urlset>");
         }
         c.Response.Headers.CacheControl = "public, max-age=3600"; return Results.Content(xml.ToString(), "application/xml; charset=utf-8");

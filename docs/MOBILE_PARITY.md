@@ -272,3 +272,12 @@ Gerekçe geliştirmeden önce yazıldı: web oturumu `HttpOnly` cookie ile taray
 Web ve mobil kartonetli akışa fotoğraf/metin içermeyen tek denemelik teşhis özeti eklendi (`POST /ocr-diagnostics`). Durum: Implemented; Jest/tip kontrolleri gerçek iOS/Android cihaz doğrulaması değildir. Mevcut mobil binary'ler güncellenmeden kayıt göndermez. [Kapsam ve sınırlar](OCR_DIAGNOSTICS.md).
 
 Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullanır; okuma adımları farklıdır, çünkü web'de Tesseract, iPhone'da Vision, Android'de ML Kit okur ([ayrıntı](UI_UX.md#mobil-okuma-adımları)). Vision ve ML Kit adımları simülatör ve öykünücüde, uygulamanın kendi okuyucusuyla ölçüldü; gerçek telefon denemesi bekliyor. Web testindeki mobil Chrome boyutu native cihaz testi değildir.
+
+### Türkçe / İngilizce
+| ID | Özellik | Web | Native | Kanıt ve sınır |
+| --- | --- | --- | --- | --- |
+| I18N-01 | Ortak kaynaklar, lazy namespace, English fallback, çoğul | Implemented | Implemented | localization testleri; [ayrıntı](I18N.md) |
+| I18N-02 | Dil seçimi, cihaz tercihi, hesapta version ile senkronizasyon | Implemented | Implemented | Web Playwright + native Jest + API iki istemci; gerçek cihazlar arası test bekliyor |
+| I18N-03 | Tarih/sayı/para ve girişte fiyat kültürünün korunması | Implemented | Implemented | Intl / locale testleri, para birimi bağımsız |
+| I18N-04 | Admin içerik karşılıkları ve eksik filtreleri | Implemented | Implemented | RBAC/409/fallback API testleri; gerçek cihaz UI testi bekliyor |
+| I18N-05 | OS izin ve widget dili | N/A | Implemented | Sistem dilini izler; gerçek cihaz doğrulaması yok |

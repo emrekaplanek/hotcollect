@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import AdminBack from "./AdminBack";
 import React, { useEffect, useRef, useState } from "react";
 import PhotoContributions from "./PhotoContributions";
@@ -40,6 +43,8 @@ const reportReasons = {
   Other: "Diğer",
 };
 export default function Requests({ admin = false }) {
+  useHCTranslation(["common","requests"]);
+
   const { session, revision, busy } = useApp();
   const can = (permission) =>
     admin && (session.owner || session.permissions?.includes(permission));
@@ -73,34 +78,32 @@ export default function Requests({ admin = false }) {
       revision,
     );
   if (admin && !session.admin)
-    return <p role="alert">Bu alan için yönetici yetkisi gerekir.</p>;
+    return <p role="alert">{_t("m_46b85ff9")}</p>;
   return (
     <>
       {admin && <AdminBack />}
       <div className="page-heading">
         <div>
           <h1>
-            {admin ? "Araç ve fotoğraf doğrulama" : "Doğrulama Taleplerim"}
+            {admin ? _t("m_2c492f77") : _t("m_96df701a")}
           </h1>
           <p>
             {admin
-              ? "Yapay zekâ tahminleri ve katalog eşleşmeleri ayrı incelenir."
-              : "Sonuçlandığında bildirim alırsın. Koleksiyonuna sen eklersin."}
+              ? _t("m_12b8df3c")
+              : _t("m_5962bc97")}
           </p>
         </div>
       </div>
       {reviews && (
         <>
-          <label className="status-filter">
-            Talep durumu
-            <select
+          <label className="status-filter">{_t("m_d82b5135")}<select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="">Tüm talepler</option>
+              <option value="">{_t("m_2b1d504f")}</option>
               {[
                 "Pending",
                 "InReview",
@@ -110,7 +113,7 @@ export default function Requests({ admin = false }) {
                 "Resolved",
               ].map((s) => (
                 <option key={s} value={s}>
-                  {statuses[s]}
+                  {_ui(statuses[s])}
                 </option>
               ))}
             </select>
@@ -129,18 +132,18 @@ export default function Requests({ admin = false }) {
                         <div>
                           <strong>
                             {r.result?.ai?.features?.modelName ||
-                              "Tanımlanamayan araç"}
+                              _t("m_ee7d4d75")}
                           </strong>
                           <p>
                             {r.description ||
-                              "Kullanıcı adaylardan hiçbirini seçmedi."}
+                              _t("m_d904efa7")}
                           </p>
                           <small>
-                            {new Date(r.created_at).toLocaleString("tr-TR")}
+                            {new Date(r.created_at).toLocaleString(getCulture())}
                           </small>
                         </div>
                         <span className="status-badge">
-                          {statuses[r.status]}
+                          {_ui(statuses[r.status])}
                         </span>
                       </button>
                     ))}
@@ -149,37 +152,31 @@ export default function Requests({ admin = false }) {
                     <button
                       disabled={page <= 1}
                       onClick={() => setPage(page - 1)}
-                    >
-                      Önceki
-                    </button>
+                    >{_t("m_2037d289")}</button>
                     <span>{page}</span>
                     <button
                       disabled={d.length < 24}
                       onClick={() => setPage(page + 1)}
-                    >
-                      Sonraki
-                    </button>
+                    >{_t("m_c2bc7132")}</button>
                   </div>
                 </>
               ) : (
                 <Empty
                   title={
                     statusFilter
-                      ? "Bu durumda talep yok."
+                      ? _t("m_acb0e713")
                       : admin
-                        ? "Bekleyen talep yok."
-                        : "Henüz doğrulama talebin yok."
+                        ? _t("m_86ed213f")
+                        : _t("m_04bce26e")
                   }
                   text={
                     admin
-                      ? "Kullanıcıların gönderdiği doğrulama talepleri burada görünür."
-                      : "Eşleşmeyen araçların için tarama sonucundan doğrulama talebi oluşturabilirsin."
+                      ? _t("m_dc743da2")
+                      : _t("m_6a8d9e7d")
                   }
                   action={
                     !admin && (
-                      <a className="button primary" href="#scan">
-                        Araç Tara
-                      </a>
+                      <a className="button primary" href="#scan">{_t("m_9f0fbc9c")}</a>
                     )
                   }
                 />
@@ -208,7 +205,7 @@ export default function Requests({ admin = false }) {
           )}
           {can("ModerationReview") && (
             <section>
-              <h2>Fotoğraf Şikâyetleri</h2>
+              <h2>{_t("m_c29923f1")}</h2>
               <Resource state={reports}>
                 {(d) =>
                   d.length ? (
@@ -224,7 +221,7 @@ export default function Requests({ admin = false }) {
                       ))}
                     </div>
                   ) : (
-                    <p className="soft-empty">Şikâyet bulunmuyor.</p>
+                    <p className="soft-empty">{_t("m_ff54aea7")}</p>
                   )
                 }
               </Resource>
@@ -232,7 +229,7 @@ export default function Requests({ admin = false }) {
           )}
           {can("AuditRead") && (
             <section>
-              <h2 ref={auditTop}>İşlem Geçmişi</h2>
+              <h2 ref={auditTop}>{_t("m_03f38e15")}</h2>
               <Resource state={audit}>
                 {(d) =>
                   d.items?.length ? (
@@ -244,10 +241,10 @@ export default function Requests({ admin = false }) {
                               {auditActions[a.action] || a.action}
                             </strong>
                             <span className="audit-reason">
-                              {a.reason || "Gerekçe yok"}
+                              {a.reason || _t("m_ea0e7270")}
                             </span>
                             <small>
-                              {a.admin_name || "Yönetici"} ·{" "}
+                              {a.admin_name || _t("m_36211850")} ·{" "}
                               {when(a.created_at)}
                             </small>
                           </li>
@@ -262,7 +259,7 @@ export default function Requests({ admin = false }) {
                       />
                     </>
                   ) : (
-                    <p className="soft-empty">Henüz yönetici işlemi yok.</p>
+                    <p className="soft-empty">{_t("m_aafd4201")}</p>
                   )
                 }
               </Resource>
@@ -275,14 +272,16 @@ export default function Requests({ admin = false }) {
 }
 const when = (value) =>
   value
-    ? new Date(value).toLocaleString("tr-TR", {
+    ? new Date(value).toLocaleString(getCulture(), {
         dateStyle: "medium",
         timeStyle: "short",
       })
     : "Bilinmiyor";
 // Users who have not signed in since names were recorded have no name yet.
-const who = (name) => name || "Adı kayıtlı değil";
+const who = (name) => name || _t("m_e2fd264f");
 function ReportCard({ report: r, busy, onCorrect, onRemove }) {
+  useHCTranslation(["common","requests"]);
+
   const live = r.status === "Approved";
   const [zoom, setZoom] = useState(false);
   return (
@@ -290,13 +289,13 @@ function ReportCard({ report: r, busy, onCorrect, onRemove }) {
       {zoom && (
         <Modal
           wide
-          title={r.catalog?.title || "Şikâyet edilen fotoğraf"}
+          title={r.catalog?.title || _t("m_108615a4")}
           close={() => setZoom(false)}
         >
           <img
             className="report-zoom"
             src={"/api/v1/photos/" + r.photo_id}
-            alt="Şikâyet edilen katalog fotoğrafı, büyük boy"
+            alt={_t("m_4f5df8b2")}
           />
         </Modal>
       )}
@@ -306,37 +305,37 @@ function ReportCard({ report: r, busy, onCorrect, onRemove }) {
             type="button"
             className="report-photo-open"
             onClick={() => setZoom(true)}
-            aria-label="Fotoğrafı büyüt"
-            title="Büyütmek için tıkla"
+            aria-label={_t("m_440319cd")}
+            title={_t("m_6fa6dad7")}
           >
             <img
               src={"/api/v1/photos/" + r.photo_id}
-              alt="Şikâyet edilen katalog fotoğrafı"
+              alt={_t("m_db4ae4e0")}
             />
             <Maximize2 size={16} aria-hidden="true" />
           </button>
         ) : (
-          <span>Fotoğraf yayında değil</span>
+          <span>{_t("m_d63bf4fd")}</span>
         )}
       </div>
       <div className="report-body">
         <div className="report-head">
           <h3>{reportReasons[r.reason] || r.reason}</h3>
-          <span className="status-badge">{statuses[r.status]}</span>
+          <span className="status-badge">{_ui(statuses[r.status])}</span>
         </div>
         {r.notes && <p className="report-notes">“{r.notes}”</p>}
         {r.variant_id && (
           <p className="report-vehicle">
             <a href={"#vehicle/" + r.variant_id}>
-              {r.catalog?.title || "Araç detayları"}
+              {r.catalog?.title || _t("m_6a532143")}
             </a>
             <a
               className="icon-link"
               href={"/#vehicle/" + r.variant_id}
               target="_blank"
               rel="noopener"
-              aria-label="Aracı yeni sekmede aç"
-              title="Yeni sekmede aç"
+              aria-label={_t("m_db3b0130")}
+              title={_t("m_e88b51d2")}
             >
               <ExternalLink size={14} aria-hidden="true" />
             </a>
@@ -344,38 +343,36 @@ function ReportCard({ report: r, busy, onCorrect, onRemove }) {
         )}
         <dl className="report-meta">
           <div>
-            <dt>Fotoğrafı ekleyen</dt>
+            <dt>{_t("m_bb629531")}</dt>
             <dd>{who(r.photo_owner_name)}</dd>
           </div>
           <div>
-            <dt>Eklenme</dt>
+            <dt>{_t("m_ba0ef97e")}</dt>
             <dd>{when(r.photo_created_at)}</dd>
           </div>
           <div>
-            <dt>Onaylayan</dt>
+            <dt>{_t("m_1a8d1693")}</dt>
             <dd>
-              {r.reviewed_at ? who(r.reviewer_name) : "Henüz incelenmedi"}
+              {r.reviewed_at ? who(r.reviewer_name) : _t("m_963343e5")}
             </dd>
           </div>
           <div>
-            <dt>Onay</dt>
+            <dt>{_t("m_19b08c4e")}</dt>
             <dd>{r.reviewed_at ? when(r.reviewed_at) : "—"}</dd>
           </div>
           <div>
-            <dt>Şikâyet eden</dt>
+            <dt>{_t("m_4a043549")}</dt>
             <dd>{who(r.reporter_name)}</dd>
           </div>
           <div>
-            <dt>Şikâyet</dt>
+            <dt>{_t("m_9bc99ae9")}</dt>
             <dd>{when(r.created_at)}</dd>
           </div>
         </dl>
         <div className="report-actions">
-          {live && <button onClick={onCorrect}>Doğru Çeşide Taşı</button>}
+          {live && <button onClick={onCorrect}>{_t("m_f127a45a")}</button>}
           {r.status !== "Removed" && (
-            <button className="danger" disabled={busy} onClick={onRemove}>
-              Fotoğrafı Kaldır
-            </button>
+            <button className="danger" disabled={busy} onClick={onRemove}>{_t("m_587d2593")}</button>
           )}
         </div>
       </div>
@@ -383,6 +380,8 @@ function ReportCard({ report: r, busy, onCorrect, onRemove }) {
   );
 }
 function Review({ id, admin, close }) {
+  useHCTranslation(["common","requests"]);
+
   const { revision, act, busy, open } = useApp();
   const state = useResource(
     (admin ? "/admin" : "") + "/verifications/" + id,
@@ -396,33 +395,33 @@ function Review({ id, admin, close }) {
     search ? "/catalog?pageSize=5&q=" + encodeURIComponent(search) : "/session",
   );
   return (
-    <Modal title="Araç Doğrulama Talebi" close={close} wide>
+    <Modal title={_t("m_65fc1739")} close={close} wide>
       <Resource state={state}>
         {({ request: r, history, analyses = [] }) => (
           <>
-            <span className="status-badge">{statuses[r.status]}</span>
+            <span className="status-badge">{_ui(statuses[r.status])}</span>
             <p>{r.description}</p>
             {!r.photos.length && (
-              <p className="muted">Saklama süresi dolan fotoğraflar silindi.</p>
+              <p className="muted">{_t("m_880403da")}</p>
             )}
             <div className="comparison">
               {r.photos.map((p, i) => (
                 <img
                   key={i}
                   src={imageUrl(p)}
-                  alt={"Kullanıcının yüklediği fotoğraf " + (i + 1)}
+                  alt={_t("m_45c97aac", {p0: i + 1})}
                 />
               ))}
             </div>
-            <h3>Yapay zekânın gözlemleri {r.result.ai.isMock && "· Demo"}</h3>
+            <h3>{_t("m_f2b48889")}{r.result.ai.isMock && _t("m_bff03685")}</h3>
             <AiFeatures features={r.result.ai.features} />
-            <h3>Gemini aday önerileri (doğrulanmış katalog değildir)</h3>
+            <h3>{_t("m_dca89caa")}</h3>
             <p>
               {r.result.ai.features.candidateSuggestions?.join(", ") ||
-                "Öneri yok."}
+                _t("m_19878bd6")}
             </p>
-            <h3>Katalog eşleşmeleri</h3>
-            {!r.result.matches?.length && <p>Eşleşen katalog kaydı yok.</p>}
+            <h3>{_t("m_40a5fd74")}</h3>
+            {!r.result.matches?.length && <p>{_t("m_ee1cdea0")}</p>}
             <div className="stack">
               {r.result.matches?.map((m) => (
                 <button
@@ -435,21 +434,21 @@ function Review({ id, admin, close }) {
                     }
                     setVariant({
                       id: m.variantId,
-                      label: `${m.catalog.title} · ${m.catalog.release_year ?? "Yıl bilinmiyor"} · ${m.catalog.body_color ?? "Renk bilinmiyor"} · ${m.catalog.wheel_types ?? "Jant bilinmiyor"}`,
+                      label: `${m.catalog.title} · ${m.catalog.release_year ?? _t("m_f621e557")} · ${m.catalog.body_color ?? _t("m_448613cd")} · ${m.catalog.wheel_types ?? _t("m_4a7daa12")}`,
                     });
                   }}
                 >
                   {details(m.catalog.title, variantDetails(m.catalog))}
                   <small>
-                    {m.score} puan: {m.reasons.join(", ")}
+                    {m.score}{_t("m_a0243bc9")}{m.reasons.join(", ")}
                   </small>
                 </button>
               ))}
             </div>
-            <h3>Talep geçmişi</h3>
+            <h3>{_t("m_3cdd01ac")}</h3>
             {analyses.length > 1 && (
               <details>
-                <summary>Önceki analizler ({analyses.length})</summary>
+                <summary>{_t("m_d9aa4a14", {p0: analyses.length})}</summary>
                 {analyses.map((a) => (
                   <PreviousAnalysis key={a.id} analysis={a} />
                 ))}
@@ -458,10 +457,10 @@ function Review({ id, admin, close }) {
             <div className="stack">
               {history.map((h, i) => (
                 <div className="panel" key={i}>
-                  <strong>{statuses[h.status]}</strong>
+                  <strong>{_ui(statuses[h.status])}</strong>
                   <p>{h.notes}</p>
                   <small>
-                    {new Date(h.created_at).toLocaleString("tr-TR")}
+                    {new Date(h.created_at).toLocaleString(getCulture())}
                   </small>
                 </div>
               ))}
@@ -473,9 +472,7 @@ function Review({ id, admin, close }) {
                   close();
                   open(r);
                 }}
-              >
-                Eşleştirilen Aracı Gör
-              </button>
+              >{_t("m_ec2e39e3")}</button>
             )}
             {!admin &&
               ["Pending", "InReview", "AdditionalInformationRequired"].includes(
@@ -483,7 +480,7 @@ function Review({ id, admin, close }) {
               ) && <Supplement requestData={r} close={close} />}
             {admin && (
               <>
-                <h3>Doğru katalog çeşidini bul</h3>
+                <h3>{_t("m_7a280fb8")}</h3>
                 <form
                   className="actions"
                   onSubmit={(e) => {
@@ -492,15 +489,15 @@ function Review({ id, admin, close }) {
                   }}
                 >
                   <input
-                    aria-label="Admin katalog araması"
+                    aria-label={_t("m_d33eb60b")}
                     value={term}
                     onChange={(e) => setTerm(e.target.value)}
-                    placeholder="Model veya ürün kodu"
+                    placeholder={_t("m_79222eec")}
                   />
-                  <button>Ara</button>
+                  <button>{_t("m_9efb58a1")}</button>
                 </form>
                 {search && catalog.data?.items?.length === 0 && (
-                  <p>Bu aramaya uygun araç yok.</p>
+                  <p>{_t("m_f10b8afe")}</p>
                 )}
                 {search &&
                   catalog.data?.items?.map((i) => (
@@ -510,7 +507,7 @@ function Review({ id, admin, close }) {
                       onClick={() =>
                         setVariant({
                           id: i.variant_id,
-                          label: `${i.catalog.title} · ${i.catalog.release_year ?? "Yıl bilinmiyor"} · ${i.catalog.body_color ?? "Renk bilinmiyor"} · ${i.catalog.wheel_types ?? "Jant bilinmiyor"}`,
+                          label: `${i.catalog.title} · ${i.catalog.release_year ?? _t("m_f621e557")} · ${i.catalog.body_color ?? _t("m_448613cd")} · ${i.catalog.wheel_types ?? _t("m_4a7daa12")}`,
                         })
                       }
                     >
@@ -541,44 +538,33 @@ function Review({ id, admin, close }) {
                             },
                             "PUT",
                           ),
-                        "Talep güncellendi; kullanıcıya bildirim gönderildi.",
+                        _t("m_184cb90b"),
                       )
                     )
                       close();
                   }}
                 >
-                  <p>
-                    Seçilen çeşit:{" "}
+                  <p>{_t("m_8ce16b32")}{" "}
                     {variant?.label ||
                       (r.variant_id
-                        ? "Daha önce eşleştirilmiş çeşit"
-                        : "Seçilmedi")}
+                        ? _t("m_297e3022")
+                        : _t("m_36142516"))}
                   </p>
                   <RelatedRequests
                     excludeId={id}
                     value={related === undefined ? r.related_id : related}
                     onChange={setRelated}
                   />
-                  <label>
-                    İşlem
-                    <select name="status">
-                      <option value="InReview">İncelemeye Al</option>
-                      <option value="AdditionalInformationRequired">
-                        Ek Fotoğraf / Açıklama İste
-                      </option>
-                      <option value="Resolved">
-                        Çeşitle Eşleştir ve Sonuçlandır
-                      </option>
-                      <option value="Rejected">Reddet</option>
+                  <label>{_t("m_2727fa6a")}<select name="status">
+                      <option value="InReview">{_t("m_0657f811")}</option>
+                      <option value="AdditionalInformationRequired">{_t("m_73b02d2b")}</option>
+                      <option value="Resolved">{_t("m_372dd3ba")}</option>
+                      <option value="Rejected">{_t("m_03619c19")}</option>
                     </select>
                   </label>
-                  <label>
-                    Yönetici açıklaması
-                    <textarea name="notes" required maxLength={4000} />
+                  <label>{_t("m_be1a07bd")}<textarea name="notes" required maxLength={4000} />
                   </label>
-                  <button className="primary" disabled={busy}>
-                    Talebi Güncelle
-                  </button>
+                  <button className="primary" disabled={busy}>{_t("m_6b8867b2")}</button>
                 </form>
               </>
             )}
@@ -590,11 +576,13 @@ function Review({ id, admin, close }) {
 }
 
 function PreviousAnalysis({ analysis }) {
+  useHCTranslation(["common","requests"]);
+
   const [show, setShow] = useState(false);
   return (
     <details onToggle={(e) => setShow(e.currentTarget.open)}>
       <summary>
-        {new Date(analysis.created_at).toLocaleString("tr-TR")} ·{" "}
+        {new Date(analysis.created_at).toLocaleString(getCulture())} ·{" "}
         {analysis.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz"}
       </summary>
       {show && <AnalysisPhotos id={analysis.id} />}
@@ -602,6 +590,8 @@ function PreviousAnalysis({ analysis }) {
   );
 }
 function AnalysisPhotos({ id }) {
+  useHCTranslation(["common","requests"]);
+
   const state = useResource("/recognitions/" + id);
   return (
     <Resource state={state}>
@@ -611,7 +601,7 @@ function AnalysisPhotos({ id }) {
             {a.photos.map((p, i) => (
               <img
                 src={imageUrl(p)}
-                alt={"Önceki analiz fotoğrafı " + (i + 1)}
+                alt={_t("m_42fe33a3", {p0: i + 1})}
                 key={i}
               />
             ))}
@@ -623,11 +613,13 @@ function AnalysisPhotos({ id }) {
   );
 }
 function Supplement({ requestData: r, close }) {
+  useHCTranslation(["common","requests"]);
+
   const { act, busy, notify } = useApp();
   const [images, setImages] = useState([]);
   return (
     <details className="panel">
-      <summary>Bu Talebe Ek Fotoğraf / Açıklama Gönder</summary>
+      <summary>{_t("m_f3105a47")}</summary>
       <form
         className="form"
         onSubmit={async (e) => {
@@ -649,13 +641,11 @@ function Supplement({ requestData: r, close }) {
               description,
               version: r.version,
             });
-          }, "Ek bilgi aynı talebe eklendi.");
+          }, _t("m_809ea99c"));
           if (sent) close();
         }}
       >
-        <label>
-          Ek fotoğraflar (isteğe bağlı)
-          <input
+        <label>{_t("m_4675ede7")}<input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
@@ -673,33 +663,29 @@ function Supplement({ requestData: r, close }) {
         </label>
         <div className="comparison">
           {images.map((p, i) => (
-            <img src={imageUrl(p)} alt={"Ek fotoğraf " + (i + 1)} key={i} />
+            <img src={imageUrl(p)} alt={_t("m_5fcf2fc5", {p0: i + 1})} key={i} />
           ))}
         </div>
-        <label>
-          Açıklama
-          <textarea name="description" required maxLength={4000} />
+        <label>{_t("m_3ed27d84")}<textarea name="description" required maxLength={4000} />
         </label>
         {images.length > 0 && (
           <label className="checkbox">
-            <input type="checkbox" required />
-            Ek fotoğrafların Google Gemini'ye gönderilmesine izin veriyorum.
-            <ScanNotice />
+            <input type="checkbox" required />{_t("m_ca12b93a")}<ScanNotice />
           </label>
         )}
-        <button className="primary" disabled={busy}>
-          Aynı Talebe Ekle
-        </button>
+        <button className="primary" disabled={busy}>{_t("m_ee708392")}</button>
       </form>
     </details>
   );
 }
 // Removal asks for an optional reason in the site's own dialog.
 function PhotoRemoval({ report, close }) {
+  useHCTranslation(["common","requests"]);
+
   const { act, busy } = useApp();
   const [reason, setReason] = useState("");
   return (
-    <Modal title="Fotoğrafı Kaldır" close={close}>
+    <Modal title={_t("m_587d2593")} close={close}>
       <form
         className="form"
         onSubmit={async (e) => {
@@ -712,7 +698,7 @@ function PhotoRemoval({ report, close }) {
                   { reason: reason.trim() || null },
                   "DELETE",
                 ),
-              "Fotoğraf yayından kaldırıldı.",
+              _t("m_ee643863"),
             )
           )
             close();
@@ -722,31 +708,25 @@ function PhotoRemoval({ report, close }) {
           {report.catalog?.title ? (
             <strong>{report.catalog.title}</strong>
           ) : null}
-          {report.catalog?.title ? " · " : ""}Fotoğraf yayından kaldırılır ve
-          katalogda artık görünmez.
-        </p>
-        <label>
-          Kaldırma gerekçesi (isteğe bağlı)
-          <textarea
+          {report.catalog?.title ? " · " : ""}{_t("m_e7b123cc")}</p>
+        <label>{_t("m_e862995f")}<textarea
             value={reason}
             maxLength={1000}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Örneğin: Görsel bu araca ait değil."
+            placeholder={_t("m_a06c58d1")}
           />
         </label>
         <div className="actions modal-actions">
-          <button type="button" onClick={close}>
-            Vazgeç
-          </button>
-          <button className="danger" disabled={busy}>
-            Fotoğrafı Kaldır
-          </button>
+          <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
+          <button className="danger" disabled={busy}>{_t("m_587d2593")}</button>
         </div>
       </form>
     </Modal>
   );
 }
 function PhotoCorrection({ id, close }) {
+  useHCTranslation(["common","requests"]);
+
   const { act, busy } = useApp();
   const [q, setQ] = useState(""),
     [search, setSearch] = useState(""),
@@ -755,11 +735,8 @@ function PhotoCorrection({ id, close }) {
     search ? "/catalog?pageSize=5&q=" + encodeURIComponent(search) : "/session",
   );
   return (
-    <Modal title="Fotoğrafı Doğru Çeşide Taşı" close={close}>
-      <p>
-        Hedef çeşit için yeniden yapay zekâ kontrolü yapılır. Doğrulanamayan
-        fotoğraf yayımlanmaz.
-      </p>
+    <Modal title={_t("m_4ccd6229")} close={close}>
+      <p>{_t("m_30b7deda")}</p>
       <form
         className="actions"
         onSubmit={(e) => {
@@ -768,18 +745,18 @@ function PhotoCorrection({ id, close }) {
         }}
       >
         <input
-          aria-label="Taşınacak çeşidi ara"
+          aria-label={_t("m_9c6bcf45")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Model veya ürün kodu"
+          placeholder={_t("m_79222eec")}
         />
-        <button>Ara</button>
+        <button>{_t("m_9efb58a1")}</button>
       </form>
       {search && (
         <Resource state={state}>
           {(d) => (
             <div className="stack">
-              {d.items?.length === 0 && <p>Bu aramaya uygun araç yok.</p>}
+              {d.items?.length === 0 && <p>{_t("m_f10b8afe")}</p>}
               {d.items?.map((i) => (
                 <div
                   className={
@@ -799,9 +776,9 @@ function PhotoCorrection({ id, close }) {
                     <span>
                       <strong>{i.catalog.title}</strong>
                       <small>
-                        {i.catalog.release_year ?? "Yıl bilinmiyor"} ·{" "}
-                        {i.catalog.body_color ?? "Renk bilinmiyor"} ·{" "}
-                        {i.catalog.wheel_types ?? "Jant bilinmiyor"}
+                        {i.catalog.release_year ?? _t("m_f621e557")} ·{" "}
+                        {i.catalog.body_color ?? _t("m_448613cd")} ·{" "}
+                        {i.catalog.wheel_types ?? _t("m_4a7daa12")}
                       </small>
                     </span>
                   </button>
@@ -810,8 +787,8 @@ function PhotoCorrection({ id, close }) {
                     href={"/#vehicle/" + i.variant_id}
                     target="_blank"
                     rel="noopener"
-                    aria-label={i.catalog.title + " yeni sekmede aç"}
-                    title="Yeni sekmede aç"
+                    aria-label={_t("m_1fb8b798", {p0: i.catalog.title})}
+                    title={_t("m_e88b51d2")}
                   >
                     <ExternalLink size={17} aria-hidden="true" />
                   </a>
@@ -835,29 +812,26 @@ function PhotoCorrection({ id, close }) {
                     { variantId: selected.variant_id, reason: f.get("reason") },
                     "PUT",
                   ),
-                "Düzeltme analizi tamamlandı.",
+                _t("m_86958044"),
               )
             )
               close();
           }}
         >
-          <p>
-            Seçilen:{" "}
+          <p>{_t("m_84e9ad0a")}{" "}
             {details(selected.catalog.title, variantDetails(selected.catalog))}
           </p>
-          <label>
-            Düzeltme gerekçesi
-            <textarea required name="reason" maxLength={1000} />
+          <label>{_t("m_3d305018")}<textarea required name="reason" maxLength={1000} />
           </label>
-          <button className="primary" disabled={busy}>
-            Çeşidi Değiştir ve Yeniden Doğrula
-          </button>
+          <button className="primary" disabled={busy}>{_t("m_b6096f34")}</button>
         </form>
       )}
     </Modal>
   );
 }
 function RelatedRequests({ excludeId, value, onChange }) {
+  useHCTranslation(["common","requests"]);
+
   const [q, setQ] = useState(""),
     [term, setTerm] = useState("");
   useEffect(() => {
@@ -870,36 +844,29 @@ function RelatedRequests({ excludeId, value, onChange }) {
   const options = (state.data || []).filter((r) => r.id !== excludeId);
   return (
     <fieldset>
-      <legend>İlişkili Talep (isteğe bağlı)</legend>
-      <p className="muted">
-        Aynı araca ait olabilecek talepleri ilişkilendirebilirsin. Kayıtlar veya
-        araç çeşitleri birleştirilmez.
-      </p>
-      <label>
-        İlişkili talep ara
-        <input
+      <legend>{_t("m_c64bedff")}</legend>
+      <p className="muted">{_t("m_00b168cb")}</p>
+      <label>{_t("m_b10935f0")}<input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={160}
-          placeholder="Model veya açıklama ara"
+          placeholder={_t("m_69adba7c")}
         />
       </label>
-      <label>
-        İlişkilendirilecek talep
-        <select
+      <label>{_t("m_d47dc81e")}<select
           value={value || ""}
           onChange={(e) => onChange(e.target.value || null)}
         >
-          <option value="">İlişkilendirme yok</option>
+          <option value="">{_t("m_9adf68a0")}</option>
           {value && !options.some((o) => o.id === value) && (
-            <option value={value}>Mevcut ilişkili talep</option>
+            <option value={value}>{_t("m_1bff66ad")}</option>
           )}
           {options.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.model_name || "Tanımlanamayan araç"} ·{" "}
-              {r.description?.slice(0, 60) || "Açıklama yok"} ·{" "}
-              {statuses[r.status]} ·{" "}
-              {new Date(r.created_at).toLocaleDateString("tr-TR")}
+              {r.model_name || _t("m_ee7d4d75")} ·{" "}
+              {r.description?.slice(0, 60) || _t("m_94936bd1")} ·{" "}
+              {_ui(statuses[r.status])} ·{" "}
+              {new Date(r.created_at).toLocaleDateString(getCulture())}
             </option>
           ))}
         </select>

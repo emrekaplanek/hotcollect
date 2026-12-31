@@ -1,3 +1,5 @@
+import { t as _t } from "../../lib/locale-core";
+import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { Camera, CircleHelp, Crop, Image as ImageIcon, RotateCcw, Trash2 } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -29,6 +31,8 @@ const kinds: [ScanType, string, string][] = [
   ["Loose", "Kartonetsiz Araç Tara", "Gövde, renk ve jant detaylarından yola çık."],
 ];
 export default function Scan() {
+  useHCTranslation(["common"]);
+
   const { notify, session, pro } = useApp();
   const router = useRouter();
   const ad = useScanAd();
@@ -86,20 +90,20 @@ export default function Scan() {
   const reset = () => (ad.leave(), setType(null), setImages([]), setQuality(""), setAngle("Front"));
   return (
     <Screen scrollRef={scroll}>
-      <Row><T kind="h1" style={{ flex: 1 }}>Araç Tara</T>{type ? <Button compact title="Tür Seçimi" disabled={working} onPress={reset} /> : null}</Row>
+      <Row><T kind="h1" style={{ flex: 1 }}>{_t("m_9f0fbc9c")}</T>{type ? <Button compact title={_t("m_02613f25")} disabled={working} onPress={reset} /> : null}</Row>
       {!type ? kinds.map(([t, title, text]) => (
         <Panel key={t}>
           <ScanArtwork type={t} />
           <T kind="h2">{title}</T>
           <T kind="muted">{text}</T>
           <Row>
-            <Button kind="primary" icon={Camera} title="Fotoğraf Çek" label={`${title}, fotoğraf çek`} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
-            <Button icon={ImageIcon} title="Galeriden Yükle" label={`${title}, galeriden yükle`} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
+            <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: title})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
+            <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: title})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
           </Row>
         </Panel>
       )) : (
         <>
-          <Row><T kind="h2" style={{ flex: 1 }}>{carded ? "Kartonetli araç" : "Kartonetsiz araç"}</T><Button compact icon={CircleHelp} title="Çekim Rehberi" onPress={() => setGuide("help")} /></Row>
+          <Row><T kind="h2" style={{ flex: 1 }}>{carded ? _t("m_ba7e207f") : _t("m_b6d7d92e")}</T><Button compact icon={CircleHelp} title={_t("m_c7ed274b")} onPress={() => setGuide("help")} /></Row>
           {images.length ? (
             <>
               {/* The photo goes to the top, so that "Analizi Başlat" below it is on the screen at once. */}
@@ -107,22 +111,22 @@ export default function Scan() {
               <Row gap={8} style={{ alignItems: "flex-start" }}>
                 {images.map((image, i) => (
                   <View key={image.key} style={{ flex: 1, gap: 4, opacity: working ? 0.7 : 1 }}>
-                    <Image accessibilityLabel={`Yüklediğin araç fotoğrafı ${i + 1}`} source={{ uri: photoUri(image) }} resizeMode="contain" style={{ width: "100%", height: 180, borderRadius: radius.m, backgroundColor: c.photo }} />
+                    <Image accessibilityLabel={_t("m_39da4e65", {p0: i + 1})} source={{ uri: photoUri(image) }} resizeMode="contain" style={{ width: "100%", height: 180, borderRadius: radius.m, backgroundColor: c.photo }} />
                     <Row gap={2}>
-                      <T kind="small" style={{ flex: 1 }}>Fotoğraf {i + 1}</T>
-                      <IconButton plain icon={Crop} size={18} disabled={working} label={`Fotoğraf ${i + 1} düzenle`} onPress={() => setEditing(i)} />
-                      <IconButton plain icon={Trash2} size={18} disabled={working} label={`Fotoğraf ${i + 1} kaldır`} onPress={() => setImages((old) => old.filter((_, n) => n !== i))} />
+                      <T kind="small" style={{ flex: 1 }}>{_t("m_046ccb5b", {p0: i + 1})}</T>
+                      <IconButton plain icon={Crop} size={18} disabled={working} label={_t("m_4d399fb9", {p0: i + 1})} onPress={() => setEditing(i)} />
+                      <IconButton plain icon={Trash2} size={18} disabled={working} label={_t("m_73dc981a", {p0: i + 1})} onPress={() => setImages((old) => old.filter((_, n) => n !== i))} />
                     </Row>
                   </View>
                 ))}
               </Row>
               </View>
-              {quality ? <T kind="muted" accessibilityLiveRegion="polite">{quality} Bu kontrol yaklaşık bir uyarıdır.</T> : null}
+              {quality ? <T kind="muted" accessibilityLiveRegion="polite">{_t("m_655e87be", {p0: quality})}</T> : null}
               {carded ? <CardedScan key={images[0].key} image={images[0]} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} replace={() => void gallery()} /> : (
                 <>
                   <Row>
-                    <Button icon={Camera} title="Fotoğraf Çek" disabled={working || images.length >= MAX_PHOTOS} onPress={() => setCamera(true)} style={{ flex: 1 }} />
-                    <Button icon={ImageIcon} title="Galeriden Ekle" disabled={working || images.length >= MAX_PHOTOS} onPress={() => void gallery()} style={{ flex: 1 }} />
+                    <Button icon={Camera} title={_t("m_d114cc60")} disabled={working || images.length >= MAX_PHOTOS} onPress={() => setCamera(true)} style={{ flex: 1 }} />
+                    <Button icon={ImageIcon} title={_t("m_0315c9f9")} disabled={working || images.length >= MAX_PHOTOS} onPress={() => void gallery()} style={{ flex: 1 }} />
                   </Row>
                   <LooseScan key={images.map((i) => i.key).join()} images={images} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} askAngle={(a) => (setAngle(a), setGuide("extra"))} />
                 </>
@@ -131,10 +135,10 @@ export default function Scan() {
           ) : (
             <Panel>
               <ScanArtwork type={type} />
-              <T kind="h2">Aracını kadraja al.</T>
-              <T>{carded ? "Kartonetin tamamını yukarıdan, paralel ve yansımasız çek." : "İlk fotoğrafı sağ ön çaprazdan, hafif yukarıdan yaklaşık 45° açıyla çek."}</T>
-              <Button kind="primary" icon={Camera} title="Kamerayı Aç" onPress={() => setCamera(true)} />
-              <Button icon={ImageIcon} title="Galeriden Yükle" onPress={() => void gallery()} />
+              <T kind="h2">{_t("m_4d26d269")}</T>
+              <T>{carded ? _t("m_6bf3d841") : _t("m_f4138e90")}</T>
+              <Button kind="primary" icon={Camera} title={_t("m_b6a19900")} onPress={() => setCamera(true)} />
+              <Button icon={ImageIcon} title={_t("m_74c4f5d3")} onPress={() => void gallery()} />
             </Panel>
           )}
         </>
@@ -153,6 +157,8 @@ export default function Scan() {
 }
 /** A changed photo set gets a new key, so an old result never stays next to new photos. */
 function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show, askAngle }: { finished: () => void; leave: () => void; show: (y: number) => void; images: Shot[]; consent: boolean; setConsent: (v: boolean) => void; onBusy: (v: boolean) => void; askAngle: (angle: string) => void }) {
+  useHCTranslation(["common"]);
+
   const { act, busy, notify, chooseList, session, membership, refresh } = useApp();
   const [analyzing, setAnalyzing] = useState(false);
   // "ocr" and "ai" while working, then "found", "consent" (AI not allowed by the member), "locked" (no AI scans left) or "failed".
@@ -197,7 +203,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
       setResult(r);
       setRead([]);
       setStep("");
-      notify(r.result.ai.isMock ? "Demo sonucu: Fotoğraflar Gemini tarafından analiz edilmedi." : "Analiz tamamlandı. Doğru çeşidi sen onaylamalısın.");
+      notify(r.result.ai.isMock ? _t("m_c89e6ccb") : _t("m_a70bb863"));
     } catch (e) {
       const locked = e instanceof ApiError && e.code === "pro_required";
       if (locked) setRead([]);
@@ -222,76 +228,76 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
   const angles: string[] = result?.result.ai.features?.suggestedAngles ?? [];
   return (
     <>
-      <AiConsent text="Taban yazısı okunamazsa fotoğraflarımın araç tanıma amacıyla Google Gemini'ye gönderilmesini onaylıyorum. Kişisel bilgi içermeyen görseller kullanacağım. Genel katalogda yayımlama izni vermiyorum." value={consent} disabled={analyzing} onChange={setConsent} />
-      {session?.mock ? <T kind="small">Demo modu: API anahtarı yok. Gerçek görsel tanıma yapılmayacak ve eşleşme üretilmeyecek.</T> : null}
+      <AiConsent text={_t("m_3252ecf2")} value={consent} disabled={analyzing} onChange={setConsent} />
+      {session?.mock ? <T kind="small">{_t("m_348fc9b4")}</T> : null}
       <View onLayout={(e) => void (button.current = e.nativeEvent.layout.y)}>
         <StartButton working={analyzing} onPress={() => void analyze()} />
       </View>
       <AiRights />
-      {step === "ocr" ? <Panel><ScanMethod method="ocr" title="Görsel tarama" detail="Araçtaki yazılar cihazında okunuyor…" working /></Panel> : null}
-      {step === "consent" ? <ScanOutcome title="Eşleşme bulunamadı" text="Araçtaki yazılardan sonuç çıkmadı. Yapay zekâ ile aramak için yukarıdaki izni işaretleyip yeniden dene." /> : null}
+      {step === "ocr" ? <Panel><ScanMethod method="ocr" title={_t("m_7a7cc152")} detail={_t("m_597eb914")} working /></Panel> : null}
+      {step === "consent" ? <ScanOutcome title={_t("m_a876cb11")} text={_t("m_50afbe5d")} /> : null}
       {step === "locked" ? <NotRead /> : null}
-      {step === "failed" ? <ScanOutcome problem title="AI taraması tamamlanamadı" text="Sorun geçici olabilir. Bu tarama hakkından düşmedi; biraz sonra yeniden deneyebilirsin." /> : null}
-      {step === "consent" || step === "locked" || step === "failed" ? <ScanOptions title="Nasıl devam edelim?"><MissingVehicle look="tile" images={images} packaging="Loose" /></ScanOptions> : null}
+      {step === "failed" ? <ScanOutcome problem title={_t("m_12f101ce")} text={_t("m_7d4ca48a")} /> : null}
+      {step === "consent" || step === "locked" || step === "failed" ? <ScanOptions title={_t("m_662293b2")}><MissingVehicle look="tile" images={images} packaging="Loose" /></ScanOptions> : null}
       {read.length ? (
         <>
-          <Panel><ScanMethod method="ocr" title="Görsel tarama · Eşleşme bulundu" detail="Araçtaki yazı cihazında okundu. Yapay zekâ hakkın kullanılmadı." /></Panel>
-          <T kind="h2">Aracını seç</T>
+          <Panel><ScanMethod method="ocr" title={_t("m_e2dcccda")} detail={_t("m_5051edda")} /></Panel>
+          <T kind="h2">{_t("m_9e4a86e9")}</T>
           <Grid items={read} id={(i) => i.variant_id} render={(i) => (
             <VehicleCard item={i} extra={
               <View style={{ gap: 6 }}>
-                <Button compact kind="primary" title="Koleksiyonuma Ekle" onPress={() => setAdd(i)} />
-                <Button compact title="Listeme Ekle" onPress={() => chooseList(i)} />
+                <Button compact kind="primary" title={_t("m_e3300f5d")} onPress={() => setAdd(i)} />
+                <Button compact title={_t("m_b530f451")} onPress={() => chooseList(i)} />
               </View>
             } />
           )} />
           {analyzing ? null : (
-            <ScanOptions title="Aradığın araç bunlar değil mi?" text="Sonuç istediğin gibi değilse biriyle devam et.">
-              <ScanOption icon={RotateCcw} title="Yeniden tara" hint={paysWithPoint(membership) ? "Bu kez yapay zekâ incelesin (1 Hot Point)" : "Bu kez yapay zekâ incelesin"} onPress={() => void askAi()} />
+            <ScanOptions title={_t("m_225ec377")} text={_t("m_65efddd3")}>
+              <ScanOption icon={RotateCcw} title={_t("m_e8ef5e69")} hint={paysWithPoint(membership) ? _t("m_1da77d95") : _t("m_d5c37f40")} onPress={() => void askAi()} />
               <MissingVehicle look="tile" images={images} packaging="Loose" />
             </ScanOptions>
           )}
         </>
       ) : null}
       {result || read.length ? <AdSlot placement="scan" /> : null}
-      {step === "ai" ? <Panel><ScanMethod method="ai" title="AI taraması · Gemini" detail="İzin verdiğin fotoğrafların analiz yanıtı bekleniyor." working /><T kind="small">Görseller doğrulanıyor, özellikler çıkarılıyor ve katalog adayları aranıyor. Bu tek istektir; ölçülmeyen ilerleme yüzdesi gösterilmez.</T></Panel> : null}
+      {step === "ai" ? <Panel><ScanMethod method="ai" title={_t("m_6ad50d2b")} detail={_t("m_2082e8fb")} working /><T kind="small">{_t("m_7d5fdd75")}</T></Panel> : null}
       {result ? (
         <>
           {!matches.length && !mock ? (
-            <ScanOutcome title={model ? IDENTIFIED : "Eşleşme bulunamadı"} text={model ? `Yapay zekâya göre bu araç: ${model}. Bildir, inceleyip ekleyelim.` : "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık."}>
+            <ScanOutcome title={model ? IDENTIFIED : _t("m_a876cb11")} text={model ? _t("m_cae38f20", {p0: model}) : _t("m_1083203a")}>
               <MissingVehicle look="now" images={images} packaging="Loose" ai={result.result.ai.features} />
             </ScanOutcome>
           ) : null}
           <Panel>
-            <ScanMethod method="ai" title={mock ? "AI taraması yapılmadı · Demo sonucu" : result.cached ? "AI taraması · Önceki sonuç" : "AI taraması · Tamamlandı"}
-              detail={mock ? (result.cached ? "Önceki demo sonucu kullanıldı; fotoğraftan araç özellikleri çıkarılmadı." : "Örnek yanıt alındı; fotoğraf gerçek Gemini ile analiz edilmedi.") : result.cached ? "Daha önce alınmış AI sonucu kullanıldı; yeni analiz istenmedi." : "Fotoğraflar Gemini ile incelendi. Doğru katalog çeşidini sen onaylamalısın."} />
+            <ScanMethod method="ai" title={mock ? _t("m_70f75ba0") : result.cached ? _t("m_8f523008") : _t("m_70ec27e8")}
+              detail={mock ? (result.cached ? _t("m_9f287058") : _t("m_58bc88e4")) : result.cached ? _t("m_da2bd4ff") : _t("m_cda54421")} />
           </Panel>
-          <T kind="h2">Katalog adayları</T>
-          <Badge text="Kullanıcı onayı gerekiyor" tone="accent" />
-          <T kind="muted">{mock ? "Demo sonucu; fotoğraftan özellik çıkarılmadı." : "Bu puanlar eşleştirme kurallarının sonucudur; doğruluk olasılığı değildir."}</T>
-          <Disclosure title="Yapay zekânın gözlemlerini incele"><AiFeatures features={result.result.ai.features} /></Disclosure>
+          <T kind="h2">{_t("m_9bdb78cd")}</T>
+          <Badge text={_t("m_f1cdfe9e")} tone="accent" />
+          <T kind="muted">{mock ? _t("m_70302896") : _t("m_170716d5")}</T>
+          <Disclosure title={_t("m_5912f004")}><AiFeatures features={result.result.ai.features} /></Disclosure>
           {matches.length ? (
             <Grid items={matches.map((m) => ({ ...m, variant_id: m.variantId, photo_id: m.photoId }) as Data)} id={(m) => m.variant_id} render={(m) => (
               <VehicleCard item={m} extra={
                 <View style={{ gap: 6 }}>
                   <T kind="small">{details(m.score + " puan", ...m.reasons)}</T>
-                  <Button compact kind="primary" title="Koleksiyonuma Ekle" onPress={() => setAdd(m)} />
-                  <Button compact title="Listeme Ekle" onPress={() => chooseList(m)} />
+                  <Button compact kind="primary" title={_t("m_e3300f5d")} onPress={() => setAdd(m)} />
+                  <Button compact title={_t("m_b530f451")} onPress={() => chooseList(m)} />
                 </View>
               } />
             )} />
-          ) : <T kind="muted">Güvenilir bir katalog adayı bulunamadı. Tahminden yeni araç kaydı oluşturulmadı.</T>}
-          <Disclosure key={result.id} title="Bu Araç Değil / Hiçbiri" open={!matches.length}>
-            <T>Hiçbir aday doğru değilse yönetici doğrulaması isteyebilirsin.</T>
-            <Field label="Açıklaman" multiline maxLength={4000} placeholder="Ayırt edici bir detay biliyorsan ekle…" value={description} onChangeText={setDescription} />
-            <Button title={requested ? "Doğrulama talebin gönderildi" : "Hiçbiri · Doğrulama Talebi Oluştur"} loading={busy} disabled={requested} onPress={async () =>
-              (await act(() => request("/verifications", { analysisId: result.id, description }), "Doğrulama talebin oluşturuldu. Doğrulama Taleplerim ekranından takip edebilirsin.")) && setRequested(true)} />
+          ) : <T kind="muted">{_t("m_ebd50953")}</T>}
+          <Disclosure key={result.id} title={_t("m_d065a783")} open={!matches.length}>
+            <T>{_t("m_181030cb")}</T>
+            <Field label={_t("m_cf5c375e")} multiline maxLength={4000} placeholder={_t("m_bead84ab")} value={description} onChangeText={setDescription} />
+            <Button title={requested ? _t("m_f2bd8472") : _t("m_7da57fcb")} loading={busy} disabled={requested} onPress={async () =>
+              (await act(() => request("/verifications", { analysisId: result.id, description }), _t("m_79b166dd"))) && setRequested(true)} />
           </Disclosure>
           {matches.length || mock ? <MissingVehicle images={images} packaging="Loose" ai={mock ? null : result.result.ai.features} /> : null}
           {angles.length ? (
             <Panel>
-              <T kind="h3">Ek açı eşleşmeyi iyileştirebilir</T>
-              <T kind="muted">Yalnızca aracı ayırt etmeye yardımcı olabilecek önerilen açıları kullan.</T>
+              <T kind="h3">{_t("m_df78a195")}</T>
+              <T kind="muted">{_t("m_280be1ba")}</T>
               <Row wrap>{angles.map((a) => <Button key={a} compact title={angleLabels[a] || a} disabled={images.length >= MAX_PHOTOS} onPress={() => askAngle(a)} />)}</Row>
             </Panel>
           ) : null}

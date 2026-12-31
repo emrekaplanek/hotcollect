@@ -1,3 +1,5 @@
+import { getCulture } from "./locale-core";
+import { t as _t } from "./locale-core";
 import { API_URL } from "./config";
 
 export class ApiError extends Error {
@@ -22,7 +24,7 @@ const WRITE_TIMEOUT = 75_000;
 const RETRY_DELAYS = [400, 1200];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export const isAbort = (e: unknown) => e instanceof Error && e.name === "AbortError";
-const abortError = () => Object.assign(new Error("İptal edildi."), { name: "AbortError" });
+const abortError = () => Object.assign(new Error(_t("m_c6ffe0f9")), { name: "AbortError" });
 
 async function once(url: string, init: RequestInit, timeout: number, signal?: AbortSignal): Promise<Response> {
   const controller = new AbortController();
@@ -36,8 +38,8 @@ async function once(url: string, init: RequestInit, timeout: number, signal?: Ab
     if (signal?.aborted) throw abortError();
     throw new ApiError(
       controller.signal.aborted
-        ? "Sunucu zamanında yanıt vermedi. Bağlantını kontrol edip tekrar dene."
-        : "Bağlantı kurulamadı. İnternet bağlantını kontrol et.",
+        ? _t("m_7bd1e6e3")
+        : _t("m_1c57b5e3"),
       0,
     );
   } finally {
@@ -54,7 +56,7 @@ export async function call<T = any>(url: string, body?: unknown, method?: string
   const init: RequestInit = {
     method: verb,
     credentials: "omit",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "X-HotCollect": "1", ...authHeaders() },
+    headers: { Accept: "application/json", "Content-Type": "application/json", "X-HotCollect": "1", "Accept-Language": getCulture(), "X-HotCollect-Locale": getCulture(), ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
   };
   for (let attempt = 0; ; attempt++) {
@@ -79,10 +81,10 @@ export async function call<T = any>(url: string, body?: unknown, method?: string
     throw new ApiError(
       data.error ||
         (response.status === 401
-          ? "Devam etmek için giriş yap."
+          ? _t("m_056a3b09")
           : response.status === 429
-            ? "Kullanım sınırına ulaştın. Daha sonra tekrar dene."
-            : "İşlem tamamlanamadı."),
+            ? _t("m_0a63dab3")
+            : _t("m_ce89a581")),
       response.status,
       data.code,
     );

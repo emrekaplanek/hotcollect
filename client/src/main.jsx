@@ -1,3 +1,5 @@
+import { t as _t } from "./locale.js";
+import { initializeLocale, LocaleRoot } from "./i18n";
 import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 // Self-hosted variable fonts (CSP allows only same-origin); latin-ext covers Turkish.
@@ -30,18 +32,20 @@ class ScreenErrorBoundary extends React.Component {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="signin" role="alert">
-        <h1>Ekran yüklenemedi</h1>
-        <button onClick={() => location.reload()}>Yeniden dene</button>
+        <h1>{_t("m_43d0f55b")}</h1>
+        <button onClick={() => location.reload()}>{_t("m_30cd1f85")}</button>
       </main>
     );
   }
 }
 
 const App = lazy(() => import("./App"));
+await initializeLocale();
 createRoot(document.getElementById("root")).render(
+  <LocaleRoot>
   <ScreenErrorBoundary>
-    <Suspense fallback={<p role="status">HotCollect yükleniyor…</p>}>
+    <Suspense fallback={<p role="status">{_t("m_9696edee")}</p>}>
       <App />
     </Suspense>
-  </ScreenErrorBoundary>,
+  </ScreenErrorBoundary></LocaleRoot>,
 );

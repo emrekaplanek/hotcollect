@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../App";
 import { Modal } from "../components";
@@ -14,11 +17,13 @@ const write = (o, path, value) => {
 };
 
 export function Switch({ label, note, ...props }) {
+  useHCTranslation(["common","settingsform"]);
+
   return (
     <label className="switch">
       <input type="checkbox" role="switch" {...props} />
       <span>
-        {label}
+        {_ui(label)}
         {note && <small>{note}</small>}
       </span>
     </label>
@@ -26,6 +31,8 @@ export function Switch({ label, note, ...props }) {
 }
 
 export function Confirm({ title, lines, action, busy, close, confirm }) {
+  useHCTranslation(["common","settingsform"]);
+
   return (
     <Modal title={title} close={close}>
       <div className="stack">
@@ -36,7 +43,7 @@ export function Confirm({ title, lines, action, busy, close, confirm }) {
           <button className="primary" disabled={busy} onClick={confirm}>
             {action}
           </button>
-          <button onClick={close}>Vazgeç</button>
+          <button onClick={close}>{_t("m_5ad62e9f")}</button>
         </div>
       </div>
     </Modal>
@@ -47,6 +54,8 @@ export function Confirm({ title, lines, action, busy, close, confirm }) {
 // cannot silently overwrite each other.
 // `risks(next, stored)` lists what deserves a second look; saving then asks first.
 export default function SettingsForm({ path, stored, children, risks, saved }) {
+  useHCTranslation(["common","settingsform"]);
+
   const { act, busy } = useApp();
   const [value, setValue] = useState(stored.value);
   const [asking, setAsking] = useState(null);
@@ -54,7 +63,7 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
   const root = useRef(null);
   useEffect(() => {
     if (!dirty) return;
-    const text = "Kaydedilmemiş değişikliklerin var. Yine de çıkılsın mı?";
+    const text = _t("m_c0678cf9");
     const unload = (e) => e.preventDefault();
     // Links are the only way out inside the app; the form is asked before the address changes.
     const click = (e) => {
@@ -78,7 +87,7 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
     const { note, type = "text", optional, ...rest } = props;
     return (
       <label key={name}>
-        {label}
+        {_ui(label)}
         <input
           type={type}
           autoComplete="off"
@@ -105,7 +114,7 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
   const toggle = (name, label, note, props) => (
     <Switch
       key={name}
-      label={label}
+      label={_ui(label)}
       note={note}
       checked={Boolean(read(value, name))}
       onChange={(e) => set(name, e.target.checked)}
@@ -114,7 +123,7 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
   );
   const choose = (name, label, options) => (
     <label key={name}>
-      {label}
+      {_ui(label)}
       <select
         value={read(value, name) ?? options[0][0]}
         onChange={(e) => set(name, e.target.value)}
@@ -131,7 +140,7 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
     if (
       await act(
         () => request(path, { value, version: stored.version }, "PUT"),
-        "Ayarlar kaydedildi.",
+        _t("m_1b181f23"),
       )
     ) {
       setAsking(null);
@@ -152,23 +161,18 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
       >
         {children({ field, toggle, choose, set, value })}
         <div className="actions settings-actions">
-          <button className="primary" disabled={busy || !dirty}>
-            Kaydet
-          </button>
+          <button className="primary" disabled={busy || !dirty}>{_t("m_80a231d5")}</button>
           <button
             type="button"
             disabled={busy || !dirty}
             onClick={() => setValue(stored.value)}
-          >
-            Vazgeç
-          </button>
+          >{_t("m_5ad62e9f")}</button>
           {dirty ? (
-            <small role="status">Kaydedilmemiş değişiklik var.</small>
+            <small role="status">{_t("m_60b885b8")}</small>
           ) : (
             stored.updatedAt && (
-              <small>
-                Son değişiklik:{" "}
-                {new Date(stored.updatedAt).toLocaleString("tr-TR")}
+              <small>{_t("m_41424b91")}{" "}
+                {new Date(stored.updatedAt).toLocaleString(getCulture())}
               </small>
             )
           )}
@@ -176,9 +180,9 @@ export default function SettingsForm({ path, stored, children, risks, saved }) {
       </form>
       {asking && (
         <Confirm
-          title="Bu değişikliği onaylıyor musun?"
+          title={_t("m_06c87fb6")}
           lines={asking}
-          action="Onayla ve kaydet"
+          action={_t("m_38a57686")}
           busy={busy}
           close={() => setAsking(null)}
           confirm={save}

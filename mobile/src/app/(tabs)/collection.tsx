@@ -1,3 +1,5 @@
+import { t as _t } from "../../lib/locale-core";
+import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { Plus, Settings, Share2, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
@@ -24,6 +26,8 @@ const start = (text = "") => {
   return { term: q, filters: filters as Filters, page: 1, view: all.view === "series" ? "series" : "cards" };
 };
 export default function Collection() {
+  useHCTranslation(["common"]);
+
   const { f, k } = useLocalSearchParams<{ f?: string; k?: string }>();
   const { revision, act, busy } = useApp();
   const router = useRouter();
@@ -66,12 +70,12 @@ export default function Collection() {
   const active = chips.length - (term ? 1 : 0);
   const items: Data[] = data.data?.items ?? [];
   const close = () => setSheet(null);
-  const views = <Segments label="Görünüm" value={view} onChange={(v) => (set((s) => ({ ...s, view: v })), v === "series" && setSelecting(false))} items={[["cards", "Kart"], ["table", "Liste"], ["series", "Serilerim"]]} />;
+  const views = <Segments label={_t("m_2059a0db")} value={view} onChange={(v) => (set((s) => ({ ...s, view: v })), v === "series" && setSelecting(false))} items={[["cards", _t("m_a66dde37")], ["table", _t("m_fbe2c98c")], ["series", _t("m_26ca305d")]]} />;
   const title = (
     <Row>
-      <T kind="h1" style={{ flex: 1 }}>Koleksiyonum</T>
-      <IconButton icon={Settings} label="Garaj ayarları" onPress={() => router.push("/garage-settings")} />
-      <IconButton icon={Plus} label="Araç ekle" onPress={() => router.navigate("/catalog")} />
+      <T kind="h1" style={{ flex: 1 }}>{_t("m_6ec6d0bb")}</T>
+      <IconButton icon={Settings} label={_t("m_81252655")} onPress={() => router.push("/garage-settings")} />
+      <IconButton icon={Plus} label={_t("m_b1bf17e1")} onPress={() => router.navigate("/catalog")} />
     </Row>
   );
   if (view === "series") return <Screen>{title}{views}<CollectionSeries showEmpty /></Screen>;
@@ -79,19 +83,19 @@ export default function Collection() {
     <>
       {title}
       {views}
-      <SearchBox label="Koleksiyonumda ara" placeholder="Garajında ara…" value={q} onChange={setQ} />
+      <SearchBox label={_t("m_3d6f395a")} placeholder={_t("m_1e1cf802")} value={q} onChange={setQ} />
       <Row>
-        <Button icon={SlidersHorizontal} title={active ? `Filtreler (${active})` : "Filtreler"} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
-        <Button title={selecting ? "Seçimi kapat" : "Toplu seçim"} selected={selecting} onPress={() => setSelecting(!selecting)} style={{ flex: 1 }} />
+        <Button icon={SlidersHorizontal} title={active ? _t("m_2f41b483", {p0: active}) : _t("m_8c12fa94")} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
+        <Button title={selecting ? _t("m_6c45d292") : _t("m_aeea0c08")} selected={selecting} onPress={() => setSelecting(!selecting)} style={{ flex: 1 }} />
       </Row>
       <Chips items={chips} clear={clear} />
       <SavedFilters page="collection" query={encodeFilters({ ...filters, ...(term ? { q: term } : {}) })} active={!!chips.length} apply={apply} />
       {selecting && items.length ? (
         <View style={{ gap: 8 }}>
-          <Check2 label={`Bu sayfadaki çeşitleri seç · ${selection.length} seçildi`} value={selection.length === items.length} onChange={(on) => setSelection(on ? items : [])} />
+          <Check2 label={_t("m_eab858a6", {p0: selection.length})} value={selection.length === items.length} onChange={(on) => setSelection(on ? items : [])} />
           <Row>
-            <Button title="Listeye ekle" disabled={!selection.length || busy} onPress={() => setSheet({ kind: "list" })} style={{ flex: 1 }} />
-            <Button title="Kopyaları düzenle" disabled={!selection.length || busy} onPress={() => setSheet({ kind: "edit" })} style={{ flex: 1 }} />
+            <Button title={_t("m_6a60916d")} disabled={!selection.length || busy} onPress={() => setSheet({ kind: "list" })} style={{ flex: 1 }} />
+            <Button title={_t("m_dbfbd5fb")} disabled={!selection.length || busy} onPress={() => setSheet({ kind: "edit" })} style={{ flex: 1 }} />
           </Row>
         </View>
       ) : null}
@@ -102,44 +106,44 @@ export default function Collection() {
     <>
       <VehicleList state={data} header={header} footer={<AdSlot placement="collection" />} id={(i) => i.id} single={view === "table"} page={page} setPage={(p) => set((s) => ({ ...s, page: p }))} size={size} setSize={setSize}
         empty={chips.length
-          ? <Empty title="Bu filtrede araç bulunamadı." text="Filtreyi kaldırarak tüm koleksiyonunu görebilirsin." action="Tüm filtreleri temizle" onAction={clear} />
-          : <Empty title="Henüz araç yok." text="İlk aracını tara veya katalogdan bir çeşit seç." action="İlk Aracını Tara" onAction={() => router.navigate("/scan")} />}
+          ? <Empty title={_t("m_1c6ce95a")} text={_t("m_18978f44")} action={_t("m_590de38c")} onAction={clear} />
+          : <Empty title={_t("m_e2553452")} text={_t("m_fd40603c")} action={_t("m_d188e0e9")} onAction={() => router.navigate("/scan")} />}
         render={(i) => (
-          <VehicleCard item={i} pickList wide={view === "table"} remove={{ label: `${i.catalog.title} koleksiyondan çıkar`, disabled: busy, onPress: () => setSheet({ kind: "drop", item: i }) }} extra={
+          <VehicleCard item={i} pickList wide={view === "table"} remove={{ label: _t("m_1f44ccc4", {p0: i.catalog.title}), disabled: busy, onPress: () => setSheet({ kind: "drop", item: i }) }} extra={
             <View style={{ gap: 6 }}>
-              {selecting ? <Check2 label="Seç" value={selection.some((s) => s.id === i.id)} onChange={(on) => setSelection((old) => (on ? [...old, i] : old.filter((s) => s.id !== i.id)))} /> : null}
-              {i.matching_quantity != null && i.matching_quantity !== i.quantity ? <T kind="small">Bu filtrede {i.matching_quantity}/{i.quantity} kopya</T> : null}
+              {selecting ? <Check2 label={_t("m_99b0bd86")} value={selection.some((s) => s.id === i.id)} onChange={(on) => setSelection((old) => (on ? [...old, i] : old.filter((s) => s.id !== i.id)))} /> : null}
+              {i.matching_quantity != null && i.matching_quantity !== i.quantity ? <T kind="small">{_t("m_7c575931", {p0: i.matching_quantity, p1: i.quantity})}</T> : null}
               <Row gap={4}>
-                <Button compact title={`Kopyalar · ${i.quantity}`} label={`${i.catalog.title} fiziksel kopyaları, ${i.quantity} adet`} onPress={() => setSheet({ kind: "copies", item: i })} style={{ flex: 1, paddingHorizontal: 4 }} />
-                <IconButton plain icon={Share2} size={18} label={`${i.catalog.title} toplulukta paylaş`} onPress={() => setSheet({ kind: "share", item: i })} />
+                <Button compact title={_t("m_0c678525", {p0: i.quantity})} label={_t("m_ce4c9187", {p0: i.catalog.title, p1: i.quantity})} onPress={() => setSheet({ kind: "copies", item: i })} style={{ flex: 1, paddingHorizontal: 4 }} />
+                <IconButton plain icon={Share2} size={18} label={_t("m_edf67236", {p0: i.catalog.title})} onPress={() => setSheet({ kind: "share", item: i })} />
               </Row>
             </View>
           } />
         )} />
       {drawer ? (
-        <Sheet title="Koleksiyonu Filtrele" close={() => setDrawer(false)}>
-          <Select label="Ambalaj" options={PACK} value={filters.packaging || ""} onChange={(v) => change("packaging", v)} />
+        <Sheet title={_t("m_243abadb")} close={() => setDrawer(false)}>
+          <Select label={_t("m_4a20ff45")} options={PACK} value={filters.packaging || ""} onChange={(v) => change("packaging", v)} />
           <FacetFields single facets={{ ...facets.data, rarity: [{ value: "rare" }, ...(facets.data?.rarity ?? [])] }} filters={filters} change={change} />
-          <Field label="Model" placeholder="Model adı" value={filters.model || ""} onChangeText={(v) => change("model", v)} />
-          <Button title="Filtreleri Temizle" onPress={() => setFilters(Object.fromEntries(Object.entries(filters).filter(([key]) => ["stat", "value", "missing", "scopeYear", "scopeSegment"].includes(key))))} />
-          <Button kind="primary" title="Sonuçları Göster" onPress={() => setDrawer(false)} />
+          <Field label={_t("m_8285e8fa")} placeholder={_t("m_570f483e")} value={filters.model || ""} onChangeText={(v) => change("model", v)} />
+          <Button title={_t("m_6f69e83d")} onPress={() => setFilters(Object.fromEntries(Object.entries(filters).filter(([key]) => ["stat", "value", "missing", "scopeYear", "scopeSegment"].includes(key))))} />
+          <Button kind="primary" title={_t("m_de27179e")} onPress={() => setDrawer(false)} />
         </Sheet>
       ) : null}
       {sheet?.kind === "copies" && item ? <Copies item={item} close={close} /> : null}
       {sheet?.kind === "share" && item ? <PostComposer variant={item.variant_id} close={close} /> : null}
       {sheet?.kind === "list" || sheet?.kind === "edit" ? <BulkCollection items={selection} mode={sheet.kind} close={close} done={() => (close(), setSelection([]))} /> : null}
       {sheet?.kind === "drop" && item ? (
-        <Sheet title="Koleksiyondan çıkarılsın mı?" close={close}>
-          <T><T kind="strong">{item.catalog.title}</T> koleksiyonundan çıkarılacak. {item.quantity > 1 ? `${item.quantity} fiziksel kopyanın` : "Fiziksel kopyanın"} bilgileri ve kişisel kopya fotoğrafları silinir. Katalog ve onaylanmış katalog fotoğrafları etkilenmez.</T>
-          <Button kind="danger" title="Koleksiyondan Çıkar" loading={busy} onPress={async () => (await act(() => request(`/collection/${item.id}`, undefined, "DELETE"), "Koleksiyondan çıkarıldı.")) && close()} />
-          <Button title="Bunun yerine bir listeye taşı" disabled={busy} onPress={() => setSheet({ kind: "move", item })} />
+        <Sheet title={_t("m_5ebc9ed4")} close={close}>
+          <T><T kind="strong">{item.catalog.title}</T>{_t("m_d94afee4")}{item.quantity > 1 ? _t("m_e0e5aead", {p0: item.quantity}) : _t("m_1251774f")}{_t("m_ff94e09b")}</T>
+          <Button kind="danger" title={_t("m_35a53c46")} loading={busy} onPress={async () => (await act(() => request(`/collection/${item.id}`, undefined, "DELETE"), _t("m_bcd8960e"))) && close()} />
+          <Button title={_t("m_8e8ca5f4")} disabled={busy} onPress={() => setSheet({ kind: "move", item })} />
         </Sheet>
       ) : null}
       {sheet?.kind === "move" && item ? (
-        <Sheet title="Listeye Taşı" close={close}>
-          <T><T kind="strong">{item.catalog.title}</T> seçtiğin listeye taşınır ve koleksiyonundan çıkar. Kopya bilgileri silinir; kişisel kopya fotoğrafları listeye taşınır.</T>
-          <ListButtons choose={async (l) => (await act(() => request(`/collection/${item.id}/move`, { targetListId: l.id }), `${l.name} listesine taşındı.`)) && close()} />
-          <Button kind="link" title="+ Yeni Liste Oluştur" onPress={() => (close(), router.push("/lists" as Href))} />
+        <Sheet title={_t("m_299369e1")} close={close}>
+          <T><T kind="strong">{item.catalog.title}</T>{_t("m_f51d13e2")}</T>
+          <ListButtons choose={async (l) => (await act(() => request(`/collection/${item.id}/move`, { targetListId: l.id }), _t("m_2ad2e81f", {p0: l.name}))) && close()} />
+          <Button kind="link" title={_t("m_67bb59e8")} onPress={() => (close(), router.push("/lists" as Href))} />
         </Sheet>
       ) : null}
     </>

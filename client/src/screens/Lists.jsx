@@ -1,3 +1,5 @@
+import { listDisplayName, t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import PostComposer from "./PostComposer";
 import React, { lazy, Suspense, useState } from "react";
 import { Heart, Plus, Pencil, Trash2 } from "lucide-react";
@@ -7,6 +9,8 @@ import { request, defaultInstance, readImage } from "../lib";
 import { InstanceForm } from "./Collection";
 const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 export default function Lists({ id }) {
+  useHCTranslation(["common","lists"]);
+
   const { revision, lists, open, chooseList, act, busy, notify } = useApp();
   const [sharing, setSharing] = useState(false);
   const [editor, setEditor] = useState(null),
@@ -24,11 +28,11 @@ export default function Lists({ id }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>{id ? state.data?.list?.name || "Listem" : "Listelerim"}</h1>
+          <h1>{id ? listDisplayName(state.data?.list) || _t("m_6703cd33") : _t("m_9d8bad15")}</h1>
           <p>
             {id
               ? state.data?.list?.description
-              : "Hayalindeki araçlardan takas için ayırdıklarına."}
+              : _t("m_8aaa3bc2")}
           </p>
         </div>
         {!id && (
@@ -36,26 +40,20 @@ export default function Lists({ id }) {
             className="primary"
             onClick={() => setEditor({ name: "", description: "" })}
           >
-            <Plus size={18} />
-            Yeni Liste Oluştur
-          </button>
+            <Plus size={18} />{_t("m_ca4873af")}</button>
         )}
       </div>
       {id && (
         <div className="actions">
           <button className="primary" onClick={() => setCollectionPicker(true)}>
-            <Plus size={18} />
-            Koleksiyonumdan Ekle
-          </button>
-          <button onClick={() => setSharing(true)}>Toplulukta paylaş</button>
-          <a className="button" href="#catalog">
-            Katalogdan Ekle
-          </a>
+            <Plus size={18} />{_t("m_5ef129ed")}</button>
+          <button onClick={() => setSharing(true)}>{_t("m_54a3c9c4")}</button>
+          <a className="button" href="#catalog">{_t("m_e16266fa")}</a>
         </div>
       )}
       {sharing && <PostComposer list={id} close={() => setSharing(false)} />}
       {collectionPicker && (
-        <Suspense fallback={<p role="status">Koleksiyon yükleniyor…</p>}>
+        <Suspense fallback={<p role="status">{_t("m_abe5c31d")}</p>}>
           <CollectionListPicker
             listId={id}
             close={() => setCollectionPicker(false)}
@@ -63,9 +61,7 @@ export default function Lists({ id }) {
         </Suspense>
       )}
       {id && (
-        <a href="#lists" className="back-link">
-          ← Tüm Listelerim
-        </a>
+        <a href="#lists" className="back-link">{_t("m_48e7c774")}</a>
       )}
       <Resource state={state}>
         {(d) =>
@@ -77,22 +73,22 @@ export default function Lists({ id }) {
                   <h2>
                     {/* The link's ::after covers the card, so the whole card opens the list. */}
                     <a className="list-card-link" href={"#lists/" + l.id}>
-                      {l.name}
+                      {listDisplayName(l)}
                     </a>
                   </h2>
-                  <p>{l.description || "Kendi seçkini oluştur."}</p>
-                  <strong>{l.count} çeşit</strong>
+                  <p>{l.description || _t("m_f4ad06fa")}</p>
+                  <strong>{_t("m_a70e105d", {p0: l.count})}</strong>
                   <div className="actions">
                     <button
                       className="icon-button"
-                      aria-label={l.name + " düzenle"}
+                      aria-label={_t("m_01a06983", {p0: listDisplayName(l)})}
                       onClick={() => setEditor(l)}
                     >
                       <Pencil size={17} />
                     </button>
                     <button
                       className="icon-button danger"
-                      aria-label={l.name + " sil"}
+                      aria-label={listDisplayName(l) + " sil"}
                       onClick={() => setRemove(l)}
                     >
                       <Trash2 size={17} />
@@ -116,28 +112,22 @@ export default function Lists({ id }) {
                           <button
                             disabled={busy}
                             onClick={() => setPurchase(i)}
-                          >
-                            Satın Aldım
-                          </button>
+                          >{_t("m_9e939ab5")}</button>
                         )}
                         <button
                           disabled={busy || lists.length < 2}
-                          aria-label={i.catalog.title + " başka listeye taşı"}
+                          aria-label={_t("m_25fa9551", {p0: i.catalog.title})}
                           onClick={() => setMoving(i)}
-                        >
-                          Taşı
-                        </button>
+                        >{_t("m_4b25cc9e")}</button>
                         <button
                           className="icon-button danger"
-                          aria-label={i.catalog.title + " listeden çıkar"}
-                          title="Listeden çıkar"
+                          aria-label={_t("m_5f5779cb", {p0: i.catalog.title})}
+                          title={_t("m_adf2f4f5")}
                           onClick={() => setRemove({ item: i })}
                         >
                           <Trash2 size={18} aria-hidden="true" />
                         </button>
-                        <label className="button small">
-                          Fotoğraf
-                          <input
+                        <label className="button small">{_t("m_21de9371")}<input
                             className="sr-only"
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -154,7 +144,7 @@ export default function Lists({ id }) {
                                       listId: id,
                                       image,
                                     }),
-                                  "Kişisel liste fotoğrafı eklendi.",
+                                  _t("m_47cad15f"),
                                 );
                               } catch (err) {
                                 notify(err.message);
@@ -177,15 +167,13 @@ export default function Lists({ id }) {
             </>
           ) : (
             <Empty
-              title="Bu seçki seni bekliyor."
-              text="Koleksiyonundan veya katalogdan araç ekleyerek başla."
+              title={_t("m_3e156acb")}
+              text={_t("m_f51aed59")}
               action={
                 <button
                   className="primary"
                   onClick={() => setCollectionPicker(true)}
-                >
-                  Koleksiyonumdan Ekle
-                </button>
+                >{_t("m_5ef129ed")}</button>
               }
             />
           )
@@ -193,7 +181,7 @@ export default function Lists({ id }) {
       </Resource>
       {editor && (
         <Modal
-          title={editor.id ? "Listeyi Düzenle" : "Yeni Liste Oluştur"}
+          title={editor.id ? _t("m_47434584") : _t("m_ca4873af")}
           close={() => setEditor(null)}
         >
           <form
@@ -208,24 +196,20 @@ export default function Lists({ id }) {
                       { name: editor.name, description: editor.description },
                       editor.id ? "PUT" : "POST",
                     ),
-                  "Liste kaydedildi.",
+                  _t("m_48bcd400"),
                 )
               )
                 setEditor(null);
             }}
           >
-            <label>
-              Liste adı
-              <input
+            <label>{_t("m_ac9842d0")}<input
                 required
                 maxLength={80}
                 value={editor.name}
                 onChange={(e) => setEditor({ ...editor, name: e.target.value })}
               />
             </label>
-            <label>
-              Açıklama
-              <textarea
+            <label>{_t("m_3ed27d84")}<textarea
                 maxLength={1000}
                 value={editor.description}
                 onChange={(e) =>
@@ -233,16 +217,14 @@ export default function Lists({ id }) {
                 }
               />
             </label>
-            <button className="primary" disabled={busy}>
-              Kaydet
-            </button>
+            <button className="primary" disabled={busy}>{_t("m_80a231d5")}</button>
           </form>
         </Modal>
       )}
       {remove && (
         <Modal
           title={
-            remove.item ? "Araç listeden çıkarılsın mı?" : "Liste silinsin mi?"
+            remove.item ? _t("m_cced0354") : _t("m_e8ee7d00")
           }
           close={() => setRemove(null)}
         >
@@ -251,8 +233,8 @@ export default function Lists({ id }) {
               {remove.item ? remove.item.catalog.title : remove.name}
             </strong>{" "}
             {remove.item
-              ? "bu listeden çıkarılacak. Koleksiyonun ve katalog etkilenmez."
-              : "listesi kalıcı olarak silinecek. İçindeki araçlar yalnız bu listeden çıkar; koleksiyonun ve katalog etkilenmez."}
+              ? _t("m_122f9160")
+              : _t("m_548f9edf")}
           </p>
           <button
             className="danger"
@@ -268,7 +250,7 @@ export default function Lists({ id }) {
                       undefined,
                       "DELETE",
                     ),
-                  remove.item ? "Araç listeden çıkarıldı." : "Liste silindi.",
+                  remove.item ? _t("m_46bf648e") : _t("m_5de906fa"),
                 )
               ) {
                 setRemove(null);
@@ -276,16 +258,14 @@ export default function Lists({ id }) {
               }
             }}
           >
-            {remove.item ? "Listeden Çıkar" : "Listeyi Sil"}
+            {remove.item ? _t("m_53ae6695") : _t("m_cce6b72a")}
           </button>
         </Modal>
       )}
       {moving && (
-        <Modal title="Başka Listeye Taşı" close={() => setMoving(null)}>
+        <Modal title={_t("m_2e988413")} close={() => setMoving(null)}>
           <p>
-            <strong>{moving.catalog.title}</strong> bu listeden çıkarılıp
-            seçtiğin listeye taşınır. Kişisel liste fotoğrafları da taşınır.
-          </p>
+            <strong>{moving.catalog.title}</strong>{_t("m_940b6217")}</p>
           <div className="stack">
             {lists
               .filter((l) => l.id !== id)
@@ -301,14 +281,14 @@ export default function Lists({ id }) {
                             `/lists/${id}/items/${moving.variant_id}/move`,
                             { targetListId: l.id },
                           ),
-                        `${l.name} listesine taşındı.`,
+                        _t("m_2ad2e81f", {p0: listDisplayName(l)}),
                       )
                     )
                       setMoving(null);
                   }}
                 >
-                  {l.name}
-                  <span>{l.count} araç</span>
+                  {listDisplayName(l)}
+                  <span>{_t("m_c259fd0c", {p0: l.count})}</span>
                 </button>
               ))}
           </div>
@@ -317,14 +297,12 @@ export default function Lists({ id }) {
       {purchase && (
         <Modal
           title={
-            purchase.owned ? "Yeni Kopyayla Koleksiyona Aktar" : "Satın Aldım"
+            purchase.owned ? _t("m_216682c6") : _t("m_9e939ab5")
           }
           close={() => setPurchase(null)}
         >
           {purchase.owned && (
-            <p>
-              Bu çeşit zaten koleksiyonunda. Yeni bir fiziksel kopya eklenir.
-            </p>
+            <p>{_t("m_6c5e4efb")}</p>
           )}
           <InstanceForm
             initial={defaultInstance}
@@ -333,12 +311,12 @@ export default function Lists({ id }) {
               if (
                 await act(
                   () =>
-                    request(`/lists/${id}/purchase`, {
+                    request(_t("m_faa79352", {p0: id}), {
                       variantId: purchase.variant_id,
                       instance,
                       addCopy: purchase.owned,
                     }),
-                  "Koleksiyona eklendi ve istek listesinden çıkarıldı.",
+                  _t("m_7b7172f3"),
                 )
               )
                 setPurchase(null);

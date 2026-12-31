@@ -1,3 +1,6 @@
+import { getCulture } from '../locale.js';
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Sparkles, Star, Trash2 } from "lucide-react";
 import { useApp, useResource, Resource, go } from "../App";
@@ -19,24 +22,28 @@ const outcomes = {
   Rejected: "Reddedildi",
 };
 const when = (value) =>
-  new Date(value).toLocaleString("tr-TR", {
+  new Date(value).toLocaleString(getCulture(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 const photoUrl = (id, photo) => `/api/v1${BASE}/${id}/photos/${photo}`;
-const nameOf = (r) => details(r.model_name, r.sku) || "Adı yazılmamış araç";
+const nameOf = (r) => details(r.model_name, r.sku) || _t("m_9c1a70da");
 
 export default function AdminMissing({ id }) {
+  useHCTranslation(["common","adminmissing"]);
+
   const { session } = useApp();
   if (
     !session.admin ||
     !(session.owner || session.permissions?.includes("CatalogManage"))
   )
-    return <p role="alert">Bu alan için katalog yönetme yetkisi gerekir.</p>;
+    return <p role="alert">{_t("m_c863fd3d")}</p>;
   return id ? <Report key={id} id={id} /> : <Reports />;
 }
 
 function Reports() {
+  useHCTranslation(["common","adminmissing"]);
+
   const { revision } = useApp();
   const [status, setStatus] = useState("Open");
   const [page, setPage] = useState(1);
@@ -46,19 +53,17 @@ function Reports() {
     <>
       <AdminBack />
       <div className="page-heading">
-        <h1 ref={top}>Eksik araç bildirimleri</h1>
+        <h1 ref={top}>{_t("m_76fa4895")}</h1>
       </div>
-      <label className="status-filter">
-        Durum
-        <select
+      <label className="status-filter">{_t("m_27c7e486")}<select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
             setPage(1);
           }}
         >
-          <option value="Open">Bekleyen</option>
-          <option value="Closed">Sonuçlanan</option>
+          <option value="Open">{_t("m_4d534b42")}</option>
+          <option value="Closed">{_t("m_28cd264d")}</option>
         </select>
       </label>
       <Resource state={state}>
@@ -79,7 +84,7 @@ function Reports() {
                     <strong>{nameOf(r)}</strong>
                     <small>
                       {details(
-                        r.reporter_name || "Adı kayıtlı değil",
+                        r.reporter_name || _t("m_e2fd264f"),
                         packagings[r.packaging],
                         when(r.created_at),
                       )}
@@ -88,14 +93,14 @@ function Reports() {
                       <small>
                         {details(
                           outcomes[r.status],
-                          r.reviewer_name || "Yönetici",
+                          r.reviewer_name || _t("m_36211850"),
                           when(r.reviewed_at),
                         )}
                       </small>
                     )}
                     <div className="change-actions">
                       <a className="button" href={"#admin-missing/" + r.id}>
-                        {r.status === "Open" ? "İncele" : "Göster"}
+                        {r.status === "Open" ? _t("m_e78a3414") : _t("m_d038116c")}
                       </a>
                     </div>
                   </article>
@@ -112,8 +117,8 @@ function Reports() {
           ) : (
             <p className="soft-empty">
               {status === "Open"
-                ? "Bekleyen bildirim yok."
-                : "Sonuçlanan bildirim yok."}
+                ? _t("m_27e60553")
+                : _t("m_5d5fe208")}
             </p>
           )
         }
@@ -123,14 +128,14 @@ function Reports() {
 }
 
 function Report({ id }) {
+  useHCTranslation(["common","adminmissing"]);
+
   const { revision } = useApp();
   const state = useResource(BASE + "/" + id, revision);
   return (
     <>
       <a className="button admin-back" href="#admin-missing">
-        <ArrowLeft size={18} aria-hidden="true" />
-        Eksik araç bildirimleri
-      </a>
+        <ArrowLeft size={18} aria-hidden="true" />{_t("m_76fa4895")}</a>
       <Resource state={state}>
         {(r) => (
           <>
@@ -140,7 +145,7 @@ function Report({ id }) {
             <section className="panel missing-facts">
               <small>
                 {details(
-                  r.reporter_name || "Adı kayıtlı değil",
+                  r.reporter_name || _t("m_e2fd264f"),
                   packagings[r.packaging],
                   [clients[r.client], r.app_version].filter(Boolean).join(" "),
                   when(r.created_at),
@@ -151,11 +156,11 @@ function Report({ id }) {
                 <>
                   <p>
                     <strong>{outcomes[r.status]}</strong>{" "}
-                    {details(r.reviewer_name || "Yönetici", when(r.reviewed_at))}
+                    {details(r.reviewer_name || _t("m_36211850"), when(r.reviewed_at))}
                   </p>
                   {r.reason && <p className="problem-text">{r.reason}</p>}
                   {r.variant_id && (
-                    <a href={"#vehicle/" + r.variant_id}>Katalog kaydını aç</a>
+                    <a href={"#vehicle/" + r.variant_id}>{_t("m_a6491e7f")}</a>
                   )}
                 </>
               )}
@@ -184,6 +189,8 @@ const proposed = (suggestion) =>
   );
 
 function Review({ report }) {
+  useHCTranslation(["common","adminmissing"]);
+
   const { session, act, busy, notify } = useApp();
   const id = report.id;
   const [values, setValues] = useState(() => startingValues(report));
@@ -209,7 +216,7 @@ function Review({ report }) {
     setEvaluating(true);
     const result = await act(
       () => request(`${BASE}/${id}/evaluate`, {}),
-      "Gemini önerisi hazır. Kaydetmeden önce kontrol et.",
+      _t("m_d0f01b55"),
     );
     setEvaluating(false);
     if (!result) return;
@@ -232,7 +239,7 @@ function Review({ report }) {
       }
       const added = await act(
         () => request(`${BASE}/${id}/photos`, { image }),
-        "Fotoğraf eklendi.",
+        _t("m_bee00a45"),
       );
       if (!added) return;
       setChosen((old) => [...old, added.id]);
@@ -255,7 +262,7 @@ function Review({ report }) {
   return (
     <>
       <section className="panel">
-        <h2>Fotoğraflar</h2>
+        <h2>{_t("m_676d4940")}</h2>
         <div className="missing-photos large">
           {photos.map((p, i) => {
             const allowed = !p.from_member || report.share_consent;
@@ -266,13 +273,13 @@ function Review({ report }) {
                 <a href={photoUrl(id, p.id)} target="_blank" rel="noreferrer">
                   <img
                     src={photoUrl(id, p.id)}
-                    alt={"Bildirim fotoğrafı " + (i + 1)}
+                    alt={_t("m_c660744e", {p0: i + 1})}
                   />
                 </a>
                 <figcaption>
                   <small>
-                    {p.from_member ? "Üyenin fotoğrafı" : "Yönetim ekledi"}
-                    {cover ? " · Kapak" : ""}
+                    {p.from_member ? _t("m_19fccd05") : _t("m_99fdef4d")}
+                    {cover ? _t("m_cbbd954e") : ""}
                   </small>
                   <label className="checkbox">
                     <input
@@ -287,11 +294,9 @@ function Review({ report }) {
                         );
                         setPhotosConfirmed(false);
                       }}
-                    />
-                    Katalogda göster
-                  </label>
+                    />{_t("m_5a19d8ac")}</label>
                   {!allowed && (
-                    <small>Üye yayımlama izni vermedi; yalnız incelenebilir.</small>
+                    <small>{_t("m_11034f12")}</small>
                   )}
                   <div className="change-actions">
                     {on && !cover && (
@@ -303,13 +308,12 @@ function Review({ report }) {
                           ])
                         }
                       >
-                        <Star size={15} aria-hidden="true" /> Kapak yap
-                      </button>
+                        <Star size={15} aria-hidden="true" />{_t("m_4096a22d")}</button>
                     )}
                     {!p.from_member && (
                       <button
                         className="icon-button danger"
-                        aria-label={"Fotoğraf " + (i + 1) + " sil"}
+                        aria-label={_t("m_04cf1860", {p0: i + 1})}
                         disabled={busy}
                         onClick={() =>
                           act(
@@ -319,7 +323,7 @@ function Review({ report }) {
                                 undefined,
                                 "DELETE",
                               ),
-                            "Fotoğraf silindi.",
+                            _t("m_f4bd0e61"),
                           )
                         }
                       >
@@ -333,9 +337,7 @@ function Review({ report }) {
           })}
         </div>
         {photos.length < MAX_PHOTOS && (
-          <label>
-            Ek fotoğraf ekle
-            <input
+          <label>{_t("m_a639437e")}<input
               type="file"
               multiple
               disabled={busy}
@@ -354,12 +356,9 @@ function Review({ report }) {
       </section>
 
       <section className="panel">
-        <h2>Gemini önerisi</h2>
-        <p className="muted">
-          Fotoğraflar yalnız bu düğmeye bastığında Gemini'ye gönderilir. Sonuç bir
-          öneridir; sen onaylamadan kataloğa hiçbir şey eklenmez.
-          {session.aiTrial &&
-            " Ücretsiz hizmette Google fotoğrafları ürünlerini geliştirmek için kullanabilir."}
+        <h2>{_t("m_a439ba90")}</h2>
+        <p className="muted">{_t("m_f0f2622e")}{session.aiTrial &&
+            _t("m_363bde3a")}
         </p>
         <div className="actions">
           <button
@@ -369,10 +368,10 @@ function Review({ report }) {
           >
             <Sparkles size={18} aria-hidden="true" />
             {evaluating
-              ? "Gemini değerlendiriyor…"
+              ? _t("m_8cc87ffa")
               : suggestion
-                ? "Gemini ile yeniden değerlendir"
-                : "Gemini ile değerlendir"}
+                ? _t("m_33b125d5")
+                : _t("m_e25e6adf")}
           </button>
           {search && (
             <a
@@ -384,21 +383,18 @@ function Review({ report }) {
                 encodeURIComponent("Hot Wheels " + search)
               }
             >
-              <ExternalLink size={16} aria-hidden="true" /> Google'da ara
-            </a>
+              <ExternalLink size={16} aria-hidden="true" />{_t("m_bc0a9592")}</a>
           )}
         </div>
         {suggestion && (
           <div role="status">
             {suggestion.isMock ? (
-              <p className="warning">
-                Demo sonucu: Fotoğraf Gemini ile değerlendirilmedi.
-              </p>
+              <p className="warning">{_t("m_5a612893")}</p>
             ) : (
               <p>
                 {Object.keys(suggestion.fields).length
-                  ? `${Object.keys(suggestion.fields).length} bilgi önerildi ve aşağıdaki forma yazıldı.`
-                  : "Gemini bu fotoğraflardan bilgi çıkaramadı."}
+                  ? _t("m_f269315f", {p0: Object.keys(suggestion.fields).length})
+                  : _t("m_fba22dba")}
               </p>
             )}
             {suggestion.notes?.length > 0 && !suggestion.isMock && (
@@ -421,10 +417,8 @@ function Review({ report }) {
           if (ready) setDecision("Approved");
         }}
       >
-        <h2>Katalog bilgileri</h2>
-        <p className="muted">
-          Bilmediğin alanı boş bırak; katalogda “Bilinmiyor” görünür.
-        </p>
+        <h2>{_t("m_fe0a1181")}</h2>
+        <p className="muted">{_t("m_a569bcc2")}</p>
         <div className="change-fields">
           {EDITABLE_FIELDS.map(([label, key]) => {
             const hint = suggestion?.fields?.[key];
@@ -435,17 +429,17 @@ function Review({ report }) {
                 key={key}
               >
                 <span className="change-label">
-                  {label}
+                  {_ui(label)}
                   {current && (
                     <em>
                       {hint.basis === "photo"
-                        ? "Fotoğrafta görüldü"
-                        : "Tahmin, kontrol et"}
+                        ? _t("m_095cb5a7")
+                        : _t("m_cd11b314")}
                     </em>
                   )}
                 </span>
                 <input
-                  aria-label={label}
+                  aria-label={_ui(label)}
                   required={key === "title"}
                   maxLength={500}
                   {...(key === "release_year" && {
@@ -457,30 +451,25 @@ function Review({ report }) {
                   onChange={(e) => change(key, e.target.value)}
                 />
                 {hint && !current && (
-                  <small>
-                    Gemini: {String(hint.value)}{" "}
+                  <small>{_t("m_de0978fc")}{String(hint.value)}{" "}
                     <button
                       type="button"
                       className="text-button"
                       onClick={() => change(key, String(hint.value))}
-                    >
-                      Kullan
-                    </button>
+                    >{_t("m_892b263e")}</button>
                   </small>
                 )}
               </label>
             );
           })}
         </div>
-        <label>
-          Kaynak bağlantısı (isteğe bağlı)
-          <input
+        <label>{_t("m_645ee2fd")}<input
             type="url"
             pattern="https://.*"
             maxLength={2000}
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            placeholder="https://"
+            placeholder={_t("m_7ca7277e")}
           />
         </label>
         <label className="checkbox">
@@ -488,35 +477,24 @@ function Review({ report }) {
             type="checkbox"
             checked={confirmed}
             onChange={(e) => setConfirmed(e.target.checked)}
-          />
-          Bilgileri kontrol ettim; bu araç katalogda yok.
-        </label>
+          />{_t("m_2021c774")}</label>
         {published.length > 0 ? (
           <label className="checkbox">
             <input
               type="checkbox"
               checked={photosConfirmed}
               onChange={(e) => setPhotosConfirmed(e.target.checked)}
-            />
-            Seçtiğim {published.length} fotoğraf bu araca ait, yayımlanabilir ve
-            kişisel bilgi içermiyor.
-          </label>
+            />{_t("m_69f51d80")}{published.length}{_t("m_06f1bcfa")}</label>
         ) : (
-          <p className="muted">
-            Fotoğraf seçilmedi; araç katalogda temsili görselle görünür.
-          </p>
+          <p className="muted">{_t("m_4abbc820")}</p>
         )}
         <div className="modal-actions">
           <button
             type="button"
             disabled={busy}
             onClick={() => setDecision("Rejected")}
-          >
-            Reddet
-          </button>
-          <button className="primary" disabled={busy || !ready}>
-            Onayla ve kataloğa ekle
-          </button>
+          >{_t("m_03619c19")}</button>
+          <button className="primary" disabled={busy || !ready}>{_t("m_e7f9555b")}</button>
         </div>
       </form>
 
@@ -524,10 +502,10 @@ function Review({ report }) {
         <Modal
           title={
             match
-              ? "Bu Araçla Eşleştir"
+              ? _t("m_8942cc97")
               : decision === "Approved"
-                ? "Kataloğa Ekle"
-                : "Bildirimi Reddet"
+                ? _t("m_f1d4930a")
+                : _t("m_f49f6a6c")
           }
           close={() => {
             setDecision(null);
@@ -541,7 +519,7 @@ function Review({ report }) {
               const done = match
                 ? await review(
                     { decision: "Matched", variantId: match.variant_id, reason },
-                    "Bildirim katalogdaki araçla eşleştirildi.",
+                    _t("m_1734ec72"),
                   )
                 : decision === "Approved"
                   ? await review(
@@ -554,9 +532,9 @@ function Review({ report }) {
                         confirmed,
                         photosConfirmed,
                       },
-                      "Araç kataloğa eklendi.",
+                      _t("m_a241a9ea"),
                     )
-                  : await review({ decision, reason }, "Bildirim reddedildi.");
+                  : await review({ decision, reason }, _t("m_1e489645"));
               if (!done) return;
               setDecision(null);
               setMatch(null);
@@ -578,9 +556,7 @@ function Review({ report }) {
                 </>
               )}
             </p>
-            <label>
-              Kullanıcıya açıklama
-              {decision === "Rejected" ? "" : " (isteğe bağlı)"}
+            <label>{_t("m_ae9ed508")}{decision === "Rejected" ? "" : _t("m_4edd86b4")}
               <textarea
                 rows={3}
                 maxLength={1000}
@@ -596,15 +572,13 @@ function Review({ report }) {
                   setDecision(null);
                   setMatch(null);
                 }}
-              >
-                Vazgeç
-              </button>
+              >{_t("m_5ad62e9f")}</button>
               <button className="primary" disabled={busy}>
                 {match
-                  ? "Eşleştir"
+                  ? _t("m_e2c6f696")
                   : decision === "Approved"
-                    ? "Kataloğa ekle"
-                    : "Reddet"}
+                    ? _t("m_8af4fbea")
+                    : _t("m_03619c19")}
               </button>
             </div>
           </form>
@@ -616,6 +590,8 @@ function Review({ report }) {
 
 // Cars already in the catalog that look like the reported one, so nothing is added twice.
 function Similar({ title, sku, choose }) {
+  useHCTranslation(["common","adminmissing"]);
+
   const [term, setTerm] = useState(sku || title);
   const state = useResource(
     term.trim()
@@ -624,14 +600,12 @@ function Similar({ title, sku, choose }) {
   );
   return (
     <section className="panel">
-      <h2>Katalogdaki benzer kayıtlar</h2>
+      <h2>{_t("m_0adc333c")}</h2>
       <div className="actions">
         {[sku, title]
           .filter((x, i, all) => x?.trim() && all.indexOf(x) === i)
           .map((x) => (
-            <button key={x} aria-pressed={term === x} onClick={() => setTerm(x)}>
-              “{x}” ara
-            </button>
+            <button key={x} aria-pressed={term === x} onClick={() => setTerm(x)}>{_t("m_dee0d8c4", {p0: x})}</button>
           ))}
       </div>
       <Resource state={state}>
@@ -654,15 +628,15 @@ function Similar({ title, sku, choose }) {
                       )}
                     </small>
                   </a>
-                  <button onClick={() => choose(v)}>Bu araç</button>
+                  <button onClick={() => choose(v)}>{_t("m_f45a2573")}</button>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="soft-empty">
               {term.trim()
-                ? `“${term.trim()}” için katalogda kayıt yok.`
-                : "Aramak için araç adı veya ürün kodu gir."}
+                ? _t("m_8a9d8460", {p0: term.trim()})
+                : _t("m_bf0e6d1c")}
             </p>
           )
         }

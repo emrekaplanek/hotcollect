@@ -1,3 +1,4 @@
+import { t as _t } from "./locale-core";
 import { request } from "./api";
 import type { Instance } from "./tools";
 
@@ -11,10 +12,10 @@ export async function addCollectionWithGarages(input: { variantId: string; insta
   return {
     failed,
     message: failed.length
-      ? "Araç koleksiyonuna eklendi. Bazı garajlara eklenemedi."
+      ? _t("m_cb14043e")
       : spaces.length
-        ? "Araç koleksiyonuna ve seçtiğin garajlara eklendi."
-        : "Araç koleksiyonuna eklendi.",
+        ? _t("m_113fd1ee")
+        : _t("m_676fb8a2"),
   };
 }
 export async function addToGarages(variantId: string, spaces: string[]) {

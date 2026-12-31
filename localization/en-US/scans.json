@@ -1,0 +1,17 @@
+{
+  "m_16a4dced": "Keeps up until the verification request results",
+  "m_47f944b5": "When opening a scan, it is written in the history of the transaction. Scans are deleted after 30 days.",
+  "m_cc31d434": "Photos sent to visual analysis are stored for 30 days. You can examine authorized managers to prevent the use of evil.",
+  "m_934d1619": "Cars matched on your device using card text do not appear here, because those photos stay on your device.",
+  "m_fcc434af": "Search for members",
+  "m_265d82f5": "Name or username",
+  "m_0f191e91": "Photo Gallery",
+  "m_cb9efc7b": "There is no scan that fits this search.",
+  "m_050adac7": "No hidden scan.",
+  "m_23a5a832": "Scans sent to the visual analysis of the members appear here.",
+  "m_75a4fa24": "The photos you send to visual analysis on the vehicle Search screen will appear here.",
+  "m_d31c2adc": "{{p0}} · {{p1}} · {{p2}} Photo Gallery",
+  "m_57826482": "{{p0}}, {{p1}}. Open Scan",
+  "m_427a3134": "The photos you send to visual analysis on the vehicle Tara screen will appear here.",
+  "m_19e5a0a4": "Photo scanned"
+}

@@ -1,3 +1,4 @@
+import { t as _t } from "./locale.js";
 export const comparisonFields = [
   ["Model", "title"],
   ["Çıkış yılı", "release_year"],
@@ -14,9 +15,9 @@ export const comparisonFields = [
   ["Taban rengi", "base_color"],
 ];
 export function fieldValue(catalog, key) {
-  if (!Object.hasOwn(catalog, key)) return "Kaynakta alan yok";
+  if (!Object.hasOwn(catalog, key)) return _t("m_15e104b4");
   if (catalog[key] === null) return "Bilinmiyor";
-  if (catalog[key] === "") return "Boş";
+  if (catalog[key] === "") return _t("m_b0c9b193");
   return String(catalog[key]);
 }
 export function differs(items, key) {

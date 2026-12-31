@@ -1,3 +1,4 @@
+using HotCollect.Application;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,7 +27,7 @@ public static class RequestLimits
         options.OnRejected = async (context, ct) =>
         {
             context.HttpContext.Response.Headers.RetryAfter = "60";
-            await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Çok fazla istek gönderildi. Biraz sonra tekrar dene." }, ct);
+            await context.HttpContext.Response.WriteAsJsonAsync(new { error = LocaleText.Message("Çok fazla istek gönderildi. Biraz sonra tekrar dene.",context.HttpContext.Features.Get<Microsoft.AspNetCore.Localization.IRequestCultureFeature>()?.RequestCulture.UICulture.Name),code="rate_limited" }, ct);
         };
     }
     static bool Dynamic(HttpContext c) => new[] { "/api", "/auth", "/u", "/garaj", "/odeme", "/webhooks" }.Any(p => c.Request.Path.StartsWithSegments(p)) || Public(c);

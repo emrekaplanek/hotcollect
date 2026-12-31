@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { useApp } from "../App";
 import { Modal } from "../components";
@@ -6,6 +8,8 @@ import { request } from "../lib";
 import { comparisonFields, fieldValue, differs } from "../collectorTools";
 
 export default function Compare({ ids, close }) {
+  useHCTranslation(["common","compare"]);
+
   const { collect, removeComparison } = useApp();
   const [items, setItems] = useState([]),
     [error, setError] = useState(""),
@@ -30,15 +34,10 @@ export default function Compare({ ids, close }) {
     return () => controller.abort();
   }, [ids.join(",")]);
   return (
-    <Modal title="Varyant karşılaştırma" close={close} wide>
-      <p>
-        Fotoğraf, yıl, ürün kodu, renk ve jantı birlikte kontrol et. Seçimler
-        araçları birleştirmez.
-      </p>
+    <Modal title={_t("m_af60ba25")} close={close} wide>
+      <p>{_t("m_7abdd3ba")}</p>
       {ids.length < 2 && (
-        <p role="status">
-          Karşılaştırmak için katalogdan en az bir araç daha seç.
-        </p>
+        <p role="status">{_t("m_8e9d26dd")}</p>
       )}
       {error && (
         <p role="alert" className="error">
@@ -46,7 +45,7 @@ export default function Compare({ ids, close }) {
         </p>
       )}
       {loading ? (
-        <p role="status">Araç bilgileri yükleniyor…</p>
+        <p role="status">{_t("m_1659db57")}</p>
       ) : (
         !error && (
           <>
@@ -55,22 +54,18 @@ export default function Compare({ ids, close }) {
                 type="checkbox"
                 checked={onlyDifferent}
                 onChange={(e) => setOnlyDifferent(e.target.checked)}
-              />{" "}
-              Yalnız farklı alanlar
-            </label>
-            <p className="muted">
-              Tabloyu yana kaydırarak diğer araçları görebilirsin.
-            </p>
+              />{" "}{_t("m_d1b01a46")}</label>
+            <p className="muted">{_t("m_58cc8e79")}</p>
             <div
               className="comparison-scroll"
               role="region"
-              aria-label="Araç karşılaştırma tablosu"
+              aria-label={_t("m_28c2ae43")}
               tabIndex={0}
             >
               <table className="comparison-table">
                 <thead>
                   <tr>
-                    <th scope="col">Özellik</th>
+                    <th scope="col">{_t("m_8a07ea8c")}</th>
                     {items.map((item) => (
                       <th scope="col" key={item.variant_id}>
                         <VehicleImage item={item} />
@@ -79,10 +74,8 @@ export default function Compare({ ids, close }) {
                         </a>
                         <button
                           onClick={() => removeComparison(item.variant_id)}
-                          aria-label={`${item.catalog.title} karşılaştırmadan çıkar`}
-                        >
-                          Çıkar
-                        </button>
+                          aria-label={_t("m_c9713f23", {p0: item.catalog.title})}
+                        >{_t("m_24548309")}</button>
                       </th>
                     ))}
                   </tr>
@@ -97,7 +90,7 @@ export default function Compare({ ids, close }) {
                           differs(items, key) ? "comparison-different" : ""
                         }
                       >
-                        <th scope="row">{label}</th>
+                        <th scope="row">{_ui(label)}</th>
                         {items.map((item) => (
                           <td key={item.variant_id}>
                             {fieldValue(item.catalog, key)}
@@ -106,12 +99,12 @@ export default function Compare({ ids, close }) {
                       </tr>
                     ))}
                   <tr>
-                    <th scope="row">Koleksiyon</th>
+                    <th scope="row">{_t("m_e4a461a9")}</th>
                     {items.map((item) => (
                       <td key={item.variant_id}>
                         {item.owned
                           ? `${item.owned_copies} fiziksel kopya`
-                          : "Koleksiyonunda değil"}
+                          : _t("m_c10bcb1c")}
                         <button
                           onClick={() => {
                             close();
@@ -119,7 +112,7 @@ export default function Compare({ ids, close }) {
                           }}
                         >
                           {" "}
-                          {item.owned ? "Kopya ekle" : "Koleksiyona ekle"}
+                          {item.owned ? _t("m_125aea36") : _t("m_ccc726f7")}
                         </button>
                       </td>
                     ))}

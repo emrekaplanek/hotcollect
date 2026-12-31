@@ -1,3 +1,5 @@
+import { t as _t } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MessageCircle, Plus, Search, ShieldCheck, Users } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
@@ -14,6 +16,8 @@ const CURRENCIES = opts([["TRY", "TRY"], ["USD", "USD"], ["EUR", "EUR"], ["GBP",
 const TABS: [string, string][] = [["feed", "Akış"], ["following", "Takip Ettiklerin"], ["explore", "Keşfet"], ["topics", "Konular"]];
 
 export function CommunityScreen() {
+  useHCTranslation(["common","community"]);
+
   const params = useLocalSearchParams<{ tab?: string }>();
   const { session, revision, mine } = useApp();
   const c = useColors();
@@ -53,11 +57,11 @@ export function CommunityScreen() {
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <T kind="eyebrow">AYNI TUTKU, FARKLI GARAJLAR</T>
-        <T kind="h1">Topluluk</T>
-        <T kind="muted">Koleksiyonlarını keşfet, hikâyelere katıl.</T>
+        <T kind="eyebrow">{_t("m_30c05b3e")}</T>
+        <T kind="h1">{_t("m_17ee12ed")}</T>
+        <T kind="muted">{_t("m_2cfe2105")}</T>
       </View>
-      <SearchBox label="Toplulukta ara" placeholder="@kullanıcı, koleksiyoncu veya garaj ara" value={q} onChange={(v) => {
+      <SearchBox label={_t("m_d4ce7628")} placeholder={_t("m_37d9d331")} value={q} onChange={(v) => {
         setQ(v);
         if (v.trim() && tab !== "explore") {
           setTab("explore");
@@ -65,21 +69,21 @@ export function CommunityScreen() {
           router.setParams({ tab: "explore" });
         }
       }} />
-      <Segments label="Topluluk bölümleri" items={tabs} value={tab} onChange={change} />
+      <Segments label={_t("m_6f7fe70c")} items={tabs} value={tab} onChange={change} />
       {member && (tab === "feed" || tab === "topics") ? (
         <Panel>
           <Row gap={12}>
             <Avatar name={mine?.display_name || session?.name} picture={session?.picture} />
-            <T kind="muted" style={{ flex: 1 }}>Koleksiyon dünyasında neler var?</T>
+            <T kind="muted" style={{ flex: 1 }}>{_t("m_04e203e4")}</T>
           </Row>
-          <Button kind="primary" icon={Plus} title="Paylaşım oluştur" onPress={() => setCompose(true)} />
+          <Button kind="primary" icon={Plus} title={_t("m_246e3477")} onPress={() => setCompose(true)} />
         </Panel>
       ) : null}
       {!member ? (
         <Panel>
-          <T kind="h3">Sen de katıl</T>
-          <T>Giriş yaparak kendi garajını oluştur ve koleksiyoncularla buluş.</T>
-          <Button kind="primary" title="Topluluğa katıl" onPress={() => void signInTo("/community")} />
+          <T kind="h3">{_t("m_2a63e151")}</T>
+          <T>{_t("m_1fca2d50")}</T>
+          <Button kind="primary" title={_t("m_be5110a1")} onPress={() => void signInTo("/community")} />
         </Panel>
       ) : null}
       {feed ? (
@@ -87,8 +91,8 @@ export function CommunityScreen() {
           {(d) => (
             <>
               {d.items?.length ? d.items.map((p: Data) => <TopicCard key={p.id} post={p} />) : tab === "feed"
-                ? <Empty icon={MessageCircle} title="İlk sohbet burada başlasın." text="Yeni bulduğun bir aracı, tamamladığın bir seriyi veya koleksiyon hikâyeni konuşalım." action={member ? "İlk paylaşımı oluştur" : undefined} onAction={() => setCompose(true)} />
-                : <Empty icon={Users} title="Akışını koleksiyoncularla doldur." text="Koleksiyoncuları takip et; paylaştıkları hikâyeleri burada gör." action="Koleksiyoncuları keşfet" onAction={() => change("explore")} />}
+                ? <Empty icon={MessageCircle} title={_t("m_3748b287")} text={_t("m_68c2a52e")} action={member ? _t("m_9d7f619f") : undefined} onAction={() => setCompose(true)} />
+                : <Empty icon={Users} title={_t("m_6b076615")} text={_t("m_bba18862")} action={_t("m_fcd86c4d")} onAction={() => change("explore")} />}
               <Steps page={page} setPage={setPage} more={d.hasMore} />
             </>
           )}
@@ -96,10 +100,10 @@ export function CommunityScreen() {
       ) : null}
       {tab === "explore" ? (
         <>
-          <T kind="h2">{term ? "Arama sonuçları" : "Koleksiyon dünyasını keşfet"}</T>
-          <Segments label="Keşif türü" items={[["people", "Koleksiyoncular"], ["spaces", "Garajlar"], ["lists", "Listeler"]]} value={kind} onChange={(v) => (setKind(v), setPage(1))} />
-          {kind === "people" ? <Select label="Sıralama" options={SORTS} value={sort} onChange={(v) => (setSort(v), setPage(1))} /> : null}
-          {kind === "people" && sort === "spending" ? <Select label="Para birimi" options={CURRENCIES} value={currency} onChange={(v) => (setCurrency(v), setPage(1))} /> : null}
+          <T kind="h2">{term ? _t("m_2d01770d") : _t("m_edd947a4")}</T>
+          <Segments label={_t("m_bf07ef75")} items={[["people", "Koleksiyoncular"], ["spaces", "Garajlar"], ["lists", _t("m_ca34f097")]]} value={kind} onChange={(v) => (setKind(v), setPage(1))} />
+          {kind === "people" ? <Select label={_t("m_3daaae35")} options={SORTS} value={sort} onChange={(v) => (setSort(v), setPage(1))} /> : null}
+          {kind === "people" && sort === "spending" ? <Select label={_t("m_d099302b")} options={CURRENCIES} value={currency} onChange={(v) => (setCurrency(v), setPage(1))} /> : null}
           <Resource state={found}>
             {(d) => (
               <>
@@ -109,7 +113,7 @@ export function CommunityScreen() {
                     {kind === "spaces" ? <SpaceCard space={{ ...g, public: true }} /> : <SharedListCard list={g} username={g.username} />}
                   </View>
                 ))}
-                {!d.items?.length ? <Empty icon={Search} title="Bu görünümde sonuç bulunamadı." text="Farklı bir kullanıcı adı veya garaj adı deneyebilirsin." /> : null}
+                {!d.items?.length ? <Empty icon={Search} title={_t("m_a8fdb82b")} text={_t("m_847f747b")} /> : null}
                 <Steps page={page} setPage={setPage} more={d.hasMore} />
               </>
             )}
@@ -119,9 +123,9 @@ export function CommunityScreen() {
       {tab === "topics" ? <Forum /> : null}
       {tab === "feed" && suggestions.length ? (
         <Panel>
-          <Row><T kind="h3" style={{ flex: 1 }}>Koleksiyoncular</T><Button kind="link" title="Tümü" label="Tüm koleksiyoncuları gör" onPress={() => change("explore")} /></Row>
+          <Row><T kind="h3" style={{ flex: 1 }}>{_t("m_42211420")}</T><Button kind="link" title={_t("m_c887d6f4")} label={_t("m_b1c4d20b")} onPress={() => change("explore")} /></Row>
           {suggestions.map((g: Data) => (
-            <Tap key={g.public_id} label={`${g.display_name} profili`} onPress={() => router.push(profileRoute(g.username))} style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 }}>
+            <Tap key={g.public_id} label={_t("m_309250dc", {p0: g.display_name})} onPress={() => router.push(profileRoute(g.username))} style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 }}>
               <Avatar name={g.display_name} picture={g.picture} size={40} />
               <View style={{ flex: 1 }}><T kind="h3">{g.display_name}</T><T kind="small">@{g.username}</T></View>
             </Tap>
@@ -129,9 +133,9 @@ export function CommunityScreen() {
         </Panel>
       ) : null}
       <Panel>
-        <Row><ShieldCheck size={22} color={c.accentText} /><T kind="h3">Ortak tutkuya saygı.</T></Row>
-        <T kind="muted">Hikâyeni paylaş, kişisel bilgileri koru. Metin paylaşımları hemen, fotoğraflılar incelendikten sonra yayımlanır; uygunsuz içerik otomatik engellenir, şikâyet edilenleri moderatörler inceler.</T>
-        <Button kind="link" title="Topluluk ve gizlilik rehberi" onPress={() => router.push("/help")} />
+        <Row><ShieldCheck size={22} color={c.accentText} /><T kind="h3">{_t("m_deb28ab6")}</T></Row>
+        <T kind="muted">{_t("m_297777f5")}</T>
+        <Button kind="link" title={_t("m_904961ea")} onPress={() => router.push("/help")} />
       </Panel>
       {compose ? <PostComposer close={() => setCompose(false)} /> : null}
     </Screen>

@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { PersonAvatar } from "./AccountMenu";
 import {
@@ -25,19 +27,19 @@ import { TopicCard } from "./SocialCommunity";
 import "../community.css";
 const api = "/community";
 function Pager({ page, set, more }) {
+  useHCTranslation(["common","socialprofile"]);
+
   return (
     <div className="social-pagination">
-      <button disabled={page === 1} onClick={() => set(page - 1)}>
-        Önceki
-      </button>
-      <span>Sayfa {page}</span>
-      <button disabled={!more} onClick={() => set(page + 1)}>
-        Sonraki
-      </button>
+      <button disabled={page === 1} onClick={() => set(page - 1)}>{_t("m_2037d289")}</button>
+      <span>{_t("m_af10ec03", {p0: page})}</span>
+      <button disabled={!more} onClick={() => set(page + 1)}>{_t("m_c2bc7132")}</button>
     </div>
   );
 }
 export function SpaceCard({ space: s }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { session } = useApp();
   return (
     <a className="profile-space-card" href={"/garaj/" + s.id}>
@@ -60,13 +62,15 @@ export function SpaceCard({ space: s }) {
         <p>{s.description}</p>
         <span>
           <Layers size={16} />
-          {s.vehicles} araç · {s.public ? "Herkese açık" : "Özel"}
+          {s.vehicles}{_t("m_544fbf93")}{s.public ? _t("m_72f08188") : _t("m_406ad718")}
         </span>
       </div>
     </a>
   );
 }
 export default function SocialProfile({ kind, address }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const isSpace = kind === "garaj" && /^[0-9a-f-]{36}$/i.test(address);
   return isSpace ? (
     <SpacePage id={address} />
@@ -75,6 +79,8 @@ export default function SocialProfile({ kind, address }) {
   );
 }
 function ProfilePage({ kind, address }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { revision } = useApp();
   const legacy = useResource(
     kind === "garaj"
@@ -86,9 +92,7 @@ function ProfilePage({ kind, address }) {
     <main className="public-garage">
       <header className="page-heading">
         <a className="button profile-back" href="/#community">
-          <ArrowLeft size={19} aria-hidden="true" />
-          Topluluğa dön
-        </a>
+          <ArrowLeft size={19} aria-hidden="true" />{_t("m_9ce04a10")}</a>
       </header>
       <Resource state={legacy}>
         {(p) =>
@@ -116,6 +120,8 @@ export const COVERS = [
 ];
 const coverUrl = (key) => "/covers/" + key + ".jpg";
 function ProfileCover({ cover, owned, children }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { act, busy } = useApp();
   const [current, setCurrent] = useState(cover);
   const [picking, setPicking] = useState(false);
@@ -129,13 +135,12 @@ function ProfileCover({ cover, owned, children }) {
         <button
           className="cover-change"
           onClick={() => setPicking(true)}
-          aria-label="Kapak fotoğrafını değiştir"
+          aria-label={_t("m_1a5752d8")}
         >
-          <ImageIcon size={16} aria-hidden="true" /> Kapağı değiştir
-        </button>
+          <ImageIcon size={16} aria-hidden="true" />{_t("m_faefb46d")}</button>
       )}
       {picking && (
-        <Modal title="Kapak fotoğrafı seç" close={() => setPicking(false)}>
+        <Modal title={_t("m_498ebcd9")} close={() => setPicking(false)}>
           <div className="cover-picker">
             {COVERS.map(([key, label]) => (
               <button
@@ -147,7 +152,7 @@ function ProfileCover({ cover, owned, children }) {
                   if (
                     await act(
                       () => request(api + "/mine/cover", { cover: key }, "PUT"),
-                      "Kapak fotoğrafı güncellendi.",
+                      _t("m_97d49f9f"),
                     )
                   ) {
                     setCurrent(key);
@@ -158,7 +163,7 @@ function ProfileCover({ cover, owned, children }) {
                 <img src={coverUrl(key)} alt="" loading="lazy" />
                 <span>
                   {key === current && <Check size={14} aria-hidden="true" />}
-                  {label}
+                  {_ui(label)}
                 </span>
               </button>
             ))}
@@ -169,19 +174,20 @@ function ProfileCover({ cover, owned, children }) {
   );
 }
 function PrivateProfile({ profile: p }) {
+  useHCTranslation(["common","socialprofile"]);
+
   return (
     <section className="panel private-profile">
       <PersonAvatar name={p.display_name} className="social-avatar" />
       <h1>{p.display_name}</h1>
       <p>@{p.username}</p>
-      <p>
-        Bu koleksiyoncu profilini gizli tutuyor. Garajları ve listeleri
-        görünmüyor.
-      </p>
+      <p>{_t("m_3834e832")}</p>
     </section>
   );
 }
 function ProfileBody({ profile: p }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { session, act, busy, revision } = useApp();
   const owned = p.owned || p.public_id === session.publicId;
   const [tab, setTab] = useState("posts"),
@@ -219,15 +225,15 @@ function ProfileBody({ profile: p }) {
           () => request(api + `/garages/${id}/${kind}`, { active }, "PUT"),
           kind === "follow"
             ? active
-              ? "Takip ediliyor."
-              : "Takip bırakıldı."
+              ? _t("m_b91ba395")
+              : _t("m_db67a8f5")
             : kind === "vote"
               ? active
-                ? "Beğenildi."
-                : "Beğeni geri alındı."
+                ? _t("m_7798613a")
+                : _t("m_efa27baf")
               : active
                 ? "Engellendi."
-                : "Engel kaldırıldı.",
+                : _t("m_49577c63"),
         )
       : location.assign(
           "/auth/google?returnUrl=" +
@@ -252,25 +258,18 @@ function ProfileBody({ profile: p }) {
         <div className="profile-toolbar">
           <div className="profile-counters">
             <button onClick={() => change("followers")}>
-              <strong>{p.followers ?? 0}</strong> takipçi
-            </button>
+              <strong>{p.followers ?? 0}</strong>{_t("m_160c3d36")}</button>
             <button onClick={() => change("following")}>
-              <strong>{p.following_count ?? 0}</strong> takip edilen
-            </button>
+              <strong>{p.following_count ?? 0}</strong>{_t("m_f53e395d")}</button>
             <button onClick={() => change("spaces")}>
-              <strong>{p.vehicles ?? 0}</strong> paylaşılan araç
-            </button>
+              <strong>{p.vehicles ?? 0}</strong>{_t("m_faa2dd74")}</button>
           </div>
           <div className="actions">
             {owned ? (
               <>
                 <a className="button" href="/#profile">
-                  <Settings size={18} />
-                  Profili düzenle
-                </a>
-                <a className="button" href="/#garage-settings">
-                  Garaj ayarları
-                </a>
+                  <Settings size={18} />{_t("m_532c7174")}</a>
+                <a className="button" href="/#garage-settings">{_t("m_81252655")}</a>
               </>
             ) : (
               <button
@@ -279,7 +278,7 @@ function ProfileBody({ profile: p }) {
                 aria-pressed={!!p.following}
                 onClick={() => social()}
               >
-                {p.following ? "Takip ediliyor" : "Takip et"}
+                {p.following ? _t("m_f2fb9f19") : _t("m_5882245b")}
               </button>
             )}
           </div>
@@ -289,48 +288,44 @@ function ProfileBody({ profile: p }) {
             <button
               disabled={busy}
               aria-pressed={!!p.voted}
-              aria-label={`${p.voted ? "Beğeniyi geri al" : "Beğen"}, ${p.votes || 0} beğeni`}
+              aria-label={_t("m_2c55db9a", {p0: p.voted ? "Beğeniyi geri al" : "Beğen", p1: p.votes || 0})}
               onClick={() => social("vote", !p.voted)}
             >
-              {p.voted ? "Beğendin" : "Beğen"} · {p.votes || 0}
+              {p.voted ? _t("m_f5fc3add") : _t("m_0cc6f882")} · {p.votes || 0}
             </button>
             <button
               disabled={busy}
               onClick={() =>
                 (p.blocked ||
                   confirm(
-                    "Bu koleksiyoncu engellensin mi? Birbirinizin profilini ve paylaşımlarını göremezsiniz.",
+                    _t("m_64f89c03"),
                   )) &&
                 social("block", !p.blocked)
               }
             >
-              {p.blocked ? "Engeli kaldır" : "Engelle"}
+              {p.blocked ? _t("m_c5926bb8") : "Engelle"}
             </button>
           </div>
         )}
         {p.bio && <p className="profile-bio">{p.bio}</p>}
       </section>
-      <nav className="social-tabs" aria-label="Profil bölümleri">
+      <nav className="social-tabs" aria-label={_t("m_b4774d92")}>
         {[
-          ["posts", "Paylaşımlar"],
+          ["posts", _t("m_a9754dc4")],
           ["spaces", "Garajlar"],
           ...(p.show_collection ? [["collection", "Koleksiyon"]] : []),
-          ...(p.show_lists !== false ? [["lists", "Listeler"]] : []),
+          ...(p.show_lists !== false ? [["lists", _t("m_ca34f097")]] : []),
         ].map(([t, label]) => (
           <button key={t} aria-pressed={tab === t} onClick={() => change(t)}>
-            {label}
+            {_ui(label)}
           </button>
         ))}
       </nav>
       {owned && (
         <div className="social-composer profile-composer">
-          <button onClick={() => setCompose(true)}>
-            Koleksiyonundan bir hikâye paylaş…
-          </button>
+          <button onClick={() => setCompose(true)}>{_t("m_27c8403c")}</button>
           <button className="share-primary" onClick={() => setCompose(true)}>
-            <Share2 size={17} />
-            Paylaş
-          </button>
+            <Share2 size={17} />{_t("m_e5aada5f")}</button>
         </div>
       )}
       {owned && tab === "posts" ? (
@@ -367,7 +362,7 @@ function ProfileBody({ profile: p }) {
                         <Layers size={28} />
                         <h3>{x.name}</h3>
                         <p>{x.description}</p>
-                        <small>{x.vehicles} araç</small>
+                        <small>{_t("m_c259fd0c", {p0: x.vehicles})}</small>
                       </a>
                     ) : (
                       <a
@@ -392,13 +387,11 @@ function ProfileBody({ profile: p }) {
                   <Car size={40} />
                   <h2>
                     {tab === "spaces"
-                      ? "Henüz paylaşılan bir garaj yok"
-                      : "Burada henüz içerik yok"}
+                      ? _t("m_01aabfa3")
+                      : _t("m_f33045cf")}
                   </h2>
                   {owned && tab === "spaces" && (
-                    <a className="button" href="/#garage-settings">
-                      Garajına araç seç
-                    </a>
+                    <a className="button" href="/#garage-settings">{_t("m_fb8d2cde")}</a>
                   )}
                 </section>
               )}
@@ -413,6 +406,8 @@ function ProfileBody({ profile: p }) {
   );
 }
 function PublicList({ profile }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const list = new URLSearchParams(location.search).get("list");
   const { revision } = useApp();
 
@@ -426,7 +421,7 @@ function PublicList({ profile }) {
   if (!list) return null;
   return (
     <Modal
-      title="Paylaşılan liste"
+      title={_t("m_3d98f806")}
       wide
       close={() => {
         location.assign("/u/" + profile.username);
@@ -444,6 +439,8 @@ function PublicList({ profile }) {
   );
 }
 function PublicCars({ items, remove }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { session } = useApp();
   return (
     <div className="community-grid">
@@ -451,7 +448,7 @@ function PublicCars({ items, remove }) {
         <article className="panel" key={v.variant_id}>
           <a
             className="public-car-open"
-            aria-label={`${v.title || "Araç"} detayları`}
+            aria-label={_t("m_e13827ac", {p0: v.title || "Araç"})}
             onClick={() =>
               sessionStorage.setItem(
                 VEHICLE_RETURN,
@@ -459,8 +456,8 @@ function PublicCars({ items, remove }) {
                   variant: v.variant_id,
                   href: location.pathname + location.search,
                   label: location.pathname.startsWith("/garaj/")
-                    ? "Garaja dön"
-                    : "Profile dön",
+                    ? _t("m_374435dd")
+                    : _t("m_e0e04aae"),
                 }),
               )
             }
@@ -485,7 +482,7 @@ function PublicCars({ items, remove }) {
             </p>
           </a>
           {remove && (
-            <button onClick={() => remove(v.variant_id)}>Garajdan çıkar</button>
+            <button onClick={() => remove(v.variant_id)}>{_t("m_35893b03")}</button>
           )}
         </article>
       ))}
@@ -493,6 +490,8 @@ function PublicCars({ items, remove }) {
   );
 }
 function SpacePage({ id }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { revision, act, session } = useApp();
   const state = useResource(api + "/spaces/" + id, revision);
   const [page, setPage] = useState(1),
@@ -515,36 +514,26 @@ function SpacePage({ id }) {
     <main className="public-garage">
       <header className="page-heading">
         <a className="button profile-back" href="/#community">
-          <ArrowLeft size={19} aria-hidden="true" />
-          Topluluğa dön
-        </a>
+          <ArrowLeft size={19} aria-hidden="true" />{_t("m_9ce04a10")}</a>
       </header>
       <Resource state={state}>
         {(g) => (
           <>
-            <a className="back-link" href={"/u/" + g.username}>
-              @{g.username} profilini gör →
-            </a>
+            <a className="back-link" href={"/u/" + g.username}>{_t("m_6e741010", {p0: g.username})}</a>
             <section className="garage-hero panel">
-              <span className="eyebrow">HOTCOLLECT GARAJI</span>
+              <span className="eyebrow">{_t("m_088d191e")}</span>
               <h1>{g.name}</h1>
               <p>{g.description}</p>
               {g.owned && (
                 <div className="actions">
                   <button onClick={() => setPick(true)}>
-                    <Plus size={18} />
-                    Koleksiyonumdan seç
-                  </button>
+                    <Plus size={18} />{_t("m_d1ed73b7")}</button>
                   <button onClick={() => setCompose(true)}>
-                    <Share2 size={18} />
-                    Toplulukta paylaş
-                  </button>
+                    <Share2 size={18} />{_t("m_54a3c9c4")}</button>
                 </div>
               )}
             </section>
-            <label>
-              Garajda ara
-              <input
+            <label>{_t("m_a05271ff")}<input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -565,7 +554,7 @@ function SpacePage({ id }) {
                                   { variantId: v, active: false },
                                   "PUT",
                                 ),
-                              "Garajdan çıkarıldı.",
+                              _t("m_b9ceed09"),
                             )
                         : null
                     }
@@ -575,16 +564,13 @@ function SpacePage({ id }) {
                       <Car size={44} />
                       <h2>
                         {term
-                          ? "Bu aramaya uygun araç yok."
+                          ? _t("m_f10b8afe")
                           : g.owned
-                            ? "Garajın araçlarını bekliyor"
-                            : "Bu garajda henüz araç yok."}
+                            ? _t("m_4875e64c")
+                            : _t("m_3de4bf6b")}
                       </h2>
                       {g.owned && !term && (
-                        <p>
-                          Koleksiyonundaki araçlar buraya kendiliğinden
-                          eklenmez.
-                        </p>
+                        <p>{_t("m_3a548fe5")}</p>
                       )}
                     </section>
                   )}
@@ -595,8 +581,8 @@ function SpacePage({ id }) {
             <SpaceLists g={g} />
             {pick && (
               <CollectionListPicker
-                title="Garajına araç seç"
-                hint="Seçtiğin araçlar bu garajda gösterilir. Koleksiyon kayıtların korunur."
+                title={_t("m_fb8d2cde")}
+                hint={_t("m_354a58c3")}
                 maxSelection={200}
                 close={() => setPick(false)}
                 done={(ids) =>
@@ -606,7 +592,7 @@ function SpacePage({ id }) {
                           request(api + `/spaces/${id}/members`, {
                             variantIds: ids,
                           }),
-                        "Araçlar garajına eklendi.",
+                        _t("m_af6bc470"),
                       )
                     : false
                 }
@@ -623,6 +609,8 @@ function SpacePage({ id }) {
 }
 // Hidden entirely when the garage has no linked shared list (first page empty).
 function SpaceLists({ g }) {
+  useHCTranslation(["common","socialprofile"]);
+
   const { revision } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource(
@@ -632,7 +620,7 @@ function SpaceLists({ g }) {
   if (page === 1 && (state.error || !state.data?.items?.length)) return null;
   return (
     <section>
-      <h2>Garajın listeleri</h2>
+      <h2>{_t("m_25ebc760")}</h2>
       <Resource state={state}>
         {(d) => (
           <>
@@ -646,7 +634,7 @@ function SpaceLists({ g }) {
                   <Layers />
                   <h3>{l.name}</h3>
                   <p>{l.description}</p>
-                  <small>{l.vehicles} araç</small>
+                  <small>{_t("m_c259fd0c", {p0: l.vehicles})}</small>
                 </a>
               ))}
             </div>
@@ -658,6 +646,8 @@ function SpaceLists({ g }) {
   );
 }
 export function GarageManager() {
+  useHCTranslation(["common","socialprofile"]);
+
   const { revision, act, busy } = useApp();
   const [page, setPage] = useState(1);
   const state = useResource(api + "/spaces?page=" + page, revision);
@@ -667,23 +657,16 @@ export function GarageManager() {
     <section className="panel garage-manager">
       <div className="page-heading">
         <div>
-          <h2>Garajlarım</h2>
-          <p>
-            Koleksiyonun özel kalır. Her garaja göstermek istediğin araçları
-            seç.
-          </p>
+          <h2>{_t("m_ac66e00f")}</h2>
+          <p>{_t("m_fa0ca31b")}</p>
         </div>
         <button
           onClick={() => setEdit({ name: "", description: "", public: true })}
         >
-          <Plus size={18} />
-          Yeni garaj
-        </button>
+          <Plus size={18} />{_t("m_9c8ebdef")}</button>
       </div>
       {mine.data?.username && (
-        <a className="button" href={"/u/" + mine.data.username}>
-          Profilimi görüntüle →
-        </a>
+        <a className="button" href={"/u/" + mine.data.username}>{_t("m_5eb57e1a")}</a>
       )}
       <Resource state={state}>
         {(d) => (
@@ -694,16 +677,14 @@ export function GarageManager() {
                   <SpaceCard space={s} />
                   <div className="actions">
                     <button onClick={() => setEdit(s)}>
-                      <Settings size={16} />
-                      Düzenle
-                    </button>
+                      <Settings size={16} />{_t("m_4d81c255")}</button>
                     {!s.is_default && (
                       <button
                         disabled={busy}
                         onClick={() => {
                           if (
                             confirm(
-                              "Bu garaj silinsin mi? Koleksiyonun korunur.",
+                              _t("m_f3d959f0"),
                             )
                           )
                             act(
@@ -713,13 +694,11 @@ export function GarageManager() {
                                   undefined,
                                   "DELETE",
                                 ),
-                              "Garaj silindi.",
+                              _t("m_93038c40"),
                             );
                         }}
                       >
-                        <Trash2 size={16} />
-                        Sil
-                      </button>
+                        <Trash2 size={16} />{_t("m_40bc51c7")}</button>
                     )}
                   </div>
                 </div>
@@ -731,7 +710,7 @@ export function GarageManager() {
       </Resource>
       {edit && (
         <Modal
-          title={edit.id ? "Garajı düzenle" : "Yeni garaj"}
+          title={edit.id ? _t("m_3759341f") : _t("m_9c8ebdef")}
           close={() => setEdit(null)}
         >
           <form
@@ -746,24 +725,20 @@ export function GarageManager() {
                       edit,
                       edit.id ? "PUT" : "POST",
                     ),
-                  "Garaj kaydedildi.",
+                  _t("m_b79f4d26"),
                 )
               )
                 setEdit(null);
             }}
           >
-            <label>
-              Garaj adı
-              <input
+            <label>{_t("m_58124f86")}<input
                 required
                 maxLength={80}
                 value={edit.name}
                 onChange={(e) => setEdit({ ...edit, name: e.target.value })}
               />
             </label>
-            <label>
-              Açıklama
-              <textarea
+            <label>{_t("m_3ed27d84")}<textarea
                 maxLength={500}
                 value={edit.description}
                 onChange={(e) =>
@@ -776,12 +751,8 @@ export function GarageManager() {
                 type="checkbox"
                 checked={edit.public}
                 onChange={(e) => setEdit({ ...edit, public: e.target.checked })}
-              />
-              Profilimde herkese açık göster
-            </label>
-            <button className="primary" disabled={busy}>
-              Kaydet
-            </button>
+              />{_t("m_e226d950")}</label>
+            <button className="primary" disabled={busy}>{_t("m_80a231d5")}</button>
           </form>
         </Modal>
       )}

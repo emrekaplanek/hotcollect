@@ -1,3 +1,5 @@
+import { t as _t } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useState } from "react";
 import { PackageSearch, X } from "lucide-react";
 import { useApp } from "../App";
@@ -18,11 +20,13 @@ export default function MissingVehicle({
   ai = null,
   look = "",
 }) {
+  useHCTranslation(["common","missingvehicle"]);
+
   const { session } = useApp();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   if (!session?.authenticated) return null;
-  const title = sent ? "Bildirimin gönderildi" : "Koleksiyonda eksik, bildir";
+  const title = sent ? _t("m_2ac4d528") : _t("m_c1be8639");
   const form = open && (
     <ReportForm
       {...{ images, packaging, query, code, ai }}
@@ -44,7 +48,7 @@ export default function MissingVehicle({
           onClick={() => setOpen(true)}
         >
           <PackageSearch size={22} aria-hidden="true" />
-          {sent ? title : "Hemen bildir"}
+          {sent ? title : _t("m_82cabdc4")}
         </button>
         {form}
       </>
@@ -55,7 +59,7 @@ export default function MissingVehicle({
         <ScanOption
           icon={PackageSearch}
           title={title}
-          hint="Katalogda yoksa bize gönder"
+          hint={_t("m_ecc81b32")}
           disabled={sent}
           onClick={() => setOpen(true)}
         />
@@ -64,7 +68,7 @@ export default function MissingVehicle({
     );
   return (
     <div className="missing-offer">
-      <p>Araç katalogda hiç yoksa bize fotoğrafıyla bildirebilirsin.</p>
+      <p>{_t("m_57558835")}</p>
       <button disabled={sent} onClick={() => setOpen(true)}>
         <PackageSearch size={18} aria-hidden="true" />
         {title}
@@ -75,6 +79,8 @@ export default function MissingVehicle({
 }
 
 function ReportForm({ images, packaging, query, code, ai, close, done }) {
+  useHCTranslation(["common","missingvehicle"]);
+
   const { session, act, busy, notify } = useApp();
   const typed = query.trim();
   const typedCode = isProductCode(typed);
@@ -91,7 +97,7 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
   const [share, setShare] = useState(false);
   const ready = photos.length > 0 && review && share && (name.trim() || sku.trim());
   return (
-    <Modal title="Eksik Aracı Bildir" close={close}>
+    <Modal title={_t("m_be1a395e")} close={close}>
       <form
         className="form"
         onSubmit={async (e) => {
@@ -110,7 +116,7 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
                   shareConsent: share,
                   client: "web",
                 }),
-              "Bildirimin yönetime iletildi. Sonucu Bildirimler sayfanda görürsün.",
+              _t("m_b6e041b6"),
             )
           )
             done();
@@ -122,12 +128,12 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
               <figure key={i}>
                 <img
                   src={imageUrl(image)}
-                  alt={"Bildireceğin araç fotoğrafı " + (i + 1)}
+                  alt={_t("m_904bc548", {p0: i + 1})}
                 />
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={"Fotoğraf " + (i + 1) + " kaldır"}
+                  aria-label={_t("m_73dc981a", {p0: i + 1})}
                   onClick={() => setPhotos(photos.filter((_, n) => n !== i))}
                 >
                   <X size={16} />
@@ -138,8 +144,7 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
         )}
         {photos.length < MAX_PHOTOS && (
           <label>
-            {photos.length ? "Başka fotoğraf ekle" : "Aracın fotoğrafı"} (en
-            fazla {MAX_PHOTOS})
+            {photos.length ? _t("m_185da2aa") : _t("m_52612fea")}{_t("m_df0f3fe2")}{MAX_PHOTOS})
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -157,35 +162,29 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
             />
           </label>
         )}
-        <label>
-          Araç adı
-          <input
+        <label>{_t("m_7d045f16")}<input
             maxLength={160}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Örn. Fiat 500 Topolino"
+            placeholder={_t("m_ce8897c8")}
           />
         </label>
         {aiName && name === aiName && (
-          <small>Adı yapay zekâ önerdi. Yanlışsa düzelt.</small>
+          <small>{_t("m_dcaf84f8")}</small>
         )}
-        <label>
-          Ürün kodu (biliyorsan)
-          <input
+        <label>{_t("m_3a0eb76f")}<input
             maxLength={40}
             value={sku}
             onChange={(e) => setSku(e.target.value)}
-            placeholder="Örn. CFH97"
+            placeholder={_t("m_2abbc97e")}
           />
         </label>
-        <label>
-          Not (isteğe bağlı)
-          <textarea
+        <label>{_t("m_4b51c6bb")}<textarea
             rows={2}
             maxLength={1000}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Renk, seri veya başka bir ayrıntı"
+            placeholder={_t("m_71c6a34e")}
           />
         </label>
         <label className="checkbox">
@@ -194,17 +193,9 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
             checked={review}
             onChange={(e) => setReview(e.target.checked)}
           />
-          <span>
-            Fotoğrafımı yöneticilerin incelemesine ve gerekirse Google Gemini ile
-            değerlendirmesine izin veriyorum. Fotoğrafta kişi, plaka veya özel
-            bilgi yok.
-            {session.aiTrial && (
+          <span>{_t("m_08c6c46e")}{session.aiTrial && (
               <>
-                {" "}
-                Deneme sürümünde Google'ın ücretsiz hizmeti kullanılır: Google
-                fotoğrafı ürünlerini geliştirmek için kullanabilir ve çalışanları
-                inceleyebilir. 18 yaşından büyüğüm.
-              </>
+                {" "}{_t("m_5e57c599")}</>
             )}
           </span>
         </label>
@@ -214,19 +205,15 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
             checked={share}
             onChange={(e) => setShare(e.target.checked)}
           />
-          <span>
-            Fotoğraf bana ait; araç eklenirse katalogda herkese gösterilebilir. İznimi Profil’den geri çekebilirim.
-          </span>
+          <span>{_t("m_6e28eab3")}</span>
         </label>
         {!(review && share) && (
-          <small>Göndermek için iki izni de işaretle.</small>
+          <small>{_t("m_3b0848a0")}</small>
         )}
         <div className="modal-actions">
-          <button type="button" onClick={close}>
-            Vazgeç
-          </button>
+          <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
           <button className="primary" disabled={busy || !ready}>
-            {busy ? "Gönderiliyor…" : "Bildir"}
+            {busy ? _t("m_c4320737") : "Bildir"}
           </button>
         </div>
       </form>

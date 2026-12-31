@@ -10,9 +10,9 @@ public static partial class CommunityRules
     public static string Normalize(string value) => string.Concat(value.ToLower(new CultureInfo("tr-TR")).Normalize(NormalizationForm.FormD).Where(c=>CharUnicodeInfo.GetUnicodeCategory(c)!=UnicodeCategory.NonSpacingMark)).Replace('ı','i').Replace('ş','s').Replace('ğ','g');
     public static string Address(string value,int max)
     {
-        if(value is null)throw new AppError(400,"3–"+max+" karakterlik bir adres yaz.");
+        if(value is null)throw new AppError(400,$"3–{max} karakterlik bir adres yaz.");
         var s=Regex.Replace(Normalize(value.Trim()),"[^a-z0-9-]+","-").Trim('-');
-        if(s.Length<3||s.Length>max||new[]{"admin","api","auth","garaj","profile","login","u","hotcollect","support","moderator","settings","community"}.Contains(s)) throw new AppError(400,"3–"+max+" karakterlik farklı bir adres seç.");return s;
+        if(s.Length<3||s.Length>max||new[]{"admin","api","auth","garaj","profile","login","u","hotcollect","support","moderator","settings","community"}.Contains(s)) throw new AppError(400,$"3–{max} karakterlik farklı bir adres seç.");return s;
     }
     public static string Text(string? value,int min,int max)
     {

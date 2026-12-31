@@ -1,3 +1,5 @@
+import { t as _t } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { query, type Row as Data } from "@/lib/api";
@@ -8,13 +10,15 @@ import { AiFeatures, PhotoStrip } from "./verification";
 
 /** The backend decides too: other people's scans need the Admin role and their own permission. */
 export const seesScans = (session: Session | null) => !!session?.admin && can(session, "ScansRead");
-const name = (s: Data) => s.model_name || "Tanımlanamayan araç";
-const member = (s: Data) => [s.member_name || "Adı kayıtlı değil", s.username && "@" + s.username].filter(Boolean).join(" · ");
-const about = (s: Data) => `${moment(s.created_at)} · ${s.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz"} · ${s.photo_count} fotoğraf`;
-const expiry = (s: Data) => (s.expires_at ? `${day(s.expires_at)} tarihinde silinir` : "Doğrulama talebi sonuçlanana kadar saklanır");
+const name = (s: Data) => s.model_name || _t("m_ee7d4d75");
+const member = (s: Data) => [s.member_name || _t("m_e2fd264f"), s.username && "@" + s.username].filter(Boolean).join(" · ");
+const about = (s: Data) => _t("m_d31c2adc", {p0: moment(s.created_at), p1: s.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz", p2: s.photo_count});
+const expiry = (s: Data) => (s.expires_at ? `${day(s.expires_at)} tarihinde silinir` : _t("m_16a4dced"));
 
 /** Own scans, or with `admin` everyone's. Members cannot delete: administrators review scans for misuse. */
 export function ScansScreen({ admin }: { admin?: boolean }) {
+  useHCTranslation(["common","scans"]);
+
   const { session, revision } = useApp();
   const router = useRouter();
   const allowed = !admin || seesScans(session);
@@ -23,22 +27,22 @@ export function ScansScreen({ admin }: { admin?: boolean }) {
   const [term, setTerm] = useState("");
   const [chosen, setChosen] = useState<Data | null>(null);
   const state = useResource<Data>(!allowed ? null : admin ? "/admin/scans?" + query({ page, q: term }) : "/recognitions?" + query({ page }), revision);
-  const title = admin ? "Üye taramaları" : "Taramalarım";
-  if (!allowed) return <Screen title={title}><T>Bu alan için yönetici yetkisi gerekir.</T></Screen>;
+  const title = admin ? _t("m_935d8705") : _t("m_d7c3851e");
+  if (!allowed) return <Screen title={title}><T>{_t("m_46b85ff9")}</T></Screen>;
   return (
-    <Screen title={title} subtitle={admin ? "Bir taramayı açtığında bu işlem geçmişine yazılır. Taramalar 30 gün sonra silinir." : "Görsel analize gönderdiğin fotoğraflar 30 gün saklanır. Kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir."}>
-      <T kind="muted">Kartondaki yazıdan cihazda bulunan araçlar burada görünmez, çünkü o fotoğraflar cihazdan çıkmaz.</T>
+    <Screen title={title} subtitle={admin ? _t("m_47f944b5") : _t("m_cc31d434")}>
+      <T kind="muted">{_t("m_934d1619")}</T>
       {admin ? (
         <>
-          <SearchBox value={q} onChange={setQ} placeholder="Ad veya kullanıcı adı" label="Üye ara" />
-          <Button title="Ara" onPress={() => (setTerm(q.trim().slice(0, 100)), setPage(1))} />
+          <SearchBox value={q} onChange={setQ} placeholder={_t("m_265d82f5")} label={_t("m_fcc434af")} />
+          <Button title={_t("m_9efb58a1")} onPress={() => (setTerm(q.trim().slice(0, 100)), setPage(1))} />
         </>
       ) : null}
       <Resource state={state}>
         {(d) => d.items.length ? (
           <>
             {d.items.map((s: Data) => (
-              <Tap key={s.id} label={`${name(s)}, ${about(s)}. Taramayı aç`} onPress={() => setChosen(s)}>
+              <Tap key={s.id} label={_t("m_57826482", {p0: name(s), p1: about(s)})} onPress={() => setChosen(s)}>
                 <Panel>
                   <T kind="h3">{name(s)}</T>
                   {admin ? <T>{member(s)}</T> : null}
@@ -50,9 +54,9 @@ export function ScansScreen({ admin }: { admin?: boolean }) {
             <Pager page={d.page} total={Number(d.total)} size={d.pageSize} setPage={setPage} />
           </>
         ) : (
-          <Empty title={term ? "Bu aramaya uygun tarama yok." : "Saklanan tarama yok."}
-            text={admin ? "Üyelerin görsel analize gönderdiği taramalar burada görünür." : "Araç Tara ekranında görsel analize gönderdiğin fotoğraflar burada görünür."}
-            action={admin ? undefined : "Araç Tara"} onAction={() => router.navigate("/scan")} />
+          <Empty title={term ? _t("m_cb9efc7b") : _t("m_050adac7")}
+            text={admin ? _t("m_23a5a832") : _t("m_427a3134")}
+            action={admin ? undefined : _t("m_9f0fbc9c")} onAction={() => router.navigate("/scan")} />
         )}
       </Resource>
       {chosen ? <ScanDetail scan={chosen} admin={!!admin} close={() => setChosen(null)} /> : null}
@@ -60,23 +64,25 @@ export function ScansScreen({ admin }: { admin?: boolean }) {
   );
 }
 function ScanDetail({ scan, admin, close }: { scan: Data; admin: boolean; close: () => void }) {
+  useHCTranslation(["common","scans"]);
+
   const router = useRouter();
   // No revision here: a background refresh must not record a second view.
   const state = useResource<Data>(admin ? `/admin/scans/${scan.id}` : `/recognitions/${scan.id}`);
   return (
-    <Sheet title="Tarama" close={close}>
+    <Sheet title={_t("m_7d96ac6d")} close={close}>
       {admin ? <T>{member(scan)}</T> : null}
       <T kind="small">{about(scan)} · {expiry(scan)}</T>
       <Resource state={state}>
         {(s) => (
           <>
-            <PhotoStrip photos={s.photos ?? []} label="Taranan fotoğraf" />
-            <T kind="h3">Yapay zekânın gözlemleri{s.result?.ai?.isMock ? " · Demo" : ""}</T>
+            <PhotoStrip photos={s.photos ?? []} label={_t("m_19e5a0a4")} />
+            <T kind="h3">{_t("m_f2b48889")}{s.result?.ai?.isMock ? _t("m_bff03685") : ""}</T>
             <AiFeatures features={s.result?.ai?.features} />
-            <T kind="h3">Katalog eşleşmeleri</T>
-            {!s.result?.matches?.length ? <T>Eşleşen katalog kaydı yok.</T> : null}
+            <T kind="h3">{_t("m_40a5fd74")}</T>
+            {!s.result?.matches?.length ? <T>{_t("m_ee1cdea0")}</T> : null}
             {s.result?.matches?.map((m: Data) => (
-              <Button key={m.variantId} title={`${m.catalog?.title} · ${m.catalog?.release_year ?? "Yıl bilinmiyor"}`} onPress={() => (close(), router.push(`/vehicle/${m.variantId}` as Href))} />
+              <Button key={m.variantId} title={_t("m_181d24fb", {p0: m.catalog?.title, p1: m.catalog?.release_year ?? _t("m_f621e557")})} onPress={() => (close(), router.push(`/vehicle/${m.variantId}` as Href))} />
             ))}
           </>
         )}

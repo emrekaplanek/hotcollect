@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import { ImagePlus, Library, RotateCcw, ScanLine, Search, SkipForward, Sparkles } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
@@ -20,13 +22,15 @@ export const MODAL_GAP = 450;
 export const later = (fn: () => void) => void setTimeout(fn, MODAL_GAP);
 
 export function ScanMethod({ method, title, detail, working }: { method: "ocr" | "catalog" | "ai"; title: string; detail?: string; working?: boolean }) {
+  useHCTranslation(["common","cardedscan"]);
+
   const c = useColors();
   const Icon = method === "ai" ? Sparkles : method === "catalog" ? Library : ScanLine;
   return (
     <Row gap={12} style={{ alignItems: "center" }}>
       <Icon size={22} color={c.accentText} />
       <View style={{ flex: 1 }} accessibilityLiveRegion="polite"><T kind="h3">{title}</T>{detail ? <T kind="small">{detail}</T> : null}</View>
-      {working ? <><Badge text="İşleniyor" /><ActivityIndicator color={c.accent} /></> : null}
+      {working ? <><Badge text={_t("m_aaf957d0")} /><ActivityIndicator color={c.accent} /></> : null}
     </Row>
   );
 }
@@ -45,16 +49,18 @@ const reasons = { catalog: "Kataloğa ulaşılamadı.", ocr: "Görsel tarama tam
 
 /** What to tell when the scan ended without a car. */
 function noMatch(message: string, ai: Ai, seen: Data | null): { title: string; text?: string; problem?: boolean } {
-  const title = message.replace(/\.$/, "");
+  const title = _ui(message).replace(/\.$/, "");
   if (ai?.status === "complete") return seen?.modelName
-    ? { title: IDENTIFIED, text: `Yapay zekâya göre bu araç: ${seen.modelName}. Bildir, inceleyip ekleyelim.` }
-    : { title, text: "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık." };
-  if (ai?.status === "failed") return { title, text: "Sorun geçici olabilir. Bu tarama hakkından düşmedi.", problem: true };
-  return { title, problem: !/eşleşme|okunamadı/i.test(title) };
+    ? { title: IDENTIFIED, text: _t("m_cae38f20", {p0: seen.modelName}) }
+    : { title, text: _t("m_1083203a") };
+  if (ai?.status === "failed") return { title, text: _t("m_d55890f4"), problem: true };
+  return { title, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
 }
 
 /** Mount it with a key per photo: a new photo starts from zero, including its single Gemini attempt. */
 export function CardedScan({ image, consent, setConsent, onBusy, replace, finished, leave, show }: { show?: (y: number) => void; finished?: () => void; leave?: () => void; image: Photo; consent: boolean; setConsent: (v: boolean) => void; onBusy: (v: boolean) => void; replace: () => void }) {
+  useHCTranslation(["common","cardedscan"]);
+
   const { act, busy, chooseList, session, membership, refresh } = useApp();
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("idle");
@@ -86,14 +92,14 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       if (!q.trim()) return setMatches([]);
-      setMessage("Katalogda aranıyor…");
+      setMessage(_t("m_49547108"));
       try {
         const data = await request<Data>("/catalog?" + query({ q: q.trim(), pageSize: 5 }), undefined, undefined, controller.signal);
         if (controller.signal.aborted) return;
         setMatches(data.items.slice(0, 5));
-        setMessage(data.items.length ? "Katalogdan doğru aracı seç." : "Sonuç bulunamadı.");
+        setMessage(data.items.length ? _t("m_4c4b2dcf") : _t("m_c4188487"));
       } catch {
-        if (!controller.signal.aborted) setMessage("Arama tamamlanamadı.");
+        if (!controller.signal.aborted) setMessage(_t("m_ed43cb82"));
       }
     }, 350);
     return () => {
@@ -113,23 +119,23 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
     setSource("gemini");
     setAi({ status: "running" });
     setStage("gemini");
-    setMessage("AI yanıtı bekleniyor…");
+    setMessage(_t("m_bdacb03d"));
     try {
       const data = await request<Data>("/recognitions", { scanType: "Carded", images: [payload(image)], aiConsent: true, useHotPoint: paysWithPoint(membership) }, undefined, signal);
       if (signal.aborted) return;
-      if (typeof data.result?.ai?.isMock !== "boolean") throw new Error("Geçersiz analiz yanıtı.");
+      if (typeof data.result?.ai?.isMock !== "boolean") throw new Error(_t("m_d7104b10"));
       const mock = data.result.ai.isMock;
       if (!mock) setSeen(data.result.ai.features ?? null);
       const found = (mock ? [] : data.result.matches).slice(0, 5).map((m: Data) => ({ variant_id: m.variantId, photo_id: m.photoId, catalog: m.catalog }));
       setAi({ status: mock ? "mock" : "complete", cached: data.cached === true });
       setMatches(found);
-      setMessage(mock ? (data.cached ? "Önceki demo sonucu kullanıldı." : "AI analizi yapılmadı.") : found.length ? "Doğru aracı seç." : "Eşleşme bulunamadı.");
+      setMessage(mock ? (data.cached ? _t("m_0f0c6cbe") : _t("m_7a035445")) : found.length ? _t("m_b600cf1b") : _t("m_7201f42d"));
     } catch (e) {
       if (signal.aborted) return;
       const locked = e instanceof ApiError && e.code === "pro_required";
       const quota = e instanceof ApiError && e.status === 429;
       setAi({ status: locked ? "pro" : quota ? "quota" : "failed" });
-      setMessage(locked ? "Yapay zekâ tarama hakkın doldu." : quota ? "AI kullanım sınırı doldu." : "AI taraması tamamlanamadı.");
+      setMessage(locked ? _t("m_820e25ff") : quota ? _t("m_66266bae") : _t("m_b165f3a0"));
     }
     // The number of scans left has changed.
     refresh();
@@ -147,16 +153,16 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
         const { found, reason, code } = await scanCard(image, controller.signal, (s) => {
           if (controller.signal.aborted) return;
           setStage(s);
-          setMessage(s === "ocr" ? "Kartonet yazıları cihazında okunuyor…" : "Katalog aranıyor…");
+          setMessage(s === "ocr" ? _t("m_2a8443ef") : _t("m_f5c9acf7"));
         });
         if (controller.signal.aborted) return;
         setReadCode(code ?? "");
         setScanned(reason !== "catalog");
         if (found.length) {
           setMatches(found);
-          return setMessage("Doğru aracı seç.");
+          return setMessage(_t("m_b600cf1b"));
         }
-        setMessage(attempted.current ? "Bu fotoğrafta AI zaten denendi." : reasons[reason]);
+        setMessage(attempted.current ? _t("m_c1fa823a") : reasons[reason]);
         if (reason === "catalog") return;
       }
       await gemini(controller.signal);
@@ -169,13 +175,13 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
       }
     }
   };
-  const aiTitle = ai?.status === "mock" ? "AI yapılmadı · Demo sonucu" : ai?.status === "pro" ? "AI taraması · Hakkın doldu" : ai?.status === "quota" ? "AI taraması · Kullanım sınırı" : ai?.status === "failed" ? "AI taraması · Tamamlanamadı" : ai?.cached ? "AI taraması · Önceki sonuç" : "AI taraması · Tamamlandı";
-  const method = manual ? { method: "catalog", title: "Elle arama" } as const
-    : stage === "gemini" ? { method: "ai", title: "AI taraması · Gemini" } as const
+  const aiTitle = ai?.status === "mock" ? _t("m_72d8a8de") : ai?.status === "pro" ? _t("m_18aad5d6") : ai?.status === "quota" ? _t("m_85642be7") : ai?.status === "failed" ? _t("m_a88d2273") : ai?.cached ? _t("m_8f523008") : _t("m_70ec27e8");
+  const method = manual ? { method: "catalog", title: _t("m_678894ff") } as const
+    : stage === "gemini" ? { method: "ai", title: _t("m_6ad50d2b") } as const
     : source === "gemini" && ai ? { method: "ai", title: aiTitle } as const
-    : stage === "catalog" ? { method: "catalog", title: "Katalog aranıyor" } as const
-    : { method: "ocr", title: stage !== "done" ? "Görsel tarama" : matches.length ? "Görsel tarama · Eşleşme bulundu" : "Görsel tarama · Sonuç yok" } as const;
-  const byHand = () => (setManual(true), setMatches([]), setSource("manual"), setMessage("Model adı veya ürün kodunu yaz."));
+    : stage === "catalog" ? { method: "catalog", title: _t("m_ec9175ab") } as const
+    : { method: "ocr", title: stage !== "done" ? _t("m_7a7cc152") : matches.length ? _t("m_e2dcccda") : _t("m_a687a1c2") } as const;
+  const byHand = () => (setManual(true), setMatches([]), setSource("manual"), setMessage(_t("m_e255d225")));
   // Reading the same photo again finds the same, so with permission AI takes the second look.
   const aiNext = scanned && consent && !usedGemini && canUseAi(membership);
   const again = () => (setManual(false), setMatches([]), void run(aiNext));
@@ -205,39 +211,39 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
     <View onLayout={(e) => void (top.current = e.nativeEvent.layout.y)}><Panel>
       {/* Before the scan there is nothing to report yet. */}
       {working || manual || matches.length ? <ScanMethod {...method} working={working} /> : null}
-      {message && (working || manual || matches.length) ? <T accessibilityLiveRegion="polite">{message}</T> : null}
+      {message && (working || manual || matches.length) ? <T accessibilityLiveRegion="polite">{_ui(message)}</T> : null}
       {!matches.length ? (
         <>
           {stage === "done" && !manual ? (ai?.status === "pro" ? <NotRead /> : <ScanOutcome {...outcome} note={method.title}>{identified ? report("now") : null}</ScanOutcome>) : null}
-          {!manual && !usedGemini ? <AiConsent text="Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz edilmesine izin veriyorum." value={consent} disabled={working} onChange={setConsent} /> : null}
+          {!manual && !usedGemini ? <AiConsent text={_t("m_4d910489")} value={consent} disabled={working} onChange={setConsent} /> : null}
           {!manual && stage !== "done" ? <StartButton working={working} onPress={() => void run()} /> : null}
           <AiRights />
-          {session?.mock ? <T kind="small">Demo modu: Görseller gerçek yapay zekâ ile analiz edilmez.</T> : null}
+          {session?.mock ? <T kind="small">{_t("m_ae042b53")}</T> : null}
         </>
       ) : null}
-      {manual ? <SearchBox label="Model adı veya ürün kodu" placeholder="Örn. CFH97 veya COPO Camaro" value={q} onChange={(v) => setQ(v.slice(0, 160))} /> : null}
+      {manual ? <SearchBox label={_t("m_71026688")} placeholder={_t("m_6a8a7b29")} value={q} onChange={(v) => setQ(v.slice(0, 160))} /> : null}
       {matches.length ? (
         <Grid items={matches} id={(i) => i.variant_id} render={(i) => (
-          <VehicleCard item={i} onOpen={() => setSelected(i)} extra={<><T kind="small">{details(i.catalog.wheel_types, i.catalog.sku)}</T><Button compact kind="primary" title="Bu araç" label={`${i.catalog.title}, bu araç`} onPress={() => setSelected(i)} /></>} />
+          <VehicleCard item={i} onOpen={() => setSelected(i)} extra={<><T kind="small">{details(i.catalog.wheel_types, i.catalog.sku)}</T><Button compact kind="primary" title={_t("m_f45a2573")} label={_t("m_4f4e5bbf", {p0: i.catalog.title})} onPress={() => setSelected(i)} /></>} />
         )} />
       ) : null}
       {matches.length && !manual ? <AdSlot placement="scan" /> : null}
       {working ? null : (
-        <ScanOptions title={!over ? "Başka bir yol seç" : matches.length ? "Aradığın araç bunlar değil mi?" : "Nasıl devam edelim?"} text={over ? "Sonuç istediğin gibi değilse biriyle devam et." : undefined}>
-          {manual ? null : <ScanOption icon={Search} title="Elle ara" hint="Model adı veya kodla bul" onPress={byHand} />}
-          {over ? <ScanOption icon={RotateCcw} title="Yeniden tara" hint={!aiNext ? "Aynı fotoğrafı bir kez daha oku" : paysWithPoint(membership) ? "Bu kez yapay zekâ incelesin (1 Hot Point)" : "Bu kez yapay zekâ incelesin"} onPress={again} /> : null}
-          <ScanOption icon={ImagePlus} title="Fotoğrafı değiştir" hint="Daha net bir fotoğraf seç" onPress={replace} />
+        <ScanOptions title={!over ? _t("m_930c86e1") : matches.length ? _t("m_225ec377") : _t("m_662293b2")} text={over ? _t("m_65efddd3") : undefined}>
+          {manual ? null : <ScanOption icon={Search} title={_t("m_389e9801")} hint={_t("m_3570a6e7")} onPress={byHand} />}
+          {over ? <ScanOption icon={RotateCcw} title={_t("m_e8ef5e69")} hint={!aiNext ? _t("m_60620cbf") : paysWithPoint(membership) ? _t("m_1da77d95") : _t("m_d5c37f40")} onPress={again} /> : null}
+          <ScanOption icon={ImagePlus} title={_t("m_a14703f7")} hint={_t("m_1312db94")} onPress={replace} />
           {over && !identified && (!manual || q.trim() || seen) ? report("tile") : null}
-          <ScanOption icon={SkipForward} title="Atla" hint="Taramayı bırak, kataloğa git" onPress={skip} />
+          <ScanOption icon={SkipForward} title={_t("m_8f99ec17")} hint={_t("m_d1c84c60")} onPress={skip} />
         </ScanOptions>
       )}
       {selected ? (
-        <Sheet title="Seçtiğin araç" close={() => setSelected(null)}>
+        <Sheet title={_t("m_0ba61438")} close={() => setSelected(null)}>
           <T kind="h3">{selected.catalog.title}</T>
           <T kind="muted">{details(selected.catalog.release_year, selected.catalog.series_name, selected.catalog.body_color, selected.catalog.wheel_types, selected.catalog.sku)}</T>
-          <Button kind="primary" title="Koleksiyonuma Ekle" disabled={busy} onPress={() => (setSelected(null), later(() => setAdd(selected)))} />
-          <Button title="Listeme Ekle" disabled={busy} onPress={() => (setSelected(null), later(() => chooseList(selected)))} />
-          <Button title="Araç detayları" onPress={() => (setSelected(null), router.push(`/vehicle/${selected.variant_id}`))} />
+          <Button kind="primary" title={_t("m_e3300f5d")} disabled={busy} onPress={() => (setSelected(null), later(() => setAdd(selected)))} />
+          <Button title={_t("m_b530f451")} disabled={busy} onPress={() => (setSelected(null), later(() => chooseList(selected)))} />
+          <Button title={_t("m_6a532143")} onPress={() => (setSelected(null), router.push(`/vehicle/${selected.variant_id}`))} />
         </Sheet>
       ) : null}
       {add ? <AddScanned item={add} close={() => setAdd(null)} saved={() => void saved(add)} /> : null}
@@ -247,11 +253,13 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
 }
 /** `addCopy: false` lets the backend refuse a second copy that was not asked for. */
 export function AddScanned({ item, close, saved }: { item: Data; close: () => void; saved: () => void }) {
+  useHCTranslation(["common","cardedscan"]);
+
   const { act, busy } = useApp();
   return (
-    <Sheet title="Seçtiğim Çeşidi Koleksiyona Ekle" close={close}>
+    <Sheet title={_t("m_206780ab")} close={close}>
       <T>{details(item.catalog.title, variantDetails(item.catalog))}</T>
-      <InstanceForm busy={busy} submit={async (instance) => (await act(() => request("/collection", { variantId: item.variant_id, instance, addCopy: false }), "Seçtiğin araç eklendi.")) && saved()} />
+      <InstanceForm busy={busy} submit={async (instance) => (await act(() => request("/collection", { variantId: item.variant_id, instance, addCopy: false }), _t("m_0fc0b6e6"))) && saved()} />
     </Sheet>
   );
 }

@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import { type LucideIcon, ScanSearch, SearchX, TriangleAlert } from "lucide-react-native";
 import React from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
@@ -13,23 +15,27 @@ export const paysWithPoint = (m: Data | null) => m?.aiLeft === 0 && Number(m?.ho
 /** Part of every consent text. On Google's free service the photos may also be used by Google, so it must say so. */
 export const scanNotice = (session: Session | null) =>
   "Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." +
-  (session?.aiTrial ? " Deneme sürümünde Google'ın ücretsiz hizmeti kullanılır: Google fotoğrafları kendi ürünlerini geliştirmek için kullanabilir ve çalışanları inceleyebilir. 18 yaşından büyüğüm; fotoğrafta kişi, plaka veya özel bilgi yok." : "");
+  (session?.aiTrial ? _t("m_2504626c") : "");
 
 /** Stands right above "Analizi Başlat": AI only runs when this is ticked and the device found nothing. */
 export function AiConsent({ text, value, onChange, disabled }: { text: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  useHCTranslation(["common","scanoptions"]);
+
   const { session, membership } = useApp();
   return (
     <>
       {/* Small, so that the button below stays on the first screen of a phone. */}
-      <Check2 small label={`${text} ${scanNotice(session)}`} value={value} disabled={disabled} onChange={onChange} />
-      {value && paysWithPoint(membership) ? <T kind="strong">Ücretsiz yapay zekâ hakkın bitti. Yapay zekâ devreye girerse 1 Hot Point kullanılır; {membership?.hotPoints} puanın var. Sonuç alınamazsa puanın geri verilir.</T> : null}
+      <Check2 small label={_t("m_9b637590", {p0: text, p1: scanNotice(session)})} value={value} disabled={disabled} onChange={onChange} />
+      {value && paysWithPoint(membership) ? <T kind="strong">{_t("m_d1a16e94", {p0: membership?.hotPoints})}</T> : null}
     </>
   );
 }
 /** The most important button of the app: nothing else on the scan screen is this large. */
 export function StartButton({ working, onPress }: { working: boolean; onPress: () => void }) {
+  useHCTranslation(["common","scanoptions"]);
+
   const c = useColors();
-  const title = working ? "Analiz sürüyor…" : "Analizi Başlat";
+  const title = working ? _t("m_d0537215") : _t("m_9f7f89aa");
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: working, busy: working }} disabled={working} onPress={onPress}
       style={({ pressed }) => ({
@@ -43,6 +49,8 @@ export function StartButton({ working, onPress }: { working: boolean; onPress: (
 }
 /** The ways to go on when the member does not like the outcome: equal tiles, never hidden in a menu. */
 export function ScanOptions({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {
+  useHCTranslation(["common","scanoptions"]);
+
   const c = useColors();
   return (
     <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 16, marginTop: 4 }}>
@@ -52,19 +60,23 @@ export function ScanOptions({ title, text, children }: { title: string; text?: s
   );
 }
 export function ScanOption({ icon: Icon, title, hint, disabled, onPress }: { icon: LucideIcon; title: string; hint: string; disabled?: boolean; onPress: () => void }) {
+  useHCTranslation(["common","scanoptions"]);
+
   const c = useColors();
   const large = useWindowDimensions().fontScale > 1.3;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={_ui(hint)} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => ({ width: large ? "100%" : "48%", minHeight: 124, padding: 12, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: c.accent, backgroundColor: pressed ? c.accentSoft : c.surface, opacity: disabled ? 0.5 : 1 })}>
       <Icon size={24} color={c.accentText} />
       <T kind="strong" style={{ fontFamily: fonts.bold }}>{title}</T>
-      <T kind="small">{hint}</T>
+      <T kind="small">{_ui(hint)}</T>
     </Pressable>
   );
 }
 /** A scan that ended without a car. It must catch the eye at once, so it is the largest text on the screen. */
 export function ScanOutcome({ title, text, note, problem, children }: { title: string; text?: string; note?: string; problem?: boolean; children?: React.ReactNode }) {
+  useHCTranslation(["common","scanoptions"]);
+
   const c = useColors();
   const Icon = problem ? TriangleAlert : SearchX;
   return (

@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../lib/locale-core";
+import { useLocale as useHCTranslation } from "../lib/i18n";
 import Constants from "expo-constants";
 import { type Href, useRouter } from "expo-router";
 import { ExternalLink, ImagePlus, PackageSearch, Sparkles, Star, Trash2 } from "lucide-react-native";
@@ -18,7 +20,7 @@ const packagings: Record<string, string> = { Carded: "Kartonetli", Loose: "Karto
 const clients: Record<string, string> = { web: "Web", ios: "iOS", android: "Android" };
 const outcomes: Record<string, string> = { Open: "İnceleme bekliyor", Approved: "Kataloğa eklendi", Matched: "Katalogdaki araçla eşleştirildi", Rejected: "Reddedildi" };
 const STATES = opts([["Open", "Bekleyen"], ["Closed", "Sonuçlanan"]]);
-const nameOf = (r: Data) => details(r.model_name, r.sku) || "Adı yazılmamış araç";
+const nameOf = (r: Data) => details(r.model_name, r.sku) || _t("m_9c1a70da");
 /** The backend decides too: these reports need the Admin role and the catalog permission. */
 export const seesMissing = (session: Session | null) => !!session?.admin && can(session, "CatalogManage");
 
@@ -26,24 +28,28 @@ type OfferProps = { images?: Photo[]; packaging?: "Carded" | "Loose" | "Unknown"
 /** "This car is missing from the catalog": photos and a name go to the admin panel. Nothing is asked from Gemini here.
  *  `ai` is what the member's own AI scan already read; every value stays editable. */
 export function MissingVehicle({ look, ...props }: OfferProps) {
+  useHCTranslation(["common","missing"]);
+
   const { session } = useApp();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   if (!session?.authenticated) return null;
-  const title = sent ? "Bildirimin gönderildi" : "Koleksiyonda eksik, bildir";
+  const title = sent ? _t("m_2ac4d528") : _t("m_c1be8639");
   const form = open ? <ReportForm {...props} close={() => setOpen(false)} done={() => (setSent(true), setOpen(false))} /> : null;
   // Beside the other choices of a scan, or right in the message that AI knows the car but the catalog does not.
-  if (look === "tile") return <><ScanOption icon={PackageSearch} title={title} hint="Katalogda yoksa bize gönder" disabled={sent} onPress={() => setOpen(true)} />{form}</>;
-  if (look === "now") return <><Button kind="primary" icon={PackageSearch} title={sent ? title : "Hemen bildir"} disabled={sent} onPress={() => setOpen(true)} style={{ minHeight: 56 }} />{form}</>;
+  if (look === "tile") return <><ScanOption icon={PackageSearch} title={title} hint={_t("m_ecc81b32")} disabled={sent} onPress={() => setOpen(true)} />{form}</>;
+  if (look === "now") return <><Button kind="primary" icon={PackageSearch} title={sent ? title : _t("m_82cabdc4")} disabled={sent} onPress={() => setOpen(true)} style={{ minHeight: 56 }} />{form}</>;
   return (
     <View style={{ gap: 8 }}>
-      <T kind="muted">Araç katalogda hiç yoksa bize fotoğrafıyla bildirebilirsin.</T>
+      <T kind="muted">{_t("m_57558835")}</T>
       <Button icon={PackageSearch} title={title} disabled={sent} onPress={() => setOpen(true)} />
       {form}
     </View>
   );
 }
 function ReportForm({ images = [], packaging = "Unknown", typed = "", code = "", ai, close, done }: OfferProps & { close: () => void; done: () => void }) {
+  useHCTranslation(["common","missing"]);
+
   const { session, act, busy, notify } = useApp();
   const c = useColors();
   const text = typed.trim();
@@ -72,55 +78,56 @@ function ReportForm({ images = [], packaging = "Unknown", typed = "", code = "",
       images: photos.map(payload), packaging, modelName: name, sku, note, reviewConsent: review, shareConsent: share,
       client: Platform.OS === "ios" ? "ios" : "android", appVersion: Constants.expoConfig?.version ?? "",
     };
-    if (await act(() => request("/missing-vehicles", body), "Bildirimin yönetime iletildi. Sonucu Bildirimler ekranında görürsün.")) done();
+    if (await act(() => request("/missing-vehicles", body), _t("m_be985f06"))) done();
   };
   return (
-    <Sheet title="Eksik Aracı Bildir" close={close}>
+    <Sheet title={_t("m_be1a395e")} close={close}>
       {photos.length ? (
         <Row style={{ alignItems: "flex-start" }}>
           {photos.map((photo, i) => (
             <View key={i} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-              <Image accessibilityLabel={`Bildireceğin araç fotoğrafı ${i + 1}`} source={{ uri: photoUri(photo) }} resizeMode="contain" style={{ width: "100%", height: 140, borderRadius: radius.m, backgroundColor: c.photo }} />
-              <IconButton plain icon={Trash2} size={18} label={`Fotoğraf ${i + 1} kaldır`} onPress={() => setPhotos((old) => old.filter((_, n) => n !== i))} />
+              <Image accessibilityLabel={_t("m_904bc548", {p0: i + 1})} source={{ uri: photoUri(photo) }} resizeMode="contain" style={{ width: "100%", height: 140, borderRadius: radius.m, backgroundColor: c.photo }} />
+              <IconButton plain icon={Trash2} size={18} label={_t("m_73dc981a", {p0: i + 1})} onPress={() => setPhotos((old) => old.filter((_, n) => n !== i))} />
             </View>
           ))}
         </Row>
       ) : null}
-      {photos.length < MAX_PHOTOS ? <Button icon={ImagePlus} title={photos.length ? "Başka fotoğraf ekle" : `Aracın fotoğrafını seç (en fazla ${MAX_PHOTOS})`} loading={picking} onPress={() => void pick()} /> : null}
-      <Field label="Araç adı" maxLength={160} placeholder="Örn. Fiat 500 Topolino" value={name} onChangeText={setName} hint={aiName && name === aiName ? "Adı yapay zekâ önerdi. Yanlışsa düzelt." : undefined} />
-      <Field label="Ürün kodu (biliyorsan)" maxLength={40} placeholder="Örn. CFH97" autoCapitalize="characters" autoCorrect={false} value={sku} onChangeText={setSku} />
-      <Field label="Not (isteğe bağlı)" multiline maxLength={1000} placeholder="Renk, seri veya başka bir ayrıntı" value={note} onChangeText={setNote} />
-      <Check2 value={review} onChange={setReview} label={"Fotoğrafımı yöneticilerin incelemesine ve gerekirse Google Gemini ile değerlendirmesine izin veriyorum. Fotoğrafta kişi, plaka veya özel bilgi yok." +
-        (session?.aiTrial ? " Deneme sürümünde Google'ın ücretsiz hizmeti kullanılır: Google fotoğrafı ürünlerini geliştirmek için kullanabilir ve çalışanları inceleyebilir. 18 yaşından büyüğüm." : "")} />
-      <Check2 value={share} onChange={setShare} label="Fotoğraf bana ait; araç eklenirse katalogda herkese gösterilebilir. İznimi Ayarlarım ekranından geri çekebilirim." />
-      {review && share ? null : <T kind="small">Göndermek için iki izni de işaretle.</T>}
-      <Button kind="primary" title="Bildir" loading={busy} disabled={!photos.length || !review || !share || !(name.trim() || sku.trim())} onPress={() => void send()} />
+      {photos.length < MAX_PHOTOS ? <Button icon={ImagePlus} title={photos.length ? _t("m_185da2aa") : _t("m_00c905d0", {p0: MAX_PHOTOS})} loading={picking} onPress={() => void pick()} /> : null}
+      <Field label={_t("m_7d045f16")} maxLength={160} placeholder={_t("m_ce8897c8")} value={name} onChangeText={setName} hint={aiName && name === aiName ? _t("m_dcaf84f8") : undefined} />
+      <Field label={_t("m_3a0eb76f")} maxLength={40} placeholder={_t("m_2abbc97e")} autoCapitalize="characters" autoCorrect={false} value={sku} onChangeText={setSku} />
+      <Field label={_t("m_4b51c6bb")} multiline maxLength={1000} placeholder={_t("m_71c6a34e")} value={note} onChangeText={setNote} />
+      <Check2 value={review} onChange={setReview} label={_t("m_a8ffc98a", {p0: session?.aiTrial ? _t("m_5e57c599") : ""})} />
+      <Check2 value={share} onChange={setShare} label={_t("m_cae1c208")} />
+      {review && share ? null : <T kind="small">{_t("m_3b0848a0")}</T>}
+      <Button kind="primary" title={_t("m_fd74dfaf")} loading={busy} disabled={!photos.length || !review || !share || !(name.trim() || sku.trim())} onPress={() => void send()} />
     </Sheet>
   );
 }
 
 export function MissingScreen() {
+  useHCTranslation(["common","missing"]);
+
   const { session, revision } = useApp();
   const router = useRouter();
   const [status, setStatus] = useState("Open");
   const [page, setPage] = useState(1);
   const allowed = seesMissing(session);
   const state = useResource<Data>(allowed ? "/admin/catalog/missing-vehicles?" + query({ status, page }) : null, revision);
-  if (!allowed) return <Screen title="Eksik araç bildirimleri"><T>Bu alan için katalog yönetme yetkisi gerekir.</T></Screen>;
+  if (!allowed) return <Screen title={_t("m_76fa4895")}><T>{_t("m_c863fd3d")}</T></Screen>;
   return (
-    <Screen title="Eksik araç bildirimleri">
-      <Select label="Durum" options={STATES} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
+    <Screen title={_t("m_76fa4895")}>
+      <Select label={_t("m_27c7e486")} options={STATES} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
       <Resource state={state}>
         {(d) => (
           <>
-            {!d.items?.length ? <T kind="muted">{status === "Open" ? "Bekleyen bildirim yok." : "Sonuçlanan bildirim yok."}</T> : null}
+            {!d.items?.length ? <T kind="muted">{status === "Open" ? _t("m_27e60553") : _t("m_5d5fe208")}</T> : null}
             {d.items?.map((r: Data) => (
               <Panel key={r.id}>
-                {r.photo_id ? <RemoteImage path={`/admin/catalog/missing-vehicles/${r.id}/photos/${r.photo_id}`} label={`${nameOf(r)} bildirim fotoğrafı`} /> : null}
+                {r.photo_id ? <RemoteImage path={`/admin/catalog/missing-vehicles/${r.id}/photos/${r.photo_id}`} label={_t("m_7f3ff4f8", {p0: nameOf(r)})} /> : null}
                 <T kind="h3">{nameOf(r)}</T>
-                <T kind="small">{details(r.reporter_name || "Adı kayıtlı değil", packagings[r.packaging], moment(r.created_at))}</T>
-                {r.status !== "Open" ? <T kind="small">{details(outcomes[r.status], r.reviewer_name || "Yönetici", moment(r.reviewed_at))}</T> : null}
-                <Button title={r.status === "Open" ? "İncele" : "Göster"} label={`${nameOf(r)}, ${r.status === "Open" ? "incele" : "göster"}`} onPress={() => router.push(`/admin/missing/${r.id}` as Href)} />
+                <T kind="small">{details(r.reporter_name || _t("m_e2fd264f"), packagings[r.packaging], moment(r.created_at))}</T>
+                {r.status !== "Open" ? <T kind="small">{details(outcomes[r.status], r.reviewer_name || _t("m_36211850"), moment(r.reviewed_at))}</T> : null}
+                <Button title={r.status === "Open" ? _t("m_e78a3414") : _t("m_d038116c")} label={_t("m_37859f2a", {p0: nameOf(r), p1: r.status === "Open" ? "incele" : _t("m_316ac74c")})} onPress={() => router.push(`/admin/missing/${r.id}` as Href)} />
               </Panel>
             ))}
             <Pager page={d.page} total={Number(d.total)} size={d.pageSize} setPage={setPage} />
@@ -132,11 +139,13 @@ export function MissingScreen() {
 }
 
 export function MissingReport({ id }: { id: string }) {
+  useHCTranslation(["common","missing"]);
+
   const { session, revision } = useApp();
   const router = useRouter();
   const allowed = seesMissing(session);
   const state = useResource<Data>(allowed ? `/admin/catalog/missing-vehicles/${encodeURIComponent(id)}` : null, revision);
-  if (!allowed) return <Screen title="Eksik araç bildirimi"><T>Bu alan için katalog yönetme yetkisi gerekir.</T></Screen>;
+  if (!allowed) return <Screen title={_t("m_89a55a8e")}><T>{_t("m_c863fd3d")}</T></Screen>;
   return (
     <Screen>
       <Resource state={state}>
@@ -144,14 +153,14 @@ export function MissingReport({ id }: { id: string }) {
           <>
             <T kind="h1">{nameOf(r)}</T>
             <Panel>
-              <T kind="small">{details(r.reporter_name || "Adı kayıtlı değil", packagings[r.packaging], [clients[r.client], r.app_version].filter(Boolean).join(" "), moment(r.created_at))}</T>
+              <T kind="small">{details(r.reporter_name || _t("m_e2fd264f"), packagings[r.packaging], [clients[r.client], r.app_version].filter(Boolean).join(" "), moment(r.created_at))}</T>
               {r.note ? <T>{r.note}</T> : null}
               {r.status !== "Open" ? (
                 <>
                   <T kind="strong">{outcomes[r.status]}</T>
-                  <T kind="small">{details(r.reviewer_name || "Yönetici", moment(r.reviewed_at))}</T>
+                  <T kind="small">{details(r.reviewer_name || _t("m_36211850"), moment(r.reviewed_at))}</T>
                   {r.reason ? <T>{r.reason}</T> : null}
-                  {r.variant_id ? <Button title="Katalog kaydını aç" onPress={() => router.push(`/vehicle/${r.variant_id}`)} /> : null}
+                  {r.variant_id ? <Button title={_t("m_a6491e7f")} onPress={() => router.push(`/vehicle/${r.variant_id}`)} /> : null}
                 </>
               ) : null}
             </Panel>
@@ -166,6 +175,8 @@ const proposed = (suggestion: Data | null): Record<string, string> =>
   Object.fromEntries(Object.entries<Data>(suggestion?.fields || {}).map(([key, f]) => [key, String(f.value)]));
 
 function Review({ report }: { report: Data }) {
+  useHCTranslation(["common","missing"]);
+
   const { session, act, busy, notify } = useApp();
   const router = useRouter();
   const id: string = report.id;
@@ -194,7 +205,7 @@ function Review({ report }: { report: Data }) {
   };
   const evaluate = async () => {
     setEvaluating(true);
-    const result = await act(() => request<Data>(`/admin/catalog/missing-vehicles/${id}/evaluate`, {}), "Gemini önerisi hazır. Kaydetmeden önce kontrol et.");
+    const result = await act(() => request<Data>(`/admin/catalog/missing-vehicles/${id}/evaluate`, {}), _t("m_d0f01b55"));
     setEvaluating(false);
     if (!result || result === true) return;
     setSuggestion(result);
@@ -206,7 +217,7 @@ function Review({ report }: { report: Data }) {
     try {
       const photo = await pickPhoto();
       if (!photo) return;
-      const added = await act(() => request<Data>(`/admin/catalog/missing-vehicles/${id}/photos`, { image: payload(photo) }), "Fotoğraf eklendi.");
+      const added = await act(() => request<Data>(`/admin/catalog/missing-vehicles/${id}/photos`, { image: payload(photo) }), _t("m_bee00a45"));
       if (!added || added === true) return;
       setChosen((old) => [...old, added.id]);
       setPhotosConfirmed(false);
@@ -224,7 +235,7 @@ function Review({ report }: { report: Data }) {
     const body = match ? { decision: "Matched", variantId: match.variant_id, reason }
       : decision === "Approved" ? { decision, reason, catalog, sourceUrl: source.trim(), photos: published, confirmed, photosConfirmed }
       : { decision, reason };
-    const message = match ? "Bildirim katalogdaki araçla eşleştirildi." : decision === "Approved" ? "Araç kataloğa eklendi." : "Bildirim reddedildi.";
+    const message = match ? _t("m_1734ec72") : decision === "Approved" ? _t("m_a241a9ea") : _t("m_1e489645");
     const done = await act(() => request<Data>(`/admin/catalog/missing-vehicles/${id}/review`, body, "PUT"), message);
     if (!done) return;
     closeSheet();
@@ -236,67 +247,67 @@ function Review({ report }: { report: Data }) {
   return (
     <>
       <Panel>
-        <T kind="h2">Fotoğraflar</T>
+        <T kind="h2">{_t("m_676d4940")}</T>
         {photos.map((p, i) => {
           const allowed = !p.from_member || report.share_consent;
           const on = published.includes(p.id);
           const cover = published[0] === p.id;
           return (
             <View key={p.id} style={{ gap: 6 }}>
-              <RemoteImage path={`/admin/catalog/missing-vehicles/${id}/photos/${p.id}`} label={`Bildirim fotoğrafı ${i + 1}`} />
-              <Row><T kind="small" style={{ flex: 1 }}>{p.from_member ? "Üyenin fotoğrafı" : "Yönetim ekledi"}</T>{cover ? <Badge text="Kapak" tone="accent" /> : null}</Row>
-              <Check2 label={`Fotoğraf ${i + 1}: katalogda göster`} value={on} disabled={!allowed} onChange={() => choose(on ? published.filter((x) => x !== p.id) : [...published, p.id])} />
-              {allowed ? null : <T kind="small">Üye yayımlama izni vermedi; yalnız incelenebilir.</T>}
+              <RemoteImage path={`/admin/catalog/missing-vehicles/${id}/photos/${p.id}`} label={_t("m_c660744e", {p0: i + 1})} />
+              <Row><T kind="small" style={{ flex: 1 }}>{p.from_member ? _t("m_19fccd05") : _t("m_99fdef4d")}</T>{cover ? <Badge text={_t("m_81e0baa7")} tone="accent" /> : null}</Row>
+              <Check2 label={_t("m_09aa74d8", {p0: i + 1})} value={on} disabled={!allowed} onChange={() => choose(on ? published.filter((x) => x !== p.id) : [...published, p.id])} />
+              {allowed ? null : <T kind="small">{_t("m_11034f12")}</T>}
               <Row wrap>
-                {on && !cover ? <Button compact icon={Star} title="Kapak yap" onPress={() => choose([p.id, ...published.filter((x) => x !== p.id)])} /> : null}
-                {p.from_member ? null : <Button compact kind="danger" icon={Trash2} title="Sil" label={`Fotoğraf ${i + 1} sil`} disabled={busy} onPress={() => void act(() => request(`/admin/catalog/missing-vehicles/${id}/photos/${p.id}`, undefined, "DELETE"), "Fotoğraf silindi.")} />}
+                {on && !cover ? <Button compact icon={Star} title={_t("m_4096a22d")} onPress={() => choose([p.id, ...published.filter((x) => x !== p.id)])} /> : null}
+                {p.from_member ? null : <Button compact kind="danger" icon={Trash2} title={_t("m_40bc51c7")} label={_t("m_af9ca493", {p0: i + 1})} disabled={busy} onPress={() => void act(() => request(`/admin/catalog/missing-vehicles/${id}/photos/${p.id}`, undefined, "DELETE"), _t("m_f4bd0e61"))} />}
               </Row>
             </View>
           );
         })}
-        {photos.length < MAX_ADMIN_PHOTOS ? <Button icon={ImagePlus} title="Ek fotoğraf ekle" disabled={busy} onPress={() => void addPhoto()} /> : null}
+        {photos.length < MAX_ADMIN_PHOTOS ? <Button icon={ImagePlus} title={_t("m_a639437e")} disabled={busy} onPress={() => void addPhoto()} /> : null}
       </Panel>
       <Panel>
-        <T kind="h2">Gemini önerisi</T>
-        <T kind="muted">Fotoğraflar yalnız bu düğmeye bastığında Gemini'ye gönderilir. Sonuç bir öneridir; sen onaylamadan kataloğa hiçbir şey eklenmez.{session?.aiTrial ? " Ücretsiz hizmette Google fotoğrafları ürünlerini geliştirmek için kullanabilir." : ""}</T>
-        <Button kind="primary" icon={Sparkles} title={evaluating ? "Gemini değerlendiriyor…" : suggestion ? "Gemini ile yeniden değerlendir" : "Gemini ile değerlendir"} loading={evaluating} disabled={busy} onPress={() => void evaluate()} />
-        {search ? <Button icon={ExternalLink} title="Google'da ara" onPress={() => void Linking.openURL("https://www.google.com/search?q=" + encodeURIComponent("Hot Wheels " + search)).catch(() => notify("Bağlantı açılamadı."))} /> : null}
+        <T kind="h2">{_t("m_a439ba90")}</T>
+        <T kind="muted">{_t("m_f0f2622e")}{session?.aiTrial ? _t("m_363bde3a") : ""}</T>
+        <Button kind="primary" icon={Sparkles} title={evaluating ? _t("m_8cc87ffa") : suggestion ? _t("m_33b125d5") : _t("m_e25e6adf")} loading={evaluating} disabled={busy} onPress={() => void evaluate()} />
+        {search ? <Button icon={ExternalLink} title={_t("m_bc0a9592")} onPress={() => void Linking.openURL("https://www.google.com/search?q=" + encodeURIComponent("Hot Wheels " + search)).catch(() => notify(_t("m_0391788c")))} /> : null}
         {suggestion ? (
           <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-            <T>{suggestion.isMock ? "Demo sonucu: Fotoğraf Gemini ile değerlendirilmedi." : count ? `${count} bilgi önerildi ve aşağıdaki forma yazıldı.` : "Gemini bu fotoğraflardan bilgi çıkaramadı."}</T>
+            <T>{suggestion.isMock ? _t("m_5a612893") : count ? _t("m_f269315f", {p0: count}) : _t("m_fba22dba")}</T>
             {suggestion.isMock ? null : suggestion.notes?.map((n: string, i: number) => <T key={i} kind="muted">• {n}</T>)}
           </View>
         ) : null}
       </Panel>
       <Similar title={values.title} sku={values.sku} choose={(v) => (setReason(""), setMatch(v))} />
       <Panel>
-        <T kind="h2">Katalog bilgileri</T>
-        <T kind="muted">Bilmediğin alanı boş bırak; katalogda “Bilinmiyor” görünür.</T>
+        <T kind="h2">{_t("m_fe0a1181")}</T>
+        <T kind="muted">{_t("m_a569bcc2")}</T>
         {EDITABLE_FIELDS.map(([label, key]) => {
           const hint = suggestion?.fields?.[key];
           const current = hint && String(hint.value) === values[key];
           return (
             <View key={key} style={{ gap: 4 }}>
-              <Field label={label} maxLength={500} keyboardType={key === "release_year" ? "number-pad" : "default"} value={values[key]} onChangeText={(v) => change(key, v)}
-                hint={current ? (hint.basis === "photo" ? "Fotoğrafta görüldü" : "Tahmin, kontrol et") : undefined} />
-              {hint && !current ? <Button compact kind="link" title={`Gemini: ${hint.value} · Kullan`} style={{ alignSelf: "flex-start" }} onPress={() => change(key, String(hint.value))} /> : null}
+              <Field label={_ui(label)} maxLength={500} keyboardType={key === "release_year" ? "number-pad" : "default"} value={values[key]} onChangeText={(v) => change(key, v)}
+                hint={current ? (hint.basis === "photo" ? _t("m_095cb5a7") : _t("m_cd11b314")) : undefined} />
+              {hint && !current ? <Button compact kind="link" title={_t("m_8e2f6090", {p0: hint.value})} style={{ alignSelf: "flex-start" }} onPress={() => change(key, String(hint.value))} /> : null}
             </View>
           );
         })}
-        <Field label="Kaynak bağlantısı (isteğe bağlı)" placeholder="https://" keyboardType="url" autoCapitalize="none" autoCorrect={false} maxLength={2000} value={source} onChangeText={setSource} />
-        <Check2 label="Bilgileri kontrol ettim; bu araç katalogda yok." value={confirmed} onChange={setConfirmed} />
+        <Field label={_t("m_645ee2fd")} placeholder={_t("m_7ca7277e")} keyboardType="url" autoCapitalize="none" autoCorrect={false} maxLength={2000} value={source} onChangeText={setSource} />
+        <Check2 label={_t("m_2021c774")} value={confirmed} onChange={setConfirmed} />
         {published.length
-          ? <Check2 label={`Seçtiğim ${published.length} fotoğraf bu araca ait, yayımlanabilir ve kişisel bilgi içermiyor.`} value={photosConfirmed} onChange={setPhotosConfirmed} />
-          : <T kind="muted">Fotoğraf seçilmedi; araç katalogda temsili görselle görünür.</T>}
-        <Button kind="primary" title="Onayla ve kataloğa ekle" disabled={busy || !values.title.trim() || !confirmed || (!!published.length && !photosConfirmed)} onPress={() => (setReason(""), setDecision("Approved"))} />
-        <Button kind="danger" title="Reddet" disabled={busy} onPress={() => (setReason(""), setDecision("Rejected"))} />
+          ? <Check2 label={_t("m_10e9c8d5", {p0: published.length})} value={photosConfirmed} onChange={setPhotosConfirmed} />
+          : <T kind="muted">{_t("m_4abbc820")}</T>}
+        <Button kind="primary" title={_t("m_e7f9555b")} disabled={busy || !values.title.trim() || !confirmed || (!!published.length && !photosConfirmed)} onPress={() => (setReason(""), setDecision("Approved"))} />
+        <Button kind="danger" title={_t("m_03619c19")} disabled={busy} onPress={() => (setReason(""), setDecision("Rejected"))} />
       </Panel>
       {decision || match ? (
-        <Sheet title={match ? "Bu Araçla Eşleştir" : decision === "Approved" ? "Kataloğa Ekle" : "Bildirimi Reddet"} close={closeSheet}>
+        <Sheet title={match ? _t("m_8942cc97") : decision === "Approved" ? _t("m_f1d4930a") : _t("m_f49f6a6c")} close={closeSheet}>
           <T kind="h3">{match ? match.catalog.title : decision === "Approved" ? values.title : nameOf(report)}</T>
           {match ? <T kind="muted">{details(match.catalog.sku, variantDetails(match.catalog))}</T> : null}
-          <Field label={"Kullanıcıya açıklama" + (decision === "Rejected" ? "" : " (isteğe bağlı)")} multiline maxLength={1000} value={reason} onChangeText={setReason} />
-          <Button kind={decision === "Rejected" ? "danger" : "primary"} title={match ? "Eşleştir" : decision === "Approved" ? "Kataloğa ekle" : "Bildirimi reddet"} loading={busy} disabled={decision === "Rejected" && !reason.trim()} onPress={() => void decide()} />
+          <Field label={_t("m_9fe4b034", {p0: decision === "Rejected" ? "" : _t("m_4edd86b4")})} multiline maxLength={1000} value={reason} onChangeText={setReason} />
+          <Button kind={decision === "Rejected" ? "danger" : "primary"} title={match ? _t("m_e2c6f696") : decision === "Approved" ? _t("m_8af4fbea") : _t("m_66f1f58c")} loading={busy} disabled={decision === "Rejected" && !reason.trim()} onPress={() => void decide()} />
         </Sheet>
       ) : null}
     </>
@@ -304,24 +315,26 @@ function Review({ report }: { report: Data }) {
 }
 /** Cars already in the catalog that look like the reported one, so nothing is added twice. */
 function Similar({ title, sku, choose }: { title: string; sku: string; choose: (item: Data) => void }) {
+  useHCTranslation(["common","missing"]);
+
   const router = useRouter();
   const [term, setTerm] = useState((sku || title).trim());
   const state = useResource<Data>(term ? "/catalog?" + query({ q: term, pageSize: 10 }) : null);
   return (
     <Panel>
-      <T kind="h2">Katalogdaki benzer kayıtlar</T>
-      <Row wrap>{[...new Set([sku.trim(), title.trim()])].filter(Boolean).map((x) => <Button key={x} compact selected={term === x} title={`“${x}” ara`} onPress={() => setTerm(x)} />)}</Row>
-      {!term ? <T kind="muted">Aramak için araç adı veya ürün kodu gir.</T> : (
+      <T kind="h2">{_t("m_0adc333c")}</T>
+      <Row wrap>{[...new Set([sku.trim(), title.trim()])].filter(Boolean).map((x) => <Button key={x} compact selected={term === x} title={_t("m_dee0d8c4", {p0: x})} onPress={() => setTerm(x)} />)}</Row>
+      {!term ? <T kind="muted">{_t("m_bf0e6d1c")}</T> : (
         <Resource state={state} rows={1}>
           {(d) => d.items?.length ? d.items.map((v: Data) => (
             <Row key={v.variant_id} style={{ alignItems: "center" }}>
-              <Tap label={`${v.catalog.title} detayları`} onPress={() => router.push(`/vehicle/${v.variant_id}`)} style={{ flex: 1 }}>
+              <Tap label={_t("m_e13827ac", {p0: v.catalog.title})} onPress={() => router.push(`/vehicle/${v.variant_id}`)} style={{ flex: 1 }}>
                 <T kind="strong">{v.catalog.title}</T>
                 <T kind="small">{details(v.catalog.sku, v.catalog.series_name, variantDetails(v.catalog))}</T>
               </Tap>
-              <Button compact title="Bu araç" label={`${v.catalog.title}, bu araç`} onPress={() => choose(v)} />
+              <Button compact title={_t("m_f45a2573")} label={_t("m_4f4e5bbf", {p0: v.catalog.title})} onPress={() => choose(v)} />
             </Row>
-          )) : <T kind="muted">“{term}” için katalogda kayıt yok.</T>}
+          )) : <T kind="muted">{_t("m_8a9d8460", {p0: term})}</T>}
         </Resource>
       )}
     </Panel>

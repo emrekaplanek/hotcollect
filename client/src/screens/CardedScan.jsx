@@ -1,3 +1,5 @@
+import { t as _t, ui as _ui } from "../locale.js";
+import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ImagePlus,
@@ -37,24 +39,26 @@ async function hasCatalogPhoto(detail) {
 
 // What to tell when the scan ended without a car.
 function noMatch({ message, aiState, seen }) {
-  const title = message.replace(/\.$/, "");
+  const title = _ui(message).replace(/\.$/, "");
   if (aiState?.status === "complete")
     return {
       title: seen?.modelName ? IDENTIFIED : title,
       text: seen?.modelName
-        ? `Yapay zekâya göre bu araç: ${seen.modelName}. Bildir, inceleyip ekleyelim.`
-        : "Yazı okuma ve yapay zekâ ile aradık, katalogda bulamadık.",
+        ? _t("m_cae38f20", {p0: seen.modelName})
+        : _t("m_1083203a"),
     };
   if (aiState?.status === "failed")
     return {
       title,
-      text: "Sorun geçici olabilir. Bu tarama hakkından düşmedi.",
+      text: _t("m_d55890f4"),
       problem: true,
     };
-  return { title, problem: !/eşleşme|okunamadı/i.test(title) };
+  return { title, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
 }
 
 export default function CardedScan({ image, onBusy, replace }) {
+  useHCTranslation(["common","cardedscan"]);
+
   const { act, busy, open, chooseList, session, membership, refresh } =
     useApp();
   const [stage, setStage] = useState("idle"),
@@ -113,7 +117,7 @@ export default function CardedScan({ image, onBusy, replace }) {
         return;
       }
       setStage("catalog");
-      setMessage("Katalogda aranıyor…");
+      setMessage(_t("m_49547108"));
       try {
         const data = await request(
           "/catalog?q=" + encodeURIComponent(query.trim()) + "&pageSize=5",
@@ -126,11 +130,11 @@ export default function CardedScan({ image, onBusy, replace }) {
         setSource("manual");
         setMessage(
           data.items.length
-            ? "Katalogdan doğru aracı seç."
-            : "Sonuç bulunamadı.",
+            ? _t("m_4c4b2dcf")
+            : _t("m_c4188487"),
         );
       } catch {
-        if (!controller.signal.aborted) setMessage("Arama tamamlanamadı.");
+        if (!controller.signal.aborted) setMessage(_t("m_ed43cb82"));
       } finally {
         if (!controller.signal.aborted) setStage("done");
       }
@@ -147,7 +151,7 @@ export default function CardedScan({ image, onBusy, replace }) {
       if (searched.has(path)) continue;
       searched.add(path);
       setStage("catalog");
-      setMessage("Katalog aranıyor…");
+      setMessage(_t("m_f5c9acf7"));
       const result = await diagnostic.query(mode, path, signal);
       if (result.items.length) return result.items.slice(0, 5);
     }
@@ -164,7 +168,7 @@ export default function CardedScan({ image, onBusy, replace }) {
     setSource("gemini");
     setAiState({ status: "running" });
     setStage("gemini");
-    setMessage("AI yanıtı bekleniyor…");
+    setMessage(_t("m_bdacb03d"));
     try {
       const data = await request(
         "/recognitions",
@@ -174,7 +178,7 @@ export default function CardedScan({ image, onBusy, replace }) {
       );
       if (signal.aborted) return;
       if (typeof data.result.ai?.isMock !== "boolean")
-        throw new Error("Geçersiz analiz yanıtı.");
+        throw new Error(_t("m_d7104b10"));
       const mock = data.result.ai.isMock;
       if (!mock) setSeen(data.result.ai.features);
       setAiState({
@@ -193,11 +197,11 @@ export default function CardedScan({ image, onBusy, replace }) {
       setMessage(
         mock
           ? data.cached
-            ? "Önceki demo sonucu kullanıldı."
-            : "AI analizi yapılmadı."
+            ? _t("m_0f0c6cbe")
+            : _t("m_7a035445")
           : candidates.length
-            ? "Doğru aracı seç."
-            : "Eşleşme bulunamadı.",
+            ? _t("m_b600cf1b")
+            : _t("m_7201f42d"),
       );
     } catch (error) {
       if (!signal.aborted) {
@@ -207,10 +211,10 @@ export default function CardedScan({ image, onBusy, replace }) {
         });
         setMessage(
           locked
-            ? "Yapay zekâ tarama hakkın doldu."
+            ? _t("m_820e25ff")
             : error.status === 429
-              ? "AI kullanım sınırı doldu."
-              : "AI taraması tamamlanamadı.",
+              ? _t("m_66266bae")
+              : _t("m_b165f3a0"),
         );
       }
     }
@@ -236,7 +240,7 @@ export default function CardedScan({ image, onBusy, replace }) {
         setMatches([]);
         setSource("ocr");
         setStage("ocr");
-        setMessage("Tarama hazırlanıyor…");
+        setMessage(_t("m_22f3fad3"));
         ocr = new AbortController();
         controller.signal.addEventListener("abort", () => ocr.abort(), {
           once: true,
@@ -263,7 +267,7 @@ export default function CardedScan({ image, onBusy, replace }) {
           for (const pass of ["label", "full", "deep"]) {
             if (ocr.signal.aborted) return [];
             setStage("ocr");
-            setMessage("Yazı okunuyor…");
+            setMessage(_t("m_66df4902"));
             const text =
               pass === "deep"
                 ? await reader.deep(image)
@@ -289,7 +293,7 @@ export default function CardedScan({ image, onBusy, replace }) {
               timer = setTimeout(() => {
                 timedOut = true;
                 ocr.abort();
-                reject(new Error("OCR zaman aşımı"));
+                reject(new Error(_t("m_943303bd")));
               }, 60000);
             }),
           ]);
@@ -316,19 +320,19 @@ export default function CardedScan({ image, onBusy, replace }) {
         diagnostic.finish(diagnosticOutcome);
         if (found.length) {
           setMatches(found);
-          setMessage("Doğru aracı seç.");
+          setMessage(_t("m_b600cf1b"));
           return;
         }
         setMessage(
           attempted.current
-            ? "Bu fotoğrafta AI zaten denendi."
+            ? _t("m_c1fa823a")
             : catalogFailed
-              ? "Kataloğa ulaşılamadı."
+              ? _t("m_69d0819d")
               : ocrFailed
-                ? "Görsel tarama tamamlanamadı."
+                ? _t("m_0dd94519")
                 : hasText
-                  ? "Katalogda eşleşme bulunamadı."
-                  : "Kartonet yazısı okunamadı.",
+                  ? _t("m_0f84ffed")
+                  : _t("m_46bc23bb"),
         );
       }
       if (!catalogFailed) await gemini(controller.signal);
@@ -345,34 +349,34 @@ export default function CardedScan({ image, onBusy, replace }) {
       }
     }
   }
-  let method = { method: "ocr", title: "Görsel tarama" };
-  if (manual) method = { method: "catalog", title: "Elle arama" };
+  let method = { method: "ocr", title: _t("m_7a7cc152") };
+  if (manual) method = { method: "catalog", title: _t("m_678894ff") };
   else if (stage === "gemini")
-    method = { method: "ai", title: "AI taraması · Gemini" };
+    method = { method: "ai", title: _t("m_6ad50d2b") };
   else if (source === "gemini" && aiState)
     method = {
       method: "ai",
       title:
         aiState.status === "mock"
-          ? "AI yapılmadı · Demo sonucu"
+          ? _t("m_72d8a8de")
           : aiState.status === "pro"
-            ? "AI taraması · Hakkın doldu"
+            ? _t("m_18aad5d6")
             : aiState.status === "quota"
-              ? "AI taraması · Kullanım sınırı"
+              ? _t("m_85642be7")
               : aiState.status === "failed"
-                ? "AI taraması · Tamamlanamadı"
+                ? _t("m_a88d2273")
                 : aiState.cached
-                  ? "AI taraması · Önceki sonuç"
-                  : "AI taraması · Tamamlandı",
+                  ? _t("m_8f523008")
+                  : _t("m_70ec27e8"),
     };
   else if (stage === "catalog")
-    method = { method: "catalog", title: "Katalog aranıyor" };
+    method = { method: "catalog", title: _t("m_ec9175ab") };
   else if (stage === "done")
     method = {
       method: "ocr",
       title: matches.length
-        ? "Görsel tarama · Eşleşme bulundu"
-        : "Görsel tarama · Sonuç yok",
+        ? _t("m_e2dcccda")
+        : _t("m_a687a1c2"),
     };
   const hasResults = matches.length > 0;
   const finished = stage === "done" || manual;
@@ -380,7 +384,7 @@ export default function CardedScan({ image, onBusy, replace }) {
     setManual(true);
     setMatches([]);
     setSource("manual");
-    setMessage("Model adı veya ürün kodunu yaz.");
+    setMessage(_t("m_e255d225"));
   };
   // Reading the same photo again finds the same, so with permission AI takes the second look.
   const aiNext = scanned && consent && !usedGemini && canUseAi(membership);
@@ -404,22 +408,22 @@ export default function CardedScan({ image, onBusy, replace }) {
   return (
     <section
       className="panel carded-scan"
-      aria-label="Kartonet yazısını oku"
+      aria-label={_t("m_3f5da3c6")}
       ref={panel}
     >
       {hasResults ? (
         <header className="carded-result-heading" aria-live="polite">
-          <h2>Aracını seç</h2>
+          <h2>{_t("m_9e4a86e9")}</h2>
           <ScanMethod
             {...method}
             title={
               source === "gemini"
                 ? aiState?.cached
-                  ? "AI · Önceki sonuç"
-                  : "AI taraması"
+                  ? _t("m_2309aa46")
+                  : _t("m_ea2beee9")
                 : manual
-                  ? "Elle arama"
-                  : "Görsel tarama"
+                  ? _t("m_678894ff")
+                  : _t("m_7a7cc152")
             }
             compact
           />
@@ -442,14 +446,11 @@ export default function CardedScan({ image, onBusy, replace }) {
           )}
           {message && (manual || stage !== "done") && (
             <p role="status" aria-live="polite">
-              {message}
+              {_ui(message)}
             </p>
           )}
           {!manual && !usedGemini && (
-            <AiConsent value={consent} onChange={setConsent} disabled={working}>
-              Eşleşme bulunamazsa fotoğrafımın Google Gemini ile analiz
-              edilmesine izin veriyorum.
-            </AiConsent>
+            <AiConsent value={consent} onChange={setConsent} disabled={working}>{_t("m_4d910489")}</AiConsent>
           )}
           {!manual && stage !== "done" && (
             <button
@@ -458,25 +459,21 @@ export default function CardedScan({ image, onBusy, replace }) {
               disabled={working}
             >
               <ScanSearch size={26} aria-hidden="true" />
-              {working ? "Analiz sürüyor…" : "Analizi Başlat"}
+              {working ? _t("m_d0537215") : _t("m_9f7f89aa")}
             </button>
           )}
           {session.mock && (
-            <p className="warning">
-              Demo modu: Görseller gerçek yapay zekâ ile analiz edilmez.
-            </p>
+            <p className="warning">{_t("m_ae042b53")}</p>
           )}
         </>
       )}
       {manual && (
-        <label>
-          Model adı veya ürün kodu
-          <input
+        <label>{_t("m_71026688")}<input
             type="search"
             maxLength={160}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Örn. CFH97 veya COPO Camaro"
+            placeholder={_t("m_6a8a7b29")}
           />
         </label>
       )}
@@ -498,9 +495,7 @@ export default function CardedScan({ image, onBusy, replace }) {
                     <button
                       className="primary full"
                       onClick={() => setSelected(item)}
-                    >
-                      Bu araç
-                    </button>
+                    >{_t("m_f45a2573")}</button>
                   </>
                 }
               />
@@ -514,38 +509,38 @@ export default function CardedScan({ image, onBusy, replace }) {
           title={
             finished
               ? hasResults
-                ? "Aradığın araç bunlar değil mi?"
-                : "Nasıl devam edelim?"
-              : "Başka bir yol seç"
+                ? _t("m_225ec377")
+                : _t("m_662293b2")
+              : _t("m_930c86e1")
           }
-          text={finished && "Sonuç istediğin gibi değilse biriyle devam et."}
+          text={finished && _t("m_65efddd3")}
         >
           {!manual && (
             <ScanOption
               icon={Search}
-              title="Elle ara"
-              hint="Model adı veya kodla bul"
+              title={_t("m_389e9801")}
+              hint={_t("m_3570a6e7")}
               onClick={startManual}
             />
           )}
           {finished && (
             <ScanOption
               icon={RotateCcw}
-              title="Yeniden tara"
+              title={_t("m_e8ef5e69")}
               hint={
                 aiNext
                   ? paysWithPoint(membership)
-                    ? "Bu kez yapay zekâ incelesin (1 Hot Point)"
-                    : "Bu kez yapay zekâ incelesin"
-                  : "Aynı fotoğrafı bir kez daha oku"
+                    ? _t("m_1da77d95")
+                    : _t("m_d5c37f40")
+                  : _t("m_60620cbf")
               }
               onClick={again}
             />
           )}
           <ScanOption
             icon={ImagePlus}
-            title="Fotoğrafı değiştir"
-            hint="Daha net bir fotoğraf seç"
+            title={_t("m_a14703f7")}
+            hint={_t("m_1312db94")}
             onClick={replace}
           />
           {stage === "done" && !identified && (!manual || query.trim() || seen) && (
@@ -553,15 +548,15 @@ export default function CardedScan({ image, onBusy, replace }) {
           )}
           <ScanOption
             icon={SkipForward}
-            title="Atla"
-            hint="Taramayı bırak, kataloğa git"
+            title={_t("m_8f99ec17")}
+            hint={_t("m_d1c84c60")}
             onClick={() => go("catalog")}
           />
         </ScanOptions>
       )}
       {matches.length > 0 && !manual && <AdSlot placement="scan" />}
       {selected && (
-        <Modal title="Seçtiğin araç" close={() => setSelected(null)}>
+        <Modal title={_t("m_0ba61438")} close={() => setSelected(null)}>
           <h3>{selected.catalog.title}</h3>
           <p>
             {[
@@ -582,26 +577,20 @@ export default function CardedScan({ image, onBusy, replace }) {
                 setAdd(selected);
                 setSelected(null);
               }}
-            >
-              Koleksiyonuma Ekle
-            </button>
+            >{_t("m_e3300f5d")}</button>
             <button
               disabled={busy}
               onClick={() => {
                 chooseList(selected);
                 setSelected(null);
               }}
-            >
-              Listeme Ekle
-            </button>
+            >{_t("m_b530f451")}</button>
             <button
               onClick={() => {
                 open(selected);
                 setSelected(null);
               }}
-            >
-              Araç detayları
-            </button>
+            >{_t("m_6a532143")}</button>
           </div>
         </Modal>
       )}
@@ -618,7 +607,7 @@ export default function CardedScan({ image, onBusy, replace }) {
       )}
       {add && (
         <Modal
-          title="Seçtiğim Çeşidi Koleksiyona Ekle"
+          title={_t("m_206780ab")}
           close={() => setAdd(null)}
         >
           <p>{details(add.catalog.title, variantDetails(add.catalog))}</p>
@@ -633,7 +622,7 @@ export default function CardedScan({ image, onBusy, replace }) {
                       instance,
                       addCopy: false,
                     }),
-                  "Seçtiğin araç eklendi.",
+                  _t("m_0fc0b6e6"),
                 )
               ) {
                 setAdd(null);
@@ -652,7 +641,7 @@ export default function CardedScan({ image, onBusy, replace }) {
                 } catch {
                   // Optional contribution must not turn a successful collection add into an error.
                 }
-                go("collection");
+                go(_t("m_7fad8491"));
               }
             }}
           />

@@ -1,3 +1,5 @@
+import { t as _t } from "../../lib/locale-core";
+import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { useLocalSearchParams } from "expo-router";
 import { Shuffle, SlidersHorizontal } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
@@ -17,7 +19,7 @@ import { VehicleCard } from "@/ui/vehicle";
 
 const SORTS = opts([["random", "Karışık"], ["name", "Model adına göre"], ["year", "Çıkış yılına göre"], ["brand", "Markaya göre"]]);
 const OWNED = opts([["", "Tümü"], ["yes", "Koleksiyonumda"], ["no", "Koleksiyonumda değil"]]);
-const chipText = (v: string) => ({ true: "İstek listemde", yes: "Koleksiyonumda", no: "Koleksiyonumda değil" })[v] ?? v;
+const chipText = (v: string) => ({ true: _t("m_d342ffb5"), yes: _t("m_49d48704"), no: _t("m_6854694d") })[v] ?? v;
 const start = (text = "") => {
   const v = parseQuery(text);
   return { filters: cleanCatalogFilters(v), term: v.q ?? "", sort: SORTS.some((s) => s.value === v.sort) ? v.sort : "random", seed: v.seed || newSeed(), page: Math.max(1, Number(v.page) || 1) };
@@ -25,6 +27,8 @@ const start = (text = "") => {
 // One element for every render, so the list does not rebuild its separators.
 const feed = <AdSlot placement="feed" />;
 export default function Catalog() {
+  useHCTranslation(["common"]);
+
   const { f, k } = useLocalSearchParams<{ f?: string; k?: string }>();
   const { revision, collect } = useApp();
   const [view, setView] = useState(() => start(f));
@@ -59,13 +63,13 @@ export default function Catalog() {
   const reset = () => (setQ(""), setView((v) => ({ ...v, filters: {}, term: "", page: 1 })));
   const header = (
     <>
-      <Heading title="Katalog" subtitle={`${state.data ? number(state.data.total) : "—"} çeşit · Aynı modelin renk ve jant çeşitlerini karşılaştır.`} />
-      <SearchBox label="Katalogda ara" placeholder="Model, marka veya ürün kodu ara…" value={q} onChange={setQ} />
+      <Heading title={_t("m_d5d43710")} subtitle={_t("m_956d4607", {p0: state.data ? number(state.data.total) : "—"})} />
+      <SearchBox label={_t("m_8d62f6e1")} placeholder={_t("m_adefd0d4")} value={q} onChange={setQ} />
       <Row style={large ? { flexDirection: "column", alignItems: "stretch" } : undefined}>
-        <Button icon={SlidersHorizontal} title={chips.length ? `Filtreler (${chips.length})` : "Filtreler"} onPress={() => setDrawer(true)} style={large ? undefined : { flex: 1 }} />
+        <Button icon={SlidersHorizontal} title={chips.length ? _t("m_2f41b483", {p0: chips.length}) : _t("m_8c12fa94")} onPress={() => setDrawer(true)} style={large ? undefined : { flex: 1 }} />
         <Row style={large ? undefined : { flex: 1 }}>
           <SortSelect value={view.sort} onChange={(sort) => setView((v) => ({ ...v, sort, page: 1 }))} />
-          {view.sort === "random" ? <IconButton icon={Shuffle} label="Yeniden karıştır" onPress={() => setView((v) => ({ ...v, seed: newSeed(), page: 1 }))} /> : null}
+          {view.sort === "random" ? <IconButton icon={Shuffle} label={_t("m_57cc9b72")} onPress={() => setView((v) => ({ ...v, seed: newSeed(), page: 1 }))} /> : null}
         </Row>
       </Row>
       <Chips items={chips} clear={chips.length > 1 ? () => setView((v) => ({ ...v, filters: {}, page: 1 })) : undefined} />
@@ -77,22 +81,22 @@ export default function Catalog() {
       <VehicleList state={state} header={header} footer={<AdSlot placement="catalog" />} between={feed} page={view.page} setPage={(page) => setView((v) => ({ ...v, page }))} size={size} setSize={setSize}
         render={(item) => <VehicleCard item={item} collect pickList />}
         empty={<View>
-          <Empty title="Bu aramaya uygun araç yok." text="Aramanı kısalt veya bazı filtreleri kaldır." action="Aramayı Temizle" onAction={reset} />
+          <Empty title={_t("m_f10b8afe")} text={_t("m_6946a988")} action={_t("m_8dce712b")} onAction={reset} />
           {view.term ? <MissingVehicle key={view.term} typed={view.term} /> : null}
         </View>} />
       {drawer ? (
-        <Sheet title="Kataloğu Filtrele" close={() => setDrawer(false)}>
+        <Sheet title={_t("m_81edf93e")} close={() => setDrawer(false)}>
           <FacetFields facets={facets.data} filters={filters} change={change} />
-          <Field label="Model" placeholder="Model adı" value={filters.model || ""} onChangeText={(v) => change("model", v)} />
-          <Select label="Koleksiyon durumu" options={OWNED} value={filters.owned || ""} onChange={(v) => change("owned", v)} />
-          <Toggle label="Almak İstediklerim" value={filters.wishlist === "true"} onChange={(on) => change("wishlist", on ? "true" : "")} />
-          <Button title="Filtreleri Temizle" onPress={() => setView((v) => ({ ...v, filters: {}, page: 1 }))} />
-          <Button kind="primary" title="Sonuçları Göster" onPress={() => setDrawer(false)} />
+          <Field label={_t("m_8285e8fa")} placeholder={_t("m_570f483e")} value={filters.model || ""} onChangeText={(v) => change("model", v)} />
+          <Select label={_t("m_00e820d3")} options={OWNED} value={filters.owned || ""} onChange={(v) => change("owned", v)} />
+          <Toggle label={_t("m_6a4ea07a")} value={filters.wishlist === "true"} onChange={(on) => change("wishlist", on ? "true" : "")} />
+          <Button title={_t("m_6f69e83d")} onPress={() => setView((v) => ({ ...v, filters: {}, page: 1 }))} />
+          <Button kind="primary" title={_t("m_de27179e")} onPress={() => setDrawer(false)} />
         </Sheet>
       ) : null}
     </>
   );
 }
 const SortSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <View style={{ flex: 1 }}><Select hideLabel label="Sıralama" options={SORTS} value={value} onChange={onChange} /></View>
+  <View style={{ flex: 1 }}><Select hideLabel label={_t("m_3daaae35")} options={SORTS} value={value} onChange={onChange} /></View>
 );

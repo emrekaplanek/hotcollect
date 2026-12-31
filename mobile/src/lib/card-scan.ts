@@ -1,3 +1,4 @@
+import { t as _t } from "./locale-core";
 import CardOcr, { type Area, type Mode } from "../../modules/card-ocr";
 import { isAbort, query, request, type Row } from "./api";
 import { type Candidates, type Step, candidatesFromLines, catalogSteps, lastSteps, mergeCandidates, normalizeName } from "./card-text";
@@ -22,7 +23,7 @@ const STEPS: Shot[][] = [
 const LONGEST = 3600;
 const empty = (c: Candidates) => !c.codes.length && !c.models.length;
 const stop = (signal: AbortSignal) => {
-  if (signal.aborted) throw Object.assign(new Error("OCR durduruldu."), { name: "AbortError" });
+  if (signal.aborted) throw Object.assign(new Error(_t("m_7f1f6579")), { name: "AbortError" });
 };
 async function read(photo: Photo, shots: Shot[], signal: AbortSignal) {
   const found: Candidates[] = [];
@@ -88,7 +89,7 @@ export async function scanCard(photo: Photo, outer: AbortSignal, onStage: (stage
     return search(lastSteps(passes));
   };
   try {
-    const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error("OCR zaman aşımı")); }, LIMIT)))]);
+    const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error(_t("m_943303bd"))); }, LIMIT)))]);
     outcome = found.length ? "matched" : hasText ? "nomatch" : "notext";
     return { code, found, reason: found.length ? "" : hasText ? "nomatch" : "notext" };
   } catch {
@@ -128,7 +129,7 @@ export async function scanLoose(photos: Photo[], thorough: boolean, outer: Abort
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error("OCR zaman aşımı")); }, thorough ? LIMIT : LIMIT / 3)))]);
+    const found = await Promise.race([work(), new Promise<never>((_, reject) => (timer = setTimeout(() => { timedOut = true; reject(new Error(_t("m_943303bd"))); }, thorough ? LIMIT : LIMIT / 3)))]);
     if (found.length) outcome = "matched";
     return found;
   } catch {
