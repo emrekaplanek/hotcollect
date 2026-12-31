@@ -910,8 +910,8 @@ section {
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 8px 5px calc(7px + env(safe-area-inset-bottom));
@@ -922,13 +922,18 @@ section {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
+  min-width: 0;
+  text-align: center;
   min-height: 44px;
   gap: 3px;
   color: var(--muted);
 }
 .bottom-nav small {
-  font-size: 13px;
+  font-size: clamp(10px, 2.8vw, 13px);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: inherit;
 }
 .bottom-nav .active {

@@ -781,6 +781,7 @@ function AppScreens() {
             ["community", "Topluluk", Users],
           ].map(([id, label, Icon]) => (
             <a
+              aria-label={label}
               href={"#" + id}
               key={id}
               aria-current={base === id ? "page" : undefined}
