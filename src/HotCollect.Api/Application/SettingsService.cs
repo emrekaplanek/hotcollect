@@ -222,7 +222,8 @@ public sealed class SettingsService(Database database, IDataProtectionProvider p
     // Google's own sample publisher; its units earn nothing and must not count as a real configuration.
     const string Sample = "3940256099942544";
     static bool Real(string? value, string pattern) => value is { Length: > 0 } && Matches(value, pattern) && !value.Contains(Sample, StringComparison.Ordinal);
-    public static bool ValidWebUnit(WebAds w) => Real(w.ClientId, Client) && Real(w.Slot, Slot);
+    public static bool ValidPublisher(WebAds w) => Real(w.ClientId, Client);
+    public static bool ValidWebUnit(WebAds w) => ValidPublisher(w) && Real(w.Slot, Slot);
     public static bool ValidAppUnits(AdUnits u) => Real(u.AppId, App) && Real(u.Banner, Unit);
 
     public Task SaveAds(string actor, SettingsInput<AdSettings> input, CancellationToken ct)

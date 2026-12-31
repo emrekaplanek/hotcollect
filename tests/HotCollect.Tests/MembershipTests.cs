@@ -218,10 +218,10 @@ using Xunit;
             string Policy(HttpResponseMessage r) => r.Headers.GetValues("Content-Security-Policy").Single();
             Assert.Null(await Seen(member));
             var version = 0;
-            async Task<HttpStatusCode> SaveAds(bool test = false, bool kill = false, string client = "ca-pub-1234567890123456", string? domain = Site, bool approved = true, bool cmp = true, bool admins = true, bool auto = false)
+            async Task<HttpStatusCode> SaveAds(bool test = false, bool kill = false, string client = "ca-pub-1234567890123456", string? domain = Site, bool approved = true, bool cmp = true, bool admins = true, bool auto = false, string slot = "1234567890", bool on = true)
             {
                 var units = new { enabled = true, storeReady = true, appId = "ca-app-pub-1234567890123456~1234567890", banner = "ca-app-pub-1234567890123456/1234567890" };
-                var r = await admin.PutAsJsonAsync("/api/v1/admin/ads", new { value = new { enabled = true, killSwitch = kill, hideForAdmins = admins, testMode = test, web = new { clientId = client, slot = "1234567890", consentReady = cmp, autoAds = auto }, android = units, ios = new { }, domains = domain is null ? [] : new[] { new { host = domain, approved } } }, version });
+                var r = await admin.PutAsJsonAsync("/api/v1/admin/ads", new { value = new { enabled = on, killSwitch = kill, hideForAdmins = admins, testMode = test, web = new { clientId = client, slot, consentReady = cmp, autoAds = auto }, android = units, ios = new { }, domains = domain is null ? [] : new[] { new { host = domain, approved } } }, version });
                 if (r.IsSuccessStatusCode) version++; return r.StatusCode;
             }
             Assert.Equal(HttpStatusCode.BadRequest, await SaveAds(client: "<script>")); Assert.Equal(HttpStatusCode.BadRequest, await SaveAds(auto: true));
@@ -238,6 +238,12 @@ using Xunit;
             Assert.Equal(HttpStatusCode.NoContent, await SaveAds(approved: false)); await WebIsOff();
             Assert.Equal(HttpStatusCode.NoContent, await SaveAds(cmp: false)); await WebIsOff();
             Assert.Equal(HttpStatusCode.NoContent, await SaveAds(client: "")); await WebIsOff();
+            // While Google reviews the site there is no ad unit, no approval and ads are off, but the seller record is already there, on this host only.
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(test: true, approved: false, cmp: false, slot: "", on: false)); await WebIsOff(); Assert.Null(await Seen(member));
+            Assert.Equal("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n", await (await Get(guest, "/ads.txt")).Content.ReadAsStringAsync());
+            foreach (var other in new[] { Temporary, "hotcollect-test.emrekaplanek.com", "localhost", "www." + Site }) Assert.DoesNotContain("pub-", await (await Get(guest, "/ads.txt", other)).Content.ReadAsStringAsync());
+            using (var test = f.WithWebHostBuilder(b => b.UseSetting("Deployment:Stage", "test"))) using (var c = test.CreateClient()) Assert.DoesNotContain("pub-", await (await Get(c, "/ads.txt")).Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.NoContent, await SaveAds(slot: "")); await WebIsOff();
             Assert.Equal(HttpStatusCode.NoContent, await SaveAds(kill: true)); await WebIsOff(); Assert.Null(await Seen(member));
             Assert.Equal(HttpStatusCode.NoContent, await SaveAds());
             foreach (var other in new[] { Temporary, "x" + Site, "x." + Site, Site + ".kotu.example" }) { await WebIsOff(other); Assert.DoesNotContain("pub-", await (await Get(guest, "/ads.txt", other)).Content.ReadAsStringAsync()); Assert.DoesNotContain("pub-", await (await Get(guest, "/app-ads.txt", other)).Content.ReadAsStringAsync()); }

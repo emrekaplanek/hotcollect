@@ -51,7 +51,7 @@ public sealed class SiteService(Database database, SettingsService settings, Dep
         object App(string key, string label, AdUnits u) { var d = AdPolicy.App(ads, u, stage); return Row(key, label, SettingsService.ValidAppUnits(u), d.Live, Mode(d), d.Reasons); }
         object Seller(string key, bool app)
         {
-            var n = AdService.Sellers(ads, app, stage, host).Length; var configured = app ? SettingsService.ValidAppUnits(ads.Android) || SettingsService.ValidAppUnits(ads.Ios) : SettingsService.ValidWebUnit(ads.Web);
+            var n = AdService.Sellers(ads, app, stage, host).Length; var configured = app ? SettingsService.ValidAppUnits(ads.Android) || SettingsService.ValidAppUnits(ads.Ios) : SettingsService.ValidPublisher(ads.Web);
             return Row(key, key == "adsTxt" ? "ads.txt" : "app-ads.txt", configured, n > 0, n > 0 ? n + " yayıncı kaydı yayında" : "Yayıncı kaydı içermiyor", n > 0 ? null : configured ? ["Bu ortam veya alan adı yayıncı kaydı yayınlayamaz."] : ["Geçerli yayıncı kimliği girilmedi."]);
         }
         var approved = ads.Domains.FirstOrDefault(d => d.Host == name)?.Approved == true; var listed = AdPolicy.Listed(ads, host);

@@ -58,8 +58,12 @@ public sealed class AdService(Database database, SettingsService settings, Deplo
         return new { s.Value, s.Version, s.UpdatedAt, days, places };
     }
 
+    /// <summary>
+    /// Independent of whether ads run: Google reads ads.txt to review the site, before an ad unit can exist, so the web record needs
+    /// only the publisher. The stage and the exact host still apply.
+    /// </summary>
     public static string[] Sellers(AdSettings a, bool app, string stage, string? host) => stage != Deployment.ProductionStage || !AdPolicy.Listed(a, host) ? []
-        : (app ? new[] { a.Android, a.Ios }.Where(SettingsService.ValidAppUnits).Select(u => u.AppId) : new[] { a.Web }.Where(SettingsService.ValidWebUnit).Select(w => w.ClientId))
+        : (app ? new[] { a.Android, a.Ios }.Where(SettingsService.ValidAppUnits).Select(u => u.AppId) : new[] { a.Web }.Where(SettingsService.ValidPublisher).Select(w => w.ClientId))
             .Select(x => System.Text.RegularExpressions.Regex.Match(x, "pub-[0-9]{16}").Value).Distinct().ToArray();
 
     /// <summary>

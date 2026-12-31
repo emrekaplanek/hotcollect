@@ -72,6 +72,8 @@ Admin Paneli → **Reklam ve ölçüm teşhisi** (`AdsManage` veya `SettingsMana
 
 İkisi de oturumsuz, `text/plain`, 200 yanıtı verir ve 5 dakika saklanır. Kayıt yalnız canlı ortamda ve izinli adreste çıkar; diğer adreslerde yalnız açıklama satırı vardır. `ads.txt` web, `app-ads.txt` uygulama reklamlarını doğrular.
 
+`ads.txt` için yalnız geçerli yayıncı kimliği ve listedeki adres yeter: reklam birimi numarası, onay işareti veya reklamların açık olması gerekmez. Google dosyayı onaydan önce okur. Gerçek reklam şartları değişmez.
+
 ## Ödüllü reklam: hazırlık
 
 Ayarlar (tür, miktar, günlük sınır, bekleme, platform) ve `RewardedAdReward` hareket türü hazırdır. Ödül veren uç bilerek yoktur. Eklerken: Google'ın sunucu tarafı doğrulama (SSV) imzası denetlenmeli, `transaction_id` işlem anahtarı olarak `CreditService.Add` metoduna verilmeli, günlük sınır aynı kullanıcı kilidi altında sayılmalıdır. Uygulamadan gelen "izledim" bildirimi tek başına ödül vermemelidir.
