@@ -1,15 +1,11 @@
 # Kalıcı alan adına geçiş: hotcollect.app
 
-Alan adı 31 Aralık 2026'da alındı. Uygulama kodunda yazılı değildir; Coolify'daki `HC_DOMAIN` ve yönetim ekranındaki **Marka ve hukuki bilgiler** ayarından gelir. Alan adını almak Google reklam onayı, indeksleme izni veya canlıya kurulum anlamına gelmez; bunlar ayrı adımlardır.
-
-Geçiş boyunca `hotcollect.emrekaplanek.com` çalışmaya devam eder. Yeni adresin sertifikası ayrıdır; DNS hatası eski adresi etkilemez. Test adresi değişmez.
-
-31 Aralık 2026 ölçümü: `hotcollect.app` Hostinger park sayfasında (`2.57.91.91`), DNS Hostinger'da, sunucunun adresi `178.210.178.186`.
+Canlı adres `hotcollect.app`, test adresi `hotcollect-test.emrekaplanek.com`. Reklam onayı ve indeksleme ayrı adımlardır.
 
 ## 1. DNS (Hostinger)
 
 - [ ] Yenilemeyi ve iki adımlı doğrulamayı açın.
-- [ ] DNS bölümünde kayıtlar:
+- [x] DNS kayıtları
 
 | Tür | Ad | Değer |
 |---|---|---|
@@ -23,15 +19,12 @@ Geçiş boyunca `hotcollect.emrekaplanek.com` çalışmaya devam eder. Yeni adre
 Betikler push ile sunucuya gitmez; bir kez elle kurulur.
 
 - [ ] Depodaki güncel `deploy/` dosyalarını sunucuda `/home/ek/hotcollect` altına kopyalayın ve orada `sudo bash connect` çalıştırın. Bu işlem çalışan siteyi yeniden başlatmaz.
-- [ ] DNS yayıldıktan sonra Coolify → HotCollect → **production** → Shared Variables: `HC_DOMAIN` = `hotcollect.app` (başında `https://`, sonunda `/` yok).
-- [ ] GitHub Actions → HotCollect VPS → `refresh-production`. Yeni sürüm kurmadan adresi açar; TLS sertifikasını Traefik kendisi alır.
-- [ ] `https://hotcollect.app/health` yanıtına ve `https://www.hotcollect.app` adresinin köke yönlendiğine bakın.
-
-`.app` adresleri tarayıcıda yalnız HTTPS ile açılır; sertifika hazır olmadan site görünmez. Coolify'da ayrıca bir "domain" alanı doldurmak gerekmez, bu kurulum onu okumaz.
+- [x] Ana adres dağıtım betiğinde tanımlı. `HC_DOMAIN` boş kalabilir.
+- [x] HTTPS, sağlık kontrolü ve www yönlendirmesi doğrulandı.
 
 ## 3. Giriş
 
-- [ ] [Google Cloud → Kimlik bilgileri](https://console.cloud.google.com/apis/credentials) → web istemcisi → yetkili yönlendirme adreslerine `https://hotcollect.app/signin-google` ekleyin. Eskilerini silmeyin.
+- [x] Google OAuth canlı dönüş adresi `https://hotcollect.app/signin-google` olarak değiştirildi. Test ve yerel adresler korundu.
 - [ ] OAuth onay ekranı → yetkili alan adları: `hotcollect.app`. Ana sayfa, gizlilik ve koşullar bağlantılarını metinler onaylanınca güncelleyin.
 - [ ] Yeni adreste giriş ve çıkışı deneyin. Oturum çerezi adrese bağlıdır; herkes yeni adreste bir kez yeniden giriş yapar.
 
@@ -56,16 +49,16 @@ Bu ekranlar canlıda, bu sürüm canlıya kurulduktan sonra görünür.
 
 ## 6. Mobil
 
-Mobil uygulamanın sunucu adresi bilerek değiştirilmedi. `https://hotcollect.app/health` yanıt verip giriş denendikten sonra:
+Yeni paketler için GitHub ortam değişkeni güncellendi.
 
 - [ ] GitHub → `mobile-release` ortamı: `EXPO_PUBLIC_API_URL=https://hotcollect.app`, istenirse `HOTCOLLECT_LINK_HOST=hotcollect.app`; yeni sürüm derleyin.
 - [ ] Mağaza sayfalarında geliştirici sitesi, gizlilik ve destek adresleri.
 - [ ] `https://hotcollect.app/app-ads.txt` AdMob tarafından okunuyor mu denetleyin.
 - [ ] İndirme bağlantıları (`/downloads/`) şimdilik eski adreste kalır.
 
-## 7. Eski adresi yönlendirme
+## 7. Eski adres
 
-- [ ] Yeni adres sorunsuz çalışınca ve eski adrese bağlı mobil sürüm kalmayınca eski adresten 301 yönlendirmesi kurun. Bu ayrı bir değişikliktir; `/api/`, `/webhooks/` ve `/downloads/` yolları eski uygulamalar için korunmalıdır.
+Eski canlı adres devreden çıkarıldı. Bu adresi kullanan mobil paketleri güncelleyin.
 
 ## 8. SEO
 

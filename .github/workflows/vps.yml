@@ -84,7 +84,7 @@ jobs:
         run: |
           [[ $DIGEST =~ ^sha256:[a-f0-9]{64}$ ]]
           printf '%s\n' "$DIGEST" | deploy/send production
-          curl -fsS https://hotcollect.emrekaplanek.com/health
+          curl -fsS https://hotcollect.app/health
 
   refresh:
     if: github.ref == 'refs/heads/deploy/hotcollect' && startsWith(inputs.target, 'refresh-')

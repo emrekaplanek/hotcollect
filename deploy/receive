@@ -8,7 +8,7 @@ case "$1:$SSH_ORIGINAL_COMMAND" in
      # Traefik can pick up Docker health a few seconds after Compose.
      rc=$?
      [[ $rc == 22 ]] || exit "$rc"
-     domain=hotcollect.emrekaplanek.com
+     domain=hotcollect.app
      if [[ $1 == test ]]; then domain=hotcollect-test.emrekaplanek.com; fi
      curl --retry 10 --retry-delay 3 --retry-all-errors -fsS "https://$domain/health"
    }

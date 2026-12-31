@@ -102,7 +102,7 @@ jobs:
             file="$RUNNER_TEMP/hotcollect.$ext"
             [[ -f "$file" ]] || continue
             { sha256sum "$file" | cut -d' ' -f1; cat "$file"; } | ../deploy/send "$ext"
-            link="https://hotcollect.emrekaplanek.com/downloads/hotcollect.$ext"
+            link="https://hotcollect.app/downloads/hotcollect.$ext"
             curl -fsS "$link" | cmp - "$file"
             echo "$link" >> "$GITHUB_STEP_SUMMARY"
           done

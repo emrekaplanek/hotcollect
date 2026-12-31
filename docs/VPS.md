@@ -16,9 +16,9 @@ Main veya başka bir dala yapılan push otomatik canlı yayın yapmaz.
 
 HotCollect → test veya production → Shared Variables, uygulama ayarlarının kaynağıdır. Bunlar ortam kapsamındadır. Başka projelerin sırlarını buraya koymayın. Kimlikleri ve parolaları kaynak koda, imaja veya iş akışı günlüklerine yazmayın.
 
-İsteğe bağlı `HC_DOMAIN` (Shared Variables, örneğin `hotcollect.app`) o ortama ikinci bir adres ekler: `domain.yaml` ayrı yönlendirme ve sertifika kurar, `www` kök adrese gider, ilk adres çalışmaya devam eder. Adımlar: [DOMAIN_MIGRATION_CHECKLIST](DOMAIN_MIGRATION_CHECKLIST.md).
+Canlı adres `hotcollect.app` olarak ayarlıdır. İsteğe bağlı `HC_DOMAIN` farklı bir ek adres için kullanılabilir. [Geçiş kontrol listesi](DOMAIN_MIGRATION_CHECKLIST.md).
 
-1. Google için Authentication__Google__ClientId, Authentication__Google__ClientSecret ve Authentication__Google__Enabled=true girin. OAuth yönlendirmeleri https://hotcollect-test.emrekaplanek.com/signin-google ve https://hotcollect.emrekaplanek.com/signin-google olmalıdır.
+1. Google için Authentication__Google__ClientId, Authentication__Google__ClientSecret ve Authentication__Google__Enabled=true girin. OAuth yönlendirmeleri https://hotcollect-test.emrekaplanek.com/signin-google ve https://hotcollect.app/signin-google olmalıdır.
 2. Authentication__OwnerAdminEmail yalnızca doğrulanmış kurucu adresidir. Apple PrivateKey tek satır base64 olmalıdır.
 3. Gemini__ApiKey ve Gemini__Model alanlarını doldurun. Tier ve veri işleme onaylarını yalnızca gerçekten geçerliyse değiştirin.
 4. Kaydettikten sonra GitHub Actions → HotCollect VPS → refresh-test veya refresh-production çalıştırın. Bu işlem yeni imaj çekmeden uygulama container'ını günceller. Digest alanı bu işlemde kullanılmaz.

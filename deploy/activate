@@ -25,7 +25,7 @@ case "$stage" in
    fi
    ;;
  production)
-   domain=hotcollect.emrekaplanek.com
+   domain=hotcollect.app
    $refresh || [[ $(cat tested) == "$digest" ]]
    ;;
  *) exit 2;;
@@ -44,7 +44,7 @@ if [[ -n $OWN_DOMAIN && $OWN_DOMAIN != "$DOMAIN" ]]; then export OWN_DOMAIN; fil
 dc() { docker compose "${files[@]}" --env-file "$work/db" -p "hotcollect-$stage" "$@"; }
 if $refresh; then
   dc up --no-deps -d --no-build --pull never --wait --wait-timeout 120 app
-  curl -fsS "https://$DOMAIN/health"
+  curl --retry 10 --retry-all-errors --retry-delay 3 -fsS "https://$DOMAIN/health"
   exit
 fi
 dc up --no-build -d --wait db origin
