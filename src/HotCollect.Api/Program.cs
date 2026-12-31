@@ -148,6 +148,31 @@ if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestSe
 app.UseAuthorization(); if (mvpEnabled) app.Use(MembershipEndpoints.AdPage);
 // Text files and pages only. Answers that can hold a secret next to text from outside stay uncompressed.
 app.UseWhen(c => !new[] { "/api", "/auth", "/odeme", "/webhooks" }.Any(p => c.Request.Path.StartsWithSegments(p)), b => b.UseResponseCompression());
+// Ownership verification only. Keep the shared SPA file unchanged for test and other hosts.
+if (mvpEnabled && app.Services.GetRequiredService<Deployment>().Stage == Deployment.ProductionStage)
+{
+    var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+    if (index.Exists)
+    {
+        using var reader = new StreamReader(index.CreateReadStream());
+        const string tag = """<meta name="google-adsense-account" content="ca-pub-8760890204321897">""";
+        var verifiedHome = reader.ReadToEnd().Replace("</head>", tag + "</head>", StringComparison.Ordinal);
+        app.Use(async (ctx, next) =>
+        {
+            var req = ctx.Request;
+            if ((req.Path == "/" || req.Path == "/index.html") &&
+                req.Host.Host.Equals("hotcollect.app", StringComparison.OrdinalIgnoreCase) &&
+                (HttpMethods.IsGet(req.Method) || HttpMethods.IsHead(req.Method)))
+            {
+                ctx.Response.ContentType = "text/html; charset=utf-8";
+                ctx.Response.Headers.CacheControl = "no-cache";
+                if (HttpMethods.IsGet(req.Method)) await ctx.Response.WriteAsync(verifiedHome, ctx.RequestAborted);
+                return;
+            }
+            await next();
+        });
+    }
+}
 var files = new StaticFileOptions
 {
     // Vite puts a fingerprint in the names under /assets; every other file is asked for again and usually answered with 304.
