@@ -1,0 +1,119 @@
+.service {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: 20px 28px;
+}
+.service-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.service-open h2 {
+  margin: 0;
+}
+.service-open > a:not(.button),
+.key-group a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.service-role {
+  margin-top: 0;
+  font-weight: 600;
+}
+.service dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+.service dt {
+  font-weight: 700;
+}
+.service dd {
+  margin: 6px 0 0;
+}
+.service dd ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.service-note {
+  margin-top: 16px;
+  margin-bottom: 0;
+  color: var(--muted);
+}
+.service-list,
+.key-rows,
+.key-names {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.service-list li {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 20px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.service-list.tasks li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.key-group {
+  border-top: 1px solid var(--line);
+}
+.tasks-all > summary,
+.key-group > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.key-group small,
+.key-rows small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.key-rows {
+  margin: 0 0 16px;
+}
+.key-rows li {
+  display: grid;
+  gap: 4px;
+  padding-block: 10px;
+}
+.key-rows li + li {
+  border-top: 1px solid var(--line);
+}
+.key-rows li > div,
+.key-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.key-rows code,
+.key-names code {
+  overflow-wrap: anywhere;
+}
+.key-missing {
+  color: var(--error);
+}
+.key-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 20px;
+}
+@media (max-width: 700px) {
+  .service,
+  .service-list li,
+  .service-list.tasks li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .service-list .button {
+    justify-self: start;
+  }
+}

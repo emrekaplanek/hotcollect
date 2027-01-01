@@ -1611,5 +1611,6 @@
   "scan.undersideAlt": "Aracın alt yüzünü ve taban yazılarını gösteren tarama örneği",
   "scan.baseGood": "Alt yüzeyin tamamı ve taban yazıları net görünüyor.",
   "scan.baseBad": "Taban yazıları bulanık veya ışık yansımasıyla kapanmış.",
-  "scan.baseTip": "Aracı ters çevir; kamerayı alt yüzeye paralel tut."
+  "scan.baseTip": "Aracı ters çevir; kamerayı alt yüzeye paralel tut.",
+  "services.title": "Servisler ve anahtarlar"
 }

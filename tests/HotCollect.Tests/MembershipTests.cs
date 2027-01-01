@@ -298,8 +298,10 @@ using Xunit;
             Assert.Equal(HttpStatusCode.BadRequest, await Save("firebase", new { web = new { apiKey = "-----BEGIN PRIVATE KEY-----" }, android = new { }, ios = new { } })); Assert.Equal(HttpStatusCode.BadRequest, await Save("firebase", new { web = new { }, android = new { enabled = true }, ios = new { } }));
             var key = "AIza" + new string('x', 35); Assert.Equal(HttpStatusCode.NoContent, await Save("firebase", new { enabled = true, web = new { }, android = new { enabled = true, projectId = "sentetik-proje", appId = "1:1234567890:android:abcdef", apiKey = key, senderId = "1234567890" }, ios = new { } }));
             var shown = (await Config()).ToJsonString(); foreach (var secret in new[] { key, "sentetik-gizli", "sentetik-proje", "sentetik-api" }) Assert.DoesNotContain(secret, shown);
-            foreach (var closed in new[] { "analytics", "firebase", "site", "scan-rules", "diagnostics", "settings-history" }) Assert.Equal(HttpStatusCode.Forbidden, (await buyer.GetAsync("/api/v1/admin/" + closed)).StatusCode);
+            foreach (var closed in new[] { "analytics", "firebase", "site", "scan-rules", "diagnostics", "settings-history", "keys" }) Assert.Equal(HttpStatusCode.Forbidden, (await buyer.GetAsync("/api/v1/admin/" + closed)).StatusCode);
             var state = await (await Get(admin, "/api/v1/admin/diagnostics", Temporary)).Content.ReadFromJsonAsync<JsonObject>(); Assert.Equal(("production", true), ((string)state!["stage"]!, (bool)state["temporaryHost"]!)); Assert.Contains(state["rows"]!.AsArray(), x => (string)x!["key"]! == "domain" && !(bool)x["active"]!);
+            // The key list shows public identifiers in full, and of a payment secret only that it exists.
+            var keys = await admin.GetStringAsync("/api/v1/admin/keys"); foreach (var open in new[] { "G-KALICI1", "sentetik-proje", key }) Assert.Contains(open, keys); foreach (var secret in new[] { "sentetik-gizli", "sentetik-api", "Password=" }) Assert.DoesNotContain(secret, keys);
             var log = (await admin.GetStringAsync("/api/v1/admin/settings-history")); Assert.Contains("settings.analytics", log); Assert.Contains("measurementId", log); Assert.DoesNotContain("G-KALICI1", log);
 
             // Hot Points become scans only after an administrator has set the rate, and both sides move together.

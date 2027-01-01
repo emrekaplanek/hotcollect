@@ -15,7 +15,7 @@ public static partial class MembershipEndpoints
     public static void AddMembership(this WebApplicationBuilder b)
     {
         b.Services.AddMemoryCache();
-        b.Services.AddSingleton<Deployment>(); b.Services.AddSingleton<SettingsService>(); b.Services.AddScoped<SiteService>(); b.Services.AddScoped<CreditService>(); b.Services.AddSingleton<Activity>(); b.Services.AddSingleton<Iyzico>(); b.Services.AddSingleton<GooglePlay>();
+        b.Services.AddSingleton<Deployment>(); b.Services.AddSingleton<SettingsService>(); b.Services.AddScoped<SiteService>(); b.Services.AddScoped<KeyOverview>(); b.Services.AddScoped<CreditService>(); b.Services.AddSingleton<Activity>(); b.Services.AddSingleton<Iyzico>(); b.Services.AddSingleton<GooglePlay>();
         b.Services.AddScoped<PaymentService>(); b.Services.AddScoped<MembershipService>(); b.Services.AddScoped<AdService>();
         b.Services.AddHttpClient(Iyzico.Client, c => c.Timeout = TimeSpan.FromSeconds(20));
         b.Services.AddHttpClient(GooglePlay.Client, c => c.Timeout = TimeSpan.FromSeconds(20));
@@ -55,6 +55,7 @@ public static partial class MembershipEndpoints
         admin.MapGet("/scan-rules", (SettingsService s, CancellationToken ct) => s.Read<ScanSettings>("scans", ct));
         admin.MapPut("/scan-rules", async (SettingsInput<ScanSettings> i, ClaimsPrincipal u, SettingsService s, CancellationToken ct) => { await s.SaveScans(User(u), i, ct); return Results.NoContent(); });
         admin.MapGet("/diagnostics", (SiteService s, HttpContext c, CancellationToken ct) => s.Diagnostics(c.Request.Host.Host, ct));
+        admin.MapGet("/keys", (KeyOverview s, ClaimsPrincipal u, CancellationToken ct) => s.List(u, ct));
         admin.MapGet("/settings-history", (SiteService s, CancellationToken ct) => s.History(ct));
         admin.MapGet("/pricing", (SettingsService s, CancellationToken ct) => s.Read<PricingSettings>("pricing", ct));
         admin.MapPut("/pricing", async (SettingsInput<PricingSettings> i, ClaimsPrincipal u, SettingsService s, CancellationToken ct) => { await s.SavePricing(User(u), i, ct); return Results.NoContent(); });

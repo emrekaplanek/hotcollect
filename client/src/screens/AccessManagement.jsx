@@ -97,6 +97,7 @@ export function AdminHome() {
           ["admin-site", _t("m_bad1ced3"), "SettingsManage"],
           ["admin-localization", _t("localization.title"), "SettingsManage"],
           ["admin-seo", _t("m_4a154386"), "SettingsManage"],
+          ["admin-services", _t("services.title"), "SettingsManage"],
           ["admin-diagnostics", _t("m_d65075ad"), "AdsManage"],
           ["admin-admins", "Adminler", "AdminsRead"],
           ["community-moderation", _t("m_364a1dfb"), "ModerationReview"],
@@ -117,6 +118,7 @@ export function AdminHome() {
                 "admin-analytics",
                 "admin-site",
                 "admin-seo",
+                "admin-services",
                 "admin-diagnostics",
               ].includes(route) ||
                 session.admin) &&

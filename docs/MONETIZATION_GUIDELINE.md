@@ -11,6 +11,8 @@ Reklam, ölçüm, izin ve yapay zekâ tarama hakkı işlerinin giriş sayfası. 
 | Kalıcı alan adına geçiş | [DOMAIN_MIGRATION_CHECKLIST](DOMAIN_MIGRATION_CHECKLIST.md) |
 | Planlar ve ödeme | [MEMBERSHIP](MEMBERSHIP.md) |
 
+Hangi işin hangi platformda yapıldığı ve girilmiş anahtarların listesi: Admin Paneli → **Servisler ve anahtarlar** (`SettingsManage`). Sunucuya yeni bir ortam değişkeni eklenince `KeyOverview.Known` listesine de yazın; listede olmayan değişkenin değeri gösterilmez.
+
 **Bugün gerçek reklam hiçbir yerde açılamaz.** İzinli alan adı listesi boştur, geçici adresler kodda yasaklıdır ve hiçbir Google kimliği girilmemiştir.
 
 ## Denetim sonucu

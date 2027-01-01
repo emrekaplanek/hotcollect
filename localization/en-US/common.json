@@ -1611,5 +1611,6 @@
   "scan.undersideAlt": "Scanning guide showing the car's underside and base markings",
   "scan.baseGood": "The entire base and its markings are clearly visible.",
   "scan.baseBad": "Base markings are blurred or obscured by reflections.",
-  "scan.baseTip": "Turn the car over and keep the camera parallel to its base."
+  "scan.baseTip": "Turn the car over and keep the camera parallel to its base.",
+  "services.title": "Services and keys"
 }

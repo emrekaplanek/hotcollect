@@ -102,6 +102,7 @@ Kurallar: [MEMBERSHIP](MEMBERSHIP.md). `POST /recognitions` hakkı biten Standar
 | GET | `/admin/seo/documents` | `SettingsManage` |
 | PUT | `/admin/seo/documents/{id}` | `{kind, content:{tr,en}, cars, published, version}`; yeni belgede `version:0` |
 | POST | `/admin/seo/documents/preview` | Metnin sayfada görünecek hali |
+| GET | `/admin/keys` | `SettingsManage`; panelden ve ortamdan girilen anahtarların salt okunur listesi. Gizli değer hiç gönderilmez (`set`, bazılarında son 4 karakter `tail`); tanınmayan `A__B` değişkeninin yalnız adı görünür. Yönetici e-postaları `AdminsRead` ister |
 | GET | `/admin/diagnostics`, `/admin/settings-history` | `AdsManage` veya `SettingsManage`; Google'a istek göndermez |
 
 `/session` içindeki `ads` her platform için `mode` taşır: `live`, `test` veya `off`. Bilinmeyen değer kapalı sayılır.
