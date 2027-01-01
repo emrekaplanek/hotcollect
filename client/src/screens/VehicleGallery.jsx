@@ -153,7 +153,7 @@ export default function VehicleGallery({ item, onReport }) {
           </button>
         </div>
       )}
-      {shown && (
+      {shown && onReport && (
         <button className="gallery-report" onClick={() => onReport(shown.id)}>{_t("m_272af07b")}</button>
       )}
     </div>

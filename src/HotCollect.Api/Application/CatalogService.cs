@@ -6,7 +6,7 @@ namespace HotCollect.Application;
 public sealed class CatalogService(Database database,LocalImages localImages)
 {
     // Same folding as NormalizeCardedModel: cards print "COUPE" where the catalog has "Coupé".
-    const string NormalizedTitle = "regexp_replace(lower(translate(v.catalog->>'title','ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿ','AAAAAACEEEEIIIINOOOOOUUUUYaaaaaaceeeeiiiinooooouuuuyy')),'[^a-z0-9]','','g')";
+    internal const string NormalizedTitle = "regexp_replace(lower(translate(v.catalog->>'title','ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿ','AAAAAACEEEEIIIINOOOOOUUUUYaaaaaaceeeeiiiinooooouuuuyy')),'[^a-z0-9]','','g')";
     // "PAGANI ZONDA CINQUE" on the card, "2009 PAGANI ZONDA CINQUE" in the catalog. The parameter is [a-z0-9] only.
     const string YearInFront = "(@ocrModel ~ '^[a-z]' AND " + NormalizedTitle + " ~ ('^(19|20)?[0-9]{2}'||@ocrModel||'$'))";
     public async Task<object> Search(CatalogQuery q, string user, CancellationToken ct)
@@ -39,7 +39,7 @@ public sealed class CatalogService(Database database,LocalImages localImages)
         if (!string.IsNullOrWhiteSpace(q.Q)) {
             var color=CatalogTerms.Color(q.Q);
             args.Add(("qColors", color is null?Array.Empty<string>():color=="Gray"?new[]{"%Gray%","%Grey%"}:new[]{"%"+color+"%"}));
-            Filter("q", Database.Like(CatalogTerms.SearchAlias(q.Q)??q.Q), "(v.catalog->>'title' ILIKE '%'||@q||'%' OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%' OR v.catalog->>'body_color' ILIKE ANY(@qColors) OR v.catalog->>'segment' ILIKE '%'||@q||'%' OR EXISTS(SELECT 1 FROM hotcollect.localized_content lc WHERE ((lc.kind='color' AND lc.key=v.catalog->>'body_color') OR (lc.kind='vehicle-type' AND lc.key=v.catalog->>'segment')) AND lc.title ILIKE '%'||@q||'%'))");
+            Filter("q", Database.Like(CatalogTerms.SearchAlias(q.Q)??q.Q), "(v.catalog->>'title' ILIKE '%'||@q||'%' OR (@qName<>'' AND " + NormalizedTitle + " LIKE '%'||@qName||'%') OR v.catalog->>'sku' ILIKE '%'||@q||'%' OR v.catalog->>'oem' ILIKE '%'||@q||'%' OR v.catalog->>'body_color' ILIKE ANY(@qColors) OR v.catalog->>'segment' ILIKE '%'||@q||'%' OR EXISTS(SELECT 1 FROM hotcollect.localized_content lc WHERE ((lc.kind='color' AND lc.key=v.catalog->>'body_color') OR (lc.kind='vehicle-type' AND lc.key=v.catalog->>'segment')) AND lc.title ILIKE '%'||@q||'%'))");
         }
         Filter("model", Database.Like(q.Model), "v.catalog->>'title' ILIKE '%'||@model||'%'");
         // Facet filters accept several values joined with "|" (any of them matches).
@@ -53,6 +53,7 @@ public sealed class CatalogService(Database database,LocalImages localImages)
         if ((q.Year ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(y => !int.TryParse(y, out _))) throw new AppError(400, "Geçersiz çıkış yılı.");
         AnyOf("brand", q.Brand, "oem"); AnyOf("year", q.Year, "release_year"); AnyOf("series", q.Series, "series_name");
         AnyOf("color", q.Color, "body_color"); AnyOf("type", q.Type, "segment"); AnyOf("rarity", q.Rarity, "rarity");
+        args.Add(("qName", NormalizeCardedModel(q.Q ?? "") ?? ""));
         const string owned = "EXISTS(SELECT 1 FROM hotcollect.collection_items c WHERE c.user_id=@u AND c.variant_id=v.variant_id)";
         if (q.Owned is "yes" or "no") clauses.Add((q.Owned == "no" ? "NOT " : "") + owned);
         if (q.Wishlist) clauses.Add("EXISTS(SELECT 1 FROM hotcollect.list_items li JOIN hotcollect.lists l ON l.id=li.list_id WHERE li.variant_id=v.variant_id AND l.user_id=@u AND l.kind='wishlist')");
@@ -214,18 +215,27 @@ public sealed class CatalogMatcher(Database database, IConfiguration config)
             if (string.IsNullOrWhiteSpace(input) || input.Equals("unknown", StringComparison.OrdinalIgnoreCase)) return;
             if (!c.TryGetProperty(field, out var value) || value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number)) return;
             var text = value.ToString();
-            if (string.Equals(input.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase)) { score += config.GetValue<double?>("Matcher:Weights:" + field) ?? weight; reasons.Add(label + " aynı"); }
+            if (field == "title" ? SameModel(input,text) : string.Equals(input.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase)) { score += config.GetValue<double?>("Matcher:Weights:" + field) ?? weight; reasons.Add(label + " aynı"); }
         }
         Compare(f.ProductCode, "sku", "Ürün kodu", 35); Compare(f.ModelName, "title", "Model", 30); Compare(f.Brand, "oem", "Marka", 5);
         Compare(f.ReleaseYear?.ToString(), "release_year", "Yıl", 10); Compare(f.Series, "series_name", "Seri", 5); Compare(f.Color, "body_color", "Renk", 5); Compare(f.WheelType, "wheel_types", "Jant", 10);
         // Tampos is absent in the source contract; never manufacture a match for it.
         return (score, reasons.ToArray());
     }
+    static bool SameModel(string a,string b)
+    {
+        var x=CatalogService.NormalizeCardedModel(a);var y=CatalogService.NormalizeCardedModel(b);
+        if(x is null || y is null)return false;
+        bool YearPrefix(string title,string model)=>char.IsLetter(model[0]) && System.Text.RegularExpressions.Regex.IsMatch(title,"^(19|20)?[0-9]{2}"+model+"$");
+        return x==y || YearPrefix(x,y) || YearPrefix(y,x);
+    }
     public async Task<Match[]> Match(Features features, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(features.ModelName) && string.IsNullOrWhiteSpace(features.ProductCode)) return [];
         await using var db = await database.Open(ct);
-        var rows = await Database.Query(db, "SELECT variant_id,catalog - 'images' AS catalog,(SELECT id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM hotcollect.catalog_effective v WHERE (@sku<>'' AND catalog->>'sku' ILIKE @sku) OR (@model<>'' AND catalog->>'title' ILIKE '%'||@model||'%') ORDER BY variant_id LIMIT 500", ct, ("sku", Database.Like(features.ProductCode)), ("model", Database.Like(features.ModelName)));
+        var normalizedModel = CatalogService.NormalizeCardedModel(features.ModelName ?? "") ?? "";
+        var modelMatch=$"({CatalogService.NormalizedTitle}=@norm OR (@norm ~ '^[a-z]' AND {CatalogService.NormalizedTitle} ~ ('^(19|20)?[0-9]{{2}}'||@norm||'$')))";
+        var rows = await Database.Query(db, $"SELECT variant_id,catalog - 'images' AS catalog,(SELECT id FROM hotcollect.photos p WHERE p.variant_id=v.variant_id AND p.status='Approved' AND p.consent) AS photo_id FROM hotcollect.catalog_effective v WHERE (@sku<>'' AND catalog->>'sku' ILIKE @sku) OR (@norm<>'' AND {modelMatch}) OR (@model<>'' AND catalog->>'title' ILIKE '%'||@model||'%') ORDER BY (CASE WHEN @norm<>'' AND {modelMatch} THEN 0 ELSE 1 END),variant_id LIMIT 500", ct, ("sku", Database.Like(features.ProductCode)), ("norm", normalizedModel), ("model", Database.Like(features.ModelName)));
         return rows.Select(r => { var c = (JsonElement)r["catalog"]!; var s = Score(features, c, config); return new Match((Guid)r["variant_id"]!, c, s.Score, s.Reasons,r["photo_id"] as Guid?); })
             .Where(m => m.Score >= config.GetValue("Matcher:MinimumScore", 25d)).OrderByDescending(m => m.Score).ThenBy(m => m.VariantId).Take(5).ToArray();
     }

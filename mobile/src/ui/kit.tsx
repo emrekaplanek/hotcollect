@@ -252,7 +252,7 @@ export function SearchBox({ value, onChange, placeholder, label, onSubmit }: { v
     </Row>
   );
 }
-export function Check2({ label, value, onChange, disabled, small }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean }) {
+export function Check2({ label, value, onChange, disabled, small, numberOfLines }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean; numberOfLines?: number }) {
   useHCTranslation(["common"]);
 
   const c = useColors();
@@ -264,7 +264,7 @@ export function Check2({ label, value, onChange, disabled, small }: { label: str
       <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: value ? c.accent : c.muted, backgroundColor: value ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
         {value ? <Check size={16} strokeWidth={3} color={c.onAccent} /> : null}
       </View>
-      <T kind={small ? "small" : undefined} style={{ flex: 1 }}>{_ui(label)}</T>
+      <T kind={small ? "small" : undefined} numberOfLines={numberOfLines} style={{ flex: 1 }}>{_ui(label)}</T>
     </Pressable>
   );
 }

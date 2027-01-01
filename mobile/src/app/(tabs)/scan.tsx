@@ -1,12 +1,14 @@
 import { t as _t } from "../../lib/locale-core";
 import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { Camera, CircleHelp, Crop, Image as ImageIcon, RotateCcw, Trash2 } from "lucide-react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { AdSlot, useScanAd } from "@/lib/ads";
 import { ApiError, request, type Row as Data } from "@/lib/api";
 import { brightness, scanLoose } from "@/lib/card-scan";
+import {catalogRoute} from "@/lib/links";
+import {LoosePhotoSlots} from "@/screens/loose-photo-slots";
 import { payload, type Photo, photoUri, pickPhoto, qualityText } from "@/lib/photo";
 import { useApp, useColors } from "@/lib/state";
 import { readJson, usePreference, writeJson } from "@/lib/storage";
@@ -24,7 +26,7 @@ import { radius } from "@/ui/theme";
 import { VehicleCard } from "@/ui/vehicle";
 
 const MAX_PHOTOS = 3;
-type Shot = Photo & { key: number };
+type Shot = Photo & { key: number; slot:string };
 type Source = "camera" | "gallery" | "help" | "extra";
 const kinds: [ScanType, string, string][] = [
   ["Carded", "Kartonetli Araç Tara", "Kartonet üzerindeki isim, kod ve seri bilgilerini birlikte oku."],
@@ -47,10 +49,12 @@ export default function Scan() {
   const [consent, setConsent] = usePreference("hotcollect-ai-trial-consent", true);
   const [working, setWorking] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
+  const targetSlot=useRef<string|null>("Front");
   const carded = type === "Carded";
   const receive = (photo: Photo, t = type) => {
-    const shot = { ...photo, key: Date.now() };
-    setImages((old) => (t === "Carded" ? [shot] : [...old, shot].slice(0, MAX_PHOTOS)));
+    const slot=targetSlot.current || `Extra-${Date.now()}`;
+    const shot = { ...photo, key: Date.now(),slot };
+    setImages((old) => (t === "Carded" ? [shot] : [...old.filter(p=>p.slot!==slot), shot].slice(0, MAX_PHOTOS)));
     setQuality("");
     void brightness(photo).then((value) => setQuality(qualityText(photo, value)));
   };
@@ -64,7 +68,7 @@ export default function Scan() {
   };
   const select = async (t: ScanType, source: "camera" | "gallery") => {
     setType(t);
-    setAngle("Front");
+    targetSlot.current="Front";setAngle("Front");
     if ((await readJson("hotcollect-guide-" + t, "")) !== "done") setGuide(source);
     else if (source === "camera") setCamera(true);
     else void gallery(t);
@@ -88,6 +92,8 @@ export default function Scan() {
   }, [images.length]);
   const show = (y: number) => scroll.current?.scrollTo({ y, animated: true });
   const reset = () => (ad.leave(), setType(null), setImages([]), setQuality(""), setAngle("Front"));
+  const pickAngle=(slot:string,source:'camera'|'gallery')=>{targetSlot.current=slot;setAngle(slot);if(source==='camera')setCamera(true);else void gallery();};
+  const loosePhotos=<LoosePhotoSlots images={images} disabled={working} take={s=>pickAngle(s,'camera')} gallery={s=>pickAngle(s,'gallery')} edit={setEditing} remove={i=>setImages(old=>old.filter((_,n)=>n!==i))}/>;
   return (
     <Screen scrollRef={scroll}>
       <Row><T kind="h1" style={{ flex: 1 }}>{_t("m_9f0fbc9c")}</T>{type ? <Button compact title={_t("m_02613f25")} disabled={working} onPress={reset} /> : null}</Row>
@@ -107,6 +113,7 @@ export default function Scan() {
           {images.length ? (
             <>
               {/* The photo goes to the top, so that "Analizi Başlat" below it is on the screen at once. */}
+              {carded ? <>
               <View onLayout={(e) => { const y = e.nativeEvent.layout.y; if (!shown.current) { shown.current = true; show(Math.max(0, y - 8)); } }}>
               <Row gap={8} style={{ alignItems: "flex-start" }}>
                 {images.map((image, i) => (
@@ -121,18 +128,15 @@ export default function Scan() {
                 ))}
               </Row>
               </View>
+              </> : loosePhotos}
               {quality ? <T kind="muted" accessibilityLiveRegion="polite">{_t("m_655e87be", {p0: quality})}</T> : null}
               {carded ? <CardedScan key={images[0].key} image={images[0]} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} replace={() => void gallery()} /> : (
                 <>
-                  <Row>
-                    <Button icon={Camera} title={_t("m_d114cc60")} disabled={working || images.length >= MAX_PHOTOS} onPress={() => setCamera(true)} style={{ flex: 1 }} />
-                    <Button icon={ImageIcon} title={_t("m_0315c9f9")} disabled={working || images.length >= MAX_PHOTOS} onPress={() => void gallery()} style={{ flex: 1 }} />
-                  </Row>
-                  <LooseScan key={images.map((i) => i.key).join()} images={images} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} askAngle={(a) => (setAngle(a), setGuide("extra"))} />
+                  <LooseScan key={images.map((i) => i.key).join()} images={images} consent={consent} setConsent={setConsent} onBusy={setWorking} finished={() => void ad.finished()} leave={ad.leave} show={show} askAngle={(a) => {targetSlot.current=["Base","BaseText"].includes(a)?"Base":null;setAngle(a);setGuide("extra");}} />
                 </>
               )}
             </>
-          ) : (
+          ) : !carded ? loosePhotos : (
             <Panel>
               <ScanArtwork type={type} />
               <T kind="h2">{_t("m_4d26d269")}</T>
@@ -151,7 +155,7 @@ export default function Scan() {
         if (source === "gallery") later(() => void gallery());
       }} /> : null}
       {type && camera ? <CameraModal type={type} angle={angle} close={() => setCamera(false)} capture={(p) => (setCamera(false), receive(p))} gallery={() => (setCamera(false), later(() => void gallery()))} /> : null}
-      {editing !== null && images[editing] ? <PhotoEditor image={images[editing]} close={() => setEditing(null)} save={(p) => (setImages((old) => old.map((x, i) => (i === editing ? { ...p, key: Date.now() } : x))), setEditing(null))} /> : null}
+      {editing !== null && images[editing] ? <PhotoEditor image={images[editing]} close={() => setEditing(null)} save={(p) => (setImages((old) => old.map((x, i) => (i === editing ? { ...x, ...p, key: Date.now() } : x))), setEditing(null))} /> : null}
     </Screen>
   );
 }
@@ -160,6 +164,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
   useHCTranslation(["common"]);
 
   const { act, busy, notify, chooseList, session, membership, refresh } = useApp();
+  const router=useRouter();
   const [analyzing, setAnalyzing] = useState(false);
   // "ocr" and "ai" while working, then "found", "consent" (AI not allowed by the member), "locked" (no AI scans left) or "failed".
   const [step, setStep] = useState<"" | "ocr" | "ai" | "found" | "consent" | "locked" | "failed">("");
@@ -265,6 +270,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
         <>
           {!matches.length && !mock ? (
             <ScanOutcome title={model ? IDENTIFIED : _t("m_a876cb11")} text={model ? _t("m_cae38f20", {p0: model}) : _t("m_1083203a")}>
+              {model ? <Button kind="primary" title={_t("feedback.allVariants")} onPress={()=>router.push(catalogRoute("q="+encodeURIComponent(model)) as Href)}/> : null}
               <MissingVehicle look="now" images={images} packaging="Loose" ai={result.result.ai.features} />
             </ScanOutcome>
           ) : null}
@@ -276,6 +282,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
           <Badge text={_t("m_f1cdfe9e")} tone="accent" />
           <T kind="muted">{mock ? _t("m_70302896") : _t("m_170716d5")}</T>
           <Disclosure title={_t("m_5912f004")}><AiFeatures features={result.result.ai.features} /></Disclosure>
+          {model && matches.length ? <Button title={_t("feedback.allVariants")} onPress={()=>router.push(catalogRoute("q="+encodeURIComponent(model)) as Href)}/> : null}
           {matches.length ? (
             <Grid items={matches.map((m) => ({ ...m, variant_id: m.variantId, photo_id: m.photoId }) as Data)} id={(m) => m.variant_id} render={(m) => (
               <VehicleCard item={m} extra={

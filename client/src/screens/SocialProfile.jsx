@@ -29,6 +29,7 @@ const api = "/community";
 function Pager({ page, set, more }) {
   useHCTranslation(["common","socialprofile"]);
 
+  if (page === 1 && !more) return null;
   return (
     <div className="social-pagination">
       <button disabled={page === 1} onClick={() => set(page - 1)}>{_t("m_2037d289")}</button>
@@ -62,7 +63,7 @@ export function SpaceCard({ space: s }) {
         <p>{s.description}</p>
         <span>
           <Layers size={16} />
-          {s.vehicles}{_t("m_544fbf93")}{s.public ? _t("m_72f08188") : _t("m_406ad718")}
+          {s.vehicles}{" "}{_t("m_544fbf93")}{" "}{s.public ? _t("m_72f08188") : _t("m_406ad718")}
         </span>
       </div>
     </a>
@@ -137,7 +138,7 @@ function ProfileCover({ cover, owned, children }) {
           onClick={() => setPicking(true)}
           aria-label={_t("m_1a5752d8")}
         >
-          <ImageIcon size={16} aria-hidden="true" />{_t("m_faefb46d")}</button>
+          <ImageIcon size={16} aria-hidden="true" /><span className="cover-change-label">{_t("m_faefb46d")}</span></button>
       )}
       {picking && (
         <Modal title={_t("m_498ebcd9")} close={() => setPicking(false)}>

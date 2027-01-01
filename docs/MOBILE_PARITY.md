@@ -284,3 +284,13 @@ Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullan
 | I18N-05 | OS izin ve widget dili | N/A | Implemented | Sistem dilini izler; gerçek cihaz doğrulaması yok |
 | I18N-06 | Küre ikonlu kompakt TR/EN seçici | Implemented | Implemented | Playwright/Jest; gerçek cihaz doğrulaması yok |
 | SCAN-GUIDE-02 | Kartonetsiz rehberde alt görünüm örneği; Base/BaseText görseli | Implemented | Implemented | Kullanıcının sağladığı PNG; rehber testleri, AI çağrısı yok |
+
+
+### Telefon kullanım düzeltmeleri
+
+| ID | Özellik | Web | Native | Kanıt ve sınır |
+| --- | --- | --- | --- | --- |
+| FEEDBACK-01 | İki açı kutusu, tek fotoğraf ve ters yükleme, açılır izin | Implemented | Implemented | Sentetik API/worker ve Jest; gerçek kamera/Gemini değil |
+| FEEDBACK-02 | Katalog mesajı ve tüm varyantlara geçiş | Implemented | Implemented | Ortak matcher ve katalog API; beş aday sınırı korunur |
+| FEEDBACK-03 | Yasal bağlantılar, kompakt butonlar, boş sayfalama | Implemented | Implemented | [Kapsam](MOBILE_FEEDBACK.md); native Steps mevcut davranışı korunur |
+| FEEDBACK-04 | Aranabilir ikonlu admin menüsü ve aday fotoğraf galerisi | Implemented | Implemented | Shared native gallery; RBAC değişmez, gerçek cihaz bekliyor |

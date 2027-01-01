@@ -85,8 +85,8 @@ export default function Collection() {
       {views}
       <SearchBox label={_t("m_3d6f395a")} placeholder={_t("m_1e1cf802")} value={q} onChange={setQ} />
       <Row>
-        <Button icon={SlidersHorizontal} title={active ? _t("m_2f41b483", {p0: active}) : _t("m_8c12fa94")} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
-        <Button title={selecting ? _t("m_6c45d292") : _t("m_aeea0c08")} selected={selecting} onPress={() => setSelecting(!selecting)} style={{ flex: 1 }} />
+        <Button compact icon={SlidersHorizontal} title={active ? _t("m_2f41b483", {p0: active}) : _t("m_8c12fa94")} onPress={() => setDrawer(true)} style={{ flex: 1 }} />
+        <Button compact title={selecting ? _t("m_6c45d292") : _t("m_aeea0c08")} selected={selecting} onPress={() => setSelecting(!selecting)} style={{ flex: 1 }} />
       </Row>
       <Chips items={chips} clear={clear} />
       <SavedFilters page="collection" query={encodeFilters({ ...filters, ...(term ? { q: term } : {}) })} active={!!chips.length} apply={apply} />

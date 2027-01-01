@@ -1,19 +1,21 @@
 import { t as _t, ui as _ui } from "../../lib/locale-core";
 import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { type Href, useRouter } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
-import React from "react";
+import { ChevronRight,Activity,ChartColumn,CircleAlert,CreditCard,History,Languages,Megaphone,MessagesSquare,PackageSearch,ScanLine,Search,Settings,ShieldCheck,UserCog,Users,Wrench} from "lucide-react-native";
+import React, {useState} from "react";
 import type { Row as Data } from "@/lib/api";
 import { can, useApp, useColors, useResource } from "@/lib/state";
 import { moment } from "@/lib/tools";
 import { seesMissing } from "@/screens/missing";
 import { seesProblems } from "@/screens/problems";
 import { seesScans } from "@/screens/scans";
-import { Badge, Panel, Resource, Row, Screen, T, Tap } from "@/ui/kit";
+import { Badge, Panel, Resource, Row, Screen, SearchBox, T, Tap } from "@/ui/kit";
 
+const adminIcons:Record<string,typeof Settings>={"/admin/review":ShieldCheck,"/admin/missing":PackageSearch,"/admin/users":Users,"/admin/plans":CreditCard,"/admin/ads":Megaphone,"/admin/scan-rules":ScanLine,"/admin/analytics":ChartColumn,"/admin/site":Settings,"/admin/localization":Languages,"/admin/seo":Search,"/admin/diagnostics":Activity,"/admin/admins":UserCog,"/admin/moderation":MessagesSquare,"/admin/problems":CircleAlert,"/admin/scans":History};
 export default function AdminHome() {
   useHCTranslation(["common"]);
 
+  const [find,setFind]=useState("");
   const { session, revision } = useApp();
   const c = useColors();
   const router = useRouter();
@@ -52,7 +54,11 @@ export default function AdminHome() {
           )}
         </Resource>
       ) : null}
-      {items.map(([to, title]) => <Tap key={to} label={title} onPress={() => router.push(to as Href)}><Panel><Row><T kind="h3" style={{ flex: 1 }}>{_ui(title)}</T>{waiting[to] ? <Badge text={_t("m_abc88c3a", {p0: waiting[to]})} tone="accent" /> : null}<ChevronRight size={20} color={c.muted} /></Row></Panel></Tap>)}
+      <SearchBox label={_t("feedback.searchAdmin")} placeholder={_t("feedback.searchAdmin")} value={find} onChange={setFind}/>
+      {items.filter(([,title])=>_ui(title).toLocaleLowerCase().includes(find.toLocaleLowerCase())).map(([to,title])=>{
+       const Icon=adminIcons[to]||Settings;
+       return <Tap key={to} label={_ui(title)} onPress={()=>router.push(to as Href)}><Panel style={{paddingVertical:10,paddingHorizontal:12,minHeight:56,justifyContent:"center"}}><Row gap={10}><Icon size={20} color={c.accentText}/><T style={{flex:1,fontSize:15}}>{_ui(title)}</T>{waiting[to]?<Badge text={_t("m_abc88c3a",{p0:waiting[to]})} tone="accent"/>:null}<ChevronRight size={18} color={c.muted}/></Row></Panel></Tap>;
+      })}
     </Screen>
   );
 }

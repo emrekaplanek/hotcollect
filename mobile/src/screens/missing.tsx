@@ -12,7 +12,8 @@ import { details, EDITABLE_FIELDS, isProductCode, moment, variantDetails } from 
 import { Badge, Button, Check2, Field, IconButton, opts, Pager, Panel, Resource, Row, Screen, Select, Sheet, T, Tap } from "@/ui/kit";
 import { radius } from "@/ui/theme";
 import { ScanOption } from "./scan-options";
-import { RemoteImage } from "@/ui/vehicle";
+import {VehicleGallery} from "@/ui/vehicle-gallery";
+import { VehicleImage, RemoteImage } from "@/ui/vehicle";
 
 const MAX_PHOTOS = 3;
 const MAX_ADMIN_PHOTOS = 8;
@@ -318,6 +319,8 @@ function Similar({ title, sku, choose }: { title: string; sku: string; choose: (
   useHCTranslation(["common","missing"]);
 
   const router = useRouter();
+  const [preview,setPreview]=useState<Data|null>(null);
+  const photos=useResource<Data>(preview ? "/catalog/"+preview.variant_id : null);
   const [term, setTerm] = useState((sku || title).trim());
   const state = useResource<Data>(term ? "/catalog?" + query({ q: term, pageSize: 10 }) : null);
   return (
@@ -328,6 +331,7 @@ function Similar({ title, sku, choose }: { title: string; sku: string; choose: (
         <Resource state={state} rows={1}>
           {(d) => d.items?.length ? d.items.map((v: Data) => (
             <Row key={v.variant_id} style={{ alignItems: "center" }}>
+              <Tap label={_t("feedback.viewPhotos",{name:v.catalog.title})} onPress={()=>setPreview(v)} style={{width:72,height:64}}><VehicleImage item={v} style={{width:72,height:64,borderRadius:radius.s}}/></Tap>
               <Tap label={_t("m_e13827ac", {p0: v.catalog.title})} onPress={() => router.push(`/vehicle/${v.variant_id}`)} style={{ flex: 1 }}>
                 <T kind="strong">{v.catalog.title}</T>
                 <T kind="small">{details(v.catalog.sku, v.catalog.series_name, variantDetails(v.catalog))}</T>
@@ -337,6 +341,7 @@ function Similar({ title, sku, choose }: { title: string; sku: string; choose: (
           )) : <T kind="muted">{_t("m_8a9d8460", {p0: term})}</T>}
         </Resource>
       )}
+      {preview?<Sheet title={preview.catalog.title} close={()=>setPreview(null)}><Resource state={photos}>{item=><VehicleGallery item={item}/>}</Resource></Sheet>:null}
     </Panel>
   );
 }

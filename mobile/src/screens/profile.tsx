@@ -11,7 +11,7 @@ import { COVERS } from "@/lib/tools";
 import { PostComposer } from "@/screens/composer";
 import { shareLink } from "@/screens/share";
 import { MyContent, profileRoute, PublicCars, SharedListCard, SpaceCard, TopicCard } from "@/screens/social";
-import { Button, confirm, Empty, Panel, Resource, Row, Screen, Segments, Sheet, Steps, T, Tap } from "@/ui/kit";
+import { Button, IconButton, confirm, Empty, Panel, Resource, Row, Screen, Segments, Sheet, Steps, T, Tap } from "@/ui/kit";
 import { fonts, radius } from "@/ui/theme";
 import { Avatar } from "@/ui/vehicle";
 
@@ -69,7 +69,7 @@ function Body({ p }: { p: Data }) {
       <View style={{ borderRadius: radius.l, overflow: "hidden", backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
         <View style={{ aspectRatio: 2.4, backgroundColor: c.hover }}>
           {cover ? <Image accessibilityIgnoresInvertColors source={cover} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
-          {owned ? <Button compact icon={ImageIcon} title={_t("m_faefb46d")} onPress={() => setSheet("cover")} style={{ position: "absolute", right: 10, top: 10 }} /> : null}
+          {owned ? <IconButton icon={ImageIcon} label={_t("m_faefb46d")} onPress={() => setSheet("cover")} style={{ position: "absolute", right: 10, top: 10, backgroundColor: c.surface }} /> : null}
         </View>
         <View style={{ padding: 16, gap: 12 }}>
           <Row gap={14}>

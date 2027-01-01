@@ -26,7 +26,7 @@ test("a car AI names but the catalog lacks is reported with that name; both perm
   const api = fakeBackend({ ...base, "GET /catalog": { items: [] }, "POST /recognitions": { cached: false, result: { ai: { isMock: false, features: { modelName: "Fiat 500 Topolino", productCode: null } }, matches: [] } }, "POST /missing-vehicles": { id: ID } });
   await show(<Host />);
   await press("Analizi Başlat");
-  expect(screen.getByText(/ancak koleksiyonda bulunmuyor/)).toBeTruthy();
+  expect(screen.getByText(/Katalogda güvenilir bir eşleşme bulunamadı/)).toBeTruthy();
   await press("Hemen bildir");
   expect(screen.getByLabelText("Araç adı").props.value).toBe("Fiat 500 Topolino");
   fireEvent.changeText(screen.getByLabelText("Araç adı"), "Fiat 500 Topolino (1936)");

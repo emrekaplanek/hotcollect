@@ -4280,3 +4280,35 @@ body:has(.comparison-tray) .content {
   .topbar .mobile-brand { min-height:44px; }
   .topbar .mobile-brand .logo { --logo-width:84px; }
 }
+
+/* Phone feedback: useful photo prompts and compact actions, with 44px touch targets. */
+.loose-photo-slots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-sm);}
+.loose-photo-section > h3 {margin-bottom:4px;}
+.loose-photo-section > p {font-size:14px;color:var(--muted);margin-block:4px 12px;}
+.loose-photo-slot {padding:var(--space-sm);border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);display:flex;flex-direction:column;gap:var(--space-sm);min-width:0;}
+.loose-photo-slot h3 {font-size:15px;margin:0;}
+.loose-photo-frame {height:150px;overflow:hidden;background:var(--photo-bg);border-radius:var(--r-sm);}
+.loose-photo-frame > img {width:100%;height:100%;object-fit:contain;}
+.loose-photo-frame .scan-artwork {height:100%;aspect-ratio:auto;}
+.loose-photo-slot > button {padding:8px 6px;min-height:44px;font-size:13px;}
+.loose-photo-slot .actions {gap:0;}
+.consent-clamped {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.consent-more {min-height:44px;padding:4px 8px;margin-left:32px;border:0;background:transparent;color:var(--accent-text);font-size:14px;}
+.admin-tool-search {display:flex;flex-direction:row;align-items:center;gap:8px;margin-block:12px;}
+.admin-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}
+.admin-tools .admin-tool {display:flex;align-items:center;gap:10px;margin:0;padding:12px;min-height:60px;min-width:0;}
+.admin-tool > svg {flex-shrink:0;color:var(--accent-text);}
+.admin-tools h2 {font-size:15px;line-height:1.35;margin:0;overflow-wrap:anywhere;}
+.admin-tools p {font-size:12px;margin:0;color:var(--accent-text);}
+.collection-heading-actions {align-items:center;}
+.collection-heading-actions > a {min-height:44px;padding:8px 12px;align-self:center;}
+@media(max-width:639px){
+ .admin-tools {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .admin-tools .admin-tool {padding:10px;gap:8px;flex-wrap:wrap;align-content:center;}
+ .admin-tools .admin-tool h2 {flex:1;font-size:14px;}
+ .admin-tools .admin-tool p {flex-basis:100%;}
+ .profile-cover .cover-change {width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;}
+ .cover-change-label {display:none;}
+ .collection-heading-actions {gap:8px;}
+ .collection-heading-actions > a {font-size:13px;line-height:1.25;}
+}

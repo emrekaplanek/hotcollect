@@ -1,6 +1,6 @@
 import { t as _t, ui as _ui } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
-import React from "react";
+import React, {useState} from "react";
 import { useApp } from "../App";
 import { readStored, writeStored } from "../lib";
 const labels = {
@@ -39,6 +39,7 @@ export function AiConsent({ value, onChange, disabled, children }) {
   useHCTranslation(["common","aifeatures"]);
 
   const { membership: m } = useApp();
+  const [expanded,setExpanded]=useState(false);
   return (
     <>
       <label className="checkbox consent">
@@ -51,10 +52,11 @@ export function AiConsent({ value, onChange, disabled, children }) {
             writeStored(CONSENT, e.target.checked ? "yes" : "no");
           }}
         />
-        <span>
+        <span id="scan-consent-details" className={expanded ? "" : "consent-clamped"}>
           {children} <ScanNotice />
         </span>
       </label>
+      <button type="button" className="consent-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{_t(expanded ? "feedback.readLess" : "feedback.readMore")}</button>
       {value && paysWithPoint(m) && (
         <p className="warning">{_t("m_d1a16e94", {p0: m.hotPoints})}</p>
       )}

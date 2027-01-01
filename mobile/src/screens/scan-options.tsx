@@ -1,11 +1,11 @@
 import { t as _t, ui as _ui } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import { type LucideIcon, ScanSearch, SearchX, TriangleAlert } from "lucide-react-native";
-import React from "react";
+import React, {useState} from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
 import type { Row as Data } from "@/lib/api";
 import { type Session, useApp, useColors } from "@/lib/state";
-import { Check2, T } from "@/ui/kit";
+import { Button, Check2, T } from "@/ui/kit";
 import { fonts, radius } from "@/ui/theme";
 
 export const IDENTIFIED = "Aracı yapay zekâ ile tespit ettik ancak koleksiyonda bulunmuyor";
@@ -14,18 +14,20 @@ export const canUseAi = (m: Data | null) => m?.aiLeft !== 0 || Number(m?.hotPoin
 export const paysWithPoint = (m: Data | null) => m?.aiLeft === 0 && Number(m?.hotPoints) > 0;
 /** Part of every consent text. On Google's free service the photos may also be used by Google, so it must say so. */
 export const scanNotice = (session: Session | null) =>
-  "Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." +
-  (session?.aiTrial ? _t("m_2504626c") : "");
+  _t("m_ce8c53bd") +
+  (session?.aiTrial ? " " + _t("m_2504626c") : "");
 
 /** Stands right above "Analizi Başlat": AI only runs when this is ticked and the device found nothing. */
 export function AiConsent({ text, value, onChange, disabled }: { text: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   useHCTranslation(["common","scanoptions"]);
 
   const { session, membership } = useApp();
+  const [expanded,setExpanded]=useState(false);
   return (
     <>
       {/* Small, so that the button below stays on the first screen of a phone. */}
-      <Check2 small label={_t("m_9b637590", {p0: text, p1: scanNotice(session)})} value={value} disabled={disabled} onChange={onChange} />
+      <Check2 small label={_t("m_9b637590", {p0: text, p1: scanNotice(session)})} value={value} disabled={disabled} onChange={onChange} numberOfLines={expanded ? undefined : 3} />
+      <Button compact kind="link" title={_t(expanded ? "feedback.readLess" : "feedback.readMore")} onPress={()=>setExpanded(!expanded)} />
       {value && paysWithPoint(membership) ? <T kind="strong">{_t("m_d1a16e94", {p0: membership?.hotPoints})}</T> : null}
     </>
   );
@@ -82,7 +84,7 @@ export function ScanOutcome({ title, text, note, problem, children }: { title: s
   return (
     <View style={{ gap: 10, padding: 18, borderRadius: radius.m, borderWidth: 3, borderColor: c.accent, backgroundColor: c.accentSoft }}>
       <Icon size={40} color={c.accentText} />
-      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{title}</T>
+      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{title === IDENTIFIED ? _t("feedback.noMatch") : title}</T>
       {text ? <T>{text}</T> : null}
       {note ? <T kind="small">{note}</T> : null}
       {children}

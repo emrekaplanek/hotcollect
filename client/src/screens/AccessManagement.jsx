@@ -1,3 +1,4 @@
+import {Activity,ChartColumn,CircleAlert,CreditCard,History,Languages,Megaphone,MessagesSquare,PackageSearch,ScanLine,Search,Settings,ShieldCheck,UserCog,Users,Wrench} from "lucide-react";
 import { getCulture } from '../locale.js';
 import { t as _t, ui as _ui } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
@@ -59,9 +60,11 @@ const historyLabels = {
   "appeal.Rejected": "Hesap itirazı reddedildi",
   "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
+const adminIcons={"admin-review":ShieldCheck,"admin-missing":PackageSearch,"admin-users":Users,"admin-plans":CreditCard,"admin-ads":Megaphone,"admin-scan-rules":ScanLine,"admin-analytics":ChartColumn,"admin-site":Settings,"admin-localization":Languages,"admin-seo":Search,"admin-services":Wrench,"admin-diagnostics":Activity,"admin-admins":UserCog,"community-moderation":MessagesSquare,"admin-problems":CircleAlert,"admin-scans":History};
 export function AdminHome() {
   useHCTranslation(["common","accessmanagement"]);
 
+  const [find,setFind]=useState("");
   const { session, revision } = useApp();
   const problems = useResource(
     session.admin &&
@@ -85,7 +88,8 @@ export function AdminHome() {
     <>
       <h1>{_t("m_5cd28fc9")}</h1>
       {session.owner && <FounderStatus />}
-      <div className="community-grid">
+      <label className="admin-tool-search"><Search size={18} aria-hidden="true"/><input aria-label={_t("feedback.searchAdmin")} placeholder={_t("feedback.searchAdmin")} value={find} onChange={e=>setFind(e.target.value)}/></label>
+      <div className="admin-tools">
         {[
           ["admin-review", _t("m_2c492f77"), "ModerationReview"],
           ["admin-missing", _t("m_76fa4895"), "CatalogManage"],
@@ -127,12 +131,13 @@ export function AdminHome() {
                 (route === "admin-diagnostics" &&
                   session.permissions?.includes("SettingsManage"))),
           )
-          .map(([route, title]) => (
-            <a className="panel garage-card" href={"#" + route} key={route}>
-              <h2>{title}</h2>
+          .filter(([,title])=>_ui(title).toLocaleLowerCase(getCulture()).includes(find.toLocaleLowerCase(getCulture())))
+          .map(([route, title]) => { const Icon=adminIcons[route]||Settings; return (
+            <a className="panel admin-tool" href={"#" + route} key={route}>
+              <Icon size={20} aria-hidden="true"/><h2>{_ui(title)}</h2>
               {waiting[route] > 0 && <p>{_t("m_b1f9a03c", {p0: waiting[route]})}</p>}
             </a>
-          ))}
+          );})}
       </div>
     </>
   );

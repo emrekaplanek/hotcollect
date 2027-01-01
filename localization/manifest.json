@@ -2533,7 +2533,19 @@
     "services.field.productId": "adminservices",
     "services.field.packageName": "adminservices",
     "services.field.serviceAccount": "adminservices",
-    "services.allTasks": "adminservices"
+    "services.allTasks": "adminservices",
+    "feedback.readMore": "common",
+    "feedback.readLess": "common",
+    "feedback.frontPhoto": "common",
+    "feedback.basePhoto": "common",
+    "feedback.twoPhotos": "common",
+    "feedback.photoHint": "common",
+    "feedback.addAngle": "common",
+    "feedback.replaceAngle": "common",
+    "feedback.noMatch": "common",
+    "feedback.allVariants": "common",
+    "feedback.viewPhotos": "common",
+    "feedback.searchAdmin": "common"
   },
   "namespaces": [
     "access",

@@ -1,4 +1,4 @@
-import { t as _t } from "../locale.js";
+import { t as _t, ui as _ui, getCulture } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { useSite } from "../site";
@@ -227,8 +227,8 @@ export function LegalLinks() {
   useHCTranslation(["common","legal"]);
 
   return LEGAL.map((id) => (
-    <a key={id} href={"/#" + id}>
-      {PAGES[id][0]}
+    <a key={id} href={`/${getCulture()==="tr-TR"?"tr":"en"}/app#${id}`}>
+      {_ui(PAGES[id][0])}
     </a>
   ));
 }
@@ -242,13 +242,10 @@ export default function Legal({ page, notify }) {
   return (
     <article className="legal">
       <div className="page-heading">
-        <h1>{title}</h1>
+        <h1>{_ui(title)}</h1>
       </div>
       {Text ? (
         <>
-          {!site.legalReviewed && (
-            <p className="warning" role="note">{_t("m_91291d45")}</p>
-          )}
           <Text o={o} />
           {page !== "cookies" && <Contact o={o} />}
         </>

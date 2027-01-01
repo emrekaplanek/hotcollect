@@ -15,6 +15,7 @@ const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 function Pages({ page, setPage, more }) {
   useHCTranslation(["common","community"]);
 
+  if(page===1 && !more)return null;
   return (
     <div className="actions">
       <button disabled={page === 1} onClick={() => setPage(page - 1)}>{_t("m_2037d289")}</button>

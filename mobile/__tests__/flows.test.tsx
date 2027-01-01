@@ -67,7 +67,7 @@ describe("loose scan", () => {
     await settle();
     expect(api.sent("POST", "/verifications")[0].body).toEqual({ analysisId: "a1", description: "" });
     fireEvent.press(screen.getByText(consent));
-    fireEvent.press(screen.getByText("Galeriden Ekle"));
+    fireEvent.press(screen.getAllByText("Galeriden Yükle")[1]);
     await settle();
     expect(screen.queryByText("Katalog adayları")).toBeNull();
     fireEvent.press(screen.getByText("Analizi Başlat"));

@@ -70,3 +70,5 @@ scripts/check-image.sh hotcollect-app:check
 ```
 
 Son komut kendi geçici ağını ve veritabanını kurup siler, Compose projesine dokunmaz. Mobil komutları: [mobile/README](../mobile/README.md).
+
+Backend işi elle başlatılırken `test_filter` ile yalnız ilgili dotnet testleri seçilebilir; boş bırakılırsa mevcut kapsam korunur. Mobil işi `native=true` ile Android APK ve iOS simülatör paketini üretir. İsteğe bağlı `api_url`, deneme paketinin test backend adresidir; boşsa mevcut repo değişkeni kullanılır.

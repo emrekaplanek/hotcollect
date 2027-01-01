@@ -1,3 +1,6 @@
+import {createPortal} from "react-dom";
+import VehicleImage from "../VehicleImage";
+import VehicleGallery from "./VehicleGallery";
 import { getCulture } from '../locale.js';
 import { t as _t, ui as _ui } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
@@ -592,6 +595,8 @@ function Review({ report }) {
 function Similar({ title, sku, choose }) {
   useHCTranslation(["common","adminmissing"]);
 
+  const [preview,setPreview]=useState(null);
+  const photos=useResource(preview ? "/catalog/"+preview.variant_id : null);
   const [term, setTerm] = useState(sku || title);
   const state = useResource(
     term.trim()
@@ -614,6 +619,7 @@ function Similar({ title, sku, choose }) {
             <ul className="missing-similar">
               {d.items.map((v) => (
                 <li key={v.variant_id}>
+                  <button type="button" className="similar-photo" aria-label={_t("feedback.viewPhotos",{name:v.catalog.title})} onClick={()=>setPreview(v)}><VehicleImage item={v}/></button>
                   <a
                     href={"#vehicle/" + v.variant_id}
                     target="_blank"
@@ -641,6 +647,7 @@ function Similar({ title, sku, choose }) {
           )
         }
       </Resource>
+      {preview && createPortal(<Modal title={preview.catalog.title} close={()=>setPreview(null)}><Resource state={photos}>{item=><VehicleGallery item={item}/>}</Resource></Modal>,document.body)}
     </section>
   );
 }

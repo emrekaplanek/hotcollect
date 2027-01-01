@@ -1,4 +1,4 @@
-import { getCulture, t as _t } from "../lib/locale-core";
+import { getCulture, t as _t, ui as _ui } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
@@ -14,7 +14,7 @@ export function LegalLinks() {
   const adPrivacy = useAdPrivacy();
   return (
     <Row wrap>
-      {pages.map(([page, title]) => <Button key={page} kind="link" title={title} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/${getCulture()==="tr-TR"?"tr":"en"}/app#${page}`)} />)}
+      {pages.map(([page, title]) => <Button key={page} kind="link" title={_ui(title)} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/${getCulture()==="tr-TR"?"tr":"en"}/app#${page}`)} />)}
       {adPrivacy ? <Button kind="link" title={_t("m_b2bce0f7")} onPress={adPrivacy} /> : null}
     </Row>
   );

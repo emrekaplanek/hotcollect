@@ -2,12 +2,22 @@ name: Mobil
 on:
   workflow_call:
     inputs:
+      api_url:
+        description: Optional backend URL for trial packages
+        type: string
+        required: false
+        default: ""
       native:
         description: Android ve iOS projelerini de derle
         type: boolean
         default: true
   workflow_dispatch:
     inputs:
+      api_url:
+        description: Optional backend URL for trial packages
+        type: string
+        required: false
+        default: ""
       native:
         description: Android ve iOS projelerini de derle
         type: boolean
@@ -19,7 +29,7 @@ defaults:
     working-directory: mobile
 env:
   # Written into the trial packages. Set the repository variable once the backend has a public HTTPS address.
-  EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'http://localhost:3000' }}
+  EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'http://localhost:3000' }}
   EXPO_NO_TELEMETRY: "1"
 jobs:
   js:

@@ -2,6 +2,12 @@ name: Backend
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      test_filter:
+        description: Optional dotnet test filter for focused checks
+        type: string
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -23,6 +29,7 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
+      TEST_FILTER: ${{ inputs.test_filter || '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,7 +42,10 @@ jobs:
       - run: dotnet restore HotCollect.slnx --locked-mode
       - run: dotnet build HotCollect.slnx --no-restore -c Release
       - name: Birim testleri (veritabanı yok)
-        run: dotnet test HotCollect.slnx --no-build -c Release --logger "trx;LogFileName=unit.trx" --results-directory artifacts/backend
+        run: |
+          filters=()
+          if [[ -n "$TEST_FILTER" ]]; then filters+=(--filter "$TEST_FILTER"); fi
+          dotnet test HotCollect.slnx --no-build -c Release "${filters[@]}" --logger "trx;LogFileName=unit.trx" --results-directory artifacts/backend
       - name: Sentetik katalog
         env:
           PGPASSWORD: ci-only
@@ -43,7 +53,10 @@ jobs:
       - name: Entegrasyon ve eski mobil istemci sözleşmesi testleri
         env:
           HOTCOLLECT_TEST_CONNECTION: Host=localhost;Port=5432;Database=hotmigrator_test;Username=ci;Password=ci-only
-        run: dotnet test HotCollect.slnx --no-build -c Release --logger "trx;LogFileName=integration.trx" --results-directory artifacts/backend
+        run: |
+          filters=()
+          if [[ -n "$TEST_FILTER" ]]; then filters+=(--filter "$TEST_FILTER"); fi
+          dotnet test HotCollect.slnx --no-build -c Release "${filters[@]}" --logger "trx;LogFileName=integration.trx" --results-directory artifacts/backend
       - uses: actions/upload-artifact@v7
         if: always()
         with:

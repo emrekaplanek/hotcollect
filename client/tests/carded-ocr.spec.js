@@ -695,7 +695,7 @@ test("a car AI names but the catalog lacks is reported with that name, still edi
   ).toHaveCount(0);
   await start(page);
   const outcome = page.locator(".scan-outcome");
-  await expect(outcome).toContainText("ancak koleksiyonda bulunmuyor");
+  await expect(outcome).toContainText("Katalogda güvenilir bir eşleşme bulunamadı");
   await expect(outcome).toContainText("Fiat 500 Topolino");
   await expect(outcome).toBeInViewport();
   if (process.env.SHOTS)

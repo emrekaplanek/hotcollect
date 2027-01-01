@@ -41,6 +41,7 @@ import CardedScan from "./CardedScan";
 import ScanMethod from "./ScanMethod";
 import MissingVehicle from "./MissingVehicle";
 import ScanOutcome, { IDENTIFIED } from "./ScanOutcome";
+import LoosePhotoSlots from "./LoosePhotoSlots";
 import ScanOptions, { ScanOption } from "./ScanOptions";
 const angleLabels = {
   Front: "Sağ ön çapraz · 45°",
@@ -80,7 +81,8 @@ export default function Scan() {
   const fileRef = useRef(),
     nativeRef = useRef(),
     reading = useRef(null),
-    outcome = useRef(null);
+    outcome = useRef(null),
+    targetSlot = useRef("Front");
   // New photos or another vehicle type make earlier results meaningless.
   useEffect(() => {
     setStep("");
@@ -89,12 +91,20 @@ export default function Scan() {
   }, [type, images]);
   // The analyse button is the next step after a photo, so it must be in sight.
   useEffect(() => {
-    if (images.length)
+    if (images.length && (type === "Carded" || images.length >= 2))
       document
         .querySelector(".scan-analyze")
         ?.scrollIntoView({ block: "nearest" });
   }, [images, quality]);
+  function receive(image) {
+    const slot=targetSlot.current || `Extra-${Date.now()}`;
+    setImages(old=>type === "Carded" ? [image] : [...old.filter(p=>p.slot!==slot), {...image,slot}].slice(0,MAX_PHOTOS));
+    setResult(null); qualityHint(image).then(setQuality);
+  }
+  const pickAngle=(slot,source)=>{ targetSlot.current=slot;setAngle(slot);if(source==='camera')setCamera(true);else fileRef.current.click(); };
+  const loosePhotos=<LoosePhotoSlots images={images} disabled={analyzing} take={s=>pickAngle(s,'camera')} gallery={s=>pickAngle(s,'gallery')} edit={setEditing} remove={i=>{setImages(old=>old.filter((_,n)=>n!==i));setResult(null);}}/>;
   function select(t, source) {
+    targetSlot.current="Front";setAngle("Front");
     setType(t);
     setResult(null);
     if (readStored("hotcollect-guide-" + t) !== "done") {
@@ -107,11 +117,7 @@ export default function Scan() {
   async function load(file) {
     try {
       const image = await readImage(file);
-      setImages((old) =>
-        type === "Carded" ? [image] : [...old, image].slice(0, MAX_PHOTOS),
-      );
-      setResult(null);
-      qualityHint(image).then(setQuality);
+      receive(image);
     } catch (e) {
       notify(e.message);
     }
@@ -160,7 +166,7 @@ export default function Scan() {
     try {
       const r = await request("/recognitions", {
         scanType: type,
-        images,
+        images: images.map(({mimeType,data})=>({mimeType,data})),
         aiConsent: consent,
         useHotPoint: paysWithPoint(membership),
       });
@@ -218,13 +224,7 @@ export default function Scan() {
           help={() => setGuide("live")}
           close={() => setCamera(false)}
           capture={(image) => {
-            setImages((old) =>
-              type === "Carded"
-                ? [image]
-                : [...old, image].slice(0, MAX_PHOTOS),
-            );
-            setResult(null);
-            qualityHint(image).then(setQuality);
+            receive(image);
             setCamera(false);
           }}
           gallery={() => {
@@ -309,7 +309,7 @@ export default function Scan() {
           </div>
           {images.length ? (
             <>
-              <div className="scan-previews" data-count={images.length}>
+              {type === "Loose" ? loosePhotos : <div className="scan-previews" data-count={images.length}>
                 {images.map((image, index) => (
                   <figure key={index} className={analyzing ? "analyzing" : ""}>
                     <img
@@ -344,7 +344,7 @@ export default function Scan() {
                     </figcaption>
                   </figure>
                 ))}
-              </div>
+              </div>}
               {quality && (
                 <p className="warning" role="status">{_t("m_655e87be", {p0: quality})}</p>
               )}
@@ -356,18 +356,6 @@ export default function Scan() {
                 />
               ) : (
                 <>
-                  <div className="actions">
-                    <button
-                      disabled={analyzing || images.length >= MAX_PHOTOS}
-                      onClick={() => setCamera(true)}
-                    >
-                      <Camera size={18} />{_t("m_d114cc60")}</button>
-                    <button
-                      disabled={analyzing || images.length >= MAX_PHOTOS}
-                      onClick={() => fileRef.current.click()}
-                    >
-                      <ImageIcon size={18} />{_t("m_0315c9f9")}</button>
-                  </div>
                   <AiConsent
                     value={consent}
                     onChange={setConsent}
@@ -424,7 +412,7 @@ export default function Scan() {
               )}
             </>
           ) : (
-            <div className="empty">
+            type === "Loose" ? loosePhotos : <div className="empty">
               <ScanArtwork type={type} />
               <h2>{_t("m_4d26d269")}</h2>
               <p>
@@ -524,6 +512,7 @@ export default function Scan() {
                       : _t("m_1083203a")
                   }
                 >
+                  {result.result.ai.features?.modelName && <a className="button primary" href={"#catalog?q="+encodeURIComponent(result.result.ai.features.modelName)}>{_t("feedback.allVariants")}</a>}
                   <MissingVehicle
                     images={images}
                     packaging="Loose"
@@ -564,6 +553,7 @@ export default function Scan() {
                 <summary>{_t("m_5912f004")}</summary>
                 <AiFeatures features={result.result.ai.features} />
               </details>
+              {result.result.matches.length > 0 && result.result.ai.features?.modelName && <a className="button" href={"#catalog?q="+encodeURIComponent(result.result.ai.features.modelName)}>{_t("feedback.allVariants")}</a>}
               {result.result.matches.length ? (
                 <div className="vehicle-grid">
                   {result.result.matches.map((m) => (
@@ -645,6 +635,7 @@ export default function Scan() {
                       <button
                         key={a}
                         onClick={() => {
+                          targetSlot.current = ["Base","BaseText"].includes(a) ? "Base" : null;
                           setAngle(a);
                           setGuide("extra");
                         }}
@@ -678,7 +669,7 @@ export default function Scan() {
           image={images[editing]}
           close={() => setEditing(null)}
           save={(image) => {
-            setImages((old) => old.map((p, i) => (i === editing ? image : p)));
+            setImages((old) => old.map((p, i) => (i === editing ? {...p,...image} : p)));
             setResult(null);
             setEditing(null);
           }}

@@ -508,7 +508,7 @@
   "m_4a20ff45": "Packaging",
   "m_6a60916d": "Add to list",
   "m_5fde5170": "Apply changes",
-  "m_cae38f20": "This vehicle according to artificial intelligence: {{p0}}. Report, review and add.",
+  "m_cae38f20": "AI model suggestion: {{p0}}. You can also search the catalog manually.",
   "m_1083203a": "We were looking for read articles and artificial intelligence and found in the catalog.",
   "m_943303bd": "OCR Timeout",
   "m_7a7cc152": "Visual scan",
@@ -1612,5 +1612,17 @@
   "scan.baseGood": "The entire base and its markings are clearly visible.",
   "scan.baseBad": "Base markings are blurred or obscured by reflections.",
   "scan.baseTip": "Turn the car over and keep the camera parallel to its base.",
-  "services.title": "Services and keys"
+  "services.title": "Services and keys",
+  "feedback.readMore": "Read more",
+  "feedback.readLess": "Show less",
+  "feedback.frontPhoto": "Front angle",
+  "feedback.basePhoto": "Underside",
+  "feedback.twoPhotos": "Two angles recommended",
+  "feedback.photoHint": "The underside helps read the model name and codes. You can continue with one photo; the upload order does not matter.",
+  "feedback.addAngle": "Add {{angle}} photo",
+  "feedback.replaceAngle": "Replace {{angle}} photo",
+  "feedback.noMatch": "No reliable catalog match found",
+  "feedback.allVariants": "Search all variants of this model in the catalog",
+  "feedback.viewPhotos": "View photos of {{name}}",
+  "feedback.searchAdmin": "Search management tools"
 }
