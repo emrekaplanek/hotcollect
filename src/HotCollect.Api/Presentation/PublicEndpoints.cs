@@ -25,6 +25,7 @@ public static class PublicEndpoints
             app.MapMethods("/" + lang + "/{**rest}", ["GET", "HEAD"], (string? rest, HttpContext c, PublicSite s, SettingsService x, Deployment d, CancellationToken ct) => Page(lang, rest ?? "", c, s, x, d, ct));
         }
         app.MapMethods("/indir", ["GET", "HEAD"], Download);
+        app.MapMethods("/support", ["GET", "HEAD"], Support);
         app.MapMethods("/robots.txt", ["GET", "HEAD"], async (HttpContext c, SettingsService x, Deployment d, CancellationToken ct) =>
         {
             var site = await x.Site(ct); var open = SeoPolicy.Open(await x.Seo(ct), site, d.Stage, c.Request.Host.Host);
@@ -122,6 +123,24 @@ public static class PublicEndpoints
         });
         return Results.Content(Layout(page, site, await settings.Seo(ct), "", false), "text/html; charset=utf-8");
     }
+    /// <summary>The support address given to the app stores. It needs no sign-in and says how an account is deleted; never listed.</summary>
+    static async Task<IResult> Support(string? lang, HttpContext c, SettingsService settings, CancellationToken ct)
+    {
+        var site = await settings.Site(ct); c.Response.Headers.CacheControl = "no-cache"; c.Response.Headers.Vary = "Accept-Language, Cookie";
+        var tr = lang is "tr" or "en" ? lang == "tr" : LocaleService.Normalize(CultureInfo.CurrentUICulture.Name) == "tr-TR"; string L(string a, string b) => tr ? a : b; var l = L("tr", "en"); var brand = PublicSite.E(site.Brand); var mail = PublicSite.E(site.Email);
+        var contact = mail == "" ? L("İletişim adresi henüz girilmedi.", "The contact address has not been entered yet.") : $"{L("Bize e-posta ile yaz:", "Write to us by email:")} <a href=\"mailto:{mail}\">{mail}</a>";
+        var page = new PublicPage { Kind = "support", Lang = l, Path = "/support", Private = true, Heading = L("Destek", "Support"), Title = L("Destek | ", "Support | ") + site.Brand, Description = L("HotCollect desteğine ulaş ve hesabını nasıl sileceğini öğren.", "Contact HotCollect support and learn how to delete your account."),
+            Languages = new() { ["tr"] = "/support?lang=tr", ["en"] = "/support?lang=en" },
+            Body = $"""
+                <section><h2>{L("İletişim", "Contact")}</h2><p>{contact}</p><p>{L("Giriş yaptıysan uygulamada Yardım ve Gizlilik ekranından da sorun bildirebilirsin.", "If you are signed in, you can also report a problem from the Help &amp; privacy screen of the app.")}</p></section>
+                <section><h2>{L("Sık gerekenler", "Common topics")}</h2><ul><li><a href="#delete-account">{L("Hesabımı nasıl silerim?", "How do I delete my account?")}</a></li><li><a href="/{l}/app#help">{L("Kullanım yardımı", "Help with using the app")}</a></li><li><a href="/{l}/app#privacy">{L("Gizlilik politikası", "Privacy policy")}</a></li></ul></section>
+                <section id="delete-account"><h2>{L("Hesabını silme", "Deleting your account")}</h2>
+                <p>{L($"{brand} uygulaması telefonunda yüklü olmasa da hesabını bu siteden silebilirsin.", $"You can delete your {brand} account on this site even if the app is not installed on your phone.")}</p>
+                <ol><li>{L($"Mobil uygulamada veya <a href=\"/{l}/app#profile\">web'de</a> {brand} hesabına giriş yap.", $"Sign in to your {brand} account in the mobile app or <a href=\"/{l}/app#profile\">on the web</a>.")}</li><li>{L("Ayarlarım ekranını aç ve en alttaki Hesabımı Sil düğmesine dokun.", "Open Settings and choose Delete My Account at the end of the screen.")}</li><li>{L("Ekranda istenen onay metnini yaz ve silmeyi onayla.", "Type the confirmation text shown on the screen and confirm.")}</li></ol>
+                <p>{L("Koleksiyonun, listelerin, fotoğrafların, taramaların ve Hot Point'lerin hemen ve kalıcı olarak silinir. Denetim kayıtları kimliğin kaldırılarak saklanır. Kısıtlı bir hesap silinirse yalnız giriş kimliği saklanır. Yedekler hemen temizlenmez.", "Your collection, lists, photos, scans and Hot Points are deleted immediately and permanently. Audit records are kept with your identity removed. If a restricted account is deleted, only the sign-in ID is kept. Backups are not cleared immediately.")}</p>{(mail == "" ? "" : $"<p>{L("Hesabına giremiyorsan silme isteğini e-posta ile gönder:", "If you cannot sign in, send your deletion request by email:")} <a href=\"mailto:{mail}\">{mail}</a></p>")}</section>
+                """ };
+        return Results.Content(Layout(page, site, await settings.Seo(ct), "", false), "text/html; charset=utf-8");
+    }
     public static async Task<IResult> NotFound(HttpContext c, string lang, SettingsService settings, CancellationToken ct)
     {
         var tr = lang != "en"; var site = await settings.Site(ct); var seo = await settings.Seo(ct); c.Response.Headers.CacheControl = "no-store"; c.Response.StatusCode = 404;
@@ -154,7 +173,7 @@ public static class PublicEndpoints
         if (p.Crumbs.Count > 1) h.Append($"<nav class=\"crumbs\" aria-label=\"{L("Konum", "Breadcrumb")}\"><ol>{string.Concat(p.Crumbs.Select((x, i) => i == p.Crumbs.Count - 1 ? $"<li aria-current=\"page\">{E(x.Name)}</li>" : $"<li><a href=\"{E(x.Path)}\">{E(x.Name)}</a></li>"))}</ol></nav>");
         h.Append($"<h1>{E(p.Heading)}</h1>").Append(p.Body.Replace("{origin}", E(origin)));
         // Independence from the maker of the cars is said on every page.
-        h.Append($"</main><footer><p>{L($"{brand} bağımsız bir koleksiyon uygulamasıdır. Mattel ile bağlantısı yoktur ve onun tarafından desteklenmez. Hot Wheels, Mattel'in tescilli markasıdır.", $"{brand} is an independent collecting app. It is not affiliated with or endorsed by Mattel. Hot Wheels is a registered trademark of Mattel.")}</p><nav aria-label=\"{L("Alt menü", "Footer")}\">{(seo.Pages ? $"<a href=\"/{p.Lang}/brands\">{L("Markalar", "Brands")}</a><a href=\"/{p.Lang}/series\">{L("Seriler", "Series")}</a><a href=\"/{p.Lang}/super-treasure-hunt\">Super Treasure Hunt</a><a href=\"/{p.Lang}/features/photo-recognition\">{L("Fotoğraftan bulma", "Photo recognition")}</a><a href=\"/{p.Lang}/features/collection-tracker\">{L("Koleksiyon takibi", "Collection tracker")}</a>" : "")}<a href=\"/{p.Lang}/app#privacy\">{L("Gizlilik", "Privacy")}</a><a href=\"/{p.Lang}/app#cookies\">{L("Çerezler", "Cookies")}</a></nav></footer></body></html>");
+        h.Append($"</main><footer><p>{L($"{brand} bağımsız bir koleksiyon uygulamasıdır. Mattel ile bağlantısı yoktur ve onun tarafından desteklenmez. Hot Wheels, Mattel'in tescilli markasıdır.", $"{brand} is an independent collecting app. It is not affiliated with or endorsed by Mattel. Hot Wheels is a registered trademark of Mattel.")}</p><nav aria-label=\"{L("Alt menü", "Footer")}\">{(seo.Pages ? $"<a href=\"/{p.Lang}/brands\">{L("Markalar", "Brands")}</a><a href=\"/{p.Lang}/series\">{L("Seriler", "Series")}</a><a href=\"/{p.Lang}/super-treasure-hunt\">Super Treasure Hunt</a><a href=\"/{p.Lang}/features/photo-recognition\">{L("Fotoğraftan bulma", "Photo recognition")}</a><a href=\"/{p.Lang}/features/collection-tracker\">{L("Koleksiyon takibi", "Collection tracker")}</a>" : "")}<a href=\"/support?lang={p.Lang}\">{L("Destek", "Support")}</a><a href=\"/{p.Lang}/app#privacy\">{L("Gizlilik", "Privacy")}</a><a href=\"/{p.Lang}/app#cookies\">{L("Çerezler", "Cookies")}</a></nav></footer></body></html>");
         return h.ToString();
     }
     static string? Data(PublicPage p, SiteSettings site, string origin)

@@ -17,7 +17,7 @@ public class SecurityTests
     [PostgresFact] public async Task SecondEditCannotRepublishContentAModeratorRemoved()
     {
         using var f=new MvpFactory();using var author=f.Client();using var admin=f.Client("test-held-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();
-        var me=(Guid)(await Mine(author))["public_id"]!;CommunityTextInput Post(string body,int v)=>new("Topic",body,"Raf",Category:Category,Version:v);
+        var me=(Guid)(await Mine(author))["public_id"]!;CommunityTextInput Post(string body,int v)=>new("Topic",body,"Raf",Category:Category,Version:v,RulesAccepted:true);
         async Task<int> Shown()=>(await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?author="+me))!["items"]!.AsArray().Count;
         var id=await Id(await author.PostAsJsonAsync("/api/v1/community/content",Post("İlk metin.",0)));Assert.Equal(1,await Shown());
         (await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Removed","Kural ihlali",1))).EnsureSuccessStatusCode();

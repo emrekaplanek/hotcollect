@@ -41,7 +41,7 @@ export default function Home() {
           <T kind="h1">{_t("m_0fbc0487")}</T>
           {totals?.physical_count ? (
             <Tap label={_t("m_566124d5", {p0: number(totals.physical_count), p1: number(totals.variant_count)})} onPress={() => router.push("/stats")} style={{ minHeight: 44, justifyContent: "center" }}>
-              <T kind="muted">{_t("m_da08cfed")}{number(totals.physical_count)}{_t("m_73c01d9a")}{number(totals.variant_count)}{_t("m_6a76475d")}<T kind="muted" color={c.accentText} style={{ fontFamily: fonts.medium, textDecorationLine: "underline" }}>{_t("m_e5569e9d")}</T></T>
+              <T kind="muted">{_t("m_da08cfed")}{" "}{number(totals.physical_count)}{" "}{_t("m_73c01d9a")}{" "}{number(totals.variant_count)}{" "}{_t("m_6a76475d")}{" "}<T kind="muted" color={c.accentText} style={{ fontFamily: fonts.medium, textDecorationLine: "underline" }}>{_t("m_e5569e9d")}</T></T>
             </Tap>
           ) : null}
         </View>

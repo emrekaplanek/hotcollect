@@ -10,6 +10,7 @@ import "../community.css";
 import SocialCommunity from "./SocialCommunity";
 import { GarageManager } from "./SocialProfile";
 import { PersonAvatar } from "./AccountMenu";
+import { RulesAcceptance, useRules } from "./RulesAcceptance";
 const path = "/community";
 const CollectionListPicker = lazy(() => import("./CollectionListPicker"));
 function Pages({ page, setPage, more }) {
@@ -439,6 +440,7 @@ export function Forum({ garage = null, owned = false }) {
   );
   const [page, setPage] = useState(1);
   const [body, setBody] = useState("");
+  const rules = useRules();
   const openThread = (id) => {
     setParent(id);
     setPage(1);
@@ -564,6 +566,7 @@ export function Forum({ garage = null, owned = false }) {
                   kind: parent ? "Reply" : "Comment",
                   body,
                   title: "",
+                  rulesAccepted: rules.accepted,
                   ...(parent ? { parent } : { garage }),
                 }),
               parent ? _t("m_8b05c46c") : _t("m_cdaf8f3d"),
@@ -581,7 +584,8 @@ export function Forum({ garage = null, owned = false }) {
           </label>
           <small>
             {body.length}{_t("m_023b5007")}</small>
-          <button disabled={busy || !body.trim()} className="primary">{_t("m_5228efad")}</button>
+          <RulesAcceptance rules={rules} />
+          <button disabled={busy || !rules.accepted || !body.trim()} className="primary">{_t("m_5228efad")}</button>
         </form>
       ) : (
         <p>

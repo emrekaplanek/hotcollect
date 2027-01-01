@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp, useColors } from "@/lib/state";
 import { LegalLinks } from "@/screens/legal";
 import { Disclosure } from "@/screens/saved-filters";
+import { ScanArtwork } from "@/screens/scan-guide";
 import { Logo } from "@/screens/topbar";
 import { AppleButton } from "@/screens/apple-button";
 import { Button, IconButton, MAX_WIDTH, Panel, Row, T } from "@/ui/kit";
@@ -44,7 +45,9 @@ export default function Welcome() {
       </View>
     : <Panel><T kind="strong">{_t("m_890edac3")}</T><T kind="muted">{_t("m_9e667e00")}</T></Panel>;
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right, gap: 18, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>
+    // The top inset is outside the scrolling part: text must not run behind the clock.
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
+    <ScrollView contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 32, paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right, gap: 18, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>
       <Row><Logo height={42} /><View style={{ flex: 1 }} /><LanguagePicker color={c.text} borderColor={c.line} backgroundColor={c.surface}/><IconButton plain icon={dark ? Sun : Moon} label={_t("m_88dddd11")} onPress={() => setTheme(dark ? "light" : "dark")} /></Row>
       <View accessibilityRole="header" accessible accessibilityLabel={_t("m_847c8b20")}>
         <T kind="h1" style={{ fontSize: 34, lineHeight: 42 }}>{_t("m_64b316ae")}</T>
@@ -53,14 +56,14 @@ export default function Welcome() {
       <T>{_t("m_89d1210f")}</T>
       <Login />
       <Row gap={6}><LockKeyhole size={15} color={c.muted} /><T kind="small">{_t("m_755e1f47")}</T></Row>
-      <Image accessibilityLabel={_t("m_144dd2c1")} source={require("@assets/skyline.jpg")} resizeMode="contain" style={{ width: "100%", height: undefined, aspectRatio: 1, maxHeight: 460, borderRadius: radius.l, alignSelf: "center" }} />
+      <Image accessibilityLabel={_t("app.coupeArt")} source={require("@assets/skyline.jpg")} resizeMode="contain" style={{ width: "100%", height: undefined, aspectRatio: 1, maxHeight: 460, borderRadius: radius.l, alignSelf: "center" }} />
       <Button title={_t("m_c15fabd0")} onPress={() => router.push("/explore")} />
       <T kind="h2">{_t("m_332510a8")}</T>
       {features.map(([icon, title, text]) => <Info key={title} icon={icon} title={title} text={text} />)}
       <T kind="h2">{_t("m_756266a2")}</T>
       <Row gap={12}>
-        <Image accessibilityLabel={_t("m_ba7e207f")} source={require("@assets/scan-carded.jpg")} resizeMode="contain" style={{ flex: 1, height: 190, borderRadius: radius.m }} />
-        <Image accessibilityLabel={_t("m_b6d7d92e")} source={require("@assets/scan-loose.jpg")} resizeMode="contain" style={{ flex: 1, height: 190, borderRadius: radius.m }} />
+        <View style={{ flex: 1 }}><ScanArtwork type="Carded" label={_t("m_ba7e207f")} height={300} /></View>
+        <View style={{ flex: 1 }}><ScanArtwork type="Loose" label={_t("m_b6d7d92e")} height={300} /></View>
       </Row>
       <T>{_t("m_6d5db916")}</T>
       {session?.mock ? <T kind="small">{_t("m_6cf568bb")}</T> : null}
@@ -72,7 +75,8 @@ export default function Welcome() {
       <Login />
       <Button kind="link" title={_t("m_570d662f")} onPress={() => router.push("/help")} />
       <LegalLinks />
-      <T kind="small" style={{ textAlign: "center" }}>{_t("m_6ab25111")}</T>
+      <T kind="small" style={{ textAlign: "center" }}>{_t("app.independence")}</T>
     </ScrollView>
+    </View>
   );
 }

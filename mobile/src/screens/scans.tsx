@@ -1,4 +1,4 @@
-import { t as _t } from "../lib/locale-core";
+import { ui as _ui, t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -12,7 +12,7 @@ import { AiFeatures, PhotoStrip } from "./verification";
 export const seesScans = (session: Session | null) => !!session?.admin && can(session, "ScansRead");
 const name = (s: Data) => s.model_name || _t("m_ee7d4d75");
 const member = (s: Data) => [s.member_name || _t("m_e2fd264f"), s.username && "@" + s.username].filter(Boolean).join(" · ");
-const about = (s: Data) => _t("m_d31c2adc", {p0: moment(s.created_at), p1: s.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz", p2: s.photo_count});
+const about = (s: Data) => _t("m_d31c2adc", {p0: moment(s.created_at), p1: _ui(s.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz"), p2: s.photo_count});
 const expiry = (s: Data) => (s.expires_at ? `${day(s.expires_at)} tarihinde silinir` : _t("m_16a4dced"));
 
 /** Own scans, or with `admin` everyone's. Members cannot delete: administrators review scans for misuse. */
@@ -77,7 +77,7 @@ function ScanDetail({ scan, admin, close }: { scan: Data; admin: boolean; close:
         {(s) => (
           <>
             <PhotoStrip photos={s.photos ?? []} label={_t("m_19e5a0a4")} />
-            <T kind="h3">{_t("m_f2b48889")}{s.result?.ai?.isMock ? _t("m_bff03685") : ""}</T>
+            <T kind="h3">{_t("m_f2b48889")}{s.result?.ai?.isMock ? " " + _t("m_bff03685") : ""}</T>
             <AiFeatures features={s.result?.ai?.features} />
             <T kind="h3">{_t("m_40a5fd74")}</T>
             {!s.result?.matches?.length ? <T>{_t("m_ee1cdea0")}</T> : null}

@@ -14,12 +14,12 @@ export const canUseAi = (m: Data | null) => m?.aiLeft !== 0 || Number(m?.hotPoin
 export const paysWithPoint = (m: Data | null) => m?.aiLeft === 0 && Number(m?.hotPoints) > 0;
 /** Part of every consent text. On Google's free service the photos may also be used by Google, so it must say so. */
 export const scanNotice = (session: Session | null) =>
-  "Fotoğraflarım 30 gün saklanır ve kötüye kullanımı önlemek için yetkili yöneticiler inceleyebilir." +
-  (session?.aiTrial ? _t("m_2504626c") : "");
+  _t("m_ce8c53bd") +
+  (session?.aiTrial ? " " + _t("m_2504626c") : "");
 
 /** Stands right above "Analizi Başlat": AI only runs when this is ticked and the device found nothing. */
 export function AiConsent({ text, value, onChange, disabled }: { text: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  useHCTranslation(["common","scanoptions"]);
+  useHCTranslation(["common","scanoptions","aifeatures"]);
 
   const { session, membership } = useApp();
   return (
@@ -82,7 +82,7 @@ export function ScanOutcome({ title, text, note, problem, children }: { title: s
   return (
     <View style={{ gap: 10, padding: 18, borderRadius: radius.m, borderWidth: 3, borderColor: c.accent, backgroundColor: c.accentSoft }}>
       <Icon size={40} color={c.accentText} />
-      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{title}</T>
+      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{_ui(title)}</T>
       {text ? <T>{text}</T> : null}
       {note ? <T kind="small">{note}</T> : null}
       {children}

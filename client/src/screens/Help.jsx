@@ -1,4 +1,4 @@
-import { t as _t } from "../locale.js";
+import { getCulture, t as _t } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
 import React from "react";
 import GettingStarted from "./GettingStarted";
@@ -42,6 +42,7 @@ export default function Help() {
         <h2>{_t("m_2e120638")}</h2>
         <ReportProblem />
         <p>{_t("m_32bea0c0")}</p>
+        <a href={"/support?lang=" + (getCulture() === "tr-TR" ? "tr" : "en")}>{_t("app.support")}</a>
       </section>
     </>
   );

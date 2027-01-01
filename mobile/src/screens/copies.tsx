@@ -1,4 +1,4 @@
-import { t as _t } from "../lib/locale-core";
+import { ui as _ui, t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -30,8 +30,8 @@ export function Copies({ item, close }: { item: Data; close: () => void }) {
             {copies.map((i, n) => (
               <Panel key={i.id}>
                 <View style={{ aspectRatio: 16 / 9, backgroundColor: c.photo, borderRadius: radius.m }}><VehicleImage item={{ ...item, photo_id: i.photo_id }} /></View>
-                <T kind="strong">{n + 1}{_t("m_51f435b4")}{packing[i.packaging] ?? i.packaging}</T>
-                <T>{details(condition[i.condition] ?? i.condition, i.purchase_price !== null ? money(i.purchase_price, i.currency) : _t("m_91e2a792"), i.purchase_date && day(i.purchase_date))}</T>
+                <T kind="strong">{n + 1}{_t("m_51f435b4")}{" "}{_ui(packing[i.packaging] ?? i.packaging)}</T>
+                <T>{details(_ui(condition[i.condition] ?? i.condition), i.purchase_price !== null ? money(i.purchase_price, i.currency) : _t("m_91e2a792"), i.purchase_date && day(i.purchase_date))}</T>
                 {i.notes ? <T kind="muted">{i.notes}</T> : null}
                 <Row wrap>
                   <Button compact title={_t("m_4d81c255")} disabled={busy} onPress={() => setEdit(i)} />
@@ -56,7 +56,7 @@ export function Copies({ item, close }: { item: Data; close: () => void }) {
   );
 }
 
-const keep = { value: "", label: "Değiştirme" };
+const keep = { value: "", label: "Değiştirme", localize: true };
 export function BulkCollection({ items, mode, close, done }: { items: Data[]; mode: "list" | "edit"; close: () => void; done: () => void }) {
   useHCTranslation(["common","copies"]);
 
@@ -91,8 +91,8 @@ export function BulkCollection({ items, mode, close, done }: { items: Data[]; mo
         <>
           {copies ? (
             <>
-              <T><T kind="strong">{_t("m_9add2e76", {p0: copies.length})}</T>{_t("m_d8d15b4a")}</T>
-              <Disclosure title={_t("m_c79a72a6", {p0: copies.length})}>{copies.map((x) => <T key={x.id} kind="muted">{details(x.title, packing[x.packaging], condition[x.condition])}</T>)}</Disclosure>
+              <T><T kind="strong">{_t("m_9add2e76", {p0: copies.length})}</T>{" "}{_t("m_d8d15b4a")}</T>
+              <Disclosure title={_t("m_c79a72a6", {p0: copies.length})}>{copies.map((x) => <T key={x.id} kind="muted">{details(x.title, _ui(packing[x.packaging]), _ui(condition[x.condition]))}</T>)}</Disclosure>
             </>
           ) : error ? null : <T kind="muted">{_t("m_1d31bbc9")}</T>}
           <Select label={_t("m_ef704f6d")} options={[keep, ...CONDITIONS]} value={state} onChange={setState} />

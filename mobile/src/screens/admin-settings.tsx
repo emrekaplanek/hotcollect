@@ -43,7 +43,7 @@ function Domains({ set, value }: Tools) {
         <View key={i} style={{ gap: 8 }}>
           <Field label={_t("m_4612b315", {p0: i + 1})} placeholder={_t("m_be2c390d")} keyboardType="url" autoCapitalize="none" autoCorrect={false} value={d.host} onChangeText={(host) => change(i, { host, approved: false })} />
           <Toggle label={_t("m_8b8f58fa")} hint={_t("m_cc2ce893")} value={!!d.approved} onChange={(on) => change(i, { approved: on })} />
-          <Button compact title={_t("m_2a243d1e")} label={_t("m_67b98547", {p0: d.host || "Boş"})} onPress={() => set("domains", domains.filter((_, k) => k !== i))} />
+          <Button compact title={_t("m_2a243d1e")} label={_t("m_67b98547", {p0: d.host || _ui("Boş")})} onPress={() => set("domains", domains.filter((_, k) => k !== i))} />
         </View>
       ))}
       <Button title={_t("m_51ae223a")} onPress={() => set("domains", [...domains, { host: "", approved: false }])} />
@@ -67,10 +67,10 @@ function AdFields(tools: Tools) {
         <React.Fragment key={key}>
           {toggle(key, label, notes[key])}
           {value[key] ? (
-            <Disclosure title={_t("m_f665bb92", {p0: label})}>
-              {field(`places.${key}.slot`, _t("m_ebd4938e", {p0: label}), { hint: _t("m_ade9bfd9") })}
-              {field(`places.${key}.minItems`, _t("m_d65761fc", {p0: label}), { hint: _t("m_82e1eb98") })}
-              <Select label={_t("m_0c7fce1a", {p0: label})} options={DEVICES} value={value.places?.[key]?.device ?? "all"} onChange={(v) => set(`places.${key}.device`, v)} />
+            <Disclosure title={_t("m_f665bb92", {p0: _ui(label)})}>
+              {field(`places.${key}.slot`, _t("m_ebd4938e", {p0: _ui(label)}), { hint: _t("m_ade9bfd9") })}
+              {field(`places.${key}.minItems`, _t("m_d65761fc", {p0: _ui(label)}), { hint: _t("m_82e1eb98") })}
+              <Select label={_t("m_0c7fce1a", {p0: _ui(label)})} options={DEVICES} value={value.places?.[key]?.device ?? "all"} onChange={(v) => set(`places.${key}.device`, v)} />
             </Disclosure>
           ) : null}
         </React.Fragment>
@@ -87,7 +87,7 @@ function AdFields(tools: Tools) {
       {[["android", _t("m_8782b2a0"), _t("m_9d56abbc")], ["ios", _t("m_ff4b1db4"), _t("m_56b8f375")]].map(([key, label, store]) => (
         <React.Fragment key={key}>
           <T kind="h3">{_ui(label)}</T>
-          {toggle(key + ".enabled", _t("m_226ff3f3", {p0: label}))}
+          {toggle(key + ".enabled", _t("m_226ff3f3", {p0: _ui(label)}))}
           {field(key + ".appId", _t("m_8300e2fa"), { placeholder: "ca-app-pub-…~…", hint: _t("m_73ac43f7") })}
           {field(key + ".banner", _t("m_89675cdf"), { placeholder: "ca-app-pub-…/…" })}
           {field(key + ".interstitial", _t("m_33a9c94e"), { placeholder: "ca-app-pub-…/…" })}
@@ -176,8 +176,8 @@ export function AnalyticsScreen() {
                   {toggle("enabled", _t("m_80cf2ac8"))}
                   {[["android", "Android"], ["ios", "iPhone"], ["web", "Web"]].map(([key, label]) => (
                     <Disclosure key={key} title={_ui(label)}>
-                      {toggle(key + ".enabled", _t("m_b27a6db0", {p0: label}))}
-                      {firebaseFields.map(([name, text]) => field(`${key}.${name}`, `${label}: ${text}`))}
+                      {toggle(key + ".enabled", _t("m_b27a6db0", {p0: _ui(label)}))}
+                      {firebaseFields.map(([name, text]) => field(`${key}.${name}`, `${label}: ${_ui(text)}`))}
                     </Disclosure>
                   ))}
                 </>
@@ -327,7 +327,7 @@ export function DiagnosticsScreen() {
             ))}
             <Panel>
               <T kind="h2">{_t("m_e74d1c8a")}</T>
-              {d.versions.length ? d.versions.map((v: Data) => <T key={v.key}>{_ui(names[v.key])}{_t("m_d6925859")}{v.version} · {moment(v.updated_at)}{v.updated_by ? ` · ${v.updated_by}` : ""}</T>) : <T kind="muted">{_t("m_c3064415")}</T>}
+              {d.versions.length ? d.versions.map((v: Data) => <T key={v.key}>{_ui(names[v.key])}{_t("m_d6925859")}{" "}{v.version} · {moment(v.updated_at)}{v.updated_by ? ` · ${v.updated_by}` : ""}</T>) : <T kind="muted">{_t("m_c3064415")}</T>}
             </Panel>
           </>
         )}

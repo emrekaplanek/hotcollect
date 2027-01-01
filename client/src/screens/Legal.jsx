@@ -1,4 +1,4 @@
-import { t as _t } from "../locale.js";
+import { t as _t, ui as _ui } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { useSite } from "../site";
@@ -20,7 +20,7 @@ function owner(site) {
   return {
     brand: site.brand || "HotCollect",
     company: site.company || blank(_t("m_7bf2213d")),
-    address: site.address || blank("Adres"),
+    address: site.address || blank(_ui("Adres")),
     email: site.email || blank(_t("m_4fea323d")),
     domain: site.domain || location.hostname,
   };
@@ -52,6 +52,7 @@ function Privacy({ o }) {
         <List
           items={[
             _t("m_25e7abd0"),
+            _t("privacy.profile"),
             _t("m_7c9c829b"),
             _t("m_e7a24f1d"),
             _t("m_ad7fe2b1"),
@@ -65,6 +66,7 @@ function Privacy({ o }) {
       <section>
         <h2>{_t("m_c28d02b7")}</h2>
         <P>{_t("m_fec728ed")}</P>
+        <P>{_t("privacy.cardText")}</P>
         <P>{_t("m_ba016787")}</P>
       </section>
       <section>
@@ -163,13 +165,25 @@ function Terms({ o }) {
         />
       </section>
       <section>
+        <h2>{_t("rules.title")}</h2>
+        <List
+          items={[
+            _t("rules.respect"),
+            _t("rules.unsafe"),
+            _t("rules.privacy"),
+            _t("rules.spam"),
+            _t("rules.report"),
+          ]}
+        />
+      </section>
+      <section>
         <h2>{_t("m_cc9b8bbc")}</h2>
         <P>{_t("m_11c69547")}</P>
       </section>
       <section>
         <h2>{_t("m_a4359702")}</h2>
         <P>{_t("m_5971d299")}{" "}
-          <a href="/#pro">{_t("m_c022c19d")}</a>{_t("m_36206abd")}</P>
+          <a href="/#pro">{_t("m_c022c19d")}</a>{" "}{_t("m_36206abd")}</P>
       </section>
     </>
   );
@@ -228,7 +242,7 @@ export function LegalLinks() {
 
   return LEGAL.map((id) => (
     <a key={id} href={"/#" + id}>
-      {PAGES[id][0]}
+      {_ui(PAGES[id][0])}
     </a>
   ));
 }
@@ -242,7 +256,7 @@ export default function Legal({ page, notify }) {
   return (
     <article className="legal">
       <div className="page-heading">
-        <h1>{title}</h1>
+        <h1>{_ui(title)}</h1>
       </div>
       {Text ? (
         <>

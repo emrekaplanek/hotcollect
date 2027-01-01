@@ -127,7 +127,7 @@ export function VehicleCard({ item, collect, pickList, extra, remove, wide, onOp
   const compared = app.comparisonIds.includes(item.variant_id);
   // A full-width card has room for every action on one line, unless the text is very large.
   const line = !!wide && fontScale <= 1.3;
-  const summary = [v.title || _t("m_b2e05a90"), v.oem, v.release_year, v.series_name, v.body_color, v.rarity, owned ? `Koleksiyonunda${item.quantity ? `, ${item.quantity} adet` : ""}` : ""].filter(Boolean).join(", ");
+  const summary = [v.title || _t("m_b2e05a90"), v.oem, v.release_year, v.series_name, v.body_color, v.rarity, owned ? _t("m_da08cfed") + (item.quantity ? ", " + _t("count.pieces", {p0: item.quantity}) : "") : ""].filter(Boolean).join(", ");
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.m, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>
       <Tap label={_t("m_5b803c54", {p0: summary})} onPress={onOpen ?? (() => router.push(`/vehicle/${item.variant_id}`))} style={wide ? { flexDirection: "row" } : { flex: 1 }}>

@@ -14,6 +14,7 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
+import { ReportPerson } from "./Problems";
 import { request, VEHICLE_RETURN } from "../lib";
 import { Modal, Skeleton } from "../components";
 import VehicleImage from "../VehicleImage";
@@ -305,6 +306,7 @@ function ProfileBody({ profile: p }) {
             >
               {p.blocked ? _t("m_c5926bb8") : "Engelle"}
             </button>
+            <ReportPerson username={p.username} />
           </div>
         )}
         {p.bio && <p className="profile-bio">{p.bio}</p>}

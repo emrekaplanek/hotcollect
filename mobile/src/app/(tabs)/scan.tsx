@@ -1,10 +1,11 @@
-import { t as _t } from "../../lib/locale-core";
+import { ui as _ui, t as _t } from "../../lib/locale-core";
 import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { Camera, CircleHelp, Crop, Image as ImageIcon, RotateCcw, Trash2 } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { AdSlot, useScanAd } from "@/lib/ads";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { ApiError, request, type Row as Data } from "@/lib/api";
 import { brightness, scanLoose } from "@/lib/card-scan";
 import { payload, type Photo, photoUri, pickPhoto, qualityText } from "@/lib/photo";
@@ -70,12 +71,13 @@ export default function Scan() {
     else void gallery(t);
   };
   // The home-screen widget opens the camera at once. It is a Pro feature, so others see what Pro offers.
+  // A build without Pro has nothing to offer there: the camera opens for everyone and the server still counts AI scans.
   const link = useLocalSearchParams<{ type?: string; k?: string; from?: string }>();
   const opened = useRef("");
   useEffect(() => {
     if (!session || !link.k || opened.current === link.k || (link.type !== "Carded" && link.type !== "Loose")) return;
     opened.current = link.k;
-    if (link.from === "widget" && !pro) return router.push("/pro?from=widget");
+    if (link.from === "widget" && !pro && !PRO_AND_ADS_HIDDEN) return router.push("/pro?from=widget");
     setImages([]);
     setQuality("");
     setCamera(false);
@@ -94,11 +96,11 @@ export default function Scan() {
       {!type ? kinds.map(([t, title, text]) => (
         <Panel key={t}>
           <ScanArtwork type={t} />
-          <T kind="h2">{title}</T>
-          <T kind="muted">{text}</T>
+          <T kind="h2">{_ui(title)}</T>
+          <T kind="muted">{_ui(text)}</T>
           <Row>
-            <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: title})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
-            <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: title})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
+            <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: _ui(title)})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
+            <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: _ui(title)})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
           </Row>
         </Panel>
       )) : (
@@ -208,7 +210,8 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
       const locked = e instanceof ApiError && e.code === "pro_required";
       if (locked) setRead([]);
       setStep(locked ? "locked" : read.length ? "found" : "failed");
-      notify((e as Error).message);
+      // The server's own words for this case recommend Pro; the panel below says the rest.
+      if (!locked || !PRO_AND_ADS_HIDDEN) notify((e as Error).message);
     } finally {
       setAnalyzing(false);
       onBusy(false);
@@ -280,7 +283,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
             <Grid items={matches.map((m) => ({ ...m, variant_id: m.variantId, photo_id: m.photoId }) as Data)} id={(m) => m.variant_id} render={(m) => (
               <VehicleCard item={m} extra={
                 <View style={{ gap: 6 }}>
-                  <T kind="small">{details(m.score + " puan", ...m.reasons)}</T>
+                  <T kind="small">{details(_t("scan.score", {p0: m.score}), ...m.reasons)}</T>
                   <Button compact kind="primary" title={_t("m_e3300f5d")} onPress={() => setAdd(m)} />
                   <Button compact title={_t("m_b530f451")} onPress={() => chooseList(m)} />
                 </View>

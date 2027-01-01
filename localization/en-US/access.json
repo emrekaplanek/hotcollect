@@ -1,8 +1,8 @@
 {
-  "m_d9bae4c4": "Manage Member rights and Hot Point",
-  "m_f659575c": "Manage analytics, brand and browsing rules",
+  "m_d9bae4c4": "Manage member rights and Hot Points",
+  "m_f659575c": "Manage analytics, brand and scan rules",
   "m_fd9eaa72": "Name, username or email",
-  "m_3172bfc0": "Finish Time",
-  "m_cf7b94df": "Clock write in SS:DD format.",
-  "m_33d389c7": "{{p0}} Registration"
+  "m_3172bfc0": "End time",
+  "m_cf7b94df": "Enter the time as HH:MM.",
+  "m_33d389c7": "{{p0}} records"
 }

@@ -63,7 +63,7 @@ export function SettingsForm({ path, stored, numbers = [], optional = [], risks,
         <Button kind="primary" title={_t("m_80a231d5")} loading={busy} disabled={!dirty} onPress={save} style={{ flexGrow: 1 }} />
         <Button title={_t("m_5ad62e9f")} disabled={busy || !dirty} onPress={() => setValue(stored.value)} />
       </Row>
-      {stored.updatedAt ? <T kind="small">{_t("m_41424b91")}{moment(stored.updatedAt)}</T> : null}
+      {stored.updatedAt ? <T kind="small">{_t("m_41424b91")}{" "}{moment(stored.updatedAt)}</T> : null}
     </>
   );
 }

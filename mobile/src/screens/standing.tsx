@@ -82,10 +82,10 @@ export function RestrictedAccount() {
           {(d) => (
             <>
               <Panel>
-                <T kind="h2">{statusText[d.account.account_status] || d.account.account_status}</T>
+                <T kind="h2">{_ui(statusText[d.account.account_status]) || d.account.account_status}</T>
                 {d.account.status_reason ? <T>{d.account.status_reason}</T> : null}
                 {d.account.account_status === "Deleted" ? <T>{_t("m_a0662236")}</T> : null}
-                {d.account.restricted_until ? <T kind="muted">{_t("m_fec3b962")}{moment(d.account.restricted_until)}</T> : null}
+                {d.account.restricted_until ? <T kind="muted">{_t("m_fec3b962")}{" "}{moment(d.account.restricted_until)}</T> : null}
               </Panel>
               <AccountAppeal data={d} />
             </>
@@ -111,7 +111,7 @@ export function AccountStanding() {
       {data.account.community_restricted ? (
         <>
           <T>{_t("m_4a929a85", {p0: data.account.community_reason})}</T>
-          {data.account.community_until ? <T kind="muted">{_t("m_fec3b962")}{moment(data.account.community_until)}</T> : null}
+          {data.account.community_until ? <T kind="muted">{_t("m_fec3b962")}{" "}{moment(data.account.community_until)}</T> : null}
           <AccountAppeal data={data} />
           <StatusRefresh />
         </>

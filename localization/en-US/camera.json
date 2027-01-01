@@ -1,7 +1,7 @@
 {
-  "m_3fd4a779": "The photo was not withdrawn.",
-  "m_699ce973": "The photo was not withdrawn. You can try again or continue from the gallery.",
-  "m_2df10c87": "The camera has not been allowed. You can allow device adjustments or upload from gallery.",
-  "m_f48f7317": "Carded · Full top",
-  "m_080c9c5e": "Open Settings"
+  "m_3fd4a779": "Could not take the photo.",
+  "m_699ce973": "Could not take the photo. Try again or continue from your gallery.",
+  "m_2df10c87": "Camera permission was not granted. Allow it in your device settings or upload from your gallery.",
+  "m_f48f7317": "Carded · From directly above",
+  "m_080c9c5e": "Open settings"
 }

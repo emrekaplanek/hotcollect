@@ -35,6 +35,7 @@ export default defineConfig({
       "^/(tr|en)/(?!app(?:/|$))": apiProxy,
       "/og.png": apiProxy,
       "/indir": apiProxy,
+      "/support": apiProxy,
       "/embed": apiProxy,
     },
   },

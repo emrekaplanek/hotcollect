@@ -27,7 +27,7 @@ export function Sessions() {
               return (
                 <Panel key={s.id}>
                   <Row wrap><T kind="strong">{name}</T>{s.current ? <Badge text={_t("m_de520893")} tone="accent" /> : null}</Row>
-                  <T kind="muted">{_t("m_66cd2b19")}{moment(s.created_at)}{_t("m_e9a9129b")}{moment(s.last_used_at)}</T>
+                  <T kind="muted">{_t("m_66cd2b19")}{" "}{moment(s.created_at)}{" "}{_t("m_e9a9129b")}{" "}{moment(s.last_used_at)}</T>
                   {!s.current ? <Button compact kind="danger" title={_t("m_38953314")} label={_t("m_1aa1c99a", {p0: name})} disabled={busy} style={{ alignSelf: "flex-start" }}
                     onPress={() => void act(() => request("/sessions/" + s.id, undefined, "DELETE"), _t("m_58107e5a"))} /> : null}
                 </Panel>

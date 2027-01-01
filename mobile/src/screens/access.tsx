@@ -18,7 +18,7 @@ const historyLabels: Record<string, string> = {
   "account.CommunityRestrict": "Topluluk faaliyetleri durduruldu", "account.CommunityRestore": "Topluluk kısıtı kaldırıldı", "account.appeal": "Hesap itirazı gönderildi", "appeal.Approved": "Hesap itirazı kabul edildi", "appeal.Rejected": "Hesap itirazı reddedildi", "content.appeal": "İçerik itirazı sonuçlandırıldı",
 };
 const ACTIONS = opts([["Warning", "Uyarı gönder"], ["Inactive", "Hesabı pasife al"], ["Suspended", "Hesabı geçici askıya al"], ["Banned", "Hesabı süresiz kapat"], ["Active", "Hesabı yeniden aç"], ["CommunityRestrict", "Yalnız topluluk faaliyetlerini durdur"], ["CommunityRestore", "Topluluk kısıtını kaldır"]]);
-const all = { value: "", label: "Tümü" };
+const all = { value: "", label: "Tümü", localize: true };
 const none: Record<string, string> = { status: "", role: "", from: "", to: "", visibility: "", plan: "" };
 const planSources: Record<string, string> = { iyzico: "web aboneliği", apple: "App Store", google: "Google Play", admin: "yönetici açtı" };
 
@@ -70,7 +70,7 @@ export function AccessScreen({ admins }: { admins?: boolean }) {
                   {u.community_restricted ? <Badge text={_t("m_19cf14bd")} /> : null}
                 </Row>
                 {admins ? null : <MemberStats u={u} base={d.baseScanLimit ?? 5} />}
-                {u.added_at ? <T kind="small">{_t("m_0d2f8ac8")}{u.added_by_name || _t("m_36211850")} · {moment(u.added_at)} · {u.active ? _t("m_bad616af") : _t("m_55c49b42")}</T> : null}
+                {u.added_at ? <T kind="small">{_t("m_0d2f8ac8")}{" "}{u.added_by_name || _t("m_36211850")} · {moment(u.added_at)} · {u.active ? _t("m_bad616af") : _t("m_55c49b42")}</T> : null}
                 <Row wrap>
                   <Button compact title={_t("m_00555391")} onPress={() => setHistory(u.public_id)} />
                   {admins ? null : <Button compact title={_t("m_c5c58128")} onPress={() => setCredits(u)} />}
@@ -106,9 +106,9 @@ function MemberStats({ u, base }: { u: Data; base: number }) {
     <>
       <Row wrap>
         <Badge tone={u.pro ? "accent" : "plain"} text={u.pro ? "Pro" : _t("m_f0169238")} />
-        {u.pro ? <T kind="small">{u.plan_source ? planSources[u.plan_source] + (u.plan_until ? ` · ${day(u.plan_until)} tarihine kadar` : "") : _t("m_b0f9549a")}</T> : null}
+        {u.pro ? <T kind="small">{u.plan_source ? _ui(planSources[u.plan_source]) + (u.plan_until ? ` · ${_t("app.until", {p0: day(u.plan_until)})}` : "") : _t("m_b0f9549a")}</T> : null}
       </Row>
-      <Stats items={[[_t("m_2718a366"), date(u.created_at)], [_t("m_ea2beee9"), u.pro ? u.ai_used : `${Math.min(u.ai_used, limit)}/${limit}${u.ai_bonus ? ` + ${u.ai_bonus} bonus` : ""}`], [_t("m_1e3d9fa9"), u.device_scans], [_t("m_18aa17d6"), u.days_used], [_t("m_da0a27f4"), date(u.last_day)], [_t("m_d1e049e1"), `${u.vehicles} (${u.copies} kopya)`], [_t("m_5392d507"), `${u.list_vehicles} (${u.lists} liste)`]]} />
+      <Stats items={[[_t("m_2718a366"), date(u.created_at)], [_t("m_ea2beee9"), u.pro ? u.ai_used : `${Math.min(u.ai_used, limit)}/${limit}${u.ai_bonus ? ` + ${u.ai_bonus} bonus` : ""}`], [_t("m_1e3d9fa9"), u.device_scans], [_t("m_18aa17d6"), u.days_used], [_t("m_da0a27f4"), date(u.last_day)], [_t("m_d1e049e1"), _t("count.vehicleCopies", {p0: u.vehicles, p1: u.copies})], [_t("m_5392d507"), _t("count.vehicleLists", {p0: u.list_vehicles, p1: u.lists})]]} />
     </>
   );
 }
@@ -145,7 +145,7 @@ function History({ id }: { id: string }) {
       {(rows) => (
         <>
           {!rows.length ? <T>{_t("m_5e083ecb")}</T> : null}
-          {rows.map((r) => <Panel key={r.id} style={{ gap: 4 }}><T kind="strong">{historyLabels[r.action] || r.action}</T>{r.reason ? <T>{r.reason}</T> : null}<T kind="small">{r.actor_name || _t("m_36211850")} · {moment(r.created_at)}</T></Panel>)}
+          {rows.map((r) => <Panel key={r.id} style={{ gap: 4 }}><T kind="strong">{_ui(historyLabels[r.action]) || r.action}</T>{r.reason ? <T>{r.reason}</T> : null}<T kind="small">{r.actor_name || _t("m_36211850")} · {moment(r.created_at)}</T></Panel>)}
         </>
       )}
     </Resource>
@@ -200,7 +200,7 @@ function Identity({ a, compact }: { a: Data; compact?: boolean }) {
   const deleted = a.account_status === "Deleted";
   const date = (v?: string | null) => (v ? moment(v) : _t("m_776dc0d9"));
   const rows: [string, string][] = [
-    [_t("m_9abd8a63"), a.profile_name || "Bulunmuyor"], [_t("m_172dacee"), accountLabels[a.account_status] || a.account_status], [_t("m_4f28ea6a"), a.public_id], [_t("m_e83017ba"), date(a.account_created_at)], [_t("m_79727742"), date(a.created_at)],
+    [_t("m_9abd8a63"), a.profile_name || _ui("Bulunmuyor")], [_t("m_172dacee"), _ui(accountLabels[a.account_status]) || a.account_status], [_t("m_4f28ea6a"), a.public_id], [_t("m_e83017ba"), date(a.account_created_at)], [_t("m_79727742"), date(a.created_at)],
     [_t("m_004eed00"), a.status_reason || a.community_reason || _t("m_776dc0d9")], ...(a.restricted_until || a.community_until ? [[_t("m_57050588"), date(a.restricted_until || a.community_until)] as [string, string]] : []),
   ];
   return (

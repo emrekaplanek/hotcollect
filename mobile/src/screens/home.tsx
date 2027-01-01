@@ -31,7 +31,7 @@ export function GettingStarted({ count, force = false }: { count?: number; force
   return (
     <Panel>
       <T kind="h2">{_t("m_b20e3f7f")}</T>
-      <T><T kind="strong">{_t("m_53ef680f")}</T>{_t("m_c9dcb0ec")}<T kind="strong">{_t("m_c21490b6")}</T>{_t("m_13c64e17")}</T>
+      <T><T kind="strong">{_t("m_53ef680f")}</T>{_t("m_c9dcb0ec")}{" "}<T kind="strong">{_t("m_c21490b6")}</T>{_t("m_13c64e17")}</T>
       <Step n={1} title={_t("m_633b4cec")} text={_t("m_d4dfed91")} links={[[_t("m_087021e1"), "/catalog"], [_t("m_4ca4910c"), "/scan"]]} />
       <Step n={2} title={_t("m_45333359")} text={_t("m_ca1bb575")} links={[[_t("m_6ec6d0bb"), "/collection"]]} />
       <Step n={3} title={_t("m_2c600548")} text={_t("m_d9a5a38f")} links={[[_t("m_9d8bad15"), "/lists"]]} />
@@ -91,7 +91,7 @@ export function HomeSpotlight() {
           <T kind="h3" style={{ flex: 1 }}>{_t("m_c96fc446", {p0: YEAR})}</T>
           <Button kind="link" title={_t("m_c887d6f4")} label={_t("m_88891773", {p0: YEAR})} onPress={() => router.navigate(catalogRoute(`year=${YEAR}`) as Href)} />
         </Row>
-        <Tap label={_t("m_e13827ac", {p0: v.title || "Araç"})} onPress={open} style={{ aspectRatio: 1.75, backgroundColor: c.photo, padding: 10 }}><VehicleImage key={item.variant_id} item={item} /></Tap>
+        <Tap label={_t("m_e13827ac", {p0: v.title || _ui("Araç")})} onPress={open} style={{ aspectRatio: 1.75, backgroundColor: c.photo, padding: 10 }}><VehicleImage key={item.variant_id} item={item} /></Tap>
         <View style={{ padding: 16, gap: 12 }}>
         <Row wrap gap={6}>
           <Badge tone={selection.gold ? "gold" : "accent"} text={_ui(selection.label)} />

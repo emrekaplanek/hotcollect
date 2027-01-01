@@ -4,6 +4,7 @@ import { LanguagePicker, useLocale as useHCTranslation } from "../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { request, type Row as Data } from "@/lib/api";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { can, useApp, useColors, useResource } from "@/lib/state";
 import { day, statuses } from "@/lib/tools";
 import { ProfileSettings } from "@/screens/profile-settings";
@@ -30,7 +31,7 @@ export default function Settings() {
   const photos = useResource<Data[]>("/my-photos", revision);
   const storage = useResource<Data>("/photo-storage", revision);
   const links = ([
-    ["/pro", pro ? _t("m_9fa27f50") : _t("m_44097489"), true], ["/garage-settings", _t("m_81252655"), true], ["/community", "Topluluk", true], ["/admin/moderation", _t("m_364a1dfb"), can(session, "ModerationReview")], ["/lists", _t("m_9d8bad15"), true], ["/stats", _t("m_d48d5222"), true],
+    ["/pro", pro ? _t("m_9fa27f50") : _t("m_44097489"), !PRO_AND_ADS_HIDDEN], ["/garage-settings", _t("m_81252655"), true], ["/community", "Topluluk", true], ["/admin/moderation", _t("m_364a1dfb"), can(session, "ModerationReview")], ["/lists", _t("m_9d8bad15"), true], ["/stats", _t("m_d48d5222"), true],
     ["/scans", _t("m_d7c3851e"), true], ["/requests", _t("m_96df701a"), true], ["/notifications", "Bildirimler", true], ["/help", _t("m_570d662f"), true], ["/admin", _t("m_5cd28fc9"), !!(session?.admin || session?.moderator)],
   ] as [string, string, boolean][]).filter(([, , show]) => show);
   return (
@@ -48,7 +49,7 @@ export default function Settings() {
           <Resource state={history} rows={1}>
             {(d) => (
               <>
-                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={_t("m_7efdc923", {p0: e.title, p1: e.points})} disabled={!e.variant_id} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">{e.points > 0 ? "+" : ""}{e.points}{_t("m_73a19653")}{day(e.created_at)}</T></Tap>)
+                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={_t("m_7efdc923", {p0: e.title, p1: e.points})} disabled={!e.variant_id} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">{e.points > 0 ? "+" : ""}{e.points}{" "}{_t("m_73a19653")}{" "}{day(e.created_at)}</T></Tap>)
                   : <T kind="muted">{_t("m_0420de3b")}</T>}
                 <Steps page={page} setPage={setPage} more={!!d.hasMore} />
               </>
@@ -64,7 +65,7 @@ export default function Settings() {
       <ProfileSettings />
       <Sessions />
       <T kind="h2">{_t("m_2f43b85c")}</T>
-      {Number(storage.data?.limit) > 0 ? <T kind="muted">{_t("m_d4712d68")}{megabytes(storage.data!.used)} / {megabytes(storage.data!.limit)}{_t("m_1aaf28ac")}</T> : null}
+      {Number(storage.data?.limit) > 0 ? <T kind="muted">{_t("m_d4712d68")}{" "}{megabytes(storage.data!.used)} / {megabytes(storage.data!.limit)}{" "}{_t("m_1aaf28ac")}</T> : null}
       <Resource state={photos} rows={1}>
         {(rows) => rows.length ? rows.map((p) => (
           <Panel key={p.id}>
