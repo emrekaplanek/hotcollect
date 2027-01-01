@@ -4,6 +4,8 @@
 
 CI yalnız elle başlatılır. Push, pull request veya `main` birleştirmesi hiçbir iş başlatmaz. `ci.yml` başlatılan dalı `main` ile karşılaştırır ve yalnız gereken işleri çalıştırır. Kurallar `scripts/ci-changes.py` içindedir, denetimi `python3 scripts/test-ci-changes.py`.
 
+Native paketli ve yalnız kontrol yapan çalışmalar ayrı concurrency grupları kullanır. Böylece backend/web kontrolünü tekrar başlatmak sürmekte olan Android/iOS derlemesini iptal etmez.
+
 | Değişen yer | Backend | Web | Ortak imaj | Mobil JS | Android ve iOS derleme |
 |---|---|---|---|---|---|
 | `src/`, `migrations/` | ✓ | | ✓ | | |

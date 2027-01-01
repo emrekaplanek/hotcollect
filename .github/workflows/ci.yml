@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Starting it again on the same branch replaces the older run.
-  group: ci-${{ github.ref }}
+  # A checks-only retry must not cancel the longer APK / simulator builds.
+  group: ci-${{ github.ref }}-${{ inputs.native && 'native' || 'checks' }}
   cancel-in-progress: true
 jobs:
   changes:

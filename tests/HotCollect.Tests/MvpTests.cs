@@ -36,6 +36,13 @@ public sealed class MvpFactory : WebApplicationFactory<Program>
         var connection = Environment.GetEnvironmentVariable("HOTCOLLECT_TEST_CONNECTION")!;
         if (new NpgsqlConnectionStringBuilder(connection).Database != "hotmigrator_test") throw new InvalidOperationException("Testler yalnız hotmigrator_test üzerinde çalışır.");
         builder.UseEnvironment("Testing");
+        // Backend CI runs independently of Vite. Give each server its own source HTML,
+        // rather than depending on an ignored wwwroot left behind by a local web build.
+        var client = Path.GetFullPath(Path.Combine(builder.GetSetting(WebHostDefaults.ContentRootKey)!, "..", "..", "client"));
+        var web = Path.Combine(directory, "wwwroot"); Directory.CreateDirectory(web);
+        File.Copy(Path.Combine(client, "index.html"), Path.Combine(web, "index.html"), true);
+        File.Copy(Path.Combine(client, "public", "privacy.html"), Path.Combine(web, "privacy.html"), true);
+        builder.UseWebRoot(web);
         builder.UseSetting("ConnectionStrings:Catalog", connection); builder.UseSetting("Database:AutoMigrate", "true"); builder.UseSetting("DataDirectory", directory);
         builder.ConfigureServices(s => { s.AddAuthentication(o => { o.DefaultAuthenticateScheme = "Test"; o.DefaultChallengeScheme = "Test"; }).AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MvpAuth>("Test", _ => { }); s.RemoveAll<IVehicleAnalyzer>(); s.AddSingleton<IVehicleAnalyzer>(Analyzer); });
     }
@@ -304,6 +311,7 @@ public class MvpTests
     [PostgresFact] public async Task CatalogChangeRequestsAreReviewedAndApprovedValuesOverlayTheCatalog()
     {
         using var f=new MvpFactory(); using var c=f.Client(); using var other=f.Client(f.UserId+"-other"); using var admin=f.Client(f.UserId+"-admin",true);
+        c.DefaultRequestHeaders.AcceptLanguage.ParseAdd("tr-TR");
         var v=await Variant(c,"BDR64"); var url="/api/v1/catalog/"+v+"/change-requests";
         try {
             var before=(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog/"+v))!["catalog"]!;

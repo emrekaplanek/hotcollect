@@ -7,7 +7,7 @@ INSERT INTO public.catalog_variants(variant_id,source_repository,source_path,sou
 SELECT md5('synthetic-'||n)::uuid,'hotcollect-synthetic','fixtures/catalog.sql',n::text,'synthetic','https://example.invalid/'||n,
  jsonb_build_object('oem',(ARRAY['Chevrolet','Nissan','Mercury','Porsche','Toyota'])[1+n%5],'sku','SYN'||lpad(n::text,3,'0'),
   'scale',CASE WHEN n%50=0 THEN '1/43' ELSE '1/64' END,'title',(ARRAY['Synthetic Camaro','Synthetic Skyline','Synthetic Comet','Synthetic 911','Synthetic Supra'])[1+n%5]||' '||(n/5),
-  'images',CASE WHEN n%3=0 THEN '[]'::jsonb ELSE jsonb_build_array('https://example.invalid/'||n||'.webp') END,'rarity',NULL,
+  'images',CASE WHEN n%3=0 THEN '[]'::jsonb ELSE jsonb_build_array('https://example.invalid/'||n||'.webp') END,'rarity',CASE WHEN n%100=0 THEN 'Super Treasure Hunt' WHEN n%50=0 THEN 'Treasure Hunt' ELSE NULL END,
   'segment',CASE WHEN n%4=0 THEN 'Premium' ELSE 'Mainline' END,'assortment','Mainline','base_color','Black','body_color',(ARRAY['White','Red','Blue'])[1+n%3],
   'series_name','Synthetic Series '||(n/20),'wheel_types','SK5SP Skinny 5-Spoke','release_year',2010+n%16,'series_index',(1+n%10)||'/10',
   'base_material','Plastic','casting_number','SYN'||(n/5),'mainline_index',n::text,'interior_colors','Black','country_of_origin','Malaysia'),'{}'

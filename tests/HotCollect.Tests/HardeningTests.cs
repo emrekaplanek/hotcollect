@@ -144,6 +144,7 @@ public sealed class HardeningTests
         using var f = new MvpFactory(); using var small = f.WithWebHostBuilder(b => b.UseSetting("Photos:UserQuotaMb", "1"));
         HttpClient Client(string user) { var c = small.CreateClient(); c.DefaultRequestHeaders.Add("Test-User", user); c.DefaultRequestHeaders.Add("X-HotCollect", "1"); return c; }
         using var user = Client(f.UserId); using var other = Client("test-quota-" + Guid.NewGuid());
+        user.DefaultRequestHeaders.AcceptLanguage.ParseAdd("tr-TR");
         async Task<(Guid Variant, Guid List)> Target(HttpClient c)
         {
             var variant = (Guid)(await c.GetFromJsonAsync<JsonObject>("/api/v1/catalog?q=CFH97"))!["items"]![0]!["variant_id"]!; var list = (Guid)(await c.GetFromJsonAsync<JsonArray>("/api/v1/lists"))![0]!["id"]!;
