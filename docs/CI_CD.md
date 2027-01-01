@@ -37,6 +37,8 @@ Birleştirmeden önce CI'ı dalın son commit'inde başlatın. Dal koruması kur
 | `mobile.yml` Android işi | JDK 17, `expo prebuild`, `assembleRelease` (arm64, x86_64), [deneme APK'sı](RELEASES.md#deneme-paketleri) | Mağaza imzası, cihazda çalıştırma |
 | `mobile.yml` iOS işi | macOS 26, Xcode 26.3, `pod install`, Release simülatör derlemesi, [deneme paketi](RELEASES.md#deneme-paketleri) | Apple imzası, iPhone derlemesi, cihazda çalıştırma |
 
+iOS işi `macos-26-intel` kullanır; ARM runner havuzunun kapasite nedeniyle işi başlatmadan iptal ettiği çalışma sonrasında Intel havuzuna alındı. `ARCHS="arm64 x86_64"` korunur. [GitHub runner etiketleri](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
 Web'de lint veya tür denetimi komutu yoktur, bu yüzden CI'da da yoktur.
 
 Katalog tablosu HotMigrator'a aittir. CI, `tests/fixtures/catalog.sql` ile sentetik bir tablo kurar. Bu dosyayı gerçek veritabanında çalıştırmayın.
