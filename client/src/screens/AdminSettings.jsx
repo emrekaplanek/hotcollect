@@ -616,7 +616,7 @@ export function AdminDiagnostics() {
                 <ul>
                   {d.versions.map((v) => (
                     <li key={v.key}>
-                      {places[v.key]}{_t("m_d6925859")}{v.version} ·{" "}
+                      {places[v.key]}{_t("m_d6925859")}{" "}{v.version} ·{" "}
                       {new Date(v.updated_at).toLocaleString(getCulture())}
                       {v.updated_by && ` · ${v.updated_by}`}
                     </li>

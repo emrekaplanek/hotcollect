@@ -144,7 +144,7 @@ function ReportForm({ images, packaging, query, code, ai, close, done }) {
         )}
         {photos.length < MAX_PHOTOS && (
           <label>
-            {photos.length ? _t("m_185da2aa") : _t("m_52612fea")}{_t("m_df0f3fe2")}{MAX_PHOTOS})
+            {photos.length ? _t("m_185da2aa") : _t("m_52612fea")}{" "}{_t("m_df0f3fe2")}{" "}{MAX_PHOTOS})
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"

@@ -97,7 +97,7 @@ export default function PostComposer({
           )}
         </Resource>
         {(variant || space || list) && (
-          <p className="status-badge">{_t("m_6cf52239")}{variant ? _t("m_0906d412") : space ? "garaj" : "liste"}{_t("m_c6797c5a")}</p>
+          <p className="status-badge">{_t("m_6cf52239")}{" "}{variant ? _t("m_0906d412") : space ? "garaj" : "liste"}{" "}{_t("m_c6797c5a")}</p>
         )}
         <label>{_t("m_3da03545")}<input
             type="file"

@@ -18,7 +18,7 @@ export default function Help() {
       <section className="panel">
         <h2>{_t("m_848a0b96")}</h2>
         <p>{_t("m_80f99d79")}</p>
-        <p>{_t("m_84b68dc4")}{scanLimit === null ? _t("m_032d0c46") : _t("help.scanTotal", {count:scanLimit})}{" "}{_t("m_6c071347")}<a href="#pro">{_t("m_e6721965")}</a>
+        <p>{_t("m_84b68dc4")}{" "}{scanLimit === null ? _t("m_032d0c46") : _t("help.scanTotal", {count:scanLimit})}{" "}{_t("m_6c071347")}{" "}<a href="#pro">{_t("m_e6721965")}</a>
         </p>
         <p>{_t("m_c450c06b")}</p>
       </section>

@@ -254,7 +254,7 @@ export default function Legal({ page, notify }) {
         </>
       ) : (
         <section className="panel">
-          <p>{_t("m_56670d78")}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
+          <p>{_t("m_56670d78")}{" "}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
           </p>
           <CookieChoices
             saved={() => notify(_t("m_2fa36939"))}

@@ -238,7 +238,7 @@ export function AdStats({ days, places }) {
       ) : (
         <>
           <h3>{_t("m_ba7c9eac")}</h3>
-          <small>{_t("m_dec7980c")}{n(top)}</small>
+          <small>{_t("m_dec7980c")}{" "}{n(top)}</small>
           <div className="day-bars" aria-hidden="true">
             {days.map((d) => (
               <span

@@ -62,7 +62,7 @@ export function SpaceCard({ space: s }) {
         <p>{s.description}</p>
         <span>
           <Layers size={16} />
-          {s.vehicles}{_t("m_544fbf93")}{s.public ? _t("m_72f08188") : _t("m_406ad718")}
+          {s.vehicles}{" "}{_t("m_544fbf93")}{" "}{s.public ? _t("m_72f08188") : _t("m_406ad718")}
         </span>
       </div>
     </a>
@@ -258,11 +258,11 @@ function ProfileBody({ profile: p }) {
         <div className="profile-toolbar">
           <div className="profile-counters">
             <button onClick={() => change("followers")}>
-              <strong>{p.followers ?? 0}</strong>{_t("m_160c3d36")}</button>
+              <strong>{p.followers ?? 0}</strong>{" "}{_t("m_160c3d36")}</button>
             <button onClick={() => change("following")}>
-              <strong>{p.following_count ?? 0}</strong>{_t("m_f53e395d")}</button>
+              <strong>{p.following_count ?? 0}</strong>{" "}{_t("m_f53e395d")}</button>
             <button onClick={() => change("spaces")}>
-              <strong>{p.vehicles ?? 0}</strong>{_t("m_faa2dd74")}</button>
+              <strong>{p.vehicles ?? 0}</strong>{" "}{_t("m_faa2dd74")}</button>
           </div>
           <div className="actions">
             {owned ? (

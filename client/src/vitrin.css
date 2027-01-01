@@ -712,3 +712,78 @@
     height: auto;
   }
 }
+
+/* Phone top bar: every control stays on one line. The menu and the account show
+   only their icons here; the logo gives way last. */
+@media (max-width: 767px) {
+  .topbar {
+    gap: 6px;
+  }
+  .topbar .mobile-brand {
+    flex: 0 1 auto;
+    min-width: 60px;
+    min-height: 44px;
+  }
+  .topbar .mobile-brand .logo {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .topbar .mobile-brand .logo img {
+    max-width: 100%;
+  }
+  .top-actions {
+    flex: none;
+  }
+  .top-actions .more-menu summary {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .top-actions .more-menu summary > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .top-actions .account-pill {
+    padding-right: 3px;
+  }
+  .top-actions .account-pill-name {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .top-actions .hot-points-badge {
+    gap: 4px;
+    padding: 0 8px 0 6px;
+  }
+  .top-actions .hot-points-badge strong {
+    font-size: 13px;
+  }
+  .top-actions .hot-points-badge svg {
+    width: 18px;
+    height: 18px;
+  }
+  .top-actions .language-picker select {
+    width: 66px;
+    padding-inline: 24px 18px;
+  }
+  .top-actions .language-picker-globe {
+    left: 7px;
+  }
+}
+@media (max-width: 379px) {
+  .top-actions .language-picker select {
+    width: 50px;
+    padding-inline: 8px 18px;
+  }
+  .top-actions .language-picker-globe {
+    display: none;
+  }
+}
+/* The points are also on the profile, where this badge leads. */
+@media (max-width: 359px) {
+  .top-actions .hot-points-badge {
+    display: none;
+  }
+}

@@ -265,7 +265,7 @@ export default function Lists({ id }) {
       {moving && (
         <Modal title={_t("m_2e988413")} close={() => setMoving(null)}>
           <p>
-            <strong>{moving.catalog.title}</strong>{_t("m_940b6217")}</p>
+            <strong>{moving.catalog.title}</strong>{" "}{_t("m_940b6217")}</p>
           <div className="stack">
             {lists
               .filter((l) => l.id !== id)

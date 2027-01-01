@@ -192,7 +192,7 @@ export default function Stats() {
                   {["monthly", "yearly"].includes(key) && (
                     <p className="muted">{_t("m_85af274b")}{" "}
                       <a href={collectionHref("dateFallback")}>
-                        {d.totals.acquisition_date_fallback ?? 0}{_t("m_73e78e77")}</a>
+                        {d.totals.acquisition_date_fallback ?? 0}{" "}{_t("m_73e78e77")}</a>
                     </p>
                   )}
                 </details>

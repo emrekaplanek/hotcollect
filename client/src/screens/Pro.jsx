@@ -37,9 +37,9 @@ export function AiRights({ link = true }) {
         <strong>
           {m.aiLeft}/{m.aiLimit}
         </strong>
-        {m.hotPoints > 0 && _t("m_57e4d7e9", {p0: m.hotPoints})}
+        {" "}{m.hotPoints > 0 && _t("m_57e4d7e9", {p0: m.hotPoints})}
       </span>
-      {link && <a href="#pro">{_t("m_44097489")}</a>}
+      {" "}{link && <a href="#pro">{_t("m_44097489")}</a>}
     </p>
   );
 }
@@ -75,7 +75,7 @@ export function ConvertPoints() {
         }
       }}
     >
-      <label>{_t("m_0f847767")}{rate}{_t("m_bf39a744")}<input
+      <label>{_t("m_0f847767")}{rate}{" "}{_t("m_bf39a744")}<input
           type="number"
           min={1}
           max={most}
@@ -207,7 +207,7 @@ export default function Pro() {
                 )}
               </header>
               <div className="plan-price">
-                <strong>{lira(p.amount)}</strong>{_t("m_a2d483fc")}{p.percent > 0 && (
+                <strong>{lira(p.amount)}</strong>{" "}{_t("m_a2d483fc")}{p.percent > 0 && (
                   <p>
                     {p.showOldPrice ? (
                       <>
@@ -215,7 +215,7 @@ export default function Pro() {
                         <del>{lira(p.listAmount)}</del>
                       </>
                     ) : (
-                      <span>{_t("m_cb59eecd")}{lira(p.listAmount)}.
+                      <span>{_t("m_cb59eecd")}{" "}{lira(p.listAmount)}.
                       </span>
                     )}
                   </p>
@@ -274,7 +274,7 @@ function MyPro({ membership: m }) {
       <p>
         {s ? sources[s.source] : _t("m_16759c36")}
         {s?.paid_until && ` · ${day(s.paid_until)} tarihine kadar`}
-        {s?.test && _t("m_3531d311")}
+        {" "}{s?.test && _t("m_3531d311")}
       </p>
       {s?.source === "iyzico" &&
         (s.auto_renew ? (
@@ -294,7 +294,7 @@ function MyPro({ membership: m }) {
         ))}
       {(s?.source === "apple" || s?.source === "google") && (
         <p>{_t("m_d90bda5e")}{" "}
-          {s.source === "apple" ? _t("m_56b8f375") : _t("m_9d56abbc")}{_t("m_e819a367")}</p>
+          {s.source === "apple" ? _t("m_56b8f375") : _t("m_9d56abbc")}{" "}{_t("m_e819a367")}</p>
       )}
     </section>
   );
@@ -326,7 +326,7 @@ function Checkout({ pricing, close }) {
           }
         }}
       >
-        <p>{_t("m_6665d113")}{lira(pricing.amount)}{_t("m_2992040a")}</p>
+        <p>{_t("m_6665d113")}{" "}{lira(pricing.amount)}{_t("m_2992040a")}</p>
         {[
           ["name", _t("m_46d54a78"), "given-name", 60],
           ["surname", "Soyad", "family-name", 60],

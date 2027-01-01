@@ -120,7 +120,7 @@ export default function AdminProblems() {
                     {r.status === "Resolved" ? (
                       <small>
                         {r.reviewer_name || _t("m_36211850")} · {when(r.reviewed_at)}
-                        {r.resolution ? _t("m_cc7ce1c5", {p0: r.resolution}) : ""}
+                        {" "}{r.resolution ? _t("m_cc7ce1c5", {p0: r.resolution}) : ""}
                       </small>
                     ) : (
                       <div className="change-actions">

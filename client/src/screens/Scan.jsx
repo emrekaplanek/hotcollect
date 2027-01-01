@@ -317,7 +317,7 @@ export default function Scan() {
                       alt={_t("m_39da4e65", {p0: index + 1})}
                     />
                     {analyzing && <div className="scan-line" />}
-                    <figcaption>{_t("m_21de9371")}{index + 1}
+                    <figcaption>{_t("m_21de9371")}{" "}{index + 1}
                       <div className="actions">
                         <button
                           className="icon-button"

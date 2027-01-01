@@ -473,7 +473,7 @@ export function Forum({ garage = null, owned = false }) {
             {cats.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
-                {c.archived ? _t("m_66133375") : ""}
+                {" "}{c.archived ? _t("m_66133375") : ""}
               </option>
             ))}
           </select>
@@ -585,7 +585,7 @@ export function Forum({ garage = null, owned = false }) {
         </form>
       ) : (
         <p>
-          {parent ? _t("m_b6e24836") : "Yorum"}{_t("m_bd9a6af9")}{" "}
+          {parent ? _t("m_b6e24836") : "Yorum"}{" "}{_t("m_bd9a6af9")}{" "}
           <a
             href={
               "/auth/google?returnUrl=" +
@@ -1055,7 +1055,7 @@ export function CommunityNotices() {
                     >
                       <small>
                         {!n.read_at && <strong>{_t("m_9e16261b")}</strong>}
-                        {new Date(n.created_at).toLocaleString(getCulture())}
+                        {" "}{new Date(n.created_at).toLocaleString(getCulture())}
                       </small>
                       <p>{n.message}</p>
                       <a
@@ -1089,7 +1089,7 @@ function ModerationDetails({ id }) {
               <p key={r.id}>{_t("m_f6769c23", {p0: r.reason})}</p>
             ))}
             {d.history.map((h, i) => (
-              <p key={i}>{_t("m_d39b9693")}{h.version} ·{" "}
+              <p key={i}>{_t("m_d39b9693")}{" "}{h.version} ·{" "}
                 {details(contentActions[h.action] || h.action, h.reason)}
               </p>
             ))}
@@ -1192,8 +1192,8 @@ function CategoryEditor() {
             <div className="community-list-row" key={c.id}>
               <span>
                 {c.name}
-                {c.archived ? _t("m_4a1322dd") : ""}
-                {c.admin_only ? _t("m_9eb8b856") : ""}
+                {" "}{c.archived ? _t("m_4a1322dd") : ""}
+                {" "}{c.admin_only ? _t("m_9eb8b856") : ""}
               </span>
               <button onClick={() => setEdit(c)}>{_t("m_4d81c255")}</button>
             </div>

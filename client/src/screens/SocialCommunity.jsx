@@ -100,11 +100,11 @@ export function GarageCard({ garage: g, currency }) {
         <div className="social-garage-metrics">
           <span>
             <Heart size={15} />
-            {g.votes || 0}{_t("m_73b55711")}</span>
+            {g.votes || 0}{" "}{_t("m_73b55711")}</span>
           {g.variants != null && (
             <span>
               <Layers size={15} />
-              {g.variants}{_t("m_5b3b4156")}</span>
+              {g.variants}{" "}{_t("m_5b3b4156")}</span>
           )}
         </div>
         {g.spending != null && (
@@ -207,7 +207,7 @@ export function TopicCard({ post, open }) {
           }
         >
           <Heart size={18} />
-          {post.likes || 0}{_t("m_73b55711")}</button>
+          {post.likes || 0}{" "}{_t("m_73b55711")}</button>
         <button onClick={() => open(post.id)}>
           <MessageCircle size={18} />{_t("m_63dc6d1e")}</button>
       </footer>

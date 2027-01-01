@@ -566,7 +566,7 @@ export default function Collection() {
       {drop && (
         <Modal title={_t("m_5ebc9ed4")} close={() => setDrop(null)}>
           <p>
-            <strong>{drop.catalog.title}</strong>{_t("m_d94afee4")}{drop.quantity > 1
+            <strong>{drop.catalog.title}</strong>{" "}{_t("m_d94afee4")}{" "}{drop.quantity > 1
               ? _t("m_e0e5aead", {p0: drop.quantity})
               : _t("m_1251774f")}{" "}{_t("m_ff94e09b")}</p>
           <div className="stack">
@@ -597,7 +597,7 @@ export default function Collection() {
       {moving && (
         <Modal title={_t("m_299369e1")} close={() => setMoving(null)}>
           <p>
-            <strong>{moving.catalog.title}</strong>{_t("m_f51d13e2")}</p>
+            <strong>{moving.catalog.title}</strong>{" "}{_t("m_f51d13e2")}</p>
           <div className="stack">
             {lists.map((l) => (
               <button

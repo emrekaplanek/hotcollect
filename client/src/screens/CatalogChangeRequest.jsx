@@ -38,7 +38,7 @@ export default function CatalogChangeRequest({ variantId, catalog, close }) {
   return (
     <Modal title={_t("m_481c2ba6")} wide close={close}>
       <p className="change-intro">
-        <strong>{catalog.title}</strong>{_t("m_2187648c")}</p>
+        <strong>{catalog.title}</strong>{" "}{_t("m_2187648c")}</p>
       <form
         className="form"
         onSubmit={async (e) => {
@@ -83,7 +83,7 @@ export default function CatalogChangeRequest({ variantId, catalog, close }) {
                     setValues((old) => ({ ...old, [key]: e.target.value }))
                   }
                 />
-                {edited && <small>{_t("m_3140692b")}{shownValue(catalog[key])}</small>}
+                {edited && <small>{_t("m_3140692b")}{" "}{shownValue(catalog[key])}</small>}
               </label>
             );
           })}
