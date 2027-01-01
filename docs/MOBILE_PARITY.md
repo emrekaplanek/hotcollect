@@ -277,7 +277,7 @@ Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullan
 | ID | Özellik | Web | Native | Kanıt ve sınır |
 | --- | --- | --- | --- | --- |
 | I18N-01 | Ortak kaynaklar, lazy namespace, English fallback, çoğul | Implemented | Implemented | localization testleri; [ayrıntı](I18N.md) |
-| I18N-02 | Dil seçimi, cihaz tercihi, hesapta version ile senkronizasyon | Implemented | Implemented | Web Playwright + native Jest + API iki istemci; gerçek cihazlar arası test bekliyor |
+| I18N-02 | Dil seçimi, cihaz tercihi, hesapta version ile senkronizasyon | Implemented | Implemented | Web seçici ikon + TR/EN; native seçim değişmedi. Web Playwright + native Jest + API iki istemci; gerçek cihazlar arası test bekliyor |
 | I18N-03 | Tarih/sayı/para ve girişte fiyat kültürünün korunması | Implemented | Implemented | Intl / locale testleri, para birimi bağımsız |
 | I18N-04 | Admin içerik karşılıkları ve eksik filtreleri | Implemented | Implemented | RBAC/409/fallback API testleri; gerçek cihaz UI testi bekliyor |
 | I18N-05 | OS izin ve widget dili | N/A | Implemented | Sistem dilini izler; gerçek cihaz doğrulaması yok |

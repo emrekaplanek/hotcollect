@@ -2,6 +2,7 @@ import { readContentPages } from "../../localization/content.js";
 import { legacyMessageKey } from "../../localization/legacy.js";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import i18next from "i18next";
+import { Languages, ChevronDown } from "lucide-react";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { setContentTranslations } from "../../localization/metadata.js";
 import manifest from "../../localization/manifest.json";
@@ -230,12 +231,18 @@ export function LanguagePicker() {
     [busy, setBusy] = useState(false);
   return (
     <span className="language-picker">
-      <label>
+      <label className="language-picker-control">
+        <Languages size={16} aria-hidden="true" />
+        <span className="language-picker-code" aria-hidden="true">
+          {languages.find((l) => l.code === language)?.short.toUpperCase()}
+        </span>
+        <ChevronDown size={12} aria-hidden="true" />
         <span className="sr-only">
           {language === "tr-TR" ? "Dil" : "Language"}
         </span>
         <select
           aria-label={language === "tr-TR" ? "Dil" : "Language"}
+          title={languages.find((l) => l.code === language)?.name}
           value={language}
           disabled={busy}
           onChange={async (e) => {
