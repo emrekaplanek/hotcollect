@@ -48,6 +48,7 @@ import {
 import "./garage.css";
 import "./vitrin.css";
 import "./membership.css";
+import "./cam.css";
 import Logo from "./Logo";
 import CookieConsent from "./CookieConsent";
 import Legal, { LEGAL, LegalLinks } from "./screens/Legal";

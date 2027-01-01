@@ -1,0 +1,250 @@
+/* "Cam" layer (glassmorphism), loaded after vitrin.css.
+   Same palette as tokens.css: surfaces become translucent over a soft orange, gold and
+   anthracite light. Only layers that float over content blur what is behind them; cards in
+   the page flow sit on the smooth light itself, where a blur would cost frames and show
+   nothing. Removing this file and its import returns the solid look. */
+
+:root[data-theme] {
+  --surface: rgb(255 255 255 / 0.6);
+  --hover: rgb(28 31 36 / 0.08);
+  --line: rgb(28 31 36 / 0.14);
+  --accent-soft: rgb(249 115 22 / 0.13);
+  /* A little anthracite in both: text keeps its contrast where the light is strongest. */
+  --accent-text: color-mix(in srgb, #ae4205 86%, #1c1f24);
+  --muted: color-mix(in srgb, #595e67 86%, #1c1f24);
+  --glass-float: rgb(247 246 242 / 0.8);
+  --glass-solid: #f7f6f2;
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-blur: blur(20px) saturate(1.6);
+  --glass-shadow: 0 10px 30px rgb(28 31 36 / 0.09);
+  --glow-orange: rgb(249 115 22 / 0.19);
+  --glow-gold: rgb(212 175 55 / 0.24);
+  --glow-steel: rgb(126 133 141 / 0.18);
+  --r-md: 18px;
+  --r-lg: 24px;
+}
+:root[data-theme="dark"] {
+  --surface: rgb(243 242 238 / 0.055);
+  --hover: rgb(243 242 238 / 0.12);
+  --line: rgb(243 242 238 / 0.15);
+  --accent-soft: rgb(249 115 22 / 0.18);
+  --accent-text: #ffa46b;
+  --muted: #a5a6ae;
+  --glass-float: rgb(28 31 36 / 0.76);
+  --glass-solid: #1c1f24;
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 12px 34px rgb(0 0 0 / 0.28);
+  --glow-orange: rgb(249 115 22 / 0.17);
+  --glow-gold: rgb(212 175 55 / 0.17);
+  --glow-steel: rgb(126 133 141 / 0.17);
+}
+
+/* The light behind the glass. It is fixed, so scrolling does not repaint it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52vmax 44vmax at 92% 4%,
+      var(--glow-orange),
+      transparent 70%
+    ),
+    radial-gradient(
+      48vmax 42vmax at 24% 98%,
+      var(--glow-gold),
+      transparent 70%
+    ),
+    radial-gradient(
+      44vmax 40vmax at 8% 12%,
+      var(--glow-steel),
+      transparent 70%
+    ),
+    radial-gradient(
+      36vmax 32vmax at 78% 82%,
+      var(--glow-orange),
+      transparent 72%
+    ),
+    var(--bg);
+}
+:root .landing-page {
+  background: transparent;
+}
+
+/* Glass edge: a bright upper rim and a soft shadow on every resting surface. */
+:root
+  :is(
+    .vehicle-card,
+    .kpi,
+    .panel,
+    .series-card,
+    .list-card,
+    .home-spotlight,
+    .series-collection-card,
+    .spec-panel,
+    .audit-list,
+    .soft-empty,
+    .empty,
+    .scan-type,
+    button.scan-option,
+    .social-composer,
+    .social-post,
+    .social-empty,
+    .social-garage-card,
+    .social-rail-card,
+    .profile-hero,
+    .profile-space-card,
+    .home-community-card,
+    .home-community-empty,
+    .landing-privacy
+  ):not(:hover, :focus-within) {
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--glass-shadow);
+}
+
+/* Top bar: the blur sits on a pseudo-element so the menus inside can blur the page too. */
+:root .topbar {
+  background: transparent;
+}
+:root .topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* The sidebar stays anthracite in both themes, now as smoked glass. */
+:root[data-theme] .sidebar {
+  --surface: rgb(243 242 238 / 0.08);
+  --muted: #c3c6ce;
+  --line: rgb(243 242 238 / 0.16);
+  --hover: rgb(243 242 238 / 0.1);
+  --accent-text: #ffa46b;
+  --accent-soft: rgb(249 115 22 / 0.2);
+  background:
+    radial-gradient(340px 300px at 0 0, rgb(249 115 22 / 0.2), transparent 75%),
+    radial-gradient(
+      320px 320px at 100% 100%,
+      rgb(212 175 55 / 0.13),
+      transparent 75%
+    ),
+    rgb(28 31 36 / 0.9);
+  border-right-color: rgb(255 255 255 / 0.12);
+}
+:root .sidebar nav a.active {
+  border-color: rgb(255 164 107 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+/* Layers that float over content: a real blur, dense enough to read on. */
+:root
+  :is(
+    .bottom-nav,
+    .account-menu > div,
+    .top-actions .more-menu div,
+    .multi-menu,
+    .language-picker small,
+    .comparison-tray,
+    .cookie-banner,
+    .guide-notice,
+    .landing-floating-label,
+    .landing-angle-badge
+  ) {
+  background: var(--glass-float);
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root
+  :is(
+    .account-menu > div,
+    .top-actions .more-menu div,
+    .multi-menu,
+    .comparison-tray,
+    .cookie-banner,
+    .guide-notice,
+    .modal-box
+  ) {
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow);
+}
+:root .scan-nav > span {
+  box-shadow:
+    0 0 0 5px var(--glass-float),
+    0 8px 20px rgb(249 115 22 / 0.35);
+}
+
+/* Dialogs: the page behind turns to frosted glass; the dialog itself is solid, because
+   forms are read there and its sticky title must cover the rows that scroll under it. */
+:root .modal-backdrop {
+  background: rgb(15 17 21 / 0.45);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+:root .modal-box,
+:root .modal-box > header,
+:root .collection-picker-footer {
+  background: var(--glass-solid);
+}
+
+/* The dark banners become smoked glass lit by the accent. */
+:root .scan-banner,
+:root .landing-final {
+  background:
+    radial-gradient(
+      60% 120% at 100% 0,
+      rgb(249 115 22 / 0.34),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 110% at 0 100%,
+      rgb(212 175 55 / 0.16),
+      transparent 70%
+    ),
+    rgb(28 31 36 / 0.93);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    var(--glass-shadow);
+}
+
+/* Solid on purpose: the tick ring over photos, and native lists that ignore translucency. */
+:root .ownership {
+  border-color: #fff;
+}
+:root option,
+:root optgroup {
+  background: var(--glass-solid);
+  color: var(--text);
+}
+
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root[data-theme] {
+    --glass-float: var(--glass-solid);
+  }
+  :root .topbar::before {
+    background: var(--bg);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme] {
+    --surface: var(--glass-solid);
+    --glass-float: var(--glass-solid);
+    --glass-blur: none;
+  }
+  body::before {
+    content: none;
+  }
+  :root .topbar::before {
+    background: var(--bg);
+  }
+}

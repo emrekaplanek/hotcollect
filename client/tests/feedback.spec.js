@@ -125,7 +125,8 @@ test("themes, autoplay and reduced motion", async ({ page }) => {
     hero.getByRole("heading", { name: "First Slide" }),
   ).toBeVisible();
   const light = await hero.evaluate((n) => getComputedStyle(n).backgroundColor);
-  expect(light).toBe("rgb(255, 255, 255)");
+  // The surface is white glass: same colour, translucent.
+  expect(light).toMatch(/^rgba?\(255, 255, 255/);
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   const dark = await hero.evaluate((n) => getComputedStyle(n).backgroundColor);
   expect(light).not.toBe(dark);
