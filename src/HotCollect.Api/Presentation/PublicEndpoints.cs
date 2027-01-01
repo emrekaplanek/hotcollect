@@ -26,6 +26,7 @@ public static class PublicEndpoints
         }
         app.MapMethods("/indir", ["GET", "HEAD"], Download);
         app.MapMethods("/support", ["GET", "HEAD"], Support);
+        app.MapMethods("/privacy.html", ["GET", "HEAD"], Privacy);
         app.MapMethods("/robots.txt", ["GET", "HEAD"], async (HttpContext c, SettingsService x, Deployment d, CancellationToken ct) =>
         {
             var site = await x.Site(ct); var open = SeoPolicy.Open(await x.Seo(ct), site, d.Stage, c.Request.Host.Host);
@@ -122,6 +123,16 @@ public static class PublicEndpoints
             return ">"+System.Net.WebUtility.HtmlEncode(leading+translated+trailing)+"<";
         });
         return Results.Content(Layout(page, site, await settings.Seo(ct), "", false), "text/html; charset=utf-8");
+    }
+    /// <summary>The privacy address given to the app stores. The text is the static file; who runs the service comes from the admin settings.</summary>
+    static async Task<IResult> Privacy(HttpContext c, SettingsService settings, IWebHostEnvironment env, CancellationToken ct)
+    {
+        var file = env.WebRootFileProvider.GetFileInfo("privacy.html"); if (!file.Exists) return Results.NotFound();
+        using var reader = new StreamReader(file.CreateReadStream()); var html = await reader.ReadToEndAsync(ct); var site = await settings.Site(ct);
+        var company = PublicSite.E(site.Company); var mail = PublicSite.E(site.Email);
+        // A missing value is shown as missing, never invented.
+        html = System.Text.RegularExpressions.Regex.Replace(html, @"\{\{(operator|email):([^{}]+)\}\}", m => (m.Groups[1].Value, company, mail) switch { ("operator", not "", _) => company, ("email", _, not "") => $"<a href=\"mailto:{mail}\">{mail}</a>", _ => $"[{m.Groups[2].Value}]" });
+        c.Response.Headers.CacheControl = "no-cache"; return Results.Content(html, "text/html; charset=utf-8");
     }
     /// <summary>The support address given to the app stores. It needs no sign-in and says how an account is deleted; never listed.</summary>
     static async Task<IResult> Support(string? lang, HttpContext c, SettingsService settings, CancellationToken ct)

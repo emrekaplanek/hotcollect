@@ -2,7 +2,7 @@
 
 Genel bakış: [MONETIZATION_GUIDELINE](MONETIZATION_GUIDELINE.md). Saklama kuralları: [PRIVACY](PRIVACY.md).
 
-> Metinler taslaktır ve hukuki görüş değildir. Yayından önce yetkili bir hukukçu incelemelidir. İnceleme işaretlenene kadar sayfalar taslak olduklarını söyler.
+> Metinler hukuki görüş değildir; bir hukukçu incelemesi henüz kayıtlı değildir. Sayfalar artık taslak uyarısı göstermez. Yönetimdeki inceleme işareti yalnız kayıttır. İşletmeci adı ve e-posta Marka ve hukuki bilgiler ekranından gelir; `/privacy.html` de bunları kullanır. Adres boşsa gösterilmez.
 
 ## Sayfalar
 

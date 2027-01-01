@@ -72,6 +72,15 @@ using Match = System.Text.RegularExpressions.Match;
         Assert.Contains("href=\"/support?lang=tr\"", await Page(c, "/tr/"));
     }
 
+    [PostgresFact] public async Task PrivacyPageNamesTheOperatorFromTheSettings()
+    {
+        using var f = new MvpFactory(); using var c = Guest(f); var site = await f.Services.GetRequiredService<SettingsService>().Site(default);
+        var r = await c.GetAsync("/privacy.html"); var html = WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()); Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain("{{", html); Assert.DoesNotContain("Taslak", html); Assert.DoesNotContain("Draft", html); Assert.Contains("id=\"english\"", html); Assert.Contains("ML Kit", html);
+        if (site.Company != "") Assert.Contains($"Hizmeti {site.Company} işletir", html); else { Assert.Contains("[İşletmeci adı henüz girilmedi]", html); Assert.Contains("[Operator name not entered yet]", html); }
+        if (site.Email != "") Assert.Equal(2, Regex.Matches(html, "mailto:" + Regex.Escape(site.Email)).Count); else Assert.DoesNotContain("mailto:", html);
+    }
+
     [PostgresFact] public async Task WrongAddressesRedirectOrDoNotExist()
     {
         using var f = new MvpFactory(); using var c = Guest(f); var variant = await FirstVariant(c); var code = variant[(variant.LastIndexOf('-') + 1)..];

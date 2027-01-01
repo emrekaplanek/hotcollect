@@ -20,7 +20,8 @@ function owner(site) {
   return {
     brand: site.brand || "HotCollect",
     company: site.company || blank(_t("m_7bf2213d")),
-    address: site.address || blank(_ui("Adres")),
+    // Optional: a private person need not publish a home address here.
+    address: site.address,
     email: site.email || blank(_t("m_4fea323d")),
     domain: site.domain || location.hostname,
   };
@@ -31,8 +32,7 @@ const Contact = ({ o }) => (
     <P>
       {o.company}
       <br />
-      {o.address}
-      <br />
+      {o.address && <>{o.address}<br /></>}
       {o.email}
     </P>
   </section>
@@ -55,6 +55,7 @@ function Privacy({ o }) {
             _t("privacy.profile"),
             _t("m_7c9c829b"),
             _t("m_e7a24f1d"),
+            _t("privacy.content"),
             _t("m_ad7fe2b1"),
             _t("m_7d1e7820"),
             _t("m_b37c8e8e"),
@@ -75,6 +76,8 @@ function Privacy({ o }) {
           items={[
             _t("m_abbedd90"),
             _t("m_f72474ef"),
+            _t("privacy.hosting"),
+            _t("privacy.avatar"),
             _t("m_9a5c0a08"),
             _t("m_e877c195"),
             _t("m_817e3a16"),
@@ -260,9 +263,6 @@ export default function Legal({ page, notify }) {
       </div>
       {Text ? (
         <>
-          {!site.legalReviewed && (
-            <p className="warning" role="note">{_t("m_91291d45")}</p>
-          )}
           <Text o={o} />
           {page !== "cookies" && <Contact o={o} />}
         </>

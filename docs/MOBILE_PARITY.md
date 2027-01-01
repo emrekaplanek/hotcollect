@@ -253,7 +253,7 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 | PLN-16 | Açık koleksiyon sayfası ve arama motoru tercihi | GarageForm | PUT `/community/mine` | Kullanıcı | Ayarlarım / Profil | Implemented | Implemented | PublicSiteTests | - |
 | PLN-17 | Google ve açık sayfalar ayarları | AdminSeo | `/admin/seo*` | SettingsManage | Yönetim | Implemented | Implemented | screens.test | Rehber, başlık ve ad eşleştirmesi yalnız webde düzenlenir |
 | PLN-18 | Servisler ve anahtarlar: platform rehberi, girilmiş anahtarların salt okunur listesi | AdminServices | `/admin/keys` | SettingsManage | - | Not Started | Not Started | KeyOverviewTests, admin-services.spec | Yalnız web istendi |
-| PLN-14 | Hukuki sayfalar | Legal | - | Herkes | Tarayıcıda açılır | Implemented | Implemented | membership.test | Metinler taslaktır |
+| PLN-14 | Hukuki sayfalar | Legal | - | Herkes | Tarayıcıda açılır | Implemented | Implemented | membership.test | Hukukçu incelemesi yok |
 
 ## M. Platform gereksinimleri
 
