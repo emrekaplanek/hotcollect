@@ -45,7 +45,7 @@ export default function Scan() {
   const [angle, setAngle] = useState("Front");
   const [quality, setQuality] = useState("");
   // Ticked in advance on Sema's decision (2026-12-29); a member who unticks it stays unticked.
-  const [consent, setConsent] = usePreference("hotcollect-ai-trial-consent", true);
+  const [consent, setConsent] = usePreference("hotcollect-ai-trial-consent", false);
   const [working, setWorking] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const carded = type === "Carded";
@@ -192,10 +192,12 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
     finished();
   };
   const askAi = async () => {
-    if (!canUseAi(membership) || !consent) {
+    if (!canUseAi(membership)) {
       setRead([]);
-      return setStep(canUseAi(membership) ? "consent" : "locked");
+      return setStep("locked");
     }
+    // What the device found stays on screen while the permission is asked for.
+    if (!consent) return setStep("consent");
     setAnalyzing(true);
     onBusy(true);
     setStep("ai");
@@ -238,10 +240,10 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
       </View>
       <AiRights />
       {step === "ocr" ? <Panel><ScanMethod method="ocr" title={_t("m_7a7cc152")} detail={_t("m_597eb914")} working /></Panel> : null}
-      {step === "consent" ? <ScanOutcome title={_t("m_a876cb11")} text={_t("m_50afbe5d")} /> : null}
+      {step === "consent" ? read.length ? <ScanOutcome title={_t("scan.aiNeedsConsent")} text={_t("scan.aiNeedsConsentText")} /> : <ScanOutcome title={_t("m_a876cb11")} text={_t("m_50afbe5d")} /> : null}
       {step === "locked" ? <NotRead /> : null}
       {step === "failed" ? <ScanOutcome problem title={_t("m_12f101ce")} text={_t("m_7d4ca48a")} /> : null}
-      {step === "consent" || step === "locked" || step === "failed" ? <ScanOptions title={_t("m_662293b2")}><MissingVehicle look="tile" images={images} packaging="Loose" /></ScanOptions> : null}
+      {!read.length && (step === "consent" || step === "locked" || step === "failed") ? <ScanOptions title={_t("m_662293b2")}><MissingVehicle look="tile" images={images} packaging="Loose" /></ScanOptions> : null}
       {read.length ? (
         <>
           <Panel><ScanMethod method="ocr" title={_t("m_e2dcccda")} detail={_t("m_5051edda")} /></Panel>

@@ -1647,5 +1647,8 @@
   "profile.reportHelp": "Uygunsuz ad, fotoğraf, açıklama veya davranışı kısaca anlat. Şikâyetini yöneticiler inceler; şikâyet ettiğin kişi bunu görmez.",
   "profile.reported": "Şikâyetin yöneticilere iletildi.",
   "camera.refused": "Kamera izni verilmedi. Yeniden izin verebilir veya galeriden yükleyebilirsin.",
-  "camera.allow": "Kamera İznini Ver"
+  "camera.allow": "Kamera İznini Ver",
+  "scan.aiNeedsConsent": "Yapay zekâ için iznin gerekiyor",
+  "scan.aiNeedsConsentText": "Yukarıdaki izni işaretle, sonra “Yeniden tara”ya bas.",
+  "scan.aiNeedsConsentCard": "Yapay zekâ ile aramak için izin kutusunu işaretle, sonra “Yeniden tara”ya bas."
 }

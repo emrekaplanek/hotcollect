@@ -2575,4 +2575,7 @@ export type MessageKey =
   | "privacy.profile"
   | "privacy.cardText"
   | "camera.refused"
-  | "camera.allow";
+  | "camera.allow"
+  | "scan.aiNeedsConsent"
+  | "scan.aiNeedsConsentText"
+  | "scan.aiNeedsConsentCard";

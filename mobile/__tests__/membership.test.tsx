@@ -71,9 +71,25 @@ describe("uncarded scan", () => {
   });
   test("the server's own limit answer shows the same offer", async () => {
     says("");
+    await writeJson("hotcollect-ai-trial-consent", true);
     fakeBackend({ ...base, "GET /membership": { ...standard, aiLeft: 1 }, "POST /recognitions": { error: "Hakkın doldu.", code: "pro_required", status: 402 } });
     await openLoose();
     expect(screen.getByText("Maalesef fotoğraf çözümlenemedi")).toBeTruthy();
+  });
+  test("asking for AI without the permission keeps the phone's results and says what to do", async () => {
+    says("CFH97");
+    await writeJson("hotcollect-ai-trial-consent", false);
+    const api = fakeBackend({ ...base, "GET /membership": { ...standard, aiLeft: 5 }, "GET /catalog": { items: [{ variant_id: "v1", catalog: { title: "'68 COPO Camaro" } }] }, "POST /recognitions": { id: "a1", result: { ai: { isMock: true, features: {} }, matches: [] } } });
+    await openLoose();
+    fireEvent.press(screen.getByText("Yeniden tara"));
+    await settle();
+    expect(screen.getByText("Yapay zekâ için iznin gerekiyor")).toBeTruthy();
+    expect(screen.getByText("Aracını seç")).toBeTruthy();
+    expect(api.sent("POST", "/recognitions")).toHaveLength(0);
+    fireEvent.press(screen.getByRole("checkbox"));
+    fireEvent.press(screen.getByText("Yeniden tara"));
+    await settle();
+    expect(api.sent("POST", "/recognitions")).toHaveLength(1);
   });
   test("a withdrawn permission is remembered and the trial's data use is explained", async () => {
     says("");

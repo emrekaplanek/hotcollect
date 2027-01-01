@@ -38,7 +38,7 @@ async function hasCatalogPhoto(detail) {
 }
 
 // What to tell when the scan ended without a car.
-function noMatch({ message, aiState, seen }) {
+function noMatch({ message, aiState, seen, hint }) {
   const title = _ui(message).replace(/\.$/, "");
   if (aiState?.status === "complete")
     return {
@@ -53,7 +53,7 @@ function noMatch({ message, aiState, seen }) {
       text: _t("m_d55890f4"),
       problem: true,
     };
-  return { title, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
+  return { title, text: hint, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
 }
 
 export default function CardedScan({ image, onBusy, replace }) {
@@ -393,7 +393,8 @@ export default function CardedScan({ image, onBusy, replace }) {
     setMatches([]);
     run(aiNext);
   };
-  const outcome = noMatch({ message, aiState, seen });
+  const askConsent = scanned && !consent && !usedGemini && canUseAi(membership);
+  const outcome = noMatch({ message, aiState, seen, hint: askConsent ? _t("scan.aiNeedsConsentCard") : undefined });
   const identified = !hasResults && !manual && outcome.title === IDENTIFIED;
   const report = (look) => (
     <MissingVehicle
@@ -502,6 +503,10 @@ export default function CardedScan({ image, onBusy, replace }) {
             ))}
           </div>
         </>
+      )}
+      {/* Without the permission a second look by AI would be impossible here. */}
+      {hasResults && finished && !manual && !usedGemini && canUseAi(membership) && (
+        <AiConsent value={consent} onChange={setConsent} disabled={working}>{_t("m_4d910489")}</AiConsent>
       )}
       {!hasResults && <AiRights />}
       {!working && (

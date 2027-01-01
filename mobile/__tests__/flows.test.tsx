@@ -59,6 +59,13 @@ describe("loose scan", () => {
     const result = { id: "a1", result: { ai: { isMock: true, features: {} }, matches: [] } };
     const api = fakeBackend({ ...base, "POST /recognitions": result, "POST /verifications": { id: "r" } });
     await open();
+    // The box starts empty: the first scan stays on the device and says what AI needs.
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    fireEvent.press(screen.getByText("Analizi Başlat"));
+    await settle();
+    expect(api.sent("POST", "/recognitions")).toHaveLength(0);
+    expect(screen.getByText(/yukarıdaki izni işaretleyip/)).toBeTruthy();
+    fireEvent.press(screen.getByText(consent));
     fireEvent.press(screen.getByText("Analizi Başlat"));
     await settle();
     expect(api.sent("POST", "/recognitions")[0].body).toMatchObject({ scanType: "Loose", aiConsent: true });

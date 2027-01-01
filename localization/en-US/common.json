@@ -523,7 +523,7 @@
   "m_225ec377": "Not the vehicle you are looking for?",
   "m_662293b2": "How would you like to continue?",
   "m_65efddd3": "If the result is not what you wanted, choose one of these.",
-  "m_e8ef5e69": "Scan",
+  "m_e8ef5e69": "Scan again",
   "m_1da77d95": "Let AI look at it this time (1 Hot Point)",
   "m_d5c37f40": "Let AI look at it this time",
   "m_a14703f7": "Change photo",
@@ -1647,5 +1647,8 @@
   "profile.reportHelp": "Briefly describe the inappropriate name, photo, description or behavior. Administrators review your report; the person you report does not see it.",
   "profile.reported": "Your report was sent to the administrators.",
   "camera.refused": "Camera access was not allowed. You can allow it again or upload from the gallery.",
-  "camera.allow": "Allow Camera"
+  "camera.allow": "Allow Camera",
+  "scan.aiNeedsConsent": "AI needs your permission",
+  "scan.aiNeedsConsentText": "Tick the permission above, then press “Scan again”.",
+  "scan.aiNeedsConsentCard": "To search with AI, tick the permission box, then press “Scan again”."
 }

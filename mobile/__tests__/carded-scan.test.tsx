@@ -37,9 +37,20 @@ test("without consent the photo is never sent", async () => {
   const api = fakeBackend({ ...base, "GET /catalog": { items: [] } });
   await show(<Host allow={false} />);
   await analyze();
+  expect(screen.getByText(/izin kutusunu işaretle/)).toBeTruthy();
   await analyze("Yeniden tara");
   expect(api.sent("POST", "/recognitions")).toHaveLength(0);
   expect(photoSent(api.calls)).toBe(false);
+});
+test("wrong matches can still be looked at by AI once the permission is given", async () => {
+  says("CFH97");
+  const api = fakeBackend({ ...base, "GET /catalog": { items: [car] }, "POST /recognitions": { result: { ai: { isMock: false, features: {} }, matches: [] } } });
+  await show(<Host allow={false} />);
+  await analyze();
+  expect(photoSent(api.calls)).toBe(false);
+  fireEvent.press(screen.getByRole("checkbox"));
+  await analyze("Yeniden tara");
+  expect(api.sent("POST", "/recognitions")).toHaveLength(1);
 });
 test("without scans left the Pro offer appears even before the permission is given", async () => {
   says("CFH97");

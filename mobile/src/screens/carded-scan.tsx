@@ -48,13 +48,13 @@ type Ai = { status: "running" | "mock" | "complete" | "quota" | "failed" | "pro"
 const reasons = { catalog: "Kataloğa ulaşılamadı.", ocr: "Görsel tarama tamamlanamadı.", nomatch: "Katalogda eşleşme bulunamadı.", notext: "Kartonet yazısı okunamadı.", "": "" };
 
 /** What to tell when the scan ended without a car. */
-function noMatch(message: string, ai: Ai, seen: Data | null): { title: string; text?: string; problem?: boolean } {
+function noMatch(message: string, ai: Ai, seen: Data | null, hint?: string): { title: string; text?: string; problem?: boolean } {
   const title = _ui(message).replace(/\.$/, "");
   if (ai?.status === "complete") return seen?.modelName
     ? { title: IDENTIFIED, text: _t("m_cae38f20", {p0: seen.modelName}) }
     : { title, text: _t("m_1083203a") };
   if (ai?.status === "failed") return { title, text: _t("m_d55890f4"), problem: true };
-  return { title, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
+  return { title, text: hint, problem: !["Katalogda eşleşme bulunamadı.","Kartonet yazısı okunamadı."].some(s=>_ui(s).replace(/\.$/,"")===title) };
 }
 
 /** Mount it with a key per photo: a new photo starts from zero, including its single Gemini attempt. */
@@ -186,7 +186,8 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
   const aiNext = scanned && consent && !usedGemini && canUseAi(membership);
   const again = () => (setManual(false), setMatches([]), void run(aiNext));
   const over = stage === "done" || manual;
-  const outcome = noMatch(message, ai, seen);
+  const askConsent = scanned && !consent && !usedGemini && canUseAi(membership);
+  const outcome = noMatch(message, ai, seen, askConsent ? _t("scan.aiNeedsConsentCard") : undefined);
   const identified = !matches.length && !manual && outcome.title === IDENTIFIED;
   const report = (look: "tile" | "now") => <MissingVehicle look={look} images={[image]} packaging="Carded" typed={manual ? q : ""} code={readCode} ai={seen} />;
   const skip = () => router.navigate("/catalog");
@@ -227,6 +228,8 @@ export function CardedScan({ image, consent, setConsent, onBusy, replace, finish
           <VehicleCard item={i} onOpen={() => setSelected(i)} extra={<><T kind="small">{details(i.catalog.wheel_types, i.catalog.sku)}</T><Button compact kind="primary" title={_t("m_f45a2573")} label={_t("m_4f4e5bbf", {p0: i.catalog.title})} onPress={() => setSelected(i)} /></>} />
         )} />
       ) : null}
+      {/* Without the permission a second look by AI would be impossible here. */}
+      {matches.length && over && !manual && !usedGemini && canUseAi(membership) ? <AiConsent text={_t("m_4d910489")} value={consent} disabled={working} onChange={setConsent} /> : null}
       {matches.length && !manual ? <AdSlot placement="scan" /> : null}
       {working ? null : (
         <ScanOptions title={!over ? _t("m_930c86e1") : matches.length ? _t("m_225ec377") : _t("m_662293b2")} text={over ? _t("m_65efddd3") : undefined}>

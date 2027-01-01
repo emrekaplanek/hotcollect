@@ -151,10 +151,12 @@ export default function Scan() {
       outcome.current?.scrollIntoView({ block: "nearest" });
   }, [step, result]);
   async function askAi() {
-    if (!canUseAi(membership) || !consent) {
+    if (!canUseAi(membership)) {
       setRead([]);
-      return setStep(canUseAi(membership) ? "consent" : "locked");
+      return setStep("locked");
     }
+    // What the device found stays on screen while the permission is asked for.
+    if (!consent) return setStep("consent");
     setAnalyzing(true);
     setStep("ai");
     try {
@@ -400,8 +402,8 @@ export default function Scan() {
                   {step === "consent" && (
                     <ScanOutcome
                       ref={outcome}
-                      title={_t("m_a876cb11")}
-                      text={_t("m_50afbe5d")}
+                      title={read.length ? _t("scan.aiNeedsConsent") : _t("m_a876cb11")}
+                      text={read.length ? _t("scan.aiNeedsConsentText") : _t("m_50afbe5d")}
                     />
                   )}
                   {step === "locked" && (
@@ -459,7 +461,7 @@ export default function Scan() {
               </>
             )}
           {read.length > 0 && (
-            <section className="recognition-result" ref={outcome}>
+            <section className="recognition-result" ref={step === "consent" ? null : outcome}>
               <ScanMethod
                 method="ocr"
                 title={_t("m_e2dcccda")}

@@ -87,6 +87,7 @@ test("with no AI scans left the catalog search is offered instead of Pro", async
   expect(router.navigate).toHaveBeenCalledWith("/catalog");
 });
 test("the server's own advice to buy Pro is not repeated", async () => {
+  await writeJson("hotcollect-ai-trial-consent", true);
   fakeBackend({ ...base, "GET /session": session, "GET /membership": { ...standard, aiLeft: 1 }, "POST /recognitions": { error: "Pro ile sınırsız tarayabilirsin.", code: "pro_required", status: 402 } });
   await scanLoose();
   expect(screen.getByText("Katalogda ara")).toBeTruthy();

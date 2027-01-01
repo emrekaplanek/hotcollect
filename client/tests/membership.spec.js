@@ -33,13 +33,16 @@ async function setup(
     signedIn = true,
     recognition = null,
     answers = {},
+    allowed = true,
   } = {},
 ) {
   const seen = { writes: [], analyses: [], diagnostics: [], external: [] };
-  await page.addInitScript(() => {
+  // "allowed": a member who ticked the Gemini permission before; it starts unticked for everybody else.
+  await page.addInitScript((allowed) => {
     localStorage.setItem("hotcollect-guide-Loose", "done");
     localStorage.setItem("hotcollect-guide-Carded", "done");
-  });
+    if (allowed) localStorage.setItem("hotcollect-ai-trial-consent", "yes");
+  }, allowed);
   await page.route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
@@ -322,13 +325,10 @@ test("the server's own limit also ends in the Pro offer", async ({ page }) => {
   ).toBeVisible();
   expect(seen.analyses).toHaveLength(1);
 });
-test("the free trial's data use is explained and a withdrawn permission is remembered", async ({
+test("the free trial's data use is explained and the permission starts unticked", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("hotcollect-ai-trial-consent", "no"),
-  );
-  const seen = await setup(page, { session: { aiTrial: true } });
+  const seen = await setup(page, { session: { aiTrial: true }, allowed: false });
   await photo(page);
   await expect(
     page.getByText(/Google fotoğrafları kendi ürünlerini/),
@@ -336,6 +336,21 @@ test("the free trial's data use is explained and a withdrawn permission is remem
   await expect(page.locator(".consent input")).not.toBeChecked();
   await expect(page.getByText(/yukarıdaki izni işaretleyip/)).toBeVisible();
   expect(seen.analyses).toHaveLength(0);
+});
+test("asking for AI without the permission keeps the results and says what to do", async ({
+  page,
+}) => {
+  const seen = await setup(page, { ocr: "ABC12", found: true, allowed: false });
+  await photo(page);
+  await page.getByRole("button", { name: "Yeniden tara" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Yapay zekâ için iznin gerekiyor" }),
+  ).toBeInViewport();
+  await expect(page.locator(".vehicle-card")).toHaveCount(1);
+  expect(seen.analyses).toHaveLength(0);
+  await page.locator(".consent input").check();
+  await page.getByRole("button", { name: "Yeniden tara" }).click();
+  await expect.poll(() => seen.analyses.length).toBe(1);
 });
 test("ads appear for Standard and never for Pro", async ({ page }) => {
   await setup(page);
