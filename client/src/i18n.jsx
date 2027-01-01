@@ -1,6 +1,7 @@
 import { readContentPages } from "../../localization/content.js";
 import { legacyMessageKey } from "../../localization/legacy.js";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { Globe2, ChevronDown } from "lucide-react";
 import i18next from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { setContentTranslations } from "../../localization/metadata.js";
@@ -230,7 +231,8 @@ export function LanguagePicker() {
     [busy, setBusy] = useState(false);
   return (
     <span className="language-picker">
-      <label>
+      <label className="language-picker-control">
+        <Globe2 className="language-picker-globe" aria-hidden="true" />
         <span className="sr-only">
           {language === "tr-TR" ? "Dil" : "Language"}
         </span>
@@ -251,11 +253,12 @@ export function LanguagePicker() {
           }}
         >
           {languages.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
+            <option key={l.code} value={l.code} aria-label={l.name}>
+              {l.short.toUpperCase()}
             </option>
           ))}
         </select>
+        <ChevronDown className="language-picker-chevron" aria-hidden="true" />
       </label>
       {error && <small role="alert">{error}</small>}
     </span>

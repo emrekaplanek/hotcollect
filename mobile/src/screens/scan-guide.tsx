@@ -10,7 +10,7 @@ import { radius } from "@/ui/theme";
 
 export type ScanType = "Carded" | "Loose";
 export const angleLabels: Record<string, string> = { get Front(){return _t("m_71f5a4e3");}, get Base(){return _t("m_99b6ab91");}, get Left(){return _t("m_63cb7719");}, get Right(){return _t("m_842ddfee");}, get Rear(){return _t("m_3dfca39e");}, get Top(){return _t("m_cf42bb3c");}, get Wheels(){return _t("m_ff4121d8");}, get BaseText(){return _t("m_6e27fbc4");} };
-const art = { Carded: require("@assets/scan-carded.jpg"), Loose: require("@assets/scan-loose.jpg"), Side: require("@assets/scan-side.jpg") };
+const art = { Base: require("@assets/scan-underside.png"), Carded: require("@assets/scan-carded.jpg"), Loose: require("@assets/scan-loose.jpg"), Side: require("@assets/scan-side.jpg") };
 export function ScanArtwork({ type, height = 190, dim }: { type: keyof typeof art; height?: number; dim?: boolean }) {
   useHCTranslation(["common","scanguide"]);
 
@@ -21,10 +21,11 @@ export function Guide({ type, angle, close, complete }: { type: ScanType; angle:
 
   const c = useColors();
   const carded = type === "Carded";
-  const kind = !carded && ["Left", "Right"].includes(angle) ? "Side" : type;
+  const base = !carded && ["Base", "BaseText"].includes(angle);
+  const kind = base ? "Base" : !carded && ["Left", "Right"].includes(angle) ? "Side" : type;
   const tips = [
     _t("m_e9c220ce"),
-    carded ? _t("m_e09d70cb") : _t("m_701518d7"),
+    carded ? _t("m_e09d70cb") : _t(base ? "scan.baseTip" : "m_701518d7"),
     _t("m_2298f842"),
     _t("m_8454fdb4"),
   ];
@@ -33,10 +34,10 @@ export function Guide({ type, angle, close, complete }: { type: ScanType; angle:
       <ScanArtwork type={kind} height={230} />
       <T kind="h3">{carded ? _t("m_02e835c4") : angleLabels[angle] || angleLabels.Front}</T>
       <Row gap={12} style={{ alignItems: "flex-start" }}>
-        <Panel style={{ flex: 1 }}><T kind="strong" color={c.success}>{_t("m_d33bced6")}</T><ScanArtwork type={kind} height={110} /><T kind="small">{carded ? _t("m_43687eef") : _t("m_643c82c3")}</T></Panel>
-        <Panel style={{ flex: 1 }}><T kind="strong" color={c.error}>{_t("m_a3540b48")}</T><ScanArtwork type={kind} height={110} dim /><T kind="small">{carded ? _t("m_a73bce4c") : _t("m_9ed6e698")}</T></Panel>
+        <Panel style={{ flex: 1 }}><T kind="strong" color={c.success}>{_t("m_d33bced6")}</T><ScanArtwork type={kind} height={110} /><T kind="small">{carded ? _t("m_43687eef") : _t(base ? "scan.baseGood" : "m_643c82c3")}</T></Panel>
+        <Panel style={{ flex: 1 }}><T kind="strong" color={c.error}>{_t("m_a3540b48")}</T><ScanArtwork type={kind} height={110} dim /><T kind="small">{carded ? _t("m_a73bce4c") : _t(base ? "scan.baseBad" : "m_9ed6e698")}</T></Panel>
       </Row>
-      {!carded && angle === "Front" ? <><ScanArtwork type="Side" height={130} /><T kind="small">{_t("m_4193b026")}</T></> : null}
+      {!carded && angle === "Front" ? <><ScanArtwork type="Base" height={130} /><T kind="small">{_t("m_4193b026")}</T></> : null}
       {tips.map((tip) => <T key={tip}>• {tip}</T>)}
       <Button kind="primary" title={_t("m_e1a3ba43")} onPress={complete} />
     </Sheet>

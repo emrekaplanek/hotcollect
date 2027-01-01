@@ -717,6 +717,8 @@ function Guide({ type, angle, close, complete }) {
 
   const carded = type === "Carded";
   const side = !carded && ["Left", "Right"].includes(angle);
+  const base = !carded && ["Base", "BaseText"].includes(angle);
+  const guideArtwork = base ? "Base" : side ? "Side" : type;
   return (
     <Modal
       title={carded ? _t("m_11e26e3c") : _t("m_ef3afdef")}
@@ -725,7 +727,7 @@ function Guide({ type, angle, close, complete }) {
       {angle === "Front" ? (
         <ScanArtwork type={type} className="scan-guide-artwork" />
       ) : (
-        <ScanArtwork type={side ? "Side" : type} />
+        <ScanArtwork type={guideArtwork} />
       )}
       <h3>
         {carded
@@ -735,29 +737,29 @@ function Guide({ type, angle, close, complete }) {
       <div className="guide-grid">
         <div className="good-example">
           <span>{_t("m_d33bced6")}</span>
-          <ScanArtwork type={side ? "Side" : type} />
+          <ScanArtwork type={guideArtwork} />
           <p>
             {carded
               ? _t("m_43687eef")
-              : _t("m_643c82c3")}
+              : _t(base ? "scan.baseGood" : "m_643c82c3")}
           </p>
         </div>
         <div className="bad-example">
           <span>{_t("m_a3540b48")}</span>
           <div className="glare-example">
-            <ScanArtwork type={side ? "Side" : type} />
+            <ScanArtwork type={guideArtwork} />
             <div />
           </div>
           <p>
             {carded
               ? _t("m_a73bce4c")
-              : _t("m_9ed6e698")}
+              : _t(base ? "scan.baseBad" : "m_9ed6e698")}
           </p>
         </div>
       </div>
       {!carded && angle === "Front" && (
         <figure className="scan-side-example">
-          <ScanArtwork type="Side" sizes="260px" />
+          <ScanArtwork type="Base" sizes="260px" />
           <figcaption>{_t("m_4193b026")}</figcaption>
         </figure>
       )}
@@ -766,7 +768,7 @@ function Guide({ type, angle, close, complete }) {
         <li>
           {carded
             ? _t("m_e09d70cb")
-            : _t("m_701518d7")}
+            : _t(base ? "scan.baseTip" : "m_701518d7")}
         </li>
         <li>{_t("m_2298f842")}</li>
         <li>{_t("m_8454fdb4")}</li>

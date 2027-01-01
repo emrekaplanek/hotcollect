@@ -4263,6 +4263,20 @@ body:has(.comparison-tray) .content {
   color: var(--series-text);
 }
 
-.language-picker { display: inline-flex; align-items: center; gap: var(--space-sm); }
-.language-picker select { min-height:44px; max-width:120px; padding:6px 8px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); }
-.language-picker small { max-width:220px; }
+/* The native select retains keyboard/touch behavior inside a compact language chip. */
+.language-picker { position:relative; display:inline-flex; align-items:center; flex-shrink:0; }
+.language-picker-control { position:relative; display:inline-flex; align-items:center; }
+.language-picker select { appearance:none; -webkit-appearance:none; width:76px; min-height:44px; padding:6px 22px 6px 28px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); color:var(--text); font:inherit; font-weight:700; cursor:pointer; }
+.language-picker select:hover { background:var(--hover); }
+.language-picker select:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.language-picker select:disabled { cursor:wait; opacity:.6; }
+.language-picker-control > svg { position:absolute; top:50%; transform:translateY(-50%); width:14px; height:14px; pointer-events:none; color:var(--muted); }
+.language-picker-globe { left:8px; }
+.language-picker-chevron { right:6px; }
+.language-picker small { position:absolute; top:100%; right:0; z-index:5; width:220px; padding:var(--space-sm); background:var(--surface); color:var(--error); border:1px solid var(--line); border-radius:var(--r-sm); }
+
+@media (max-width:379px) {
+  .topbar { gap:4px; }
+  .topbar .mobile-brand { min-height:44px; }
+  .topbar .mobile-brand .logo { --logo-width:84px; }
+}

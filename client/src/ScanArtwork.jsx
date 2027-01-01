@@ -5,6 +5,7 @@ import cardedSmall from "./assets/scan/carded-480.jpg";
 import carded from "./assets/scan/carded-900.jpg";
 import looseSmall from "./assets/scan/loose-480.jpg";
 import loose from "./assets/scan/loose-900.jpg";
+import underside from "./assets/scan/underside.png";
 import sideSmall from "./assets/scan/side-480.jpg";
 import side from "./assets/scan/side-900.jpg";
 import "./scan-artwork.css";
@@ -13,17 +14,18 @@ const artwork = {
   Carded: [
     cardedSmall,
     carded,
-    "Kartonetli aracın turuncu hizalama köşeleriyle X-ray tarama illüstrasyonu",
+    "m_dfb0bc60",
   ],
   Loose: [
     looseSmall,
     loose,
-    "Kartonetsiz aracın ön çapraz açıdan X-ray tarama illüstrasyonu",
+    "m_dc65d3e0",
   ],
+  Base: [underside, underside, "scan.undersideAlt", 1254],
   Side: [
     sideSmall,
     side,
-    "Kartonetsiz aracın yan detaylarını gösteren X-ray tarama illüstrasyonu",
+    "m_2d383a81",
   ],
 };
 
@@ -35,7 +37,7 @@ export default function ScanArtwork({
 }) {
   useHCTranslation(["common"]);
 
-  const [small, large, alt] = artwork[type] || artwork.Loose;
+  const [small, large, alt, pixels = 900] = artwork[type] || artwork.Loose;
   // The wrapper keeps the old .scan-artwork sizing hooks; the overlay is
   // decorative motion (sweep beam + glow) and stops under reduced motion.
   return (
@@ -43,11 +45,11 @@ export default function ScanArtwork({
       <img
         className="scan-artwork-img"
         src={large}
-        srcSet={`${small} 480w, ${large} 900w`}
+        srcSet={small === large ? undefined : `${small} 480w, ${large} 900w`}
         sizes={sizes}
-        width="900"
-        height="900"
-        alt={alt}
+        width={pixels}
+        height={pixels}
+        alt={_t(alt)}
         loading="lazy"
         decoding="async"
       />

@@ -43,7 +43,7 @@ export function TopBar() {
     <Row gap={2} style={{ paddingTop: insets.top + 4, paddingBottom: 4, paddingLeft: 14 + insets.left, paddingRight: 8 + insets.right, backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Tap label={_t("m_a8dd155e")} onPress={() => router.navigate("/")} style={{ marginRight: "auto" }}><Logo /></Tap>
       {total > 0 ? <Tap label={_t("m_73232c58", {p0: number(total)})} onPress={() => router.push("/settings")}><PointsBadge total={total} /></Tap> : null}
-      <LanguagePicker color={c.text} />
+      <LanguagePicker color={c.text} borderColor={c.line} backgroundColor={c.surface} />
       <IconButton plain icon={dark ? Sun : Moon} label={_t("m_88dddd11")} onPress={() => setTheme(dark ? "light" : "dark")} />
       <IconButton plain icon={Menu} label={_t("m_c90bab61")} onPress={() => router.push("/menu")} />
       <Tap label={_t("m_86f91ebd")} onPress={() => router.push("/menu")} style={{ padding: 4 }}><Avatar name={mine?.display_name || session?.name} picture={session?.picture} size={36} /></Tap>

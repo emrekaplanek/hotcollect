@@ -1070,7 +1070,7 @@
   "m_a3540b48": "× RUBBER",
   "m_a73bce4c": "Glare, cropped edges and tilted angles can hide the text.",
   "m_9ed6e698": "Sparkling hides distinguishing details of dark and cut fate.",
-  "m_4193b026": "Side detail example · Use the front cross angle in the first shot.",
+  "m_4193b026": "Underside example · Keep the model name and base codes in focus.",
   "m_e9c220ce": "Use simple, matte floor and soft indirect light.",
   "m_e09d70cb": "Show the whole card and product code clearly. Avoid flash.",
   "m_701518d7": "Keep the camera light above; show the shape and wheels of the model.",
@@ -1607,5 +1607,9 @@
   "m_6ff84080": "Pending",
   "m_62e5e6cb": "Rejected",
   "m_8309ae97": "Inconclusive",
-  "m_de609f47": "In catalog"
+  "m_de609f47": "In catalog",
+  "scan.undersideAlt": "Scanning guide showing the car's underside and base markings",
+  "scan.baseGood": "The entire base and its markings are clearly visible.",
+  "scan.baseBad": "Base markings are blurred or obscured by reflections.",
+  "scan.baseTip": "Turn the car over and keep the camera parallel to its base."
 }

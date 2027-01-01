@@ -1,4 +1,9 @@
-export type MessageKey = "help.scanTotal"
+export type MessageKey =
+  | "scan.undersideAlt"
+  | "scan.baseGood"
+  | "scan.baseBad"
+  | "scan.baseTip"
+  | "help.scanTotal"
   | "m_053c7741"
   | "m_c647fee8"
   | "m_e7391a68"

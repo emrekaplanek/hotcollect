@@ -57,3 +57,28 @@ test('an administrator edits a content translation using stable kind and culture
  await waitFor(()=>expect(api.sent('PUT','/admin/localization')).toHaveLength(1));
  expect(api.sent('PUT','/admin/localization')[0].body).toMatchObject({kind:'color',culture:'en-US',key:'Custom Red',title:'Custom red',version:0});
 });
+
+
+test('compact native language picker displays TR and changes to EN from its language menu',async()=>{
+ const {Alert}=require('react-native');const {LanguagePicker}=require('@/lib/i18n');
+ fakeBackend({...base,'PUT /preferences/locale':{locale:'en-US',localeVersion:1}});
+ const alert=jest.spyOn(Alert,'alert');
+ try {
+  const view=await show(<LanguagePicker color="#1c1f24"/>);
+  expect(view.getByText('TR')).toBeTruthy();fireEvent.press(view.getByLabelText('Dil'));
+  const actions=alert.mock.calls.at(-1)![2] as {text:string;onPress?:()=>void}[];
+  await act(async()=>actions.find(a=>a.text==='English')!.onPress!());
+  await waitFor(()=>expect(view.getByText('EN')).toBeTruthy());
+ } finally {alert.mockRestore();}
+});
+
+test('loose guide replaces the extra side example with underside guidance and uses it for the base angle',async()=>{
+ const {Guide}=require('@/screens/scan-guide');fakeBackend(base);
+ const first=await show(<Guide type="Loose" angle="Front" close={()=>{}} complete={()=>{}}/>);
+ expect(first.getByText('Alt görünüm örneği · Model adı ve taban kodları net görünsün.')).toBeTruthy();
+ expect(first.queryByText('Yan detay örneği · İlk çekimde ön çapraz açıyı kullan.')).toBeNull();
+ first.unmount();
+ const baseView=await show(<Guide type="Loose" angle="Base" close={()=>{}} complete={()=>{}}/>);
+ expect(baseView.getByText('Alt yüzeyin tamamı ve taban yazıları net görünüyor.')).toBeTruthy();
+ expect(baseView.getByText(/Aracı ters çevir; kamerayı alt yüzeye paralel tut\./)).toBeTruthy();
+});

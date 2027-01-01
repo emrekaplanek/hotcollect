@@ -473,5 +473,10 @@
   "Kartonet yazısını oku": "Read card text",
   "Kartonetli aramada yazı ve ürün kodu önce tarayıcında okunur. Kartonetsiz aramada önce taban yazısı okunur; yetmezse yapay zekâ gövde, renk ve jant ayrıntılarına bakar. Aydınlık ortamda, yansımayı azaltarak çekim yap. Sonuçları katalog bilgileriyle kontrol ederek doğru aracı sen seçersin.": "For carded cars, text and product codes are read in your browser first. For loose cars, the base text is read first; if that is not enough, AI examines the body, color and wheels. Use good lighting and avoid reflections. Compare the results with the catalog and choose the correct car.",
   "Kartondaki yazıdan cihazda bulunan araçlar burada görünmez, çünkü o fotoğraflar cihazdan çıkmaz.": "Cars matched on your device using card text do not appear here, because those photos stay on your device.",
-  "Kopyalar · {{p0}}": "Copies · {{p0}}"
+  "Kopyalar · {{p0}}": "Copies · {{p0}}",
+  "Alt görünüm örneği · Model adı ve taban kodları net görünsün.": "Underside example · Keep the model name and base codes in focus.",
+  "Aracın alt yüzünü ve taban yazılarını gösteren tarama örneği": "Scanning guide showing the car's underside and base markings",
+  "Alt yüzeyin tamamı ve taban yazıları net görünüyor.": "The entire base and its markings are clearly visible.",
+  "Taban yazıları bulanık veya ışık yansımasıyla kapanmış.": "Base markings are blurred or obscured by reflections.",
+  "Aracı ters çevir; kamerayı alt yüzeye paralel tut.": "Turn the car over and keep the camera parallel to its base."
 }

@@ -18,7 +18,8 @@ import {
   subscribeLocale,
 } from "./locale-core";
 import { request } from "./api";
-import { fonts } from "@/ui/theme";
+import { fonts, radius, space, TOUCH } from "@/ui/theme";
+import { Globe2, ChevronDown } from "lucide-react-native";
 const loaded = new Set(["common"]);
 let profile: {
   authenticated: boolean;
@@ -144,7 +145,7 @@ void AsyncStorage.getItem("hotcollect-locale")
       return changeLanguage(saved, false, false);
   })
   .catch(() => {});
-export function LanguagePicker({ color }: { color: string }) {
+export function LanguagePicker({ color, borderColor = color, backgroundColor = "transparent" }: { color: string; borderColor?: string; backgroundColor?: string }) {
   const language = useSyncExternalStore(
     subscribeLocale,
     getCulture,
@@ -169,10 +170,20 @@ export function LanguagePicker({ color }: { color: string }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={language === "tr-TR" ? "Dil" : "Language"}
+      accessibilityValue={{text:languages.find(l=>l.code===language)?.name}}
+      accessibilityState={{disabled:busy, busy}}
       disabled={busy}
       style={{
-        minWidth: 44,
-        minHeight: 44,
+        minWidth: 76,
+        minHeight: TOUCH,
+        flexDirection: "row",
+        gap: 6,
+        paddingHorizontal: space.s,
+        borderWidth: 1,
+        borderColor,
+        backgroundColor,
+        borderRadius: radius.m,
+        opacity: busy ? 0.6 : 1,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -188,9 +199,11 @@ export function LanguagePicker({ color }: { color: string }) {
         ])
       }
     >
-      <Text style={{ color, fontFamily: fonts.medium }}>
+      <Globe2 size={14} color={color} accessible={false} />
+      <Text style={{ color, fontFamily: fonts.bold }}>
         {language === "tr-TR" ? "TR" : "EN"}
       </Text>
+      <ChevronDown size={14} color={color} accessible={false} />
     </Pressable>
   );
 }

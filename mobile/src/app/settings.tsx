@@ -38,7 +38,7 @@ export default function Settings() {
       {session?.email ? <T kind="small">{session.email}</T> : null}
       {session?.admin ? <Badge text={_t("m_2e1ce3ba")} tone="accent" /> : null}
       <AccountStanding />
-      <Panel><T kind="h3">{getCulture()==="tr-TR"?"Dil":"Language"}</T><LanguagePicker color={colors.text}/></Panel>
+      <Panel><T kind="h3">{getCulture()==="tr-TR"?"Dil":"Language"}</T><LanguagePicker color={colors.text} borderColor={colors.line} backgroundColor={colors.surface}/></Panel>
       <Panel>
         <Resource state={points} rows={1}>{(d) => <Row><PointsBadge total={d.total} /><T kind="strong">{_t("m_45bb9cd2")}</T></Row>}</Resource>
         <T>{_t("m_92575f0e")}</T>

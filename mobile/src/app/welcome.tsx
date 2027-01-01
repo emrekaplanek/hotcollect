@@ -45,7 +45,7 @@ export default function Welcome() {
     : <Panel><T kind="strong">{_t("m_890edac3")}</T><T kind="muted">{_t("m_9e667e00")}</T></Panel>;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right, gap: 18, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>
-      <Row><Logo height={42} /><View style={{ flex: 1 }} /><LanguagePicker color={c.text}/><IconButton plain icon={dark ? Sun : Moon} label={_t("m_88dddd11")} onPress={() => setTheme(dark ? "light" : "dark")} /></Row>
+      <Row><Logo height={42} /><View style={{ flex: 1 }} /><LanguagePicker color={c.text} borderColor={c.line} backgroundColor={c.surface}/><IconButton plain icon={dark ? Sun : Moon} label={_t("m_88dddd11")} onPress={() => setTheme(dark ? "light" : "dark")} /></Row>
       <View accessibilityRole="header" accessible accessibilityLabel={_t("m_847c8b20")}>
         <T kind="h1" style={{ fontSize: 34, lineHeight: 42 }}>{_t("m_64b316ae")}</T>
         <T kind="h1" style={{ fontSize: 34, lineHeight: 42 }}>{_t("m_154fc9df")}</T>

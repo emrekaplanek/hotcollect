@@ -2410,7 +2410,11 @@
     "m_62e5e6cb": "common",
     "m_8309ae97": "common",
     "m_de609f47": "common",
-    "help.scanTotal": "help"
+    "help.scanTotal": "help",
+    "scan.undersideAlt": "common",
+    "scan.baseGood": "common",
+    "scan.baseBad": "common",
+    "scan.baseTip": "common"
   },
   "namespaces": [
     "access",

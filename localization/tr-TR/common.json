@@ -1070,7 +1070,7 @@
   "m_a3540b48": "× KAÇIN",
   "m_a73bce4c": "Parlama, kesik kartonet ve eğik açı yazıları gizler.",
   "m_9ed6e698": "Bulanıklık, karanlık ve kesik kadraj ayırt edici detayları gizler.",
-  "m_4193b026": "Yan detay örneği · İlk çekimde ön çapraz açıyı kullan.",
+  "m_4193b026": "Alt görünüm örneği · Model adı ve taban kodları net görünsün.",
   "m_e9c220ce": "Sade, mat zemin ve yumuşak dolaylı ışık kullan.",
   "m_e09d70cb": "Kartonetin tamamını ve ürün kodunu net göster; flash kullanmaktan kaçın.",
   "m_701518d7": "Kamerayı hafif yukarıda tut; modelin şeklini ve tekerleklerini göster.",
@@ -1607,5 +1607,9 @@
   "m_6ff84080": "Bekliyor",
   "m_62e5e6cb": "Reddedildi",
   "m_8309ae97": "Belirsiz",
-  "m_de609f47": "Katalogda"
+  "m_de609f47": "Katalogda",
+  "scan.undersideAlt": "Aracın alt yüzünü ve taban yazılarını gösteren tarama örneği",
+  "scan.baseGood": "Alt yüzeyin tamamı ve taban yazıları net görünüyor.",
+  "scan.baseBad": "Taban yazıları bulanık veya ışık yansımasıyla kapanmış.",
+  "scan.baseTip": "Aracı ters çevir; kamerayı alt yüzeye paralel tut."
 }

@@ -281,3 +281,5 @@ Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullan
 | I18N-03 | Tarih/sayı/para ve girişte fiyat kültürünün korunması | Implemented | Implemented | Intl / locale testleri, para birimi bağımsız |
 | I18N-04 | Admin içerik karşılıkları ve eksik filtreleri | Implemented | Implemented | RBAC/409/fallback API testleri; gerçek cihaz UI testi bekliyor |
 | I18N-05 | OS izin ve widget dili | N/A | Implemented | Sistem dilini izler; gerçek cihaz doğrulaması yok |
+| I18N-06 | Küre ikonlu kompakt TR/EN seçici | Implemented | Implemented | Playwright/Jest; gerçek cihaz doğrulaması yok |
+| SCAN-GUIDE-02 | Kartonetsiz rehberde alt görünüm örneği; Base/BaseText görseli | Implemented | Implemented | Kullanıcının sağladığı PNG; rehber testleri, AI çağrısı yok |

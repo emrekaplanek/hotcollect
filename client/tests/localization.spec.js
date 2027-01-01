@@ -86,3 +86,30 @@ test('English landing localizes feature cards and keeps the selected language af
  const login=page.locator('a[href^="/auth/google"]').first();
  await expect(login).toHaveAttribute('href','/auth/google?returnUrl=%2Fen%2Fapp');
 });
+
+
+test('compact language picker shows TR or EN with an accessible language control',async({page})=>{
+ await backend(page);await page.goto('/#catalog');
+ const picker=page.locator('.language-picker').first(),select=picker.locator('select');
+ await expect(select).toHaveAccessibleName('Dil');
+ expect(await select.evaluate(el=>el.selectedOptions[0].textContent.trim())).toBe('TR');
+ const box=await select.boundingBox();expect(box.width).toBeLessThanOrEqual(90);expect(box.height).toBeGreaterThanOrEqual(44);
+ await expect(picker.locator('.language-picker-globe')).toBeVisible();
+ await select.selectOption('en-US');
+ await expect(select).toHaveAccessibleName('Language');
+ expect(await select.evaluate(el=>el.selectedOptions[0].textContent.trim())).toBe('EN');
+});
+
+test('loose scan guide shows the underside example instead of the side profile without starting analysis',async({page})=>{
+ const api=await backend(page);await page.goto('/#scan');
+ await page.locator('.scan-type').nth(1).getByRole('button',{name:'Galeriden Yükle',exact:true}).click();
+ const guide=page.getByRole('dialog',{name:'Kartonetsiz Çekim Rehberi'});
+ await expect(guide).toBeVisible();
+ const example=guide.locator('.scan-side-example [data-type="Base"] img');
+ await example.scrollIntoViewIfNeeded();
+ await expect(example).toHaveAttribute('alt','Aracın alt yüzünü ve taban yazılarını gösteren tarama örneği');
+ await expect.poll(()=>example.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+ await expect(guide.locator('.scan-side-example [data-type="Side"]')).toHaveCount(0);
+ await expect(guide).toContainText('Alt görünüm örneği');
+ expect(api.calls.filter(c=>c.path.endsWith('/analyses'))).toHaveLength(0);
+});
