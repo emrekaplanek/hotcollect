@@ -37,6 +37,7 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.ExpireTimeSpan = TimeSpan.FromDays(7); o.SlidingExpiration = true;
     // Every session also has a server-side row: it can be ended remotely and never outlives 30 days.
+    // Sign-in asks for a persistent cookie (IsPersistent below); otherwise closing the browser would sign the member out.
     if (mvpEnabled) UserSessions.Configure(o.Events);
     o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
@@ -190,7 +191,7 @@ var files = new StaticFileOptions
 };
 app.UseDefaultFiles(); app.UseStaticFiles(files);
 app.MapGet("/api/session", (ClaimsPrincipal user) => new { authenticationEnabled, authenticated = authenticationEnabled && (user.Identity?.IsAuthenticated ?? false), name = user.FindFirstValue(ClaimTypes.Name), picture = MvpEndpoints.GooglePicture(user.FindFirstValue("picture")), googleConfigured = googleReady, recognitionConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Gemini:ApiKey"]) });
-app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem(LocaleText.Message("Google OAuth ayarları henüz yapılandırılmadı."), statusCode: 503));
+app.MapGet("/auth/google", (string? returnUrl) => googleReady ? Results.Challenge(new GoogleChallengeProperties { IsPersistent = true, RedirectUri = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") && !returnUrl.Contains('\\') && !returnUrl.Any(char.IsControl) ? returnUrl : "/", Prompt = "select_account" }, [GoogleDefaults.AuthenticationScheme]) : Results.Problem(LocaleText.Message("Google OAuth ayarları henüz yapılandırılmadı."), statusCode: 503));
 var api = app.MapGroup("/api").RequireAuthorization();
 
 api.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });

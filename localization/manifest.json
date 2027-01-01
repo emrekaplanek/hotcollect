@@ -2411,6 +2411,8 @@
     "m_8309ae97": "common",
     "m_de609f47": "common",
     "help.scanTotal": "help",
+    "guide.noticeTitle": "gettingstarted",
+    "guide.noticeText": "gettingstarted",
     "scan.undersideAlt": "common",
     "scan.baseGood": "common",
     "scan.baseBad": "common",

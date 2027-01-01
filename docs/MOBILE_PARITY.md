@@ -47,7 +47,7 @@ Son durum (2026-12-29): 164 satır, 3 satır iki platformda da `Not Applicable`.
 
 | No | Özellik | Web ekranı | Uç / servis | Rol | Mobil ekran | iOS | Android | Test | Bağımlılık / engel |
 |---|---|---|---|---|---|---|---|---|---|
-| HOME-01 | Başlangıç adımları ve kapatma | GettingStarted | `/collection` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
+| HOME-01 | Başlangıç adımları ve kapatma (web: hesap başına tek bildirim, `guide_seen`; mobil: ana sayfada kart, cihazda saklanır) | GettingStarted, GuideNotice | `/collection`, `/community/mine/guide-seen` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-02 | Vitrin (otomatik geçiş, duraklat, azaltılmış hareket) | HomeSpotlight | `/catalog?year&rarity&pageSize=8` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-03 | Araç arama kutusu ve Araç Tara bağlantısı | App.jsx | - | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |
 | HOME-04 | Son eklenen araçlar | App.jsx | `/collection` | Kullanıcı | Ana sayfa | Implemented | Implemented | - | - |

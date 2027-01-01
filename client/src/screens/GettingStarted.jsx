@@ -1,19 +1,9 @@
 import { t as _t } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
-import React, { useState } from "react";
-import { useApp } from "../App";
-import {
-  preferenceKey,
-  readPreference,
-  writePreference,
-} from "../collectorTools";
-export default function GettingStarted({ count, force = false }) {
+import React from "react";
+export default function GettingStarted() {
   useHCTranslation(["common","gettingstarted"]);
 
-  const { session } = useApp();
-  const key = preferenceKey(session, "welcome");
-  const [dismissed, setDismissed] = useState(() => readPreference(key, false));
-  if (!force && (count !== 0 || dismissed)) return null;
   return (
     <section className="panel getting-started" aria-labelledby="welcome-title">
       <h2 id="welcome-title">{_t("m_b20e3f7f")}</h2>
@@ -38,14 +28,6 @@ export default function GettingStarted({ count, force = false }) {
           <a className="button" href="#lists">{_t("m_9d8bad15")}</a>
         </li>
       </ol>
-      {!force && (
-        <button
-          onClick={() => {
-            writePreference(key, true);
-            setDismissed(true);
-          }}
-        >{_t("m_36a489a5")}</button>
-      )}
       <p className="muted">{_t("m_5a4222d2")}</p>
     </section>
   );

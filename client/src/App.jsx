@@ -57,7 +57,7 @@ import { useConsent } from "./consent";
 import { trackOnce, track, useAnalytics } from "./analytics";
 import ScanArtwork from "./ScanArtwork";
 import { KPI_INFO } from "./kpiInfo";
-import GettingStarted from "./screens/GettingStarted";
+import GuideNotice from "./screens/GuideNotice";
 import {
   AccountMenu,
   GarageQuickPick,
@@ -640,6 +640,7 @@ function AppScreens() {
     <Context.Provider value={value}>
       <div className="app-shell">
         <a className="skip" href="#main">{_t("m_0a89f3cb")}</a>
+        <GuideNotice unseen={mine.data?.guide_seen === false} page={base} />
         <aside className="sidebar">
           <a href="#home" className="brand" aria-label={_t("m_a8dd155e")}>
             <Logo alt="" />
@@ -970,7 +971,6 @@ function HomePage() {
           <Camera size={18} />{_t("m_9f0fbc9c")}</a>
       </div>
       <QuickSearch className="page-search" />
-      <GettingStarted count={t?.physical_count} />
       <HomeSpotlight />
       <section>
         <div className="section-heading">

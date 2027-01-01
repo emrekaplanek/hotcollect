@@ -14,7 +14,7 @@ export default function Help() {
       <div className="page-heading">
         <h1>{_t("m_570d662f")}</h1>
       </div>
-      <GettingStarted force />
+      <GettingStarted />
       <section className="panel">
         <h2>{_t("m_848a0b96")}</h2>
         <p>{_t("m_80f99d79")}</p>
