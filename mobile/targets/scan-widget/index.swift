@@ -5,6 +5,10 @@ import WidgetKit
 private func scanText(_ tr: String, _ en: String) -> String {
   Locale.current.language.languageCode?.identifier == "tr" ? tr : en
 }
+// `proHidden` comes from Edition.swift, which prebuild writes: a build without Pro does not name it here either.
+private func widgetText(_ tr: String, _ en: String) -> String {
+  scanText(tr, en) + (proHidden ? "" : scanText(" Pro üyelere özel.", " For Pro members."))
+}
 // The widget holds no account data. It only opens the app, which checks the plan and the sign-in.
 enum ScanKind: String {
   case carded, loose
@@ -98,7 +102,7 @@ struct BothWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScan", provider: ScanProvider()) { _ in BothView() }
       .configurationDisplayName(Text(scanText("Hızlı tarama", "Quick scan")))
-      .description(Text(scanText("Kartonetli veya kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a carded or loose vehicle with one tap. For Pro members.")))
+      .description(Text(widgetText("Kartonetli veya kartonetsiz aracını tek dokunuşla tara.", "Scan a carded or loose vehicle with one tap.")))
       .supportedFamilies([.systemMedium])
   }
 }
@@ -106,7 +110,7 @@ struct CardedWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScanCarded", provider: ScanProvider()) { _ in SingleView(kind: .carded) }
       .configurationDisplayName(Text(scanText("Kartonetli tara", "Scan carded")))
-      .description(Text(scanText("Kartonetli aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a carded vehicle with one tap. For Pro members.")))
+      .description(Text(widgetText("Kartonetli aracını tek dokunuşla tara.", "Scan a carded vehicle with one tap.")))
       .supportedFamilies([.systemSmall, .accessoryCircular])
   }
 }
@@ -114,7 +118,7 @@ struct LooseWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "HotCollectScanLoose", provider: ScanProvider()) { _ in SingleView(kind: .loose) }
       .configurationDisplayName(Text(scanText("Kartonetsiz tara", "Scan loose")))
-      .description(Text(scanText("Kartonetsiz aracını tek dokunuşla tara. Pro üyelere özel.", "Scan a loose vehicle with one tap. For Pro members.")))
+      .description(Text(widgetText("Kartonetsiz aracını tek dokunuşla tara.", "Scan a loose vehicle with one tap.")))
       .supportedFamilies([.systemSmall, .accessoryCircular])
   }
 }

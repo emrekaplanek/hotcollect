@@ -1,10 +1,11 @@
 import { t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import { useRouter } from "expo-router";
-import { Crown } from "lucide-react-native";
+import { Crown, Search } from "lucide-react-native";
 import * as Crypto from "expo-crypto";
 import React, { useState } from "react";
 import { request, type Row as Data } from "@/lib/api";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { useApp, useColors, useResource } from "@/lib/state";
 import { Button, Field, Panel, Row, T } from "@/ui/kit";
 
@@ -46,7 +47,7 @@ export function AiRights({ link = true }: { link?: boolean }) {
   return (
     <Row wrap>
       <T kind="small">{_t("m_8c0ad354")}{m.aiLeft}/{m.aiLimit}{m.scans?.bonus > 0 ? ` (${m.scans.bonus} bonus)` : ""}{m.hotPoints > 0 ? _t("m_57e4d7e9", {p0: m.hotPoints}) : ""}</T>
-      {link ? <Button kind="link" title={_t("m_44097489")} onPress={() => router.push("/pro")} /> : null}
+      {link && !PRO_AND_ADS_HIDDEN ? <Button kind="link" title={_t("m_44097489")} onPress={() => router.push("/pro")} /> : null}
     </Row>
   );
 }
@@ -63,6 +64,17 @@ export function ProOffer({ title, text }: { title: string; text: string }) {
     </Panel>
   );
 }
-export const NotRead = () => (
-  <ProOffer title={_t("m_833ba52e")} text={_t("m_9b33647c")} />
-);
+/** No AI scans are left. Without Pro in the app, the catalog search is the way on. */
+export const NotRead = () => (PRO_AND_ADS_HIDDEN ? <NotReadPlain /> : <ProOffer title={_t("m_833ba52e")} text={_t("m_9b33647c")} />);
+function NotReadPlain() {
+  useHCTranslation(["common","prooffer"]);
+
+  const router = useRouter();
+  return (
+    <Panel>
+      <T kind="h3" accessibilityLiveRegion="polite">{_t("m_833ba52e")}</T>
+      <T kind="muted">{_t("scan.notReadPlain")}</T>
+      <Button kind="primary" icon={Search} title={_t("scan.searchCatalog")} onPress={() => router.navigate("/catalog")} />
+    </Panel>
+  );
+}

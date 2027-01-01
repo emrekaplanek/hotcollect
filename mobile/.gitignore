@@ -14,3 +14,4 @@ expo-env.d.ts
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+targets/scan-widget/Edition.swift

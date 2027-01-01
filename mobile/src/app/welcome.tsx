@@ -72,7 +72,7 @@ export default function Welcome() {
       <Login />
       <Button kind="link" title={_t("m_570d662f")} onPress={() => router.push("/help")} />
       <LegalLinks />
-      <T kind="small" style={{ textAlign: "center" }}>{_t("m_6ab25111")}</T>
+      <T kind="small" style={{ textAlign: "center" }}>{_t("app.independence")}</T>
     </ScrollView>
   );
 }

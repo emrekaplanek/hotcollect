@@ -4,7 +4,7 @@ Mağaza kuralları 2026-12-23 tarihinde resmî kaynaklardan arandı. Göndermede
 
 ## Yayını engelleyenler
 
-- [x] **Hesap silme.** Uygulamada ve web'de Ayarlarım → Hesabımı Sil ([Apple 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/), [Play](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)). Play formundaki web adresi için yayın alan adı gerekir: `https://<alan>/#help` nasıl silineceğini girişsiz anlatır.
+- [x] **Hesap silme.** Uygulamada ve web'de Ayarlarım → Hesabımı Sil ([Apple 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/), [Play](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)). Play formundaki web adresi için yayın alan adı gerekir: `https://<alan>/support#delete-account` nasıl silineceğini girişsiz anlatır.
 - [ ] **iOS'ta ikinci giriş yolu.** Apple ile giriş kodda var ama kapalı ([4.8](https://developer.apple.com/app-store/review/guidelines/)). Gerçek Apple ile hiç denenmedi. Açmak için:
   - [ ] Ücretli Apple Developer üyeliği, App ID üzerinde Sign in with Apple yetkisi, Sign in with Apple anahtarı (`.p8`).
   - [ ] Backend: `Authentication__Apple__Enabled=true`, `ClientId` (bundle kimliği), `TeamId`, `KeyId`, `PrivateKey` (`base64 -i AuthKey.p8 | tr -d '\n'`).
@@ -20,6 +20,8 @@ Kurulum adımları: [MEMBERSHIP](MEMBERSHIP.md), reklam: [ADVERTISING_CONFIGURAT
 
 - [ ] Hukuki metinler incelendi; uygulamadaki bağlantılar kalıcı alan adında açılıyor.
 - [ ] Yayından ve AdMob onayından sonra Reklamlar ekranında platformun "mağazada yayında" işareti.
+
+İlk sürüm Pro ve reklam olmadan çıkacaksa `EXPO_PUBLIC_HIDE_PRO_AND_ADS=1` ile derleyin; bu bölümün satın alma ve AdMob adımları o sürüm için gerekmez. Mağaza kütüphaneleri pakette kalır. Yönetim ekranları plan ve reklam ayarlarını göstermeye devam eder.
 
 - [ ] App Store ve Google Play'de yıllık abonelik ürünü, yönetim ekranında ürün kimlikleri. Dijital üyelik uygulama içinde yalnız mağaza ödemesiyle satılır ([3.1.1](https://developer.apple.com/app-store/review/guidelines/)). Web'de alınan Pro telefonda da çalışır.
 - [ ] Abonelik ekranında çalışan kullanım koşulları ve gizlilik politikası bağlantısı.
@@ -60,7 +62,7 @@ Bu yapılana kadar yalnız `hotcollect://` bağlantıları açılır.
 ## Mağaza formları
 
 - [ ] App Privacy ve Data safety: ad, e-posta, kullanıcı fotoğrafı, kullanıcı içeriği. İzin verilen tarama fotoğrafı Google Gemini'ye gider.
-- [ ] Kullanıcı içeriği: şikâyet, engelleme ve moderasyon uygulamada var; destek iletişim adresi gerekir.
+- [ ] Kullanıcı içeriği: şikâyet, engelleme ve moderasyon uygulamada var; destek adresi `https://<alan>/support`, e-posta yönetimdeki marka ve hukuki bilgilerden gelir.
 - [ ] İnceleme ekibi için kurucu veya admin olmayan test hesabı.
 - [ ] Ekran görüntüleri, açıklama, yaş derecelendirmesi. Görsellerin kullanım haklarını doğrulayın.
 

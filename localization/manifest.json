@@ -2533,7 +2533,13 @@
     "services.field.productId": "adminservices",
     "services.field.packageName": "adminservices",
     "services.field.serviceAccount": "adminservices",
-    "services.allTasks": "adminservices"
+    "services.allTasks": "adminservices",
+    "app.independence": "common",
+    "app.rights": "common",
+    "app.noAds": "common",
+    "app.support": "common",
+    "scan.notReadPlain": "common",
+    "scan.searchCatalog": "common"
   },
   "namespaces": [
     "access",

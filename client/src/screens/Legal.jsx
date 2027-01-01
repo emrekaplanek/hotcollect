@@ -1,4 +1,4 @@
-import { t as _t } from "../locale.js";
+import { t as _t, ui as _ui } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { useSite } from "../site";
@@ -20,7 +20,7 @@ function owner(site) {
   return {
     brand: site.brand || "HotCollect",
     company: site.company || blank(_t("m_7bf2213d")),
-    address: site.address || blank("Adres"),
+    address: site.address || blank(_ui("Adres")),
     email: site.email || blank(_t("m_4fea323d")),
     domain: site.domain || location.hostname,
   };
@@ -169,7 +169,7 @@ function Terms({ o }) {
       <section>
         <h2>{_t("m_a4359702")}</h2>
         <P>{_t("m_5971d299")}{" "}
-          <a href="/#pro">{_t("m_c022c19d")}</a>{_t("m_36206abd")}</P>
+          <a href="/#pro">{_t("m_c022c19d")}</a>{" "}{_t("m_36206abd")}</P>
       </section>
     </>
   );
@@ -228,7 +228,7 @@ export function LegalLinks() {
 
   return LEGAL.map((id) => (
     <a key={id} href={"/#" + id}>
-      {PAGES[id][0]}
+      {_ui(PAGES[id][0])}
     </a>
   ));
 }
@@ -242,7 +242,7 @@ export default function Legal({ page, notify }) {
   return (
     <article className="legal">
       <div className="page-heading">
-        <h1>{title}</h1>
+        <h1>{_ui(title)}</h1>
       </div>
       {Text ? (
         <>
@@ -254,7 +254,7 @@ export default function Legal({ page, notify }) {
         </>
       ) : (
         <section className="panel">
-          <p>{_t("m_56670d78")}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
+          <p>{_t("m_56670d78")}{" "}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
           </p>
           <CookieChoices
             saved={() => notify(_t("m_2fa36939"))}

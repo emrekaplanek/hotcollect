@@ -2532,4 +2532,10 @@ export type MessageKey =
   | "services.field.productId"
   | "services.field.packageName"
   | "services.field.serviceAccount"
-  | "services.allTasks";
+  | "services.allTasks"
+  | "app.independence"
+  | "app.rights"
+  | "app.noAds"
+  | "app.support"
+  | "scan.notReadPlain"
+  | "scan.searchCatalog";

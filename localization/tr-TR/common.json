@@ -1612,5 +1612,11 @@
   "scan.baseGood": "Alt yüzeyin tamamı ve taban yazıları net görünüyor.",
   "scan.baseBad": "Taban yazıları bulanık veya ışık yansımasıyla kapanmış.",
   "scan.baseTip": "Aracı ters çevir; kamerayı alt yüzeye paralel tut.",
-  "services.title": "Servisler ve anahtarlar"
+  "services.title": "Servisler ve anahtarlar",
+  "app.independence": "HotCollect bağımsız bir koleksiyon uygulamasıdır. Mattel ile bağlantısı yoktur ve onun tarafından desteklenmez. Hot Wheels, Mattel'in tescilli markasıdır.",
+  "app.rights": "Katalog görselleri ve markalar ilgili hak sahiplerine aittir.",
+  "app.noAds": "Uygulama kullanım ölçümü veya Firebase içermez ve bu sürümde reklam gösterilmez.",
+  "app.support": "Destek",
+  "scan.notReadPlain": "Yapay zekâ destekli aramanın ücretsiz haklarını kullandın ve Hot Point'in yok. Onaylanan her fotoğraf katkın bir tarama daha kazandırır. Aracını katalogda ad veya ürün koduyla arayabilirsin.",
+  "scan.searchCatalog": "Katalogda ara"
 }

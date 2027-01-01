@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { AdSlot, useScanAd } from "@/lib/ads";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { ApiError, request, type Row as Data } from "@/lib/api";
 import { brightness, scanLoose } from "@/lib/card-scan";
 import { payload, type Photo, photoUri, pickPhoto, qualityText } from "@/lib/photo";
@@ -70,12 +71,13 @@ export default function Scan() {
     else void gallery(t);
   };
   // The home-screen widget opens the camera at once. It is a Pro feature, so others see what Pro offers.
+  // A build without Pro has nothing to offer there: the camera opens for everyone and the server still counts AI scans.
   const link = useLocalSearchParams<{ type?: string; k?: string; from?: string }>();
   const opened = useRef("");
   useEffect(() => {
     if (!session || !link.k || opened.current === link.k || (link.type !== "Carded" && link.type !== "Loose")) return;
     opened.current = link.k;
-    if (link.from === "widget" && !pro) return router.push("/pro?from=widget");
+    if (link.from === "widget" && !pro && !PRO_AND_ADS_HIDDEN) return router.push("/pro?from=widget");
     setImages([]);
     setQuality("");
     setCamera(false);
@@ -208,7 +210,8 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
       const locked = e instanceof ApiError && e.code === "pro_required";
       if (locked) setRead([]);
       setStep(locked ? "locked" : read.length ? "found" : "failed");
-      notify((e as Error).message);
+      // The server's own words for this case recommend Pro; the panel below says the rest.
+      if (!locked || !PRO_AND_ADS_HIDDEN) notify((e as Error).message);
     } finally {
       setAnalyzing(false);
       onBusy(false);

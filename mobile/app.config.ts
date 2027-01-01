@@ -13,6 +13,9 @@ const host = process.env.HOTCOLLECT_LINK_HOST;
 // AdMob app IDs are fixed inside a build. Without them the app carries Google's sample IDs and can show only sample ads.
 const admob = { ios: process.env.HOTCOLLECT_ADMOB_IOS, android: process.env.HOTCOLLECT_ADMOB_ANDROID };
 
+// Store version without Pro and ads. The same variable reaches the screens through src/lib/config.ts.
+const proHidden = process.env.EXPO_PUBLIC_HIDE_PRO_AND_ADS === "1";
+
 const config: ExpoConfig = {
   name: "HotCollect",
   slug: "hotcollect",
@@ -67,6 +70,7 @@ const config: ExpoConfig = {
     }],
     "expo-iap",
     "@bacons/apple-targets",
+    ["./plugins/with-widget-edition", { hidden: proHidden }],
     ["./plugins/with-local-http", { enabled: !production }],
   ],
   experiments: { typedRoutes: false },

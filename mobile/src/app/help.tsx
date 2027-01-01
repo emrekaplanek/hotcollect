@@ -2,6 +2,7 @@ import { t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import { useRouter } from "expo-router";
 import React from "react";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { useApp } from "@/lib/state";
 import { GettingStarted } from "@/screens/home";
 import { ReportProblem } from "@/screens/problems";
@@ -32,13 +33,14 @@ export default function Help() {
         <T>{_t("m_d610c020")}</T>
         <T>{_t("m_d9d58f1e")}</T>
         <T>{_t("m_6884d406")}</T>
-        <T>{_t("m_6f35b55b")}</T>
+        <T>{PRO_AND_ADS_HIDDEN ? _t("app.noAds") : _t("m_6f35b55b")}</T>
         <LegalLinks />
         <T>{_t("m_8822a073")}</T>
       </Box>
       <Box title={_t("m_2e120638")}>
         {signedIn ? <ReportProblem /> : null}
-        <T kind="small">{_t("m_32bea0c0")}</T>
+        <T>{_t("app.independence")}</T>
+        <T kind="small">{_t("app.rights")}</T>
       </Box>
     </Screen>
   );

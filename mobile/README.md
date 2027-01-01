@@ -33,6 +33,7 @@ cp .env.example .env
 | `HOTCOLLECT_IOS_BUNDLE`, `HOTCOLLECT_ANDROID_PACKAGE` | Uygulama kimlikleri. Varsayılan `com.hotcollect.app` |
 | `HOTCOLLECT_APPLE_SIGN_IN=1` | iOS derlemesine Apple ile giriş yetkisini ekler. Ücretli Apple ekibi ister |
 | `HOTCOLLECT_ADMOB_IOS`, `HOTCOLLECT_ADMOB_ANDROID` | AdMob uygulama kimlikleri. Boşsa Google'ın örnek kimlikleri kullanılır ve yalnız örnek reklam görünür |
+| `EXPO_PUBLIC_HIDE_PRO_AND_ADS=1` | Mağaza sürümü: Pro fiyatı, satın alma, Pro tanıtımı ve reklam görünmez. Widget herkese kamerayı açar. Boşsa uygulama bugünkü gibi çalışır. Widget metni için `expo prebuild` gerekir |
 | `HOTCOLLECT_LINK_HOST` | Universal Links / App Links alan adı. Boşsa kapalıdır |
 
 `EXPO_PUBLIC_` ile başlayan hiçbir değere OAuth secret, Gemini anahtarı veya DB parolası yazmayın.

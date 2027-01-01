@@ -4,6 +4,7 @@ import { LanguagePicker, useLocale as useHCTranslation } from "../lib/i18n";
 import { type Href, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { request, type Row as Data } from "@/lib/api";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { can, useApp, useColors, useResource } from "@/lib/state";
 import { day, statuses } from "@/lib/tools";
 import { ProfileSettings } from "@/screens/profile-settings";
@@ -30,7 +31,7 @@ export default function Settings() {
   const photos = useResource<Data[]>("/my-photos", revision);
   const storage = useResource<Data>("/photo-storage", revision);
   const links = ([
-    ["/pro", pro ? _t("m_9fa27f50") : _t("m_44097489"), true], ["/garage-settings", _t("m_81252655"), true], ["/community", "Topluluk", true], ["/admin/moderation", _t("m_364a1dfb"), can(session, "ModerationReview")], ["/lists", _t("m_9d8bad15"), true], ["/stats", _t("m_d48d5222"), true],
+    ["/pro", pro ? _t("m_9fa27f50") : _t("m_44097489"), !PRO_AND_ADS_HIDDEN], ["/garage-settings", _t("m_81252655"), true], ["/community", "Topluluk", true], ["/admin/moderation", _t("m_364a1dfb"), can(session, "ModerationReview")], ["/lists", _t("m_9d8bad15"), true], ["/stats", _t("m_d48d5222"), true],
     ["/scans", _t("m_d7c3851e"), true], ["/requests", _t("m_96df701a"), true], ["/notifications", "Bildirimler", true], ["/help", _t("m_570d662f"), true], ["/admin", _t("m_5cd28fc9"), !!(session?.admin || session?.moderator)],
   ] as [string, string, boolean][]).filter(([, , show]) => show);
   return (

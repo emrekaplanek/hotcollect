@@ -3,10 +3,11 @@ import { t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import * as WebBrowser from "expo-web-browser";
 import { Check, Crown } from "lucide-react-native";
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import React from "react";
 import { Platform, View } from "react-native";
 import { request, type Row as Data } from "@/lib/api";
+import { PRO_AND_ADS_HIDDEN } from "@/lib/config";
 import { useApp, useColors, useResource } from "@/lib/state";
 import { manageSubscription, useStore } from "@/lib/store";
 import { day } from "@/lib/tools";
@@ -28,7 +29,11 @@ const widgetHelp = Platform.OS === "ios"
   ? "Ana ekranda boş bir yere basılı tut, Düzenle'ye ve Araç Takımı Ekle'ye dokun, HotCollect'i seç."
   : "Ana ekranda boş bir yere basılı tut, Widget'lar'a dokun, HotCollect'i seç.";
 
+/** An old notification or link may still name this screen; without Pro it leads to the home page. */
 export default function Pro() {
+  return PRO_AND_ADS_HIDDEN ? <Redirect href="/" /> : <ProScreen />;
+}
+function ProScreen() {
   useHCTranslation(["common"]);
 
   const { membership: m, pro: isPro, session, revision } = useApp();
