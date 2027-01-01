@@ -2593,7 +2593,17 @@
     "feedback.noMatch": "common",
     "feedback.allVariants": "common",
     "feedback.viewPhotos": "common",
-    "feedback.searchAdmin": "common"
+    "feedback.searchAdmin": "common",
+    "release.title": "common",
+    "release.version": "common",
+    "release.environment": "common",
+    "release.deployedAt": "common",
+    "release.builtAt": "common",
+    "release.unavailable": "common",
+    "release.production": "common",
+    "release.test": "common",
+    "release.local": "common",
+    "release.unknown": "common"
   },
   "namespaces": [
     "access",

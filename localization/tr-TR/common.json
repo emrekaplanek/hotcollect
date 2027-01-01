@@ -1662,5 +1662,15 @@
   "feedback.noMatch": "Katalogda güvenilir bir eşleşme bulunamadı",
   "feedback.allVariants": "Bu modelin tüm çeşitlerini katalogda ara",
   "feedback.viewPhotos": "{{name}} fotoğraflarını görüntüle",
-  "feedback.searchAdmin": "Yönetim araçlarında ara"
+  "feedback.searchAdmin": "Yönetim araçlarında ara",
+  "release.title": "Yayın bilgileri",
+  "release.version": "Sürüm",
+  "release.environment": "Ortam",
+  "release.deployedAt": "Bu ortamda yayın",
+  "release.builtAt": "Derleme",
+  "release.unavailable": "Bilgi yok",
+  "release.production": "Canlı",
+  "release.test": "Test",
+  "release.local": "Yerel",
+  "release.unknown": "Belirlenmemiş"
 }

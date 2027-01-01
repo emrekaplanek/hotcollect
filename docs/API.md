@@ -248,3 +248,7 @@ Queue Pending kayıtlar ve eski Resolved/decision=null metin yanıtlarını içe
 
 ## Dil ve içerik çevirileri (027)
 GET/PUT `/api/v1/preferences/locale`: oturum sahibinin `locale`/`localeVersion` tercihi. Yazma `{culture,version}`; eski sürüm 409 `locale_conflict`. `X-HotCollect-Locale` ve `Accept-Language` desteklenir; error code dilden bağımsızdır. GET `/api/v1/localization/content` İngilizce fallback ve sayfalama; GET/PUT `/api/v1/admin/localization` SettingsManage ister. Yeni içerik `kind,key,culture,title,description,version`; güncelleme 409 conflict ve audit. Ayrıntı [I18N](I18N.md).
+## Admin sürüm bilgileri
+
+`GET /api/v1/admin/release` — yalnız Admin; anonim 401, üye 403. `Cache-Control: no-store`.
+Yanıt: `version`, `revision` (tam commit veya null), `stage` (`test`, `production`, `local`, `development`, `unknown`), `builtAt` ve `deployedAt` (ISO-8601 veya null). `deployedAt` bu imajın mevcut ortamda ilk aktivasyonudur; aynı sürümün restart'ında korunur. Kaynak: [VPS](VPS.md#admin-panelinde-sürüm-bilgileri). Mobil değişikliği gerektirmeyen ek bir endpoint'tir.

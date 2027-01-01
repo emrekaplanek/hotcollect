@@ -29,12 +29,24 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@v4
+      - id: release
+        name: Sürüm bilgileri
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          print('version=' + ET.parse('src/HotCollect.Api/HotCollect.Api.csproj').findtext('.//Version'))
+          print('built_at=' + datetime.now(timezone.utc).isoformat())
+          PY
       - uses: docker/build-push-action@v7
         with:
           context: .
           load: true
           tags: ghcr.io/emrekaplanek/hotcollect-vps:${{ github.sha }}
-          build-args: REVISION=${{ github.sha }}
+          build-args: |
+            REVISION=${{ github.sha }}
+            VERSION=${{ steps.release.outputs.version }}
+            BUILD_DATE=${{ steps.release.outputs.built_at }}
           cache-from: type=gha,scope=app-image
           cache-to: type=gha,scope=app-image,mode=max
       - run: scripts/check-image.sh ghcr.io/emrekaplanek/hotcollect-vps:$GITHUB_SHA

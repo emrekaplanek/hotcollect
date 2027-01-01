@@ -14,6 +14,9 @@ public static class MvpEndpoints
     static bool Reviewer(ClaimsPrincipal user) => user.IsInRole("Owner") || user.IsInRole("Admin") && user.HasClaim("hc:permission", "ModerationReview");
     public static void AddMvp(this WebApplicationBuilder b)
     {
+        b.Services.AddSingleton(TimeProvider.System);
+        b.Services.AddSingleton<ReleaseInfo>();
+        b.Services.AddHostedService(s => s.GetRequiredService<ReleaseInfo>());
         b.Services.AddSingleton<OcrDiagnostics>();
         b.Services.AddSingleton<LocalImages>();
         b.Services.AddHostedService(sp => sp.GetRequiredService<LocalImages>());
@@ -131,6 +134,11 @@ public static class MvpEndpoints
         api.MapGet("/notifications", async (ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var rows=await Database.Query(db, "SELECT * FROM hotcollect.notifications WHERE user_id=@u ORDER BY created_at DESC LIMIT 100", ct, ("u", User(u))); await LocaleService.TranslateMessages(db,rows,ct); return rows; });
         api.MapPut("/notifications/{id:guid}/read", async (Guid id, ClaimsPrincipal u, Database d, CancellationToken ct) => { await using var db = await d.Open(ct); var n = await Database.Execute(db, "UPDATE hotcollect.notifications SET read_at=now() WHERE id=@id AND user_id=@u", ct, ("id", id), ("u", User(u))); return n == 0 ? Results.NotFound() : Results.NoContent(); });
         var admin = api.MapGroup("/admin").RequireAuthorization(p => p.RequireRole("Admin"));
+        admin.MapGet("/release", (ReleaseInfo release, HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return release.Current;
+        });
         admin.MapGet("/verifications", (int? page, string? status, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => s.Read(User(u), true, page ?? 1, ct,status));
         admin.MapGet("/verifications/options", (string? q, VerificationService s, CancellationToken ct) => s.Options(q,ct));
         admin.MapGet("/verifications/{id:guid}", (Guid id, ClaimsPrincipal u, VerificationService s, CancellationToken ct) => s.Detail(User(u), true, id, ct));

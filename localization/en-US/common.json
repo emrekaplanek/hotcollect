@@ -1662,5 +1662,15 @@
   "feedback.noMatch": "No reliable catalog match found",
   "feedback.allVariants": "Search all variants of this model in the catalog",
   "feedback.viewPhotos": "View photos of {{name}}",
-  "feedback.searchAdmin": "Search management tools"
+  "feedback.searchAdmin": "Search management tools",
+  "release.title": "Release information",
+  "release.version": "Version",
+  "release.environment": "Environment",
+  "release.deployedAt": "Published in this environment",
+  "release.builtAt": "Built",
+  "release.unavailable": "Unavailable",
+  "release.production": "Production",
+  "release.test": "Test",
+  "release.local": "Local",
+  "release.unknown": "Unknown"
 }

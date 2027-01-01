@@ -1,4 +1,15 @@
 export type MessageKey =
+  | "release.title"
+  | "release.version"
+  | "release.environment"
+  | "release.deployedAt"
+  | "release.builtAt"
+  | "release.unavailable"
+  | "release.production"
+  | "release.test"
+  | "release.local"
+  | "release.unknown"
+
   | "feedback.readMore"
   | "feedback.readLess"
   | "feedback.frontPhoto"

@@ -32,3 +32,4 @@ Eski yerel kayıtları silmeyin veya otomatik aktarmayın.
 - Eksik araç bildirimi (`MissingVehicleService`) Gemini'yi yalnız yöneticinin düğmesiyle (`/evaluate`) çağırır; bunu otomatikleştirmeyin. Tarama ekranında büyük "Analizi Başlat", eşit kutular ve belirgin sonuç uyarısı proje sahibinin isteğidir.
 
 - Web + native i18n: [I18N](docs/I18N.md). Statik metinler `localization/`, fallback en-US; `useLocale` + tipli `t`. İşlem/filtre/input değerleri, React key, model/seri/SKU ve kullanıcı içerikleri çevrilmez. Locale tercihi user-owned + version; yeni metinde `npm --prefix client run i18n:check` çalıştırın.
+- Web admin sürüm alanı `AdminRelease` / `ReleaseInfo`; yalnız Admin API erişimi. İmaj kimliği derlemeden, ortamın ilk yayın zamanı `/data/release-activation.json` kaydından gelir; restart tarihini yayın tarihi saymayın. [Dağıtım](docs/VPS.md#admin-panelinde-sürüm-bilgileri).

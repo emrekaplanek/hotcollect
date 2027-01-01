@@ -23,8 +23,10 @@ COPY --from=api /app .
 # Set by the release workflow; a local build is marked as such.
 ARG VERSION=local
 ARG REVISION=unknown
+ARG BUILD_DATE=
 LABEL org.opencontainers.image.title="HotCollect web and backend" org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION
 ENV ASPNETCORE_HTTP_PORTS=8080 DataDirectory=/data
+ENV Release__Version=$VERSION Release__Revision=$REVISION Release__BuiltAt=$BUILD_DATE
 RUN mkdir -p /data && chown app:app /data
 USER app
 EXPOSE 8080

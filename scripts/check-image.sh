@@ -28,4 +28,5 @@ for _ in $(seq 40); do curl -fs "$url/health" >/dev/null && break; sleep 1; done
 curl -fsS "$url/health" || { docker logs "$id-app" | tail -20; exit 1; }
 curl -fsS "$url/" | grep -q '<div id="root"' && echo " web client served"
 curl -fsS "$url/api/v1/session" | grep -q '"authenticated":false' && echo "api answers"
+[[ $(curl -sS -o /dev/null -w '%{http_code}' "$url/api/v1/admin/release") == 401 ]] && echo "release information requires authentication"
 docker exec "$id-db" psql -U ci -d hotmigrator_test -Atc 'SELECT count(*) FROM hotcollect.schema_versions' | grep -qx "$(ls migrations/*.sql | wc -l | tr -d ' ')" && echo "all migrations applied"

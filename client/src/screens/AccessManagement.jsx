@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { request } from "../lib";
 import AdminBack from "./AdminBack";
+import AdminRelease from "./AdminRelease";
 import { MemberSummary } from "./AdminPlans";
 import Credits from "./Credits";
 import { Modal } from "../components";
@@ -87,6 +88,7 @@ export function AdminHome() {
   return (
     <>
       <h1>{_t("m_5cd28fc9")}</h1>
+      {session.admin && <AdminRelease />}
       {session.owner && <FounderStatus />}
       <label className="admin-tool-search"><Search size={18} aria-hidden="true"/><input aria-label={_t("feedback.searchAdmin")} placeholder={_t("feedback.searchAdmin")} value={find} onChange={e=>setFind(e.target.value)}/></label>
       <div className="admin-tools">
