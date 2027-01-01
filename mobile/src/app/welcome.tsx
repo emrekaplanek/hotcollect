@@ -53,7 +53,7 @@ export default function Welcome() {
       <T>{_t("m_89d1210f")}</T>
       <Login />
       <Row gap={6}><LockKeyhole size={15} color={c.muted} /><T kind="small">{_t("m_755e1f47")}</T></Row>
-      <Image accessibilityLabel={_t("m_144dd2c1")} source={require("@assets/skyline.jpg")} resizeMode="contain" style={{ width: "100%", height: undefined, aspectRatio: 1, maxHeight: 460, borderRadius: radius.l, alignSelf: "center" }} />
+      <Image accessibilityLabel={_t("app.coupeArt")} source={require("@assets/skyline.jpg")} resizeMode="contain" style={{ width: "100%", height: undefined, aspectRatio: 1, maxHeight: 460, borderRadius: radius.l, alignSelf: "center" }} />
       <Button title={_t("m_c15fabd0")} onPress={() => router.push("/explore")} />
       <T kind="h2">{_t("m_332510a8")}</T>
       {features.map(([icon, title, text]) => <Info key={title} icon={icon} title={title} text={text} />)}

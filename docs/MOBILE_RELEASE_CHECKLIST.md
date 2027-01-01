@@ -21,14 +21,14 @@ Kurulum adımları: [MEMBERSHIP](MEMBERSHIP.md), reklam: [ADVERTISING_CONFIGURAT
 - [ ] Hukuki metinler incelendi; uygulamadaki bağlantılar kalıcı alan adında açılıyor.
 - [ ] Yayından ve AdMob onayından sonra Reklamlar ekranında platformun "mağazada yayında" işareti.
 
-İlk sürüm Pro ve reklam olmadan çıkacaksa `EXPO_PUBLIC_HIDE_PRO_AND_ADS=1` ile derleyin; bu bölümün satın alma ve AdMob adımları o sürüm için gerekmez. Mağaza kütüphaneleri pakette kalır. Yönetim ekranları plan ve reklam ayarlarını göstermeye devam eder.
+İlk sürüm Pro ve reklam olmadan çıkacaksa `EXPO_PUBLIC_HIDE_PRO_AND_ADS=1` ile derleyin; bu bölümün satın alma ve AdMob adımları o sürüm için gerekmez. Reklam kütüphanesi bu pakete girmez, satın alma kütüphanesi kalır. Değişkeni açıp kapatınca `expo prebuild --clean` gerekir. Yönetim ekranları plan ve reklam ayarlarını göstermeye devam eder.
 
 - [ ] App Store ve Google Play'de yıllık abonelik ürünü, yönetim ekranında ürün kimlikleri. Dijital üyelik uygulama içinde yalnız mağaza ödemesiyle satılır ([3.1.1](https://developer.apple.com/app-store/review/guidelines/)). Web'de alınan Pro telefonda da çalışır.
 - [ ] Abonelik ekranında çalışan kullanım koşulları ve gizlilik politikası bağlantısı.
 - [ ] Sandbox ve Play deneme hesabıyla satın alma, geri yükleme, iptal.
 - [ ] `HOTCOLLECT_ADMOB_IOS` ve `HOTCOLLECT_ADMOB_ANDROID` ile derleme, AdMob izin mesajı.
 - [ ] iOS `SKAdNetworkItems`: Google'ın güncel tam listesi (`app.config.ts` şimdilik yalnız Google'ın kendi kimliğini içerir).
-- [ ] Formlarda "reklam içerir", üçüncü taraf reklam verisi ve satın alma geçmişi. Reklam kimliği kullanılmaz.
+- [ ] Reklamlı sürümde formlarda "reklam içerir", üçüncü taraf reklam verisi ve satın alma geçmişi. Reklam kimliği kullanılmaz.
 - [ ] iOS widget'ı ikinci bir App ID ister: `<bundle>.scan`. Ücretli hesapta imzalanmalıdır.
 
 ## Kimlikler ve imza

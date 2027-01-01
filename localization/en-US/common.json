@@ -1633,5 +1633,6 @@
   "auth.appleFailed": "Apple sign-in did not finish. You can try again.",
   "auth.appleUnavailable": "Sign in with Apple is not available on this device.",
   "app.archived": "Archived",
-  "catalog.variantCreated": "Variant created: {{p0}}"
+  "catalog.variantCreated": "Variant created: {{p0}}",
+  "app.coupeArt": "Orange X-ray style illustration of a sports coupe"
 }

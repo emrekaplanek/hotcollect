@@ -2553,4 +2553,5 @@ export type MessageKey =
   | "auth.appleFailed"
   | "auth.appleUnavailable"
   | "app.archived"
-  | "catalog.variantCreated";
+  | "catalog.variantCreated"
+  | "app.coupeArt";

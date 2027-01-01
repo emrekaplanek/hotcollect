@@ -48,7 +48,7 @@ const config: ExpoConfig = {
     blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
       // Only non-personalized ads are requested, so the advertising ID is not needed.
       "com.google.android.gms.permission.AD_ID",
-      // The ad library adds these itself. A build without ads does not need Android's ad services at all.
+      // No part of a build without ads may bring Android's ad services back.
       ...(proHidden ? ["AD_ID", "ATTRIBUTION", "TOPICS", "CUSTOM_AUDIENCE"].map((name) => `android.permission.ACCESS_ADSERVICES_${name}`) : []),
       ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
     intentFilters: host
@@ -66,11 +66,12 @@ const config: ExpoConfig = {
     ["expo-camera", { cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false, recordAudioAndroid: false }],
     ["expo-image-picker", { photosPermission: "Choose a vehicle photo from your photo library.", cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
-    ["react-native-google-mobile-ads", {
+    // Left out of a build without ads, together with the library itself (react-native.config.js, metro.config.js).
+    ...(proHidden ? [] : [["react-native-google-mobile-ads", {
       iosAppId: admob.ios ?? "ca-app-pub-3940256099942544~1458002511",
       androidAppId: admob.android ?? "ca-app-pub-3940256099942544~3347511713",
       skAdNetworkItems: ["cstr6suwn9.skadnetwork"],
-    }],
+    }] as [string, unknown]]),
     "expo-iap",
     "@bacons/apple-targets",
     ["./plugins/with-widget-edition", { hidden: proHidden }],
