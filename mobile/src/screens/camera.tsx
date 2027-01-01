@@ -32,8 +32,11 @@ function Camera({ type, angle, capture, close, gallery }: Props) {
   const [help, setHelp] = useState(false);
   const [taking, setTaking] = useState(false);
   const carded = type === "Carded";
+  // Android may still ask again after the first refusal; the screen must say so instead of staying black.
+  const [refused, setRefused] = useState(false);
+  const allow = () => void ask().then((p) => setRefused(!p.granted));
   useEffect(() => {
-    if (permission && !permission.granted && permission.canAskAgain) void ask();
+    if (permission && !permission.granted && permission.canAskAgain) allow();
   }, [permission?.granted, permission?.canAskAgain]);
   useEffect(() => {
     // The camera is released in the background and opened again on return.
@@ -57,7 +60,7 @@ function Camera({ type, angle, capture, close, gallery }: Props) {
     }
   };
   const denied = permission && !permission.granted && !permission.canAskAgain;
-  const message = denied ? _t("m_2df10c87") : error;
+  const message = denied ? _t("m_2df10c87") : refused && !permission?.granted ? _t("camera.refused") : error;
   return (
     <View style={{ flex: 1, backgroundColor: "#0d0e11", paddingTop: insets.top, paddingBottom: insets.bottom + 8, paddingLeft: insets.left, paddingRight: insets.right }}>
       <Row style={{ paddingHorizontal: 8 }}>
@@ -75,7 +78,7 @@ function Camera({ type, angle, capture, close, gallery }: Props) {
           <View accessibilityRole="alert" style={{ margin: 24, padding: 18, gap: 12, borderRadius: 16, backgroundColor: "#23262d" }}>
             <T color={ink}>{_ui(message)}</T>
             <Button kind="primary" title={_t("m_74c4f5d3")} onPress={gallery} />
-            {denied ? <Button title={_t("m_080c9c5e")} onPress={() => void Linking.openSettings()} /> : null}
+            {denied ? <Button title={_t("m_080c9c5e")} onPress={() => void Linking.openSettings()} /> : refused && !permission?.granted ? <Button title={_t("camera.allow")} onPress={allow} /> : null}
           </View>
         ) : null}
       </View>

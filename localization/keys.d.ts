@@ -2573,4 +2573,6 @@ export type MessageKey =
   | "profile.reportHelp"
   | "profile.reported"
   | "privacy.profile"
-  | "privacy.cardText";
+  | "privacy.cardText"
+  | "camera.refused"
+  | "camera.allow";

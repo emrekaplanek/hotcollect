@@ -77,3 +77,15 @@ test("a person can be reported with a reason, and the admin list receives it", a
   expect(api.sent("POST", "/problem-reports")[0].body.message).toBe("Kullanıcı şikâyeti: @ornek\nUygunsuz ad");
   expect(close).toHaveBeenCalled();
 });
+test("after the first refusal the camera screen explains itself and can ask again", async () => {
+  const ask = jest.fn().mockResolvedValue({ granted: false, canAskAgain: true });
+  jest.spyOn(camera, "useCameraPermissions").mockReturnValue([{ granted: false, canAskAgain: true }, ask, jest.fn()] as any);
+  fakeBackend(base);
+  await show(<CameraModal type="Carded" angle="" capture={jest.fn()} close={jest.fn()} gallery={jest.fn()} />);
+  await settle();
+  expect(screen.getByText(/Kamera izni verilmedi/)).toBeTruthy();
+  expect(screen.getByText("Galeriden Yükle")).toBeTruthy();
+  fireEvent.press(screen.getByText("Kamera İznini Ver"));
+  await settle();
+  expect(ask).toHaveBeenCalledTimes(2);
+});

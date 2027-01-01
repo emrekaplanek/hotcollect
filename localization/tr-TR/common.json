@@ -1645,5 +1645,7 @@
   "account.deleting": "Siliniyor…",
   "profile.report": "Kişiyi şikâyet et",
   "profile.reportHelp": "Uygunsuz ad, fotoğraf, açıklama veya davranışı kısaca anlat. Şikâyetini yöneticiler inceler; şikâyet ettiğin kişi bunu görmez.",
-  "profile.reported": "Şikâyetin yöneticilere iletildi."
+  "profile.reported": "Şikâyetin yöneticilere iletildi.",
+  "camera.refused": "Kamera izni verilmedi. Yeniden izin verebilir veya galeriden yükleyebilirsin.",
+  "camera.allow": "Kamera İznini Ver"
 }

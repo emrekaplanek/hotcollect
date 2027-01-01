@@ -1645,5 +1645,7 @@
   "account.deleting": "Deleting…",
   "profile.report": "Report this person",
   "profile.reportHelp": "Briefly describe the inappropriate name, photo, description or behavior. Administrators review your report; the person you report does not see it.",
-  "profile.reported": "Your report was sent to the administrators."
+  "profile.reported": "Your report was sent to the administrators.",
+  "camera.refused": "Camera access was not allowed. You can allow it again or upload from the gallery.",
+  "camera.allow": "Allow Camera"
 }

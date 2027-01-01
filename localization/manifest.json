@@ -2560,6 +2560,8 @@
     "scan.artCarded": "common",
     "scan.artLoose": "common",
     "scan.artBase": "common",
+    "camera.refused": "common",
+    "camera.allow": "common",
     "privacy.profile": "legal",
     "privacy.cardText": "legal",
     "profile.report": "common",
