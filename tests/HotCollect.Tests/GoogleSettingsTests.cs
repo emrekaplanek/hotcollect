@@ -83,6 +83,8 @@ public sealed class GoogleFlowTests
         Assert.Equal("select_account", query["prompt"]);
         Assert.Equal(HttpStatusCode.Redirect,response.StatusCode);Assert.Equal(landing,response.Headers.Location!.OriginalString);
         var cookie=response.Headers.GetValues("Set-Cookie").Single(c=>c.StartsWith("hotcollect.session="));
+        // Without an expiry the browser drops the cookie when it closes, and the member has to sign in again.
+        Assert.Contains("expires=",cookie,StringComparison.OrdinalIgnoreCase);
         var value=cookie.Split(';')[0]["hotcollect.session=".Length..];
         var cookieOptions=factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);
         var ticket=cookieOptions.TicketDataFormat.Unprotect(value);Assert.NotNull(ticket);Assert.Equal(verified,ticket.Principal.IsInRole("Admin"));

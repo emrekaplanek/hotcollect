@@ -10,9 +10,15 @@ public sealed class GarageService(Database database,IConfiguration configuration
     public async Task<object> Mine(string user,CancellationToken ct)
     {
         await using var db=await database.Open(ct);
-        var rows=await Database.Query(db,"SELECT g.*,u.public_id FROM hotcollect.users u LEFT JOIN hotcollect.garages g ON g.user_id=u.id WHERE u.id=@u",ct,("u",user));
+        var rows=await Database.Query(db,"SELECT g.*,u.public_id,u.guide_seen_at IS NOT NULL AS guide_seen FROM hotcollect.users u LEFT JOIN hotcollect.garages g ON g.user_id=u.id WHERE u.id=@u",ct,("u",user));
         // Own settings may contain the internal user id; never use these DTOs on public routes.
         rows[0].Remove("user_id");rows[0]["public_lists"]=await Database.Query(db,"SELECT l.id,coalesce(p.public,false) AS public,p.space_id FROM hotcollect.lists l LEFT JOIN hotcollect.public_lists p ON p.list_id=l.id WHERE l.user_id=@u",ct,("u",user));return rows[0];
+    }
+    // The guide notice is offered once per account, whichever browser the next sign-in uses.
+    public async Task GuideSeen(string user,CancellationToken ct)
+    {
+        await using var db=await database.Open(ct);
+        await Database.Execute(db,"UPDATE hotcollect.users SET guide_seen_at=now() WHERE id=@u AND guide_seen_at IS NULL",ct,("u",user));
     }
     public async Task Save(string user,GarageInput i,CancellationToken ct)
     {

@@ -4,6 +4,8 @@ export type MessageKey =
   | "scan.baseBad"
   | "scan.baseTip"
   | "help.scanTotal"
+  | "guide.noticeTitle"
+  | "guide.noticeText"
   | "m_053c7741"
   | "m_c647fee8"
   | "m_e7391a68"

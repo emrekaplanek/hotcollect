@@ -116,4 +116,12 @@ public class SocialProfileTests
         Assert.Equal(HttpStatusCode.NoContent,(await owner.PutAsJsonAsync("/api/v1/community/mine/cover",new{cover="le-mans"})).StatusCode);
         var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);Assert.Equal("le-mans",(string)profile!["cover"]!);
     }
+    [PostgresFact] public async Task GuideNoticeIsOfferedOncePerAccount()
+    {
+        using var f=new MvpFactory();var account="test-guide-"+Guid.NewGuid();using var first=f.Client(account);using var laterSignIn=f.Client(account);using var other=f.Client("test-guide-"+Guid.NewGuid());
+        async Task<bool> Seen(HttpClient c)=>(bool)(await c.GetFromJsonAsync<JsonObject>("/api/v1/community/mine"))!["guide_seen"]!;
+        Assert.False(await Seen(first));
+        for(var i=0;i<2;i++)Assert.Equal(HttpStatusCode.NoContent,(await first.PutAsJsonAsync("/api/v1/community/mine/guide-seen",new{})).StatusCode);
+        Assert.True(await Seen(laterSignIn));Assert.False(await Seen(other));
+    }
 }

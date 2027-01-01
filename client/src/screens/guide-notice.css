@@ -1,0 +1,64 @@
+.guide-notice {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px) + 12px);
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.28);
+  animation: guide-notice-in 0.3s ease-out;
+}
+.guide-notice a {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.guide-notice a:hover {
+  background: var(--accent-soft);
+}
+.guide-notice a svg {
+  flex: none;
+}
+.guide-notice a > span {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.guide-notice button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (min-width: 700px) {
+  .guide-notice {
+    right: 24px;
+    left: auto;
+    width: 380px;
+  }
+}
+@keyframes guide-notice-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-notice {
+    animation: none;
+  }
+}
