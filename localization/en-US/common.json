@@ -1635,5 +1635,8 @@
   "app.archived": "Archived",
   "catalog.variantCreated": "Variant created: {{p0}}",
   "app.coupeArt": "Orange X-ray style illustration of a sports coupe",
-  "scan.score": "{{p0}} points"
+  "scan.score": "{{p0}} points",
+  "scan.artCarded": "Scan a carded vehicle",
+  "scan.artLoose": "Scan a loose vehicle",
+  "scan.artBase": "Scan the underside"
 }

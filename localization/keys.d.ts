@@ -2555,4 +2555,7 @@ export type MessageKey =
   | "app.archived"
   | "catalog.variantCreated"
   | "app.coupeArt"
-  | "scan.score";
+  | "scan.score"
+  | "scan.artCarded"
+  | "scan.artLoose"
+  | "scan.artBase";

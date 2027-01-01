@@ -1635,5 +1635,8 @@
   "app.archived": "Arşiv",
   "catalog.variantCreated": "Çeşit oluşturuldu: {{p0}}",
   "app.coupeArt": "Turuncu X-ışınlı spor otomobil illüstrasyonu",
-  "scan.score": "{{p0}} puan"
+  "scan.score": "{{p0}} puan",
+  "scan.artCarded": "Kartonetli aracı tara",
+  "scan.artLoose": "Kartonetsiz aracı tara",
+  "scan.artBase": "Aracın altını tara"
 }

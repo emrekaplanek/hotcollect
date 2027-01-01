@@ -2556,7 +2556,10 @@
     "app.archived": "common",
     "catalog.variantCreated": "common",
     "app.coupeArt": "common",
-    "scan.score": "common"
+    "scan.score": "common",
+    "scan.artCarded": "common",
+    "scan.artLoose": "common",
+    "scan.artBase": "common"
   },
   "namespaces": [
     "access",
