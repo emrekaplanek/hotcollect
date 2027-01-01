@@ -134,14 +134,14 @@ export default function Collection() {
       {sheet?.kind === "list" || sheet?.kind === "edit" ? <BulkCollection items={selection} mode={sheet.kind} close={close} done={() => (close(), setSelection([]))} /> : null}
       {sheet?.kind === "drop" && item ? (
         <Sheet title={_t("m_5ebc9ed4")} close={close}>
-          <T><T kind="strong">{item.catalog.title}</T>{_t("m_d94afee4")}{item.quantity > 1 ? _t("m_e0e5aead", {p0: item.quantity}) : _t("m_1251774f")}{_t("m_ff94e09b")}</T>
+          <T><T kind="strong">{item.catalog.title}</T>{" "}{_t("m_d94afee4")}{" "}{item.quantity > 1 ? _t("m_e0e5aead", {p0: item.quantity}) : _t("m_1251774f")}{" "}{_t("m_ff94e09b")}</T>
           <Button kind="danger" title={_t("m_35a53c46")} loading={busy} onPress={async () => (await act(() => request(`/collection/${item.id}`, undefined, "DELETE"), _t("m_bcd8960e"))) && close()} />
           <Button title={_t("m_8e8ca5f4")} disabled={busy} onPress={() => setSheet({ kind: "move", item })} />
         </Sheet>
       ) : null}
       {sheet?.kind === "move" && item ? (
         <Sheet title={_t("m_299369e1")} close={close}>
-          <T><T kind="strong">{item.catalog.title}</T>{_t("m_f51d13e2")}</T>
+          <T><T kind="strong">{item.catalog.title}</T>{" "}{_t("m_f51d13e2")}</T>
           <ListButtons choose={async (l) => (await act(() => request(`/collection/${item.id}/move`, { targetListId: l.id }), _t("m_2ad2e81f", {p0: l.name}))) && close()} />
           <Button kind="link" title={_t("m_67bb59e8")} onPress={() => (close(), router.push("/lists" as Href))} />
         </Sheet>

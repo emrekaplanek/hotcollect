@@ -1,14 +1,14 @@
 {
-  "m_be985f06": "The notification was transmitted to the management. See the Sonucu Notifications screen.",
+  "m_be985f06": "Your report was sent to the admins. You will see the result under Notifications.",
   "m_904bc548": "Vehicle photo {{p0}} for your report",
-  "m_00c905d0": "Select a photo of the vehicle (more {{p0}})",
-  "m_cae1c208": "Photo belongs to me; if the vehicle is added, it can be shown to everyone in the catalog. I can withdraw my permission from my Settings screen.",
-  "m_7f3ff4f8": "{{p0}} Notification photo",
-  "m_316ac74c": "Show All",
+  "m_00c905d0": "Choose photos of the vehicle (up to {{p0}})",
+  "m_cae1c208": "This is my photo; if the vehicle is added, it may be shown to everyone in the catalog. I can withdraw this permission in Settings.",
+  "m_7f3ff4f8": "Report photo of {{p0}}",
+  "m_316ac74c": "show",
   "m_c660744e": "Report photo {{p0}}",
-  "m_09aa74d8": "Photo Gallery {{p0}}: show in catalog",
+  "m_09aa74d8": "Photo {{p0}}: show in the catalog",
   "m_af9ca493": "Delete photo {{p0}}",
-  "m_0391788c": "The connection has not been opened.",
-  "m_10e9c8d5": "My choice {{p0}} The photo belongs to this vehicle, published and does not contain personal information.",
-  "m_66f1f58c": "Notification reddet"
+  "m_0391788c": "The link could not be opened.",
+  "m_10e9c8d5": "The {{p0}} photos I selected show this vehicle, can be published and contain no personal information.",
+  "m_66f1f58c": "Reject report"
 }

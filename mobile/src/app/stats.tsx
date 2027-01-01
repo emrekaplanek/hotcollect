@@ -39,7 +39,7 @@ export default function Stats() {
           <>
             <Grid items={KPIS} id={(k) => k[0]} min={156} render={([key, label, filters]) => (
               <Panel style={{ flex: 1, gap: 2 }}>
-                <Tap label={_t("m_e0a85742", {p0: label, p1: d.totals[key] ?? "bilinmiyor"})} onPress={() => open(filters)} style={{ flex: 1 }}>
+                <Tap label={_t("m_e0a85742", {p0: _ui(label), p1: d.totals[key] ?? _ui("bilinmiyor")})} onPress={() => open(filters)} style={{ flex: 1 }}>
                   <T kind="muted" style={{ paddingRight: 30 }}>{_ui(label)}</T>
                   <T kind="h1">{d.totals[key] === undefined ? "—" : number(d.totals[key])}</T>
                   <T kind="small" color={c.accentText}>{_t("m_738b7309")}</T>

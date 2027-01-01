@@ -20,8 +20,8 @@
   "m_9eb8b856": "· Only admin",
   "m_46d54a78": "Name",
   "m_cb481b63": "Select display vehicles ·{{p0}} {{p1}}/6",
-  "m_baa8d021": "{{p0}} · Version {{p1}} · {{p2}} Complaints",
-  "m_f6769c23": "Tədbirlər {{p0}}",
+  "m_baa8d021": "{{p0}} · Version {{p1}} · {{p2}} reports",
+  "m_f6769c23": "Reports: {{p0}}",
   "m_6311c2b0": "Decision: {{p0}}",
-  "m_9101cf4f": "Itiraz: {{p0}}"
+  "m_9101cf4f": "Appeal: {{p0}}"
 }

@@ -25,7 +25,7 @@ export default function Help() {
         <T>{_t("m_c450c06b")}</T>
       </Box>
       <Box title={_t("m_6145d073")}>
-        <T>{_t("m_1be027fc")}{limit === undefined ? "" : `${limit} `}{_t("m_5652f5d1")}</T>
+        <T>{_t("m_1be027fc")}{" "}{limit === undefined ? "" : `${limit} `}{_t("m_5652f5d1")}</T>
         {signedIn ? <Button title={_t("m_faa8afd2")} onPress={() => router.push("/settings")} /> : null}
       </Box>
       <Box title={_t("m_f46075e0")}>

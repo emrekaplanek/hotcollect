@@ -2539,7 +2539,22 @@
     "app.noAds": "common",
     "app.support": "common",
     "scan.notReadPlain": "common",
-    "scan.searchCatalog": "common"
+    "scan.searchCatalog": "common",
+    "app.until": "common",
+    "count.atMost": "common",
+    "count.copies": "common",
+    "count.pieces": "common",
+    "count.vehicleCopies": "common",
+    "count.vehicleLists": "common",
+    "app.none": "common",
+    "credits.change": "common",
+    "credits.limitChange": "common",
+    "auth.notVerified": "common",
+    "auth.googleFailed": "common",
+    "auth.appleFailed": "common",
+    "auth.appleUnavailable": "common",
+    "app.archived": "common",
+    "catalog.variantCreated": "common"
   },
   "namespaces": [
     "access",

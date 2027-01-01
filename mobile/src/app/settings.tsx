@@ -49,7 +49,7 @@ export default function Settings() {
           <Resource state={history} rows={1}>
             {(d) => (
               <>
-                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={_t("m_7efdc923", {p0: e.title, p1: e.points})} disabled={!e.variant_id} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">{e.points > 0 ? "+" : ""}{e.points}{_t("m_73a19653")}{day(e.created_at)}</T></Tap>)
+                {d.items?.length ? d.items.map((e: Data, i: number) => <Tap key={i} label={_t("m_7efdc923", {p0: e.title, p1: e.points})} disabled={!e.variant_id} onPress={() => router.push(`/vehicle/${e.variant_id}`)} style={{ minHeight: 44, justifyContent: "center" }}><T>{e.title}</T><T kind="small">{e.points > 0 ? "+" : ""}{e.points}{" "}{_t("m_73a19653")}{" "}{day(e.created_at)}</T></Tap>)
                   : <T kind="muted">{_t("m_0420de3b")}</T>}
                 <Steps page={page} setPage={setPage} more={!!d.hasMore} />
               </>
@@ -65,7 +65,7 @@ export default function Settings() {
       <ProfileSettings />
       <Sessions />
       <T kind="h2">{_t("m_2f43b85c")}</T>
-      {Number(storage.data?.limit) > 0 ? <T kind="muted">{_t("m_d4712d68")}{megabytes(storage.data!.used)} / {megabytes(storage.data!.limit)}{_t("m_1aaf28ac")}</T> : null}
+      {Number(storage.data?.limit) > 0 ? <T kind="muted">{_t("m_d4712d68")}{" "}{megabytes(storage.data!.used)} / {megabytes(storage.data!.limit)}{" "}{_t("m_1aaf28ac")}</T> : null}
       <Resource state={photos} rows={1}>
         {(rows) => rows.length ? rows.map((p) => (
           <Panel key={p.id}>

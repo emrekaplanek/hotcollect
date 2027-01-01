@@ -1,4 +1,4 @@
-import { t as _t } from "../../lib/locale-core";
+import { ui as _ui, t as _t } from "../../lib/locale-core";
 import { useLocale as useHCTranslation } from "../../lib/i18n";
 import { Camera, CircleHelp, Crop, Image as ImageIcon, RotateCcw, Trash2 } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -96,8 +96,8 @@ export default function Scan() {
       {!type ? kinds.map(([t, title, text]) => (
         <Panel key={t}>
           <ScanArtwork type={t} />
-          <T kind="h2">{title}</T>
-          <T kind="muted">{text}</T>
+          <T kind="h2">{_ui(title)}</T>
+          <T kind="muted">{_ui(text)}</T>
           <Row>
             <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: title})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
             <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: title})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />

@@ -47,7 +47,7 @@ export function PlansScreen() {
         <Resource state={payments} rows={1}>
           {({ subscriptions }) => subscriptions.length ? subscriptions.map((s: Data) => (
             <View key={s.source}>
-              <T kind="h3">{sources[s.source]}</T>
+              <T kind="h3">{_ui(sources[s.source])}</T>
               <Stats items={[["Aktif", n(s.active)], [_t("m_307329f9"), n(s.renewing)], [_t("m_73e46126"), n(s.ending_30)], [_t("m_0a3f2215"), "₺" + n(s.yearly)]]} />
             </View>
           )) : <T kind="muted">{_t("m_5aad5e11")}</T>}
@@ -126,14 +126,14 @@ export function AdStats({ days, places }: { days: Data[]; places: Data[] }) {
       <Stats items={[[_t("m_d2251636"), n(shown)], [_t("m_3d231b12"), n(clicks)], [_t("m_ce667f33"), rate(clicks, shown)]]} />
       {shown ? (
         <>
-          <T kind="small">{_t("m_719474ae")}{n(top)}</T>
+          <T kind="small">{_t("m_719474ae")}{" "}{n(top)}</T>
           <View accessible accessibilityLabel={_t("m_232e77ae", {p0: n(top)})} style={{ flexDirection: "row", alignItems: "flex-end", gap: 2, height: 96 }}>
             {days.map((d) => <View key={d.day} style={{ flex: 1, height: `${(d.impressions / top) * 100}%`, minHeight: d.impressions ? 2 : 0, backgroundColor: c.accent, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />)}
           </View>
           <Row style={{ justifyContent: "space-between" }}><T kind="small">{date(days[0].day)}</T><T kind="small">{date(days[days.length - 1].day)}</T></Row>
-          <Disclosure title={_t("m_9b727f1f")}>{days.filter((d) => d.impressions || d.clicks).map((d) => <T key={d.day}>{date(d.day)}: {n(d.impressions)}{_t("m_faf4854e")}{n(d.clicks)}{_t("m_fac964f2")}</T>)}</Disclosure>
+          <Disclosure title={_t("m_9b727f1f")}>{days.filter((d) => d.impressions || d.clicks).map((d) => <T key={d.day}>{date(d.day)}: {n(d.impressions)}{" "}{_t("m_faf4854e")}{" "}{n(d.clicks)}{" "}{_t("m_fac964f2")}</T>)}</Disclosure>
           <T kind="h3">{_t("m_8e009fa3")}</T>
-          {places.map((p) => <T key={p.platform + p.placement}>{platforms[p.platform]} · {placements[p.placement]}: {n(p.impressions)}{_t("m_faf4854e")}{n(p.clicks)}{_t("m_a909c97a")}{rate(p.clicks, p.impressions)}</T>)}
+          {places.map((p) => <T key={p.platform + p.placement}>{platforms[p.platform]} · {_ui(placements[p.placement])}: {n(p.impressions)}{" "}{_t("m_faf4854e")}{" "}{n(p.clicks)}{" "}{_t("m_a909c97a")}{" "}{rate(p.clicks, p.impressions)}</T>)}
         </>
       ) : <T kind="muted">{_t("m_32cf72f2")}</T>}
       <T kind="small">{_t("m_d305eb3b")}</T>

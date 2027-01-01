@@ -1,12 +1,12 @@
 {
   "m_3dd361fc": "The scanner could not store the filter. Check storage permissions.",
   "m_cf7499c8": "This is stored only in this browser for the account.",
-  "m_7993ad6d": "Filter Name",
+  "m_7993ad6d": "Filter name",
   "m_e84294f7": "e.g. Carded Premium",
   "m_2c85086f": "Save current filter",
-  "m_1247c6d0": "{{p0}} Remove the registered filter",
+  "m_1247c6d0": "Remove the saved filter {{p0}}",
   "m_eeca3ed1": "open",
   "m_c6b158ed": "Close",
-  "m_db88efb0": "Registered filters ({{p0}})",
-  "m_27e6a4ff": "This is stored only on this device for the account."
+  "m_db88efb0": "Saved filters ({{p0}})",
+  "m_27e6a4ff": "Stored only on this device for this account."
 }

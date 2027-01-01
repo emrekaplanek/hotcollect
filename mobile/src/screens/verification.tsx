@@ -52,7 +52,7 @@ export function VerificationList({ admin }: { admin?: boolean }) {
         {(rows) => rows.length || page > 1 ? (
           <>
             {rows.map((r) => (
-              <Tap key={r.id} label={_t("m_e47677d7", {p0: r.result?.ai?.features?.modelName || "Tanımlanamayan araç", p1: statuses[r.status]})} onPress={() => setSelected(r.id)}>
+              <Tap key={r.id} label={_t("m_e47677d7", {p0: r.result?.ai?.features?.modelName || _ui("Tanımlanamayan araç"), p1: statuses[r.status]})} onPress={() => setSelected(r.id)}>
                 <Panel>
                   <T kind="h3">{r.result?.ai?.features?.modelName || _t("m_ee7d4d75")}</T>
                   <T>{r.description || _t("m_d904efa7")}</T>
@@ -94,7 +94,7 @@ function Review({ id, admin, close }: { id: string; admin: boolean; close: () =>
             <Badge text={_ui(statuses[r.status])} tone="accent" />
             {r.description ? <T>{r.description}</T> : null}
             {r.photos.length ? <PhotoStrip photos={r.photos} label={_t("m_ec721a40")} /> : <T kind="muted">{_t("m_880403da")}</T>}
-            <T kind="h3">{_t("m_f2b48889")}{r.result.ai.isMock ? _t("m_bff03685") : ""}</T>
+            <T kind="h3">{_t("m_f2b48889")}{r.result.ai.isMock ? " " + _t("m_bff03685") : ""}</T>
             <AiFeatures features={r.result.ai.features} />
             <T kind="h3">{_t("m_dca89caa")}</T>
             <T>{r.result.ai.features?.candidateSuggestions?.join(", ") || _t("m_19878bd6")}</T>
@@ -102,7 +102,7 @@ function Review({ id, admin, close }: { id: string; admin: boolean; close: () =>
             {!r.result.matches?.length ? <T>{_t("m_ee1cdea0")}</T> : null}
             {r.result.matches?.map((m: Data) => (
               <Tap key={m.variantId} label={_t("m_e49135fe", {p0: m.catalog.title, p1: m.score})} onPress={() => (admin ? setVariant({ id: m.variantId, label: describe(m.catalog) }) : openVehicle(m.variantId))}>
-                <Panel><T kind="strong">{details(m.catalog.title, variantDetails(m.catalog))}</T><T kind="small">{m.score}{_t("m_a0243bc9")}{m.reasons.join(", ")}</T></Panel>
+                <Panel><T kind="strong">{details(m.catalog.title, variantDetails(m.catalog))}</T><T kind="small">{m.score}{" "}{_t("m_a0243bc9")}{" "}{m.reasons.join(", ")}</T></Panel>
               </Tap>
             ))}
             <T kind="h3">{_t("m_3cdd01ac")}</T>
@@ -120,7 +120,7 @@ function Review({ id, admin, close }: { id: string; admin: boolean; close: () =>
 function PreviousAnalysis({ analysis: a }: { analysis: Data }) {
   useHCTranslation(["common","verification"]);
 
-  return <Disclosure title={_t("m_181d24fb", {p0: moment(a.created_at), p1: a.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz"})}><AnalysisPhotos id={a.id} /></Disclosure>;
+  return <Disclosure title={_t("m_181d24fb", {p0: moment(a.created_at), p1: _ui(a.scan_type === "Carded" ? "Kartonetli" : "Kartonetsiz")})}><AnalysisPhotos id={a.id} /></Disclosure>;
 }
 function AnalysisPhotos({ id }: { id: string }) {
   useHCTranslation(["common","verification"]);
@@ -200,7 +200,7 @@ function Decision({ id, r, variant, setVariant, close }: { id: string; r: Data; 
     <>
       <T kind="h3">{_t("m_7a280fb8")}</T>
       <VariantSearch selected={variant?.id} choose={(i) => setVariant({ id: i.variant_id, label: describe(i.catalog) })} />
-      <T>{_t("m_8ce16b32")}{variant?.label || (r.variant_id ? _t("m_297e3022") : _t("m_36142516"))}</T>
+      <T>{_t("m_8ce16b32")}{" "}{variant?.label || (r.variant_id ? _t("m_297e3022") : _t("m_36142516"))}</T>
       <RelatedRequests excludeId={id} value={related} onChange={setRelated} />
       <Select label={_t("m_2727fa6a")} options={DECISIONS} value={status} onChange={setStatus} />
       <Field label={_t("m_be1a07bd")} multiline maxLength={4000} value={notes} onChangeText={setNotes} />

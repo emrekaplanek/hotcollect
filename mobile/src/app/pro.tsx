@@ -1,4 +1,4 @@
-import { getCulture } from '../lib/locale-core';
+import { ui as _ui, getCulture } from '../lib/locale-core';
 import { t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import * as WebBrowser from "expo-web-browser";
@@ -23,7 +23,7 @@ function Features({ items }: { items: [string, string?][] }) {
   useHCTranslation(["common"]);
 
   const c = useColors();
-  return <>{items.map(([title, note]) => <Row key={title} gap={10} style={{ alignItems: "flex-start" }}><Check size={19} color={c.success} /><View style={{ flex: 1 }}><T>{title}</T>{note ? <T kind="small">{note}</T> : null}</View></Row>)}</>;
+  return <>{items.map(([title, note]) => <Row key={title} gap={10} style={{ alignItems: "flex-start" }}><Check size={19} color={c.success} /><View style={{ flex: 1 }}><T>{_ui(title)}</T>{note ? <T kind="small">{_ui(note)}</T> : null}</View></Row>)}</>;
 }
 const widgetHelp = Platform.OS === "ios"
   ? "Ana ekranda boş bir yere basılı tut, Düzenle'ye ve Araç Takımı Ekle'ye dokun, HotCollect'i seç."
@@ -69,7 +69,7 @@ function ProScreen() {
                     {store.state === "failed" ? <T kind="muted">{_t("m_1620ccf4")}</T> : null}
                     {store.state === "ready" ? (
                       <>
-                        <T kind="small">{_t("m_f5456f13")}{Platform.OS === "ios" ? "Apple" : _t("m_9d56abbc")}{_t("m_c8ef91da")}{shown}{_t("m_faf0ff77")}</T>
+                        <T kind="small">{_t("m_f5456f13")}{" "}{Platform.OS === "ios" ? "Apple" : _t("m_9d56abbc")}{" "}{_t("m_c8ef91da")}{" "}{shown}{" "}{_t("m_faf0ff77")}</T>
                         <Button title={_t("m_ec6312ca")} disabled={store.buying} onPress={() => void store.restore()} />
                       </>
                     ) : null}
@@ -104,7 +104,7 @@ function MyPro({ m }: { m: Data }) {
   return (
     <Panel>
       <T kind="h2">{_t("m_4baa7a4f")}</T>
-      <T>{s ? sources[s.source] : _t("m_16759c36")}{s?.paid_until ? ` · ${day(s.paid_until)} tarihine kadar` : ""}{s?.test ? _t("m_3531d311") : ""}</T>
+      <T>{s ? _ui(sources[s.source]) : _t("m_16759c36")}{s?.paid_until ? ` · ${_t("app.until", {p0: day(s.paid_until)})}` : ""}{s?.test ? " " + _t("m_3531d311") : ""}</T>
       {s?.source === "iyzico" ? (
         <>
           <T kind="muted">{s.auto_renew ? _t("m_acce098c") : _t("m_ab263bb5")}</T>
@@ -118,7 +118,7 @@ function MyPro({ m }: { m: Data }) {
         </>
       ) : null}
       <T kind="strong">{_t("m_f2eae644")}</T>
-      <T kind="muted">{widgetHelp}</T>
+      <T kind="muted">{_ui(widgetHelp)}</T>
     </Panel>
   );
 }

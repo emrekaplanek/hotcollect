@@ -16,7 +16,7 @@ const contentImage = (id: string) => `/community/content/${id}/image`;
 const postTypes: Record<string, string> = { Update: "Koleksiyon hikâyesi", Vehicle: "Yeni araç", Showcase: "Vitrin", Question: "Soru", Guide: "Rehber" };
 const kinds: Record<string, string> = { Topic: "Konu", Comment: "Yorum", Reply: "Yanıt" };
 export const contentStatuses: Record<string, string> = { PendingReview: "İnceleme bekliyor", Reported: "Şikâyet edildi", Published: "Yayımlandı", Rejected: "Reddedildi", Removed: "Kaldırıldı" };
-export const contentTitle = (c: Data) => c.title || kinds[c.kind] || _t("m_c78299c5");
+export const contentTitle = (c: Data) => c.title || _ui(kinds[c.kind]) || _t("m_c78299c5");
 
 export function Author({ item, extra }: { item: Data; extra?: React.ReactNode }) {
   useHCTranslation(["common","social"]);
@@ -57,7 +57,7 @@ export function TopicCard({ post, full }: { post: Data; full?: boolean }) {
         </Row>
       ) : null}
       <Row>
-        <Button compact icon={Heart} title={_t("m_d32fafb7", {p0: post.likes || 0})} label={_t("m_2c55db9a", {p0: post.liked ? "Beğeniyi geri al" : "Beğen", p1: post.likes || 0})} selected={!!post.liked} disabled={busy} style={{ flex: 1 }} onPress={() => session?.authenticated
+        <Button compact icon={Heart} title={_t("m_d32fafb7", {p0: post.likes || 0})} label={_t("m_2c55db9a", {p0: _ui(post.liked ? "Beğeniyi geri al" : "Beğen"), p1: post.likes || 0})} selected={!!post.liked} disabled={busy} style={{ flex: 1 }} onPress={() => session?.authenticated
           ? void act(() => request(`/community/content/${post.id}/like`, { active: !post.liked }, "PUT"), post.liked ? _t("m_efa27baf") : _t("m_7798613a"))
           : void signInTo(pathname)} />
         {full ? null : <Button compact icon={MessageCircle} title={_t("m_63dc6d1e")} onPress={() => router.push(`/topic/${post.id}`)} style={{ flex: 1 }} />}
@@ -105,13 +105,13 @@ export function SpaceCard({ space: s, children }: { space: Data; children?: Reac
   const router = useRouter();
   return (
     <Panel>
-      <Tap label={_t("m_ece8abfb", {p0: s.name, p1: s.vehicles, p2: s.public ? "herkese açık" : "özel"})} onPress={() => router.push(`/garaj/${s.id}`)} style={{ gap: 10 }}>
+      <Tap label={_t("m_ece8abfb", {p0: s.name, p1: s.vehicles, p2: _ui(s.public ? "herkese açık" : "özel")})} onPress={() => router.push(`/garaj/${s.id}`)} style={{ gap: 10 }}>
         <Row gap={6} style={{ height: 96, backgroundColor: c.photo, borderRadius: radius.m, justifyContent: "center", padding: 6 }}>
           {s.preview?.length ? s.preview.map((v: Data) => <View key={v.variant_id} style={{ flex: 1, height: 84 }}><VehicleImage publicView={!session?.authenticated} item={{ ...v, catalog: { title: v.title } }} /></View>) : <Car size={52} strokeWidth={1} color={c.photoInk} />}
         </Row>
         <T kind="h3">{s.name}</T>
         {s.description ? <T kind="muted">{s.description}</T> : null}
-        <T kind="small">{s.vehicles}{_t("m_544fbf93")}{s.public ? _t("m_72f08188") : _t("m_406ad718")}</T>
+        <T kind="small">{s.vehicles}{" "}{_t("m_544fbf93")}{" "}{s.public ? _t("m_72f08188") : _t("m_406ad718")}</T>
       </Tap>
       {children}
     </Panel>
@@ -142,7 +142,7 @@ export function PublicCars({ items, remove }: { items: Data[]; remove?: (variant
   return (
     <Grid items={items} id={(v) => v.variant_id} render={(v) => (
       <Panel style={{ flex: 1, padding: 10, gap: 8 }}>
-        <Tap label={_t("m_e13827ac", {p0: v.title || "Araç"})} onPress={() => (session?.authenticated ? router.push(`/vehicle/${v.variant_id}`) : void signInTo(`/vehicle/${v.variant_id}`))} style={{ gap: 6, flex: 1 }}>
+        <Tap label={_t("m_e13827ac", {p0: v.title || _ui("Araç")})} onPress={() => (session?.authenticated ? router.push(`/vehicle/${v.variant_id}`) : void signInTo(`/vehicle/${v.variant_id}`))} style={{ gap: 6, flex: 1 }}>
           <View style={{ aspectRatio: 4 / 3, backgroundColor: c.photo, borderRadius: radius.s, overflow: "hidden" }}><VehicleImage publicView={!session?.authenticated} item={{ ...v, catalog: { title: v.title } }} /></View>
           <T kind="h3">{v.title}</T>
           <T kind="small">{details(v.year, v.series, v.color, v.wheels)}</T>
@@ -180,7 +180,7 @@ export function Forum({ parent }: { parent?: string }) {
   const state = useResource<Data>("/community/content?" + query({ page, parent, category: category || undefined }), revision);
   return (
     <>
-      {parent ? null : <Select label={_t("m_81ea5329")} options={[{ value: "", label: _t("m_fb6d3f23") }, ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name + (c.archived ? " (Arşiv)" : "") }))]} value={category} onChange={(v) => (setCategory(v), setPage(1))} />}
+      {parent ? null : <Select label={_t("m_81ea5329")} options={[{ value: "", label: _t("m_fb6d3f23") }, ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name + (c.archived ? ` (${_t("app.archived")})` : "") }))]} value={category} onChange={(v) => (setCategory(v), setPage(1))} />}
       <Resource state={state}>
         {(d) => (
           <>
@@ -235,7 +235,7 @@ export function MyContent() {
                 <T kind="h3">{contentTitle(c)}</T>
                 <T>{c.body}</T>
                 {c.has_image ? <RemoteImage path={contentImage(c.id)} label={_t("m_5a088749")} /> : null}
-                <T kind="small">{details(contentStatuses[c.status], c.status !== "Published" && c.reason)}</T>
+                <T kind="small">{details(_ui(contentStatuses[c.status]), c.status !== "Published" && c.reason)}</T>
                 <Row wrap>
                   <Button compact title={_t("m_4d81c255")} disabled={busy || c.status === "Removed"} onPress={() => setEdit(c)} />
                   <Button compact kind="danger" title={_t("m_40bc51c7")} disabled={busy || c.status === "Removed"} onPress={() => confirm(_t("m_9c5f96b8"), _t("m_d4004023"), _t("m_40bc51c7"), () => void act(() => request(`/community/content/${c.id}?version=${c.version}`, undefined, "DELETE"), _t("m_31e3e4fd")))} />
