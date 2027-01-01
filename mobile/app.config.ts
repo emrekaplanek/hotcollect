@@ -62,7 +62,8 @@ const config: ExpoConfig = {
     "expo-font",
     "expo-web-browser",
     ["expo-secure-store", { faceIDPermission: false }],
-    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
+    // Android shows only a 192-wide circle of the splash image, so the logo is smaller there.
+    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, android: { imageWidth: 165 }, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
     ["expo-camera", { cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false, recordAudioAndroid: false }],
     ["expo-image-picker", { photosPermission: "Choose a vehicle photo from your photo library.", cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
