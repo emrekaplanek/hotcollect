@@ -1,6 +1,6 @@
 import { t as _t } from "../locale.js";
 import { useLocale as useHCTranslation } from "../i18n";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useSite } from "../site";
 import { CookieChoices } from "../CookieConsent";
 
@@ -90,6 +90,24 @@ function Privacy({ o }) {
   );
 }
 
+// Google shows its revocation dialog only after the consent API is ready.
+function GooglePrivacyChoices() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (location.hostname !== "hotcollect.app") return;
+    let mounted = true;
+    const fc = (window.googlefc ||= {});
+    (fc.callbackQueue ||= []).push({
+      CONSENT_API_READY: () => { if (mounted) setReady(true); },
+    });
+    return () => { mounted = false; };
+  }, []);
+  if (!ready) return null;
+  return <button type="button" onClick={() => window.googlefc?.showRevocationMessage?.()}>
+    {_t("m_a313eebe")}
+  </button>;
+}
+
 function Cookies() {
   useHCTranslation(["common","legal"]);
 
@@ -119,6 +137,7 @@ function Cookies() {
         <h2>{_t("m_ccd30948")}</h2>
         <P>{_t("m_a038077e")}</P>
       </section>
+      <GooglePrivacyChoices />
       <a className="button" href="/#cookie-preferences">{_t("m_a313eebe")}</a>
     </>
   );

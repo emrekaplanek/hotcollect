@@ -155,6 +155,9 @@ if (mvpEnabled) app.Use((HttpContext ctx, RequestDelegate next) => ctx.RequestSe
 app.UseAuthorization(); if (mvpEnabled) app.Use(MembershipEndpoints.AdPage);
 // Text files and pages only. Answers that can hold a secret next to text from outside stay uncompressed.
 app.UseWhen(c => !new[] { "/api", "/auth", "/odeme", "/webhooks" }.Any(p => c.Request.Path.StartsWithSegments(p)), b => b.UseResponseCompression());
+// The CMP is served only on the permanent production host. The ad policy remains unchanged.
+if (mvpEnabled && app.Services.GetRequiredService<Deployment>().Stage == Deployment.ProductionStage)
+    app.Use(ConsentPage.Apply);
 // Ownership verification only. Keep the shared SPA file unchanged for test and other hosts.
 if (mvpEnabled && app.Services.GetRequiredService<Deployment>().Stage == Deployment.ProductionStage)
 {
