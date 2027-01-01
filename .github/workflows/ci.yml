@@ -7,6 +7,14 @@ on:
         description: Değişmeyen bölümleri de çalıştır
         type: boolean
         default: false
+      native:
+        description: Android APK ve iOS simülatör paketlerini de derle
+        type: boolean
+        default: false
+      api_url:
+        description: Mobil deneme paketlerinin backend adresi
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -59,10 +67,11 @@ jobs:
   mobile:
     name: Mobil
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.mobile == 'true' || inputs.native
     uses: ./.github/workflows/mobile.yml
     with:
-      native: false
+      native: ${{ inputs.native }}
+      api_url: ${{ inputs.api_url }}
   result:
     name: CI sonucu
     needs: [changes, backend, web, image, mobile]

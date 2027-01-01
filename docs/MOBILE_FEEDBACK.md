@@ -24,5 +24,5 @@ Bu çalışma katalog verisini, kalıcı varyant kimliklerini, Gemini anahtarın
 - Native: `mobile-feedback.test.tsx`, `flows`, `screens`, `localization`, `missing`; TypeScript ve iki platform JS export'u.
 - Backend: `MobileFeedbackTests` ve mevcut Matcher senaryoları. Entegrasyon yalnız `hotmigrator_test`; normal uygulama veritabanı kullanılmaz.
 - Yerel Docker yanıt vermediğinden veritabanı doğrulaması GitHub Actions'ın boş PostgreSQL servisinde çalıştırılır. `backend.yml` elle başlatılırken isteğe bağlı `test_filter` alır; normal CI kapsamı değişmez.
-- Kullanıcının isteğiyle web/backend CI ve `mobile.yml native=true` çalıştırılır. Mobil `api_url` girdisi yalnız derleme ayarıdır; repo/production ayarını değiştirmeden test backend'i seçilebilir.
+- Kullanıcının isteğiyle `ci.yml all=true native=true` üzerinden web/backend ve yeniden kullanılabilir mobil workflow çalıştırılır. Mobil `api_url` girdisi yalnız derleme ayarıdır; repo/production ayarını değiştirmeden test backend'i seçilebilir. `mobile.yml` varsayılan dalda kayıtlı olmasa da genel CI üzerinden çağrılabilir.
 - Gerçek iPhone Safari, kamera donanımı, VoiceOver/TalkBack ve gerçek Gemini doğruluğu doğrulanmış sayılmaz. iOS deneme çıktısı simülatör içindir; mağaza/cihaz IPA yayını değildir.

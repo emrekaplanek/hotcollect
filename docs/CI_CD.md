@@ -1,4 +1,4 @@
-> Dağıtım dalında genel CI native derleme yapmaz. Aşağıdaki native sütunu yalnız değişiklik sınıflandırmasıdır. Ayrı [VPS ve mobil dağıtım](VPS.md) akışları geçerlidir.
+> Genel CI varsayılan olarak native derleme yapmaz. Elle başlatırken `native=true` seçilirse Android APK ve iOS simülatör paketi de üretilir. Mağaza yayını ayrı [VPS ve mobil dağıtım](VPS.md) akışında kalır.
 
 # CI
 
@@ -45,6 +45,7 @@ Actions sekmesinde **CI**, sonra **Run workflow** ve dal seçimi. Bütün işler
 
 ```bash
 gh workflow run ci.yml --ref <dal>
+gh workflow run ci.yml --ref <dal> -f all=true -f native=true -f api_url=https://<test-backend>
 ```
 
 ## Önbellek ve çıktı
