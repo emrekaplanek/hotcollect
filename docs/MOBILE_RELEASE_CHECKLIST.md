@@ -76,5 +76,18 @@ npx expo prebuild --clean
 Aynı terminalde devam edin: adres derleme anında pakete yazılır, değişken tanımsızsa uygulama `localhost` adresine bağlanır.
 
 - [ ] iOS: Xcode'da `HotCollect` şeması, Archive, App Store Connect
-- [ ] Android: `./gradlew bundleRelease` ve upload imzası
+- [ ] Android: aşağıdaki imzalı paket
 - [ ] Gerçek iPhone ve Android'de giriş, kamera, fener, OCR, VoiceOver, TalkBack
+
+### Android imzalı paket
+
+Anahtar depo dışındadır; parola macOS Anahtar Zinciri'nden okunur, komutta veya dosyada yazmaz. `mobile/android` içinde, yukarıdaki değişkenler (Pro ve reklamsız sürüm için `EXPO_PUBLIC_HIDE_PRO_AND_ADS=1` de) tanımlıyken:
+
+```bash
+export HOTCOLLECT_UPLOAD_KEYSTORE="$HOME/HotCollect-imza/hotcollect-upload.p12"
+export HOTCOLLECT_UPLOAD_PASSWORD="$(security find-generic-password -a hotcollect-upload -s 'HotCollect Play yukleme anahtari' -w)"
+./gradlew :app:bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
+unset HOTCOLLECT_UPLOAD_PASSWORD
+```
+
+Sonuç: `app/build/outputs/bundle/release/app-release.aab`. Play'e göndermeden önce `keytool -printcert -jarfile` ile sertifikanın `CN=HotCollect` olduğunu doğrulayın, `Android Debug` görünmemeli. Her yeni yüklemede `mobile/package.json` içindeki `buildNumber` artar.

@@ -47,7 +47,10 @@ const config: ExpoConfig = {
     allowBackup: false,
     blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
       // Only non-personalized ads are requested, so the advertising ID is not needed.
-      "com.google.android.gms.permission.AD_ID", ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
+      "com.google.android.gms.permission.AD_ID",
+      // The ad library adds these itself. A build without ads does not need Android's ad services at all.
+      ...(proHidden ? ["AD_ID", "ATTRIBUTION", "TOPICS", "CUSTOM_AUDIENCE"].map((name) => `android.permission.ACCESS_ADSERVICES_${name}`) : []),
+      ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
     intentFilters: host
       ? [{ action: "VIEW", autoVerify: true, category: ["BROWSABLE", "DEFAULT"], data: [{ scheme: "https", host, pathPrefix: "/u/" }, { scheme: "https", host, pathPrefix: "/garaj/" }] }]
       : undefined,
@@ -72,6 +75,7 @@ const config: ExpoConfig = {
     "@bacons/apple-targets",
     ["./plugins/with-widget-edition", { hidden: proHidden }],
     ["./plugins/with-local-http", { enabled: !production }],
+    "./plugins/with-upload-signing",
   ],
   experiments: { typedRoutes: false },
   // Written by "eas init" output into the environment; without it EAS commands stop, local builds do not need it.

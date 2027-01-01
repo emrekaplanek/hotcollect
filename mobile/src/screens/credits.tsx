@@ -52,7 +52,8 @@ export function Credits({ user, close }: { user: Data; close: () => void }) {
   );
 }
 function Change({ user, data: d }: { user: Data; data: Data }) {
-  useHCTranslation(["common","credits"]);
+  // "Onayla" comes from admincatalogchanges; loaded late, it would blank the whole screen for a moment.
+  useHCTranslation(["common","credits","admincatalogchanges"]);
 
   const { act, busy } = useApp();
   const [action, setAction] = useState("scan+");

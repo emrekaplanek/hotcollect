@@ -60,7 +60,7 @@ function ProScreen() {
                 <T kind="h1">{shown} <T kind="muted">{_t("m_a2d483fc")}</T></T>
                 {discount ? (p.showOldPrice
                   ? <T kind="muted" accessibilityLabel={_t("m_3db72f38", {p0: lira(p.listAmount)})} style={{ textDecorationLine: "line-through" }}>{lira(p.listAmount)}</T>
-                  : <T kind="muted">{_t("m_cb59eecd")}{lira(p.listAmount)}.</T>) : null}
+                  : <T kind="muted">{_t("m_cb59eecd")}{" "}{lira(p.listAmount)}.</T>) : null}
                 <Features items={pro} />
                 {isPro ? null : (
                   <>

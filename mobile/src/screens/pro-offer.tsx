@@ -46,7 +46,7 @@ export function AiRights({ link = true }: { link?: boolean }) {
   if (typeof m?.aiLeft !== "number") return null;
   return (
     <Row wrap>
-      <T kind="small">{_t("m_8c0ad354")}{m.aiLeft}/{m.aiLimit}{m.scans?.bonus > 0 ? ` (${m.scans.bonus} bonus)` : ""}{m.hotPoints > 0 ? _t("m_57e4d7e9", {p0: m.hotPoints}) : ""}</T>
+      <T kind="small">{_t("m_8c0ad354")}{" "}{m.aiLeft}/{m.aiLimit}{m.scans?.bonus > 0 ? ` (${m.scans.bonus} bonus)` : ""}{m.hotPoints > 0 ? _t("m_57e4d7e9", {p0: m.hotPoints}) : ""}</T>
       {link && !PRO_AND_ADS_HIDDEN ? <Button kind="link" title={_t("m_44097489")} onPress={() => router.push("/pro")} /> : null}
     </Row>
   );
