@@ -59,7 +59,7 @@ export default function ListDetail() {
       {sheet?.kind === "pick" ? <CollectionPicker title={_t("m_b1db105e")} hint={_t("m_580b9ee8")} close={close} done={(variantIds) => act(() => request(`/lists/${id}/items/bulk`, { variantIds }), _t("m_13d27b25"))} /> : null}
       {sheet?.kind === "move" && item ? (
         <Sheet title={_t("m_2e988413")} close={close}>
-          <T><T kind="strong">{item.catalog.title}</T>{_t("m_940b6217")}</T>
+          <T><T kind="strong">{item.catalog.title}</T>{" "}{_t("m_940b6217")}</T>
           <ListButtons except={id} choose={async (l) => (await act(() => request(`/lists/${id}/items/${item.variant_id}/move`, { targetListId: l.id }), _t("m_2ad2e81f", {p0: listDisplayName(l)}))) && close()} />
         </Sheet>
       ) : null}

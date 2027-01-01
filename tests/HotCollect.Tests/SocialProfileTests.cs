@@ -46,7 +46,7 @@ public class SocialProfileTests
     {
         using var f=new MvpFactory();using var owner=f.Client();using var reader=f.Client("test-post-reader-"+Guid.NewGuid());using var admin=f.Client("test-post-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();
         var mine=await Mine(owner);var author=(Guid)mine["public_id"]!;
-        var input=new CommunityTextInput("Topic","Yeni rafım tamamlandı.","Rafımdan bir kare",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update",Image:MvpTests.Image());
+        var input=new CommunityTextInput("Topic","Yeni rafım tamamlandı.","Rafımdan bir kare",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update",Image:MvpTests.Image(),RulesAccepted:true);
         Assert.Equal(HttpStatusCode.BadRequest,(await owner.PostAsJsonAsync("/api/v1/community/content",input)).StatusCode);
         var created=await owner.PostAsJsonAsync("/api/v1/community/content",input with{PhotoConsent=true});created.EnsureSuccessStatusCode();var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         Assert.Empty(await Items(guest,$"content?author={author}"));Assert.Equal(HttpStatusCode.NotFound,(await guest.GetAsync($"/api/v1/community/content/{id}/image")).StatusCode);
@@ -66,7 +66,7 @@ public class SocialProfileTests
     [PostgresFact] public async Task LinksDoNotRevealPrivateSpacesAndNewCollectionWritesDoNotCreateEvents()
     {
         using var f=new MvpFactory();using var owner=f.Client();using var admin=f.Client("test-links-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();var mine=await Mine(owner);var author=(Guid)mine["public_id"]!;var space=await Space(owner);
-        var i=new CommunityTextInput("Topic","Japon klasikleri seçkim.","Garajım",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Showcase",Space:space);
+        var i=new CommunityTextInput("Topic","Japon klasikleri seçkim.","Garajım",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Showcase",Space:space,RulesAccepted:true);
         var id=(Guid)(await (await owner.PostAsJsonAsync("/api/v1/community/content",i)).Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         Assert.NotNull((await Items(guest,$"content?author={author}"))[0]!["space_id"]);
         (await owner.PutAsJsonAsync($"/api/v1/community/spaces/{space}",new SpaceInput("Özel",Public:false,Version:1))).EnsureSuccessStatusCode();Assert.Null((await Items(guest,$"content?author={author}"))[0]!["space_id"]);
@@ -90,7 +90,7 @@ public class SocialProfileTests
         (await owner.PutAsJsonAsync("/api/v1/community/mine",new GarageInput(name,name,"Gizli Kişi","Garaj","Özel bio","",false,false,false,false,false,false,false,true,[],(int)mine["version"]!))).EnsureSuccessStatusCode();
         var profile=await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/profiles/"+name);
         Assert.NotEqual(HttpStatusCode.InternalServerError,(await guest.GetAsync("/u/"+name)).StatusCode);Assert.True((bool)profile!["private"]!);Assert.Equal(name,(string)profile["username"]!);Assert.Null(profile["public_id"]);Assert.Null(profile["bio"]);
-        (await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic","Merhaba topluluk.","Selam",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update"))).EnsureSuccessStatusCode();
+        (await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic","Merhaba topluluk.","Selam",Category:Guid.Parse("00000000-0000-0000-0000-000000000102"),PostType:"Update",RulesAccepted:true))).EnsureSuccessStatusCode();
         var feed=(await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?latest=true&pageSize=24"))!["items"]!.AsArray();
         Assert.Contains(feed,x=>(string?)x!["author_username"]==name);
     }

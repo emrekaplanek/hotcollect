@@ -200,7 +200,7 @@ export function GarageQuickPick({ spaces, selected, setSelected }) {
             <span>
               {s.name}
               <small>
-                {s.public ? _t("m_72f08188") : _t("m_406ad718")} · {s.vehicles || 0}{_t("m_0906d412")}</small>
+                {s.public ? _t("m_72f08188") : _t("m_406ad718")} · {s.vehicles || 0}{" "}{_t("m_0906d412")}</small>
             </span>
           </label>
         ))}

@@ -334,13 +334,13 @@ test("no consent means no upload; explicit Gemini choice reuses the photo", asyn
     ocrMatch: false,
   });
   await upload();
-  // Consent comes pre-ticked; unticking it must keep the photo away from Gemini.
-  await expect(page.getByRole("checkbox")).toBeChecked();
-  await page.getByRole("checkbox").uncheck();
+  // The permission starts unticked, which keeps the photo away from Gemini.
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
   await start(page);
   await expect(
     page.getByRole("heading", { name: "Eşleşme bulunamadı" }),
   ).toBeInViewport();
+  await expect(page.getByText(/izin kutusunu işaretle/)).toBeVisible();
   expect(observed.analyses).toHaveLength(0);
   // With the permission given later, trying again goes straight to AI.
   await page.getByRole("checkbox").check();
@@ -381,8 +381,9 @@ test("loose scan without readable text goes on to Gemini and the Base follow-up"
 }) => {
   const { observed, upload } = await setup(page, { text: [] });
   await upload("Loose");
-  // Gemini consent comes pre-ticked, so the analyse button is ready straight away.
-  await expect(page.getByRole("checkbox")).toBeChecked();
+  // The analyse button is ready without the permission; AI needs the tick.
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await page.getByRole("checkbox").check();
   await expect(
     page.getByRole("button", { name: "Analizi Başlat" }),
   ).toBeEnabled();
@@ -675,6 +676,9 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // The device's matches were wrong, so with permission AI takes the second look.
+  // The permission starts unticked, so it is offered beside the matches too.
+  await expect(page.getByText("Aynı fotoğrafı bir kez daha oku")).toBeVisible();
+  await page.locator(".consent input").check();
   await expect(page.getByText("Bu kez yapay zekâ incelesin")).toBeVisible();
   await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
   await expect.poll(() => observed.analyses.length).toBe(1);

@@ -14,6 +14,7 @@ import { MyContent, profileRoute, PublicCars, SharedListCard, SpaceCard, TopicCa
 import { Button, IconButton, confirm, Empty, Panel, Resource, Row, Screen, Segments, Sheet, Steps, T, Tap } from "@/ui/kit";
 import { fonts, radius } from "@/ui/theme";
 import { Avatar } from "@/ui/vehicle";
+import { ReportPerson } from "./problems";
 
 const images: Record<string, number> = {
   jdm: require("@assets/covers/jdm.jpg"), "american-muscle": require("@assets/covers/american-muscle.jpg"), supercar: require("@assets/covers/supercar.jpg"), ralli: require("@assets/covers/ralli.jpg"),
@@ -51,7 +52,7 @@ function Body({ p }: { p: Data }) {
   const owned = p.owned || p.public_id === session?.publicId;
   const [tab, setTab] = useState("posts");
   const [page, setPage] = useState(1);
-  const [sheet, setSheet] = useState<"" | "cover" | "compose">("");
+  const [sheet, setSheet] = useState<"" | "cover" | "compose" | "report">("");
   const id = p.public_id;
   const endpoint: Record<string, string> = {
     posts: `/content?author=${id}&`, spaces: `/profiles/${id}/spaces?`, lists: `/profiles/${id}/lists?`, collection: `/profiles/${id}/collection?`,
@@ -97,6 +98,7 @@ function Body({ p }: { p: Data }) {
               <Button compact title={_t("m_181d24fb", {p0: p.voted ? _t("m_f5fc3add") : _t("m_0cc6f882"), p1: p.votes || 0})} selected={!!p.voted} disabled={busy} onPress={() => social("vote", !p.voted, p.voted ? _t("m_efa27baf") : _t("m_7798613a"))} />
               <Button compact title={p.blocked ? _t("m_c5926bb8") : _t("m_9d906c99")} disabled={busy} onPress={() => p.blocked ? social("block", false, _t("m_49577c63"))
                 : confirm(_t("m_77dca289"), _t("m_64f89c03"), "Engelle", () => social("block", true, "Engellendi."))} />
+              <Button compact title={_t("profile.report")} onPress={() => session?.authenticated ? setSheet("report") : void signInTo(`/u/${encodeURIComponent(p.username)}`)} />
               <Button compact icon={Share2} title={_t("m_e5aada5f")} onPress={() => void shareLink(`/u/${p.username}`)} />
             </Row>
           )}
@@ -124,6 +126,7 @@ function Body({ p }: { p: Data }) {
         </Resource>
       )}
       {isId(list) ? <SharedList key={list} profile={id} list={list} close={() => router.setParams({ list: "" })} /> : null}
+      {sheet === "report" ? <ReportPerson username={p.username} close={() => setSheet("")} /> : null}
       {sheet === "compose" ? <PostComposer close={() => setSheet("")} /> : null}
       {sheet === "cover" ? (
         <Sheet title={_t("m_498ebcd9")} close={() => setSheet("")}>

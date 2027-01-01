@@ -1,4 +1,4 @@
-import { t as _t } from "../lib/locale-core";
+import { ui as _ui, t as _t } from "../lib/locale-core";
 import { useLocale as useHCTranslation } from "../lib/i18n";
 import * as Crypto from "expo-crypto";
 import React, { useState } from "react";
@@ -80,7 +80,7 @@ function Details({ id }: { id: string }) {
       {(d) => (
         <>
           {d.reports.map((r: Data) => <T key={r.id}>{_t("m_f6769c23", {p0: r.reason})}</T>)}
-          {d.history.map((h: Data, i: number) => <T key={i} kind="muted">{_t("m_d39b9693")}{h.version} · {details(actions[h.action] || h.action, h.reason)}</T>)}
+          {d.history.map((h: Data, i: number) => <T key={i} kind="muted">{_t("m_d39b9693")}{" "}{h.version} · {details(_ui(actions[h.action]) || h.action, h.reason)}</T>)}
         </>
       )}
     </Resource>

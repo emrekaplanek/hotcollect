@@ -282,7 +282,7 @@ function Review({ report }) {
                 <figcaption>
                   <small>
                     {p.from_member ? _t("m_19fccd05") : _t("m_99fdef4d")}
-                    {cover ? _t("m_cbbd954e") : ""}
+                    {" "}{cover ? _t("m_cbbd954e") : ""}
                   </small>
                   <label className="checkbox">
                     <input
@@ -360,7 +360,7 @@ function Review({ report }) {
 
       <section className="panel">
         <h2>{_t("m_a439ba90")}</h2>
-        <p className="muted">{_t("m_f0f2622e")}{session.aiTrial &&
+        <p className="muted">{_t("m_f0f2622e")}{" "}{session.aiTrial &&
             _t("m_363bde3a")}
         </p>
         <div className="actions">
@@ -454,7 +454,7 @@ function Review({ report }) {
                   onChange={(e) => change(key, e.target.value)}
                 />
                 {hint && !current && (
-                  <small>{_t("m_de0978fc")}{String(hint.value)}{" "}
+                  <small>{_t("m_de0978fc")}{" "}{String(hint.value)}{" "}
                     <button
                       type="button"
                       className="text-button"
@@ -487,7 +487,7 @@ function Review({ report }) {
               type="checkbox"
               checked={photosConfirmed}
               onChange={(e) => setPhotosConfirmed(e.target.checked)}
-            />{_t("m_69f51d80")}{published.length}{_t("m_06f1bcfa")}</label>
+            />{_t("m_69f51d80")}{" "}{published.length}{" "}{_t("m_06f1bcfa")}</label>
         ) : (
           <p className="muted">{_t("m_4abbc820")}</p>
         )}
@@ -559,7 +559,7 @@ function Review({ report }) {
                 </>
               )}
             </p>
-            <label>{_t("m_ae9ed508")}{decision === "Rejected" ? "" : _t("m_4edd86b4")}
+            <label>{_t("m_ae9ed508")}{" "}{decision === "Rejected" ? "" : _t("m_4edd86b4")}
               <textarea
                 rows={3}
                 maxLength={1000}

@@ -1,3 +1,4 @@
+import { t as _t } from "./locale-core";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
@@ -34,8 +35,8 @@ export function readCallback(url: string, state: string): string {
   const params = Object.fromEntries(
     (url.split("?")[1] ?? "").split("#")[0].split("&").map((p) => p.split("=").map(decodeURIComponent)),
   );
-  if (params.state !== state) throw new Error("Giriş doğrulanamadı. Tekrar dene.");
-  if (params.error || !params.code) throw new Error("Google girişi tamamlanamadı. Tekrar deneyebilirsin.");
+  if (params.state !== state) throw new Error(_t("auth.notVerified"));
+  if (params.error || !params.code) throw new Error(_t("auth.googleFailed"));
   return params.code;
 }
 
@@ -68,7 +69,7 @@ export const apple = (): typeof import("expo-apple-authentication") | null =>
 /** Sign in with Apple. The server exchanges the one-time code itself; the app never decides who the person is. */
 export async function signInWithApple(): Promise<boolean> {
   const module = apple();
-  if (!module) throw new Error("Apple ile giriş bu cihazda kullanılamıyor.");
+  if (!module) throw new Error(_t("auth.appleUnavailable"));
   const nonce = random(43);
   let credential;
   try {
@@ -78,9 +79,9 @@ export async function signInWithApple(): Promise<boolean> {
     });
   } catch (e) {
     if ((e as { code?: string }).code === "ERR_REQUEST_CANCELED") return false;
-    throw new Error("Apple girişi tamamlanamadı. Tekrar deneyebilirsin.");
+    throw new Error(_t("auth.appleFailed"));
   }
-  if (!credential.authorizationCode) throw new Error("Apple girişi tamamlanamadı. Tekrar deneyebilirsin.");
+  if (!credential.authorizationCode) throw new Error(_t("auth.appleFailed"));
   const name = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(" ");
   const { token } = await call<{ token: string }>("/auth/mobile/apple", { code: credential.authorizationCode, nonce, name });
   await keep(token);

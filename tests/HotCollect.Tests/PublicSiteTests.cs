@@ -58,6 +58,29 @@ using Match = System.Text.RegularExpressions.Match;
         foreach (Match m in Regex.Matches(await Page(c, "/tr/"), "href=\"(/(?:tr|en)/[^\"]*)\"")) Assert.Equal(HttpStatusCode.OK, (await c.GetAsync(m.Groups[1].Value)).StatusCode);
     }
 
+    [PostgresFact] public async Task SupportPageNeedsNoSignInAndExplainsAccountDeletion()
+    {
+        using var f = new MvpFactory(); using var c = Guest(f); var email = (await f.Services.GetRequiredService<SettingsService>().Site(default)).Email;
+        foreach (var (lang, heading, steps) in new[] { ("tr", "Hesabını silme", "Hesabımı Sil"), ("en", "Deleting your account", "Delete My Account") })
+        {
+            var r = await c.GetAsync("/support?lang=" + lang); var html = WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()); Assert.Equal(HttpStatusCode.OK, r.StatusCode); Assert.Equal("noindex", r.Headers.GetValues("X-Robots-Tag").Single());
+            Assert.Contains($"<html lang=\"{lang}\">", html); Assert.Single(Regex.Matches(html, "<h1>")); Assert.Contains(heading, html); Assert.Contains(steps, html); Assert.Contains("id=\"delete-account\"", html); Assert.Contains("href=\"#delete-account\"", html); Assert.Contains($"href=\"/{lang}/app#profile\"", html); Assert.Contains("Mattel", html);
+            Assert.Contains(lang == "tr" ? "yüklü olmasa da hesabını bu siteden silebilirsin" : "even if the app is not installed", html);
+            if (email != "") Assert.Contains("href=\"mailto:" + email + "\"", html); else Assert.DoesNotContain("mailto:", html);
+        }
+        using var english = new HttpRequestMessage(HttpMethod.Get, "/support"); english.Headers.AcceptLanguage.ParseAdd("en-US"); Assert.Contains("<html lang=\"en\">", await (await c.SendAsync(english)).Content.ReadAsStringAsync());
+        Assert.Contains("href=\"/support?lang=tr\"", await Page(c, "/tr/"));
+    }
+
+    [PostgresFact] public async Task PrivacyPageNamesTheOperatorFromTheSettings()
+    {
+        using var f = new MvpFactory(); using var c = Guest(f); var site = await f.Services.GetRequiredService<SettingsService>().Site(default);
+        var r = await c.GetAsync("/privacy.html"); var html = WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()); Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain("{{", html); Assert.DoesNotContain("Taslak", html); Assert.DoesNotContain("Draft", html); Assert.Contains("id=\"english\"", html); Assert.Contains("ML Kit", html);
+        if (site.Company != "") Assert.Contains($"Hizmeti {site.Company} işletir", html); else { Assert.Contains("[İşletmeci adı henüz girilmedi]", html); Assert.Contains("[Operator name not entered yet]", html); }
+        if (site.Email != "") Assert.Equal(2, Regex.Matches(html, "mailto:" + Regex.Escape(site.Email)).Count); else Assert.DoesNotContain("mailto:", html);
+    }
+
     [PostgresFact] public async Task WrongAddressesRedirectOrDoNotExist()
     {
         using var f = new MvpFactory(); using var c = Guest(f); var variant = await FirstVariant(c); var code = variant[(variant.LastIndexOf('-') + 1)..];

@@ -36,9 +36,9 @@ export default function DeleteAccount() {
             }}
           >
             <p>
-              <strong>{_t("m_39a1984c")}</strong>{_t("m_21bee539")}</p>
+              <strong>{_t("m_39a1984c")}</strong>{" "}{_t("m_21bee539")}</p>
             <p>{_t("m_6d636d92")}</p>
-            <label>{_t("m_13a290eb")}{PHRASE}{_t("m_5fa9ddaf")}<input
+            <label>{_t("m_331dd3ed", {p0: PHRASE})}<input
                 autoComplete="off"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -54,7 +54,7 @@ export default function DeleteAccount() {
                 className="danger"
                 disabled={busy || plain(text) !== plain(PHRASE)}
               >
-                {busy ? "Siliniyor…" : _t("m_c596b16c")}
+                {busy ? _t("account.deleting") : _t("m_c596b16c")}
               </button>
             </div>
           </form>

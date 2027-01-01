@@ -6,15 +6,24 @@ import { Image, View } from "react-native";
 import { editPhoto, type Photo, photoUri } from "@/lib/photo";
 import { useApp, useColors } from "@/lib/state";
 import { Button, IconButton, Panel, Row, Sheet, T } from "@/ui/kit";
-import { radius } from "@/ui/theme";
+import { fonts, radius } from "@/ui/theme";
 
 export type ScanType = "Carded" | "Loose";
 export const angleLabels: Record<string, string> = { get Front(){return _t("m_71f5a4e3");}, get Base(){return _t("m_99b6ab91");}, get Left(){return _t("m_63cb7719");}, get Right(){return _t("m_842ddfee");}, get Rear(){return _t("m_3dfca39e");}, get Top(){return _t("m_cf42bb3c");}, get Wheels(){return _t("m_ff4121d8");}, get BaseText(){return _t("m_6e27fbc4");} };
 const art = { Base: require("@assets/scan-underside.png"), Carded: require("@assets/scan-carded.jpg"), Loose: require("@assets/scan-loose.jpg"), Side: require("@assets/scan-side.jpg") };
-export function ScanArtwork({ type, height = 190, dim }: { type: keyof typeof art; height?: number; dim?: boolean }) {
+/** The caption is app text, not part of the picture, so it follows the language. Small example pictures have none. */
+export function ScanArtwork({ type, height = 190, dim, label }: { type: keyof typeof art; height?: number; dim?: boolean; label?: string }) {
   useHCTranslation(["common","scanguide"]);
 
-  return <Image accessible={false} source={art[type]} resizeMode="contain" style={{ width: "100%", height, borderRadius: radius.m, opacity: dim ? 0.45 : 1 }} />;
+  const c = useColors();
+  const caption = type === "Carded" ? _t("scan.artCarded") : type === "Base" ? _t("scan.artBase") : _t("scan.artLoose");
+  return (
+    <View accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} importantForAccessibility={label ? "yes" : "no-hide-descendants"} accessibilityElementsHidden={!label}
+      style={{ width: "100%", maxWidth: height, aspectRatio: 1, alignSelf: "center", borderRadius: radius.m, overflow: "hidden", backgroundColor: "#000", opacity: dim ? 0.45 : 1 }}>
+      <Image accessible={false} source={art[type]} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+      {height < 150 ? null : <T numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} color={c.accent} style={{ position: "absolute", left: "8%", right: "8%", bottom: "3%", fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, textAlign: "center" }}>{caption}</T>}
+    </View>
+  );
 }
 export function Guide({ type, angle, close, complete }: { type: ScanType; angle: string; close: () => void; complete: () => void }) {
   useHCTranslation(["common","scanguide"]);

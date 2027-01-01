@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useApp, useResource, Resource } from "../App";
 import { Modal } from "../components";
 import { request, readImage, imageUrl } from "../lib";
+import { RulesAcceptance, useRules } from "./RulesAcceptance";
 export default function PostComposer({
   close,
   variant = null,
@@ -25,6 +26,7 @@ export default function PostComposer({
     list,
     photoConsent: false,
   });
+  const rules = useRules();
   const [image, setImage] = useState(null),
     [error, setError] = useState("");
   return (
@@ -41,6 +43,7 @@ export default function PostComposer({
                   category:
                     form.category || "00000000-0000-0000-0000-000000000102",
                   image,
+                  rulesAccepted: rules.accepted,
                 }),
               image
                 ? _t("m_98826bab")
@@ -97,7 +100,7 @@ export default function PostComposer({
           )}
         </Resource>
         {(variant || space || list) && (
-          <p className="status-badge">{_t("m_6cf52239")}{variant ? _t("m_0906d412") : space ? "garaj" : "liste"}{_t("m_c6797c5a")}</p>
+          <p className="status-badge">{_t("m_6cf52239")}{" "}{variant ? _t("m_0906d412") : space ? "garaj" : "liste"}{" "}{_t("m_c6797c5a")}</p>
         )}
         <label>{_t("m_3da03545")}<input
             type="file"
@@ -143,11 +146,12 @@ export default function PostComposer({
           {image
             ? _t("m_3dba82a2")
             : _t("m_1a66d1fa")}{" "}{_t("m_efdf079c")}</small>
+        <RulesAcceptance rules={rules} />
         <div className="actions">
           <button type="button" onClick={close}>{_t("m_5ad62e9f")}</button>
           <button
             className="primary"
-            disabled={busy || (!!image && !form.photoConsent)}
+            disabled={busy || !rules.accepted || (!!image && !form.photoConsent)}
           >
             {image ? _t("m_5228efad") : _t("m_e5aada5f")}
           </button>

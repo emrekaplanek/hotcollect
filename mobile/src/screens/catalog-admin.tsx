@@ -83,9 +83,9 @@ export function CatalogChanges() {
                 <T kind="small">{who(r.requester_name)} · {moment(r.created_at)}</T>
                 {Object.entries<Data>(r.changes).map(([key, change]) => (
                   <Panel key={key} style={{ gap: 2, padding: 10 }}>
-                    <T kind="strong">{fieldLabel[key] || key}</T>
-                    <T kind="muted">{_t("m_6ba7a061")}{shownValue(change.from)}</T>
-                    <T>{_t("m_391e6a5a")}{String(change.to)}</T>
+                    <T kind="strong">{_ui(fieldLabel[key]) || key}</T>
+                    <T kind="muted">{_t("m_6ba7a061")}{" "}{shownValue(change.from)}</T>
+                    <T>{_t("m_391e6a5a")}{" "}{String(change.to)}</T>
                   </Panel>
                 ))}
                 {r.note ? <T kind="muted">“{r.note}”</T> : null}
@@ -144,7 +144,7 @@ function RecordForm({ variant, close }: { variant: boolean; close: () => void })
     const result = await act(() => request<Data>("/admin/catalog/variants", { sourceUrl: f.url, sourceRecordId: f.sourceId, evidence: f.evidence, manufacturerVerified: true, modelId: f.modelId, catalog }), _t("m_49d3ff2f"));
     if (result) {
       close();
-      if (typeof result === "object") notify("Çeşit oluşturuldu: " + result.id);
+      if (typeof result === "object") notify(_t("catalog.variantCreated", {p0: result.id}));
     }
   };
   return (
@@ -189,7 +189,7 @@ export function PhotoReports() {
               return (
                 <Panel key={r.id}>
                   {live ? <RemoteImage path={`/photos/${r.photo_id}`} label={_t("m_db4ae4e0")} /> : <T kind="muted">{_t("m_d63bf4fd")}</T>}
-                  <Row><T kind="h3" style={{ flex: 1 }}>{reasons[r.reason] || r.reason}</T><Badge text={statuses[r.status] ?? r.status} /></Row>
+                  <Row><T kind="h3" style={{ flex: 1 }}>{_ui(reasons[r.reason]) || r.reason}</T><Badge text={statuses[r.status] ?? r.status} /></Row>
                   {r.notes ? <T>“{r.notes}”</T> : null}
                   {r.variant_id ? <Tap label={_t("m_6a532143")} onPress={() => router.push(`/vehicle/${r.variant_id}`)}><T kind="strong" color={c.accentText}>{r.catalog?.title || _t("m_6a532143")}</T></Tap> : null}
                   <Meta rows={[[_t("m_bb629531"), who(r.photo_owner_name)], ["Eklenme", r.photo_created_at ? moment(r.photo_created_at) : "Bilinmiyor"], ["Onaylayan", r.reviewed_at ? who(r.reviewer_name) : _t("m_963343e5")], ["Onay", r.reviewed_at ? moment(r.reviewed_at) : "—"], [_t("m_4a043549"), who(r.reporter_name)], [_t("m_9bc99ae9"), moment(r.created_at)]]} />
@@ -215,7 +215,7 @@ export function PhotoReports() {
           <VariantSearch selected={target?.variant_id} choose={setTarget} />
           {target ? (
             <>
-              <T>{_t("m_84e9ad0a")}{details(target.catalog.title, variantDetails(target.catalog))}</T>
+              <T>{_t("m_84e9ad0a")}{" "}{details(target.catalog.title, variantDetails(target.catalog))}</T>
               <Field label={_t("m_3d305018")} multiline maxLength={1000} value={reason} onChangeText={setReason} />
               <Button kind="primary" title={_t("m_b6096f34")} loading={busy} disabled={!reason.trim()} onPress={async () =>
                 (await act(() => request(`/admin/photos/${sheet.r.photo_id}/variant`, { variantId: target.variant_id, reason }, "PUT"), _t("m_86958044"))) && close()} />
@@ -242,7 +242,7 @@ export function AuditLog() {
       <Resource state={state} rows={1}>
         {(d) => d.items?.length ? (
           <>
-            {d.items.map((a: Data) => <Panel key={a.id} style={{ gap: 4 }}><T kind="strong">{auditActions[a.action] || a.action}</T><T>{a.reason || _t("m_ea0e7270")}</T><T kind="small">{a.admin_name || _t("m_36211850")} · {moment(a.created_at)}</T></Panel>)}
+            {d.items.map((a: Data) => <Panel key={a.id} style={{ gap: 4 }}><T kind="strong">{_ui(auditActions[a.action]) || a.action}</T><T>{a.reason || _t("m_ea0e7270")}</T><T kind="small">{a.admin_name || _t("m_36211850")} · {moment(a.created_at)}</T></Panel>)}
             <Pager page={d.page} total={Number(d.total)} size={d.pageSize} setPage={setPage} />
           </>
         ) : <T kind="muted">{_t("m_aafd4201")}</T>}

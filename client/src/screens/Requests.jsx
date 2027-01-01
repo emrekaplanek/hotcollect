@@ -413,7 +413,7 @@ function Review({ id, admin, close }) {
                 />
               ))}
             </div>
-            <h3>{_t("m_f2b48889")}{r.result.ai.isMock && _t("m_bff03685")}</h3>
+            <h3>{_t("m_f2b48889")}{" "}{r.result.ai.isMock && _t("m_bff03685")}</h3>
             <AiFeatures features={r.result.ai.features} />
             <h3>{_t("m_dca89caa")}</h3>
             <p>
@@ -440,7 +440,7 @@ function Review({ id, admin, close }) {
                 >
                   {details(m.catalog.title, variantDetails(m.catalog))}
                   <small>
-                    {m.score}{_t("m_a0243bc9")}{m.reasons.join(", ")}
+                    {m.score}{" "}{_t("m_a0243bc9")}{" "}{m.reasons.join(", ")}
                   </small>
                 </button>
               ))}

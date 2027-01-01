@@ -93,7 +93,7 @@ export function CollectSheet() {
             <T kind="h3">{_t("m_3876cd0c")}</T>
             <T kind="small">{_t("m_5ee3e5b6")}</T>
             {spaces.data.items.map((s: Data) => (
-              <Check2 key={s.id} label={_t("m_a2d0203b", {p0: s.name, p1: s.public ? "Herkese açık" : "Özel", p2: s.vehicles || 0})} value={chosen.includes(s.id)}
+              <Check2 key={s.id} label={_t("m_a2d0203b", {p0: s.name, p1: _ui(s.public ? "Herkese açık" : "Özel"), p2: s.vehicles || 0})} value={chosen.includes(s.id)}
                 onChange={(on) => setChosen(on ? [...chosen, s.id] : chosen.filter((id) => id !== s.id))} />
             ))}
           </View>
@@ -197,9 +197,9 @@ export function CatalogChangeRequest({ variantId, catalog, close }: { variantId:
   const count = Object.keys(changed).length;
   return (
     <Sheet title={_t("m_481c2ba6")} close={close}>
-      <T><T kind="strong">{catalog.title}</T>{_t("m_2187648c")}</T>
+      <T><T kind="strong">{catalog.title}</T>{" "}{_t("m_2187648c")}</T>
       {fields.map(([label, key]) => (
-        <Field key={key} label={label + (known(catalog[key]) ? "" : _t("m_0b417d2a"))} value={values[key]} keyboardType={key === "release_year" ? "number-pad" : "default"} maxLength={key === "title" ? 160 : 120}
+        <Field key={key} label={_ui(label) + (known(catalog[key]) ? "" : " " + _t("m_0b417d2a"))} value={values[key]} keyboardType={key === "release_year" ? "number-pad" : "default"} maxLength={key === "title" ? 160 : 120}
           placeholder={known(catalog[key]) ? "" : _t("m_eee0208f")} hint={has(changed, key) ? _t("m_257a9759", {p0: shownValue(catalog[key])}) : undefined}
           style={has(changed, key) ? { borderColor: c.accent } : undefined} onChangeText={(v) => setValues((old) => ({ ...old, [key]: v }))} />
       ))}
@@ -271,7 +271,7 @@ export function CollectionPicker({ title, hint, initial = [], max = 200, action 
           </>
         )}
       </Resource>
-      <T accessibilityLiveRegion="polite" kind="muted">{selected.length}{_t("m_b3ea5fe5")}{max < 200 ? ` · en fazla ${max}` : ""}</T>
+      <T accessibilityLiveRegion="polite" kind="muted">{selected.length}{" "}{_t("m_b3ea5fe5")}{max < 200 ? ` · ${_t("count.atMost", {p0: max})}` : ""}</T>
       <Row>
         <Button title={_t("m_fba63539")} disabled={!selected.length || busy} onPress={() => setSelected([])} style={{ flex: 1 }} />
         <Button kind="primary" title={action} loading={busy} disabled={!selected.length && !allowEmpty} style={{ flex: 1 }} onPress={async () => {
@@ -320,7 +320,7 @@ export function CompareSheet({ close }: { close: () => void }) {
                     <View style={{ height: 105, backgroundColor: c.photo, borderRadius: radius.s }}><VehicleImage item={item} /></View>
                     <Tap label={_t("m_e13827ac", {p0: item.catalog.title})} onPress={() => leave(() => router.push(`/vehicle/${item.variant_id}`))}><T kind="h3" color={c.accentText}>{item.catalog.title}</T></Tap>
                     <Button compact title={_t("m_24548309")} label={_t("m_c9713f23", {p0: item.catalog.title})} onPress={() => (comparisonIds.length === 1 && close(), toggleComparison(item.variant_id))} />
-                    <T kind="small">{item.owned ? `${item.owned_copies} fiziksel kopya` : _t("m_c10bcb1c")}</T>
+                    <T kind="small">{item.owned ? _t("count.copies", {p0: item.owned_copies}) : _t("m_c10bcb1c")}</T>
                     <Button compact title={item.owned ? _t("m_125aea36") : _t("m_ccc726f7")} onPress={() => leave(() => collect(item))} />
                   </View>
                 ))}
@@ -329,7 +329,7 @@ export function CompareSheet({ close }: { close: () => void }) {
                 const other = differs(items, key);
                 return (
                   <View key={key} style={{ borderTopWidth: 1, borderColor: c.line, backgroundColor: other ? c.accentSoft : undefined }}>
-                    <T kind="small" style={{ paddingHorizontal: 10, paddingTop: 8, fontFamily: fonts.bold }}>{_ui(label)}{other ? _t("m_de4c7953") : ""}</T>
+                    <T kind="small" style={{ paddingHorizontal: 10, paddingTop: 8, fontFamily: fonts.bold }}>{_ui(label)}{other ? " " + _t("m_de4c7953") : ""}</T>
                     <Row gap={0} style={{ alignItems: "flex-start" }}>
                       {items.map((item) => <View key={item.variant_id} style={cell}><T kind="muted" color={c.text}>{fieldValue(item.catalog, key)}</T></View>)}
                     </Row>

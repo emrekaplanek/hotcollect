@@ -19,7 +19,7 @@ export const scanNotice = (session: Session | null) =>
 
 /** Stands right above "Analizi Başlat": AI only runs when this is ticked and the device found nothing. */
 export function AiConsent({ text, value, onChange, disabled }: { text: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  useHCTranslation(["common","scanoptions"]);
+  useHCTranslation(["common","scanoptions","aifeatures"]);
 
   const { session, membership } = useApp();
   const [expanded,setExpanded]=useState(false);
@@ -84,7 +84,7 @@ export function ScanOutcome({ title, text, note, problem, children }: { title: s
   return (
     <View style={{ gap: 10, padding: 18, borderRadius: radius.m, borderWidth: 3, borderColor: c.accent, backgroundColor: c.accentSoft }}>
       <Icon size={40} color={c.accentText} />
-      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{title === IDENTIFIED ? _t("feedback.noMatch") : title}</T>
+      <T kind="h1" accessibilityRole="header" accessibilityLiveRegion="assertive">{title === IDENTIFIED ? _t("feedback.noMatch") : _ui(title)}</T>
       {text ? <T>{text}</T> : null}
       {note ? <T kind="small">{note}</T> : null}
       {children}

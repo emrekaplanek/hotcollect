@@ -963,8 +963,8 @@ function HomePage() {
         <div>
           <h1>{_t("m_0fbc0487")}</h1>
           {t?.physical_count > 0 && (
-            <p>{_t("m_da08cfed")}{Number(t.physical_count).toLocaleString(getCulture())}{" "}{_t("m_0906d412")}{t.variant_count > 0 &&
-                _t("m_b373dafa", {p0: Number(t.variant_count).toLocaleString(getCulture())})}{" "}{_t("m_09ab87b0")}<a href="#stats">{_t("m_e5569e9d")}</a>
+            <p>{_t("m_da08cfed")}{" "}{Number(t.physical_count).toLocaleString(getCulture())}{" "}{_t("m_0906d412")}{t.variant_count > 0 &&
+                _t("m_b373dafa", {p0: Number(t.variant_count).toLocaleString(getCulture())})}{" "}{_t("m_09ab87b0")}{" "}<a href="#stats">{_t("m_e5569e9d")}</a>
             </p>
           )}
         </div>

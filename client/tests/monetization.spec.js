@@ -314,7 +314,7 @@ test("a blocked ad network does not disturb the page", async ({ page }) => {
   await expect(page.getByText("Synthetic Racer 1").first()).toBeVisible();
   expect(seen.errors).toEqual([]);
 });
-test("legal pages are public, name what is missing and say that they are drafts", async ({
+test("legal pages are public, name what is missing and carry no draft notice", async ({
   page,
 }) => {
   await setup(page, { signedIn: false, cookie: "1.0.0.0" });
@@ -328,7 +328,7 @@ test("legal pages are public, name what is missing and say that they are drafts"
     await expect(
       page.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
-    await expect(page.getByRole("note")).toContainText("taslaktır");
+    await expect(page.getByText(/taslak|hukukçu/i)).toHaveCount(0);
     await fits(page);
   }
   await expect(

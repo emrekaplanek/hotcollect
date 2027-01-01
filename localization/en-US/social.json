@@ -1,15 +1,15 @@
 {
-  "m_b6b103ff": "Review the garage",
-  "m_208c8546": "Review the list",
+  "m_b6b103ff": "View garage",
+  "m_208c8546": "View list",
   "m_d32fafb7": "{{p0}} likes",
-  "m_1842ca9b": "{{p0}}, @{{p1}}, {{p2}} likes. Open Profile",
-  "m_ece8abfb": "{{p0}}, {{p1}} vehicle, {{p2}}. Open garage",
-  "m_a305cce8": "open to everyone",
+  "m_1842ca9b": "{{p0}}, @{{p1}}, {{p2}} likes. Open profile",
+  "m_ece8abfb": "{{p0}}, {{p1}} vehicles, {{p2}}. Open garage",
+  "m_a305cce8": "public",
   "m_c03e8af8": "private",
-  "m_605da018": "{{p0}}, {{p1}} vehicle. Open list",
-  "m_c6f79309": "{{p0}} out of garage",
-  "m_581cf79f": "{{p0}}/3000 · Straight text. Sharing personal information and connection.",
-  "m_c9490244": "Sign in to write answers",
-  "m_9c5f96b8": "Delete Sharing",
-  "m_f88f4c95": "See responses"
+  "m_605da018": "{{p0}}, {{p1}} vehicles. Open list",
+  "m_c6f79309": "Remove {{p0}} from garage",
+  "m_581cf79f": "{{p0}}/3000 · Plain text. Do not share personal information or links.",
+  "m_c9490244": "Sign in to reply",
+  "m_9c5f96b8": "Delete post",
+  "m_f88f4c95": "View replies"
 }

@@ -1,12 +1,12 @@
 {
-  "m_e47677d7": "{{p0}}, {{p1}}. Open your request",
-  "m_ec721a40": "Photo uploaded by the user",
+  "m_e47677d7": "{{p0}}, {{p1}}. Open request",
+  "m_ec721a40": "Photo uploaded by the member",
   "m_d9aa4a14": "Previous analyses ({{p0}})",
   "m_818ae8a9": "Previous analysis photo",
-  "m_17a875c4": "Add photos · {{p0}}/4",
-  "m_974afde7": "Select additional photos (optional)",
-  "m_6ea3be0f": "Additional photos",
-  "m_889462b2": "Remove Photos",
-  "m_59732b00": "Additional photos Google GeminiI'm allowed to send to '. My photos are stored 30 days and can examine authorized managers to prevent abuse.",
-  "m_8dec4fc9": "Search for kinds of catalogs"
+  "m_17a875c4": "Add photo · {{p0}}/4",
+  "m_974afde7": "Choose extra photos (optional)",
+  "m_6ea3be0f": "Extra photo",
+  "m_889462b2": "Remove photos",
+  "m_59732b00": "I allow the extra photos to be sent to Google Gemini. My photos are kept for 30 days and may be reviewed by authorized admins to prevent abuse.",
+  "m_8dec4fc9": "Search variants in the catalog"
 }

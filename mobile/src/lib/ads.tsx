@@ -5,6 +5,7 @@ import { Platform, View } from "react-native";
 import { AdEventType, AdsConsent, AdsConsentPrivacyOptionsRequirementStatus, BannerAd, BannerAdSize, InterstitialAd, MaxAdContentRating, MobileAds, TestIds } from "react-native-google-mobile-ads";
 import { T } from "@/ui/kit";
 import { request } from "./api";
+import { PRO_AND_ADS_HIDDEN } from "./config";
 import { useApp, type Session } from "./state";
 import { readJson, writeJson } from "./storage";
 
@@ -23,7 +24,7 @@ const options = { requestNonPersonalizedAdsOnly: true };
 /** The unit to show, or null. Pro members and administrators receive no ad settings, so they get null everywhere. */
 export function unitFor(session: Session | null, kind: "banner" | "interstitial", own = ownAppId): string | null {
   const ads = session?.ads;
-  if (!ads) return null;
+  if (!ads || PRO_AND_ADS_HIDDEN) return null;
   const mine = Platform.OS === "ios" ? ads.ios : ads.android;
   // A value this app does not know means no ad.
   const mode = mine.mode ?? (ads.test ? "test" : "live");

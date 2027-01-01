@@ -239,7 +239,7 @@ export default function Catalog() {
           <p>{_t("m_c82742ba")}</p>
         </div>
         <span className="counter">
-          {state.data?.total?.toLocaleString(getCulture()) ?? "—"}{_t("m_734ab8af")}</span>
+          {state.data?.total?.toLocaleString(getCulture()) ?? "—"}{" "}{_t("m_734ab8af")}</span>
       </div>
       <div className="catalog-toolbar">
         <label className="search-field">

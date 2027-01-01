@@ -181,6 +181,7 @@ test("two labeled photo slots accept the underside first; one or two photos can 
   await expect(page.locator('[data-slot="Front"]')).toContainText("Ön çapraz");
   await expect(page.locator('[data-slot="Base"]')).toContainText("Alt görünüm");
   await photo(page, "Base");
+  await page.getByRole("checkbox").first().check();
   await expect(
     page.getByRole("button", { name: "Analizi Başlat", exact: true }),
   ).toBeEnabled();

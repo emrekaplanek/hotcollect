@@ -13,6 +13,9 @@ const host = process.env.HOTCOLLECT_LINK_HOST;
 // AdMob app IDs are fixed inside a build. Without them the app carries Google's sample IDs and can show only sample ads.
 const admob = { ios: process.env.HOTCOLLECT_ADMOB_IOS, android: process.env.HOTCOLLECT_ADMOB_ANDROID };
 
+// Store version without Pro and ads. The same variable reaches the screens through src/lib/config.ts.
+const proHidden = process.env.EXPO_PUBLIC_HIDE_PRO_AND_ADS === "1";
+
 const config: ExpoConfig = {
   name: "HotCollect",
   slug: "hotcollect",
@@ -44,7 +47,10 @@ const config: ExpoConfig = {
     allowBackup: false,
     blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
       // Only non-personalized ads are requested, so the advertising ID is not needed.
-      "com.google.android.gms.permission.AD_ID", ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
+      "com.google.android.gms.permission.AD_ID",
+      // No part of a build without ads may bring Android's ad services back.
+      ...(proHidden ? ["AD_ID", "ATTRIBUTION", "TOPICS", "CUSTOM_AUDIENCE"].map((name) => `android.permission.ACCESS_ADSERVICES_${name}`) : []),
+      ...(production ? ["android.permission.SYSTEM_ALERT_WINDOW"] : [])],
     intentFilters: host
       ? [{ action: "VIEW", autoVerify: true, category: ["BROWSABLE", "DEFAULT"], data: [{ scheme: "https", host, pathPrefix: "/u/" }, { scheme: "https", host, pathPrefix: "/garaj/" }] }]
       : undefined,
@@ -56,18 +62,22 @@ const config: ExpoConfig = {
     "expo-font",
     "expo-web-browser",
     ["expo-secure-store", { faceIDPermission: false }],
-    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
+    // Android shows only a 192-wide circle of the splash image, so the logo is smaller there.
+    ["expo-splash-screen", { image: "./assets/logo-black.png", imageWidth: 220, android: { imageWidth: 165 }, backgroundColor: "#eef0f2", dark: { image: "./assets/logo-white.png", backgroundColor: "#15171b" } }],
     ["expo-camera", { cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false, recordAudioAndroid: false }],
     ["expo-image-picker", { photosPermission: "Choose a vehicle photo from your photo library.", cameraPermission: "The camera is used to photograph your model vehicle.", microphonePermission: false }],
     "@react-native-community/datetimepicker",
-    ["react-native-google-mobile-ads", {
+    // Left out of a build without ads, together with the library itself (react-native.config.js, metro.config.js).
+    ...(proHidden ? [] : [["react-native-google-mobile-ads", {
       iosAppId: admob.ios ?? "ca-app-pub-3940256099942544~1458002511",
       androidAppId: admob.android ?? "ca-app-pub-3940256099942544~3347511713",
       skAdNetworkItems: ["cstr6suwn9.skadnetwork"],
-    }],
+    }] as [string, unknown]]),
     "expo-iap",
     "@bacons/apple-targets",
+    ["./plugins/with-widget-edition", { hidden: proHidden }],
     ["./plugins/with-local-http", { enabled: !production }],
+    "./plugins/with-upload-signing",
   ],
   experiments: { typedRoutes: false },
   // Written by "eas init" output into the environment; without it EAS commands stop, local builds do not need it.

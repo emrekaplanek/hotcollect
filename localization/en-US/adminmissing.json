@@ -6,6 +6,6 @@
   "m_69f51d80": "My choice",
   "m_06f1bcfa": "The photo belongs to this vehicle, published and does not contain personal information.",
   "m_ae9ed508": "User description",
-  "m_8a9d8460": "“{{p0}}\"No registration on the catalog.",
-  "m_dee0d8c4": "“{{p0}}” Search"
+  "m_8a9d8460": "No catalog entry for “{{p0}}”.",
+  "m_dee0d8c4": "Search for “{{p0}}”"
 }

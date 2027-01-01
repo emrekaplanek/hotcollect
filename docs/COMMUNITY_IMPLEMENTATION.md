@@ -27,6 +27,7 @@ Admin eklemek mevcut doğrulanmış kullanıcı üzerinden yalnız kurucuya aç�
 
 ## Topluluk kuralları
 
+- Kurallar Kullanım koşulları sayfasındadır (`#terms`). Her yeni konu, yorum ve yanıt `rulesAccepted` taşır; sunucu onsuz paylaşımı reddeder. Kabul ayrı bir kayıt olarak tutulmaz; kutu hesap başına cihazda hatırlanır. Kişi şikâyeti `Kullanıcı şikâyeti: @ad` metniyle teknik sorun listesine düşer.
 - Garaj adresleri Türkçe karakterlerden normalize edilir; eski adres başkasına verilmez. `/u/...` ve `/garaj/...` server fallback, canonical/OG metadata ve eski adres yönlendirmesi içerir.
 - Fiziksel adet, nadirlik özeti, harcama, parasal sıralama, hareket paylaşımı ve yorumlar ayrı tercihlerdir. Harcama kullanıcı beyanı alış toplamıdır; para birimleri birleşmez, bilinmeyen fiyat sıfır olmaz.
 - Oy ve takip hedef durumla idempotenttir. İlk zaman değişmez; kaldırıp yeniden eklemek dönem puanı/bildirim üretmez. Hot Point verilmez. Engelleme iki yöndeki aktif oy/takibi kaldırır ve doğrudan etkileşimi durdurur. Anonim public erişimi gizlemez.

@@ -20,9 +20,9 @@ const labels = {
   confidenceIndicators: "Güven notları",
 };
 // Part of every consent text for image analysis; the backend keeps scans for the same 30 days.
-// Ticked in advance on Sema's decision (2026-12-29); a member who unticks it stays unticked.
+// Never ticked in advance: Google Play asks for an affirmative action. The choice is remembered.
 const CONSENT = "hotcollect-ai-trial-consent";
-export const startingConsent = () => readStored(CONSENT) !== "no";
+export const startingConsent = () => readStored(CONSENT) === "yes";
 // AI can follow when a free scan or a Hot Point is left; Pro has no count (null).
 export const canUseAi = (m) => m?.aiLeft !== 0 || m?.hotPoints > 0;
 export const paysWithPoint = (m) => m?.aiLeft === 0 && m?.hotPoints > 0;

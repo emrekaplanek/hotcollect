@@ -52,7 +52,7 @@ export default function AdminSeo() {
                   ))}
                 </ul>
               )}
-              <p>{_t("m_bfc3c138")}{r.sitemap.toLocaleString(getCulture())}{_t("m_75ff332a")}{!r.vehicles &&
+              <p>{_t("m_bfc3c138")}{" "}{r.sitemap.toLocaleString(getCulture())}{" "}{_t("m_75ff332a")}{" "}{!r.vehicles &&
                   _t("m_c7898d12")}
               </p>
               <p>

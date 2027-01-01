@@ -36,7 +36,7 @@ export default function Sessions() {
                           <span className="status-badge">{_t("m_de520893")}</span>
                         </>
                       )}
-                      <p className="muted">{_t("m_66cd2b19")}{when(s.created_at)}{_t("m_e9a9129b")}{" "}
+                      <p className="muted">{_t("m_66cd2b19")}{" "}{when(s.created_at)}{" "}{_t("m_e9a9129b")}{" "}
                         {when(s.last_used_at)}
                       </p>
                     </div>

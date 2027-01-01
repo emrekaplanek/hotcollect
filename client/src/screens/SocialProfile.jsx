@@ -14,6 +14,7 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
+import { ReportPerson } from "./Problems";
 import { request, VEHICLE_RETURN } from "../lib";
 import { Modal, Skeleton } from "../components";
 import VehicleImage from "../VehicleImage";
@@ -259,11 +260,11 @@ function ProfileBody({ profile: p }) {
         <div className="profile-toolbar">
           <div className="profile-counters">
             <button onClick={() => change("followers")}>
-              <strong>{p.followers ?? 0}</strong>{_t("m_160c3d36")}</button>
+              <strong>{p.followers ?? 0}</strong>{" "}{_t("m_160c3d36")}</button>
             <button onClick={() => change("following")}>
-              <strong>{p.following_count ?? 0}</strong>{_t("m_f53e395d")}</button>
+              <strong>{p.following_count ?? 0}</strong>{" "}{_t("m_f53e395d")}</button>
             <button onClick={() => change("spaces")}>
-              <strong>{p.vehicles ?? 0}</strong>{_t("m_faa2dd74")}</button>
+              <strong>{p.vehicles ?? 0}</strong>{" "}{_t("m_faa2dd74")}</button>
           </div>
           <div className="actions">
             {owned ? (
@@ -306,6 +307,7 @@ function ProfileBody({ profile: p }) {
             >
               {p.blocked ? _t("m_c5926bb8") : "Engelle"}
             </button>
+            <ReportPerson username={p.username} />
           </div>
         )}
         {p.bio && <p className="profile-bio">{p.bio}</p>}

@@ -26,7 +26,7 @@ Hangi işin hangi platformda yapıldığı ve girilmiş anahtarların listesi: A
 | Google Analytics | Missing | - | Merkezi ölçüm katmanı |
 | Firebase | Missing | - | Ayar alanları ve kılavuz; SDK eklenmedi |
 | Çerez onayı | Missing | - | Sürümlü onay, dört kategori |
-| Hukuki sayfalar | Partially Implemented | Yalnız geliştirici belgesi vardı | Beş sayfa, taslak uyarısıyla |
+| Hukuki sayfalar | Partially Implemented | Yalnız geliştirici belgesi vardı | Beş sayfa; işletmeci bilgileri yönetimden gelir |
 | ads.txt, app-ads.txt | Requires Refactoring | Her alan adında yayıncı kaydı verebilirdi | Yalnız canlı ortamda ve izinli adreste |
 | Tarama hakkı | Partially Implemented | Ömür boyu 5 hak kodda sabitti; kişiye özel hak yoktu | Ayarlanabilir limit, kişisel limit, ek hak |
 | Hot Point | Implemented | Tarama başına 1 puan harcama çalışıyordu | Korundu; dönüşüm eklendi ve kapalı |
@@ -126,4 +126,4 @@ Testler gerçek reklam, gerçek ölçüm veya gerçek Gemini çağrısı yapmaz.
 - Otomatik reklam (Auto Ads) desteklenmez. Google yerleri kendisi seçtiği için yönetim, Pro üye ve sayfa yasakları garanti edilemez.
 - Ödüllü reklam yalnız ayar ve kayıt türü olarak hazırdır; hiçbir uç ödül vermez.
 - Mobil reklam SDK'sı (16.3.4) Expo yükseltilene kadar değiştirilemez.
-- Hukuki metinler taslaktır.
+- Hukuki metinleri bir hukukçu henüz incelemedi.

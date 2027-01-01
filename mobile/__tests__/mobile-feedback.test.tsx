@@ -53,6 +53,7 @@ test("underside can be the first photo, one photo is accepted, and adding the ot
   });
   fireEvent.press(view.getAllByText("Galeriden Yükle")[1]);
   await pause();
+  fireEvent.press(view.getByRole("checkbox"));
   fireEvent.press(view.getByText("Analizi Başlat"));
   await waitFor(() =>
     expect(api.sent("POST", "/recognitions")).toHaveLength(1),

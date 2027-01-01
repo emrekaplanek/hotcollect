@@ -97,7 +97,7 @@ function ReportForm({ images = [], packaging = "Unknown", typed = "", code = "",
       <Field label={_t("m_7d045f16")} maxLength={160} placeholder={_t("m_ce8897c8")} value={name} onChangeText={setName} hint={aiName && name === aiName ? _t("m_dcaf84f8") : undefined} />
       <Field label={_t("m_3a0eb76f")} maxLength={40} placeholder={_t("m_2abbc97e")} autoCapitalize="characters" autoCorrect={false} value={sku} onChangeText={setSku} />
       <Field label={_t("m_4b51c6bb")} multiline maxLength={1000} placeholder={_t("m_71c6a34e")} value={note} onChangeText={setNote} />
-      <Check2 value={review} onChange={setReview} label={_t("m_a8ffc98a", {p0: session?.aiTrial ? _t("m_5e57c599") : ""})} />
+      <Check2 value={review} onChange={setReview} label={_t("m_a8ffc98a", {p0: session?.aiTrial ? " " + _t("m_5e57c599") : ""})} />
       <Check2 value={share} onChange={setShare} label={_t("m_cae1c208")} />
       {review && share ? null : <T kind="small">{_t("m_3b0848a0")}</T>}
       <Button kind="primary" title={_t("m_fd74dfaf")} loading={busy} disabled={!photos.length || !review || !share || !(name.trim() || sku.trim())} onPress={() => void send()} />
@@ -127,7 +127,7 @@ export function MissingScreen() {
                 {r.photo_id ? <RemoteImage path={`/admin/catalog/missing-vehicles/${r.id}/photos/${r.photo_id}`} label={_t("m_7f3ff4f8", {p0: nameOf(r)})} /> : null}
                 <T kind="h3">{nameOf(r)}</T>
                 <T kind="small">{details(r.reporter_name || _t("m_e2fd264f"), packagings[r.packaging], moment(r.created_at))}</T>
-                {r.status !== "Open" ? <T kind="small">{details(outcomes[r.status], r.reviewer_name || _t("m_36211850"), moment(r.reviewed_at))}</T> : null}
+                {r.status !== "Open" ? <T kind="small">{details(_ui(outcomes[r.status]), r.reviewer_name || _t("m_36211850"), moment(r.reviewed_at))}</T> : null}
                 <Button title={r.status === "Open" ? _t("m_e78a3414") : _t("m_d038116c")} label={_t("m_37859f2a", {p0: nameOf(r), p1: r.status === "Open" ? "incele" : _t("m_316ac74c")})} onPress={() => router.push(`/admin/missing/${r.id}` as Href)} />
               </Panel>
             ))}
@@ -158,7 +158,7 @@ export function MissingReport({ id }: { id: string }) {
               {r.note ? <T>{r.note}</T> : null}
               {r.status !== "Open" ? (
                 <>
-                  <T kind="strong">{outcomes[r.status]}</T>
+                  <T kind="strong">{_ui(outcomes[r.status])}</T>
                   <T kind="small">{details(r.reviewer_name || _t("m_36211850"), moment(r.reviewed_at))}</T>
                   {r.reason ? <T>{r.reason}</T> : null}
                   {r.variant_id ? <Button title={_t("m_a6491e7f")} onPress={() => router.push(`/vehicle/${r.variant_id}`)} /> : null}
@@ -270,7 +270,7 @@ function Review({ report }: { report: Data }) {
       </Panel>
       <Panel>
         <T kind="h2">{_t("m_a439ba90")}</T>
-        <T kind="muted">{_t("m_f0f2622e")}{session?.aiTrial ? _t("m_363bde3a") : ""}</T>
+        <T kind="muted">{_t("m_f0f2622e")}{session?.aiTrial ? " " + _t("m_363bde3a") : ""}</T>
         <Button kind="primary" icon={Sparkles} title={evaluating ? _t("m_8cc87ffa") : suggestion ? _t("m_33b125d5") : _t("m_e25e6adf")} loading={evaluating} disabled={busy} onPress={() => void evaluate()} />
         {search ? <Button icon={ExternalLink} title={_t("m_bc0a9592")} onPress={() => void Linking.openURL("https://www.google.com/search?q=" + encodeURIComponent("Hot Wheels " + search)).catch(() => notify(_t("m_0391788c")))} /> : null}
         {suggestion ? (
@@ -307,7 +307,7 @@ function Review({ report }: { report: Data }) {
         <Sheet title={match ? _t("m_8942cc97") : decision === "Approved" ? _t("m_f1d4930a") : _t("m_f49f6a6c")} close={closeSheet}>
           <T kind="h3">{match ? match.catalog.title : decision === "Approved" ? values.title : nameOf(report)}</T>
           {match ? <T kind="muted">{details(match.catalog.sku, variantDetails(match.catalog))}</T> : null}
-          <Field label={_t("m_9fe4b034", {p0: decision === "Rejected" ? "" : _t("m_4edd86b4")})} multiline maxLength={1000} value={reason} onChangeText={setReason} />
+          <Field label={_t("m_9fe4b034", {p0: decision === "Rejected" ? "" : " " + _t("m_4edd86b4")})} multiline maxLength={1000} value={reason} onChangeText={setReason} />
           <Button kind={decision === "Rejected" ? "danger" : "primary"} title={match ? _t("m_e2c6f696") : decision === "Approved" ? _t("m_8af4fbea") : _t("m_66f1f58c")} loading={busy} disabled={decision === "Rejected" && !reason.trim()} onPress={() => void decide()} />
         </Sheet>
       ) : null}

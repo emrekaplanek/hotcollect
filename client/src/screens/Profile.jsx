@@ -44,7 +44,7 @@ export default function Profile() {
           <Resource state={points}>
             {(d) => (
               <span className="hot-points-badge">
-                <strong>{d.total}</strong>{_t("m_45bb9cd2")}</span>
+                <strong>{d.total}</strong>{" "}{_t("m_45bb9cd2")}</span>
             )}
           </Resource>
           <p>{_t("m_92575f0e")}</p>
@@ -67,7 +67,7 @@ export default function Profile() {
                             entry.title
                           )}{" "}
                           · {entry.points > 0 && "+"}
-                          {entry.points}{_t("m_73a19653")}{" "}
+                          {entry.points}{" "}{_t("m_73a19653")}{" "}
                           {new Date(entry.created_at).toLocaleDateString(
                             getCulture(),
                           )}
@@ -189,8 +189,8 @@ export default function Profile() {
       <section>
         <h2>{_t("m_2f43b85c")}</h2>
         {storage.data?.limit > 0 && (
-          <p className="muted">{_t("m_d4712d68")}{megabytes(storage.data.used)} /{" "}
-            {megabytes(storage.data.limit)}{_t("m_1aaf28ac")}</p>
+          <p className="muted">{_t("m_d4712d68")}{" "}{megabytes(storage.data.used)} /{" "}
+            {megabytes(storage.data.limit)}{" "}{_t("m_1aaf28ac")}</p>
         )}
         <Resource state={photos}>
           {(d) =>

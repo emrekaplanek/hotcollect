@@ -312,7 +312,7 @@ export default function AccessManagement({ admins = false }) {
                 </p>
                 {!admins && <MemberStats user={u} base={d.baseScanLimit} />}
                 {u.added_at && (
-                  <p>{_t("m_0d2f8ac8")}{u.added_by_name || _t("m_36211850")} ·{" "}
+                  <p>{_t("m_0d2f8ac8")}{" "}{u.added_by_name || _t("m_36211850")} ·{" "}
                     {new Date(u.added_at).toLocaleString(getCulture())} ·{" "}
                     {u.active ? _t("m_bad616af") : _t("m_55c49b42")}
                   </p>

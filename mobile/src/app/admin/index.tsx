@@ -49,7 +49,7 @@ export default function AdminHome() {
           {(d) => (
             <Panel>
               <T kind="strong">{d.pinned && d.identity?.current_identity && d.identity?.verified ? _t("m_c255fc75") : _t("m_597e585b")}</T>
-              {d.identity?.pinned_at ? <T kind="small">{_t("m_680cd4ed")}{moment(d.identity.pinned_at)}</T> : null}
+              {d.identity?.pinned_at ? <T kind="small">{_t("m_680cd4ed")}{" "}{moment(d.identity.pinned_at)}</T> : null}
             </Panel>
           )}
         </Resource>

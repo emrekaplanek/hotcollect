@@ -163,7 +163,7 @@ function ScanDetail({ scan, admin, close }) {
                 />
               ))}
             </div>
-            <h3>{_t("m_f2b48889")}{s.result?.ai?.isMock && _t("m_bff03685")}
+            <h3>{_t("m_f2b48889")}{" "}{s.result?.ai?.isMock && _t("m_bff03685")}
             </h3>
             <AiFeatures features={s.result?.ai?.features} />
             <h3>{_t("m_40a5fd74")}</h3>

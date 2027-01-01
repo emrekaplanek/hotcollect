@@ -20,7 +20,8 @@ function owner(site) {
   return {
     brand: site.brand || "HotCollect",
     company: site.company || blank(_t("m_7bf2213d")),
-    address: site.address || blank("Adres"),
+    // Optional: a private person need not publish a home address here.
+    address: site.address,
     email: site.email || blank(_t("m_4fea323d")),
     domain: site.domain || location.hostname,
   };
@@ -31,8 +32,7 @@ const Contact = ({ o }) => (
     <P>
       {o.company}
       <br />
-      {o.address}
-      <br />
+      {o.address && <>{o.address}<br /></>}
       {o.email}
     </P>
   </section>
@@ -52,8 +52,10 @@ function Privacy({ o }) {
         <List
           items={[
             _t("m_25e7abd0"),
+            _t("privacy.profile"),
             _t("m_7c9c829b"),
             _t("m_e7a24f1d"),
+            _t("privacy.content"),
             _t("m_ad7fe2b1"),
             _t("m_7d1e7820"),
             _t("m_b37c8e8e"),
@@ -65,6 +67,7 @@ function Privacy({ o }) {
       <section>
         <h2>{_t("m_c28d02b7")}</h2>
         <P>{_t("m_fec728ed")}</P>
+        <P>{_t("privacy.cardText")}</P>
         <P>{_t("m_ba016787")}</P>
       </section>
       <section>
@@ -73,6 +76,8 @@ function Privacy({ o }) {
           items={[
             _t("m_abbedd90"),
             _t("m_f72474ef"),
+            _t("privacy.hosting"),
+            _t("privacy.avatar"),
             _t("m_9a5c0a08"),
             _t("m_e877c195"),
             _t("m_817e3a16"),
@@ -163,13 +168,25 @@ function Terms({ o }) {
         />
       </section>
       <section>
+        <h2>{_t("rules.title")}</h2>
+        <List
+          items={[
+            _t("rules.respect"),
+            _t("rules.unsafe"),
+            _t("rules.privacy"),
+            _t("rules.spam"),
+            _t("rules.report"),
+          ]}
+        />
+      </section>
+      <section>
         <h2>{_t("m_cc9b8bbc")}</h2>
         <P>{_t("m_11c69547")}</P>
       </section>
       <section>
         <h2>{_t("m_a4359702")}</h2>
         <P>{_t("m_5971d299")}{" "}
-          <a href="/#pro">{_t("m_c022c19d")}</a>{_t("m_36206abd")}</P>
+          <a href="/#pro">{_t("m_c022c19d")}</a>{" "}{_t("m_36206abd")}</P>
       </section>
     </>
   );
@@ -251,7 +268,7 @@ export default function Legal({ page, notify }) {
         </>
       ) : (
         <section className="panel">
-          <p>{_t("m_56670d78")}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
+          <p>{_t("m_56670d78")}{" "}<a href="/#cookies">{_t("m_d2d6e17c")}</a>.
           </p>
           <CookieChoices
             saved={() => notify(_t("m_2fa36939"))}
