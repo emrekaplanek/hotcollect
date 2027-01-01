@@ -99,8 +99,8 @@ export default function Scan() {
           <T kind="h2">{_ui(title)}</T>
           <T kind="muted">{_ui(text)}</T>
           <Row>
-            <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: title})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
-            <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: title})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
+            <Button kind="primary" icon={Camera} title={_t("m_d114cc60")} label={_t("m_189fc7c4", {p0: _ui(title)})} onPress={() => void select(t, "camera")} style={{ flex: 1 }} />
+            <Button icon={ImageIcon} title={_t("m_74c4f5d3")} label={_t("m_e1ce1dc7", {p0: _ui(title)})} onPress={() => void select(t, "gallery")} style={{ flex: 1 }} />
           </Row>
         </Panel>
       )) : (
@@ -283,7 +283,7 @@ function LooseScan({ images, consent, setConsent, onBusy, finished, leave, show,
             <Grid items={matches.map((m) => ({ ...m, variant_id: m.variantId, photo_id: m.photoId }) as Data)} id={(m) => m.variant_id} render={(m) => (
               <VehicleCard item={m} extra={
                 <View style={{ gap: 6 }}>
-                  <T kind="small">{details(m.score + " puan", ...m.reasons)}</T>
+                  <T kind="small">{details(_t("scan.score", {p0: m.score}), ...m.reasons)}</T>
                   <Button compact kind="primary" title={_t("m_e3300f5d")} onPress={() => setAdd(m)} />
                   <Button compact title={_t("m_b530f451")} onPress={() => chooseList(m)} />
                 </View>

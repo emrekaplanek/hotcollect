@@ -1634,5 +1634,6 @@
   "auth.appleUnavailable": "Apple ile giriş bu cihazda kullanılamıyor.",
   "app.archived": "Arşiv",
   "catalog.variantCreated": "Çeşit oluşturuldu: {{p0}}",
-  "app.coupeArt": "Turuncu X-ışınlı spor otomobil illüstrasyonu"
+  "app.coupeArt": "Turuncu X-ışınlı spor otomobil illüstrasyonu",
+  "scan.score": "{{p0}} puan"
 }

@@ -2555,7 +2555,8 @@
     "auth.appleUnavailable": "common",
     "app.archived": "common",
     "catalog.variantCreated": "common",
-    "app.coupeArt": "common"
+    "app.coupeArt": "common",
+    "scan.score": "common"
   },
   "namespaces": [
     "access",

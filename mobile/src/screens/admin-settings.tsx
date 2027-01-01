@@ -68,9 +68,9 @@ function AdFields(tools: Tools) {
           {toggle(key, label, notes[key])}
           {value[key] ? (
             <Disclosure title={_t("m_f665bb92", {p0: _ui(label)})}>
-              {field(`places.${key}.slot`, _t("m_ebd4938e", {p0: label}), { hint: _t("m_ade9bfd9") })}
-              {field(`places.${key}.minItems`, _t("m_d65761fc", {p0: label}), { hint: _t("m_82e1eb98") })}
-              <Select label={_t("m_0c7fce1a", {p0: label})} options={DEVICES} value={value.places?.[key]?.device ?? "all"} onChange={(v) => set(`places.${key}.device`, v)} />
+              {field(`places.${key}.slot`, _t("m_ebd4938e", {p0: _ui(label)}), { hint: _t("m_ade9bfd9") })}
+              {field(`places.${key}.minItems`, _t("m_d65761fc", {p0: _ui(label)}), { hint: _t("m_82e1eb98") })}
+              <Select label={_t("m_0c7fce1a", {p0: _ui(label)})} options={DEVICES} value={value.places?.[key]?.device ?? "all"} onChange={(v) => set(`places.${key}.device`, v)} />
             </Disclosure>
           ) : null}
         </React.Fragment>
@@ -87,7 +87,7 @@ function AdFields(tools: Tools) {
       {[["android", _t("m_8782b2a0"), _t("m_9d56abbc")], ["ios", _t("m_ff4b1db4"), _t("m_56b8f375")]].map(([key, label, store]) => (
         <React.Fragment key={key}>
           <T kind="h3">{_ui(label)}</T>
-          {toggle(key + ".enabled", _t("m_226ff3f3", {p0: label}))}
+          {toggle(key + ".enabled", _t("m_226ff3f3", {p0: _ui(label)}))}
           {field(key + ".appId", _t("m_8300e2fa"), { placeholder: "ca-app-pub-…~…", hint: _t("m_73ac43f7") })}
           {field(key + ".banner", _t("m_89675cdf"), { placeholder: "ca-app-pub-…/…" })}
           {field(key + ".interstitial", _t("m_33a9c94e"), { placeholder: "ca-app-pub-…/…" })}
@@ -176,7 +176,7 @@ export function AnalyticsScreen() {
                   {toggle("enabled", _t("m_80cf2ac8"))}
                   {[["android", "Android"], ["ios", "iPhone"], ["web", "Web"]].map(([key, label]) => (
                     <Disclosure key={key} title={_ui(label)}>
-                      {toggle(key + ".enabled", _t("m_b27a6db0", {p0: label}))}
+                      {toggle(key + ".enabled", _t("m_b27a6db0", {p0: _ui(label)}))}
                       {firebaseFields.map(([name, text]) => field(`${key}.${name}`, `${label}: ${_ui(text)}`))}
                     </Disclosure>
                   ))}

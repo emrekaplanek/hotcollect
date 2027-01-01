@@ -1027,7 +1027,7 @@
   "m_d114cc60": "Take a photo",
   "m_74c4f5d3": "Choose from gallery",
   "m_ba7e207f": "Carded vehicle",
-  "m_b6d7d92e": "Loose car",
+  "m_b6d7d92e": "Loose vehicle",
   "m_c7ed274b": "Photo guide",
   "m_0315c9f9": "Add from gallery",
   "m_3252ecf2": "If the base text cannot be read, I agree to my photos being sent to Google Gemini to identify the vehicle. I will use images without personal information. I am not giving permission to publish them in the public catalog.",
@@ -1634,5 +1634,6 @@
   "auth.appleUnavailable": "Sign in with Apple is not available on this device.",
   "app.archived": "Archived",
   "catalog.variantCreated": "Variant created: {{p0}}",
-  "app.coupeArt": "Orange X-ray style illustration of a sports coupe"
+  "app.coupeArt": "Orange X-ray style illustration of a sports coupe",
+  "scan.score": "{{p0}} points"
 }
