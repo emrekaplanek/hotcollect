@@ -52,6 +52,7 @@ function Privacy({ o }) {
         <List
           items={[
             _t("m_25e7abd0"),
+            _t("privacy.profile"),
             _t("m_7c9c829b"),
             _t("m_e7a24f1d"),
             _t("m_ad7fe2b1"),
@@ -65,6 +66,7 @@ function Privacy({ o }) {
       <section>
         <h2>{_t("m_c28d02b7")}</h2>
         <P>{_t("m_fec728ed")}</P>
+        <P>{_t("privacy.cardText")}</P>
         <P>{_t("m_ba016787")}</P>
       </section>
       <section>
@@ -159,6 +161,18 @@ function Terms({ o }) {
             _t("m_45112e75"),
             _t("m_6b77ed5b"),
             _t("m_8204394e"),
+          ]}
+        />
+      </section>
+      <section>
+        <h2>{_t("rules.title")}</h2>
+        <List
+          items={[
+            _t("rules.respect"),
+            _t("rules.unsafe"),
+            _t("rules.privacy"),
+            _t("rules.spam"),
+            _t("rules.report"),
           ]}
         />
       </section>

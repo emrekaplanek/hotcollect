@@ -54,7 +54,7 @@ export default function DeleteAccount() {
                 className="danger"
                 disabled={busy || plain(text) !== plain(PHRASE)}
               >
-                {busy ? "Siliniyor…" : _t("m_c596b16c")}
+                {busy ? _t("account.deleting") : _t("m_c596b16c")}
               </button>
             </div>
           </form>

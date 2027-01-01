@@ -23,6 +23,8 @@ public sealed class CommunityContentService(Database database,IConfiguration con
     public async Task<Guid> Submit(ClaimsPrincipal actor,Guid? edit,CommunityTextInput i,CancellationToken ct)
     {
         var user=AccessService.User(actor);if(actor.HasClaim("hc:community-restricted","true"))throw new AppError(403,"Topluluk paylaşımın kısıtlanmış.");
+        // Every new post carries the acceptance, so no record of it has to be kept.
+        if(edit is null&&!i.RulesAccepted)throw new AppError(400,"Paylaşmadan önce kullanım koşullarını ve topluluk kurallarını kabul et.");
         if(i.Kind is not("Topic" or "Comment" or "Reply"))throw new AppError(400,"Geçersiz içerik türü.");var body=CommunityRules.Text(i.Body,1,3000);var title=CommunityRules.Text(i.Title,i.Kind=="Topic"?1:0,120);
         await using var db=await database.Open(ct);await using var tx=await db.BeginTransactionAsync(ct);
         await Database.Execute(db,"SELECT pg_advisory_xact_lock(hashtextextended(@u,0))",ct,("u","content:"+user));

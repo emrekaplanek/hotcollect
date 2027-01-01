@@ -6,6 +6,7 @@ import { payload, type Photo } from "@/lib/photo";
 import { useApp, useResource } from "@/lib/state";
 import { PhotoField } from "@/ui/forms";
 import { Badge, Button, Check2, Field, opts, Row, Select, Sheet, T } from "@/ui/kit";
+import { RulesAcceptance, useRules } from "./rules";
 
 const TYPES = opts([["Update", "Koleksiyon hikâyesi"], ["Vehicle", "Yeni araç"], ["Showcase", "Garaj / liste vitrini"], ["Question", "Soru"], ["Guide", "Rehber ve deneyim"]]);
 const DEFAULT_CATEGORY = "00000000-0000-0000-0000-000000000102";
@@ -15,6 +16,7 @@ export function PostComposer({ close, variant = null, space = null, list = null 
   const { act, busy, revision, session } = useApp();
   const categories = useResource<Data[]>("/community/categories", revision);
   const [form, set] = useState({ postType: variant ? "Vehicle" : space || list ? "Showcase" : "Update", title: "", body: "", category: "", photoConsent: false });
+  const rules = useRules();
   const [image, setImage] = useState<Photo | null>(null);
   const change = (patch: Partial<typeof form>) => set((old) => ({ ...old, ...patch }));
   const available = (categories.data ?? []).filter((c) => !c.archived && (!c.admin_only || session?.admin));
@@ -33,10 +35,11 @@ export function PostComposer({ close, variant = null, space = null, list = null 
         </>
       ) : null}
       <T kind="small">{image ? _t("m_3dba82a2") : _t("m_1a66d1fa")}{" "}{_t("m_efdf079c")}</T>
+      <RulesAcceptance rules={rules} />
       <Row>
         <Button title={_t("m_5ad62e9f")} onPress={close} style={{ flex: 1 }} />
-        <Button kind="primary" title={image ? _t("m_5228efad") : _t("m_e5aada5f")} loading={busy} disabled={!form.title.trim() || !form.body.trim() || (!!image && !form.photoConsent)} style={{ flex: 1 }} onPress={async () => {
-          const body = { kind: "Topic", ...form, category: form.category || DEFAULT_CATEGORY, variant, space, list, image: image && payload(image) };
+        <Button kind="primary" title={image ? _t("m_5228efad") : _t("m_e5aada5f")} loading={busy} disabled={!rules.accepted || !form.title.trim() || !form.body.trim() || (!!image && !form.photoConsent)} style={{ flex: 1 }} onPress={async () => {
+          const body = { kind: "Topic", ...form, category: form.category || DEFAULT_CATEGORY, variant, space, list, image: image && payload(image), rulesAccepted: rules.accepted };
           if (await act(() => request("/community/content", body), image ? _t("m_98826bab") : _t("m_e742cd0f"))) close();
         }} />
       </Row>

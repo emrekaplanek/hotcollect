@@ -1638,5 +1638,12 @@
   "scan.score": "{{p0}} puan",
   "scan.artCarded": "Kartonetli aracı tara",
   "scan.artLoose": "Kartonetsiz aracı tara",
-  "scan.artBase": "Aracın altını tara"
+  "scan.artBase": "Aracın altını tara",
+  "rules.accept": "Kullanım koşullarını ve topluluk kurallarını okudum, kabul ediyorum.",
+  "rules.summary": "Hakaret, tehdit, taciz, nefret söylemi, cinsel içerik, kişisel bilgi paylaşımı ve spam yasaktır.",
+  "rules.read": "Koşulları ve kuralları oku",
+  "account.deleting": "Siliniyor…",
+  "profile.report": "Kişiyi şikâyet et",
+  "profile.reportHelp": "Uygunsuz ad, fotoğraf, açıklama veya davranışı kısaca anlat. Şikâyetini yöneticiler inceler; şikâyet ettiğin kişi bunu görmez.",
+  "profile.reported": "Şikâyetin yöneticilere iletildi."
 }

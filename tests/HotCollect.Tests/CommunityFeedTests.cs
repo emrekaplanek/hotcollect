@@ -9,7 +9,7 @@ public class CommunityFeedTests
     {
         using var f=new MvpFactory();using var owner=f.Client();using var admin=f.Client("test-feed-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();
         var profile=await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/mine");var author=(Guid)profile!["public_id"]!;var category=Guid.Parse("00000000-0000-0000-0000-000000000102");
-        async Task<Guid> Create(string title){var r=await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic",title+" için paylaşım.",title,Category:category,PostType:"Update"));r.EnsureSuccessStatusCode();return (Guid)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;}
+        async Task<Guid> Create(string title){var r=await owner.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Topic",title+" için paylaşım.",title,Category:category,PostType:"Update",RulesAccepted:true));r.EnsureSuccessStatusCode();return (Guid)(await r.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;}
         // Text posts publish at once; the moderator only pins the older one.
         var older=await Create("İlk paylaşım");(await admin.PutAsJsonAsync($"/api/v1/community/moderation/{older}",new CommunityDecision("Manage","Sabitlendi",1,Pinned:true))).EnsureSuccessStatusCode();
         var newer=await Create("Yeni paylaşım");

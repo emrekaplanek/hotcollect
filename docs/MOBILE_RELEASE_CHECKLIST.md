@@ -62,7 +62,7 @@ Bu yapılana kadar yalnız `hotcollect://` bağlantıları açılır.
 ## Mağaza formları
 
 - [ ] App Privacy ve Data safety: ad, e-posta, kullanıcı fotoğrafı, kullanıcı içeriği. İzin verilen tarama fotoğrafı Google Gemini'ye gider.
-- [ ] Kullanıcı içeriği: şikâyet, engelleme ve moderasyon uygulamada var; destek adresi `https://<alan>/support`, e-posta yönetimdeki marka ve hukuki bilgilerden gelir.
+- [ ] Kullanıcı içeriği: paylaşmadan önce kural kabulü, gönderi ve kişi şikâyeti, engelleme ve moderasyon uygulamada var; destek adresi `https://<alan>/support`, e-posta yönetimdeki marka ve hukuki bilgilerden gelir.
 - [ ] İnceleme ekibi için kurucu veya admin olmayan test hesabı.
 - [ ] Ekran görüntüleri, açıklama, yaş derecelendirmesi. Görsellerin kullanım haklarını doğrulayın.
 

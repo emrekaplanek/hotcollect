@@ -57,7 +57,7 @@ public class FounderAndFeedbackTests
         var profile=await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/mine");var id=(Guid)profile!["public_id"]!;
         var input=new GarageInput((string)profile["username"]!,(string)profile["slug"]!,"Collector","Garage","","",true,false,false,false,false,false,true,true,[],0);
         (await owner.PutAsJsonAsync("/api/v1/community/mine",input)).EnsureSuccessStatusCode();
-        var post=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Harika koleksiyon",Garage:id));post.EnsureSuccessStatusCode();var content=(Guid)(await post.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
+        var post=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Harika koleksiyon",Garage:id,RulesAccepted:true));post.EnsureSuccessStatusCode();var content=(Guid)(await post.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         // Comments publish at once and notify the garage owner exactly once.
         async Task<JsonArray> Notices()=>(await owner.GetFromJsonAsync<JsonObject>("/api/v1/community/notices"))!["items"]!.AsArray();Assert.Single(await Notices());
         Assert.Equal(HttpStatusCode.Conflict,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+content,new CommunityDecision("Published","Tekrar",1))).StatusCode);Assert.Single(await Notices());

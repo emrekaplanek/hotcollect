@@ -10,6 +10,7 @@ import { details, moment } from "@/lib/tools";
 import { Badge, Button, Check2, confirm, Field, Grid, Panel, Resource, Row, Select, Sheet, Steps, T, Tap } from "@/ui/kit";
 import { fonts, radius } from "@/ui/theme";
 import { Avatar, RemoteImage, VehicleImage } from "@/ui/vehicle";
+import { RulesAcceptance, useRules } from "./rules";
 
 export const profileRoute = (username: string, list?: string) => (`/u/${encodeURIComponent(username)}` + (list ? `?list=${list}` : "")) as Href;
 const contentImage = (id: string) => `/community/content/${id}/image`;
@@ -176,6 +177,7 @@ export function Forum({ parent }: { parent?: string }) {
   const [page, setPage] = useState(1);
   const [body, setBody] = useState("");
   const [report, setReport] = useState<Data | null>(null);
+  const rules = useRules();
   const categories = useResource<Data[]>(parent ? null : "/community/categories");
   const state = useResource<Data>("/community/content?" + query({ page, parent, category: category || undefined }), revision);
   return (
@@ -206,7 +208,8 @@ export function Forum({ parent }: { parent?: string }) {
         <Panel>
           <T kind="h3">{_t("m_ed97e96e")}</T>
           <Field label={_t("m_8b3d7a8a")} multiline maxLength={3000} value={body} onChangeText={setBody} hint={_t("m_581cf79f", {p0: body.length})} />
-          <Button kind="primary" title={_t("m_5228efad")} loading={busy} disabled={!body.trim()} onPress={async () => (await act(() => request("/community/content", { kind: "Reply", body, title: "", parent }), _t("m_8b05c46c"))) && setBody("")} />
+          <RulesAcceptance rules={rules} />
+          <Button kind="primary" title={_t("m_5228efad")} loading={busy} disabled={!rules.accepted || !body.trim()} onPress={async () => (await act(() => request("/community/content", { kind: "Reply", body, title: "", parent, rulesAccepted: rules.accepted }), _t("m_8b05c46c"))) && setBody("")} />
         </Panel>
       ) : <Button title={_t("m_c9490244")} onPress={() => void signInTo(`/topic/${parent}`)} />}
       {report ? <ReportSheet content={report} close={() => setReport(null)} /> : null}

@@ -264,7 +264,8 @@ test("photo publication requires explicit consent and sends one moderation submi
     dialog.getByRole("button", { name: "Gönder", exact: true }),
   ).toBeDisabled();
   expect(writes).toHaveLength(0);
-  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("checkbox", { name: /kabul ediyorum/ }).check();
+  await dialog.getByRole("checkbox", { name: /^(?!.*kabul ediyorum)/ }).check();
   await dialog.getByRole("button", { name: "Gönder", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes).toHaveLength(1);

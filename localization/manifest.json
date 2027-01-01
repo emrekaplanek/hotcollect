@@ -2559,7 +2559,22 @@
     "scan.score": "common",
     "scan.artCarded": "common",
     "scan.artLoose": "common",
-    "scan.artBase": "common"
+    "scan.artBase": "common",
+    "privacy.profile": "legal",
+    "privacy.cardText": "legal",
+    "profile.report": "common",
+    "profile.reportHelp": "common",
+    "profile.reported": "common",
+    "rules.title": "legal",
+    "rules.respect": "legal",
+    "rules.unsafe": "legal",
+    "rules.privacy": "legal",
+    "rules.spam": "legal",
+    "rules.report": "legal",
+    "rules.accept": "common",
+    "rules.summary": "common",
+    "rules.read": "common",
+    "account.deleting": "common"
   },
   "namespaces": [
     "access",

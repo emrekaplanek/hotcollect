@@ -68,5 +68,13 @@
   "m_88e05a79": "{{p0}}, {{p1}} adresinde ve mobil uygulamalarda sunulan, model araç koleksiyoncuları için bağımsız bir uygulamadır. Hizmeti{{p2}} {{p3}} işletir.",
   "m_3ad2a9ae": "{{p0}} koleksiyonunu kaydetmeni, katalogda aramanı ve istersen paylaşmanı sağlar. Bağımsız bir uygulamadır; Mattel veya başka bir üreticiyle bağlantısı yoktur. Markalar ve katalog görselleri hak sahiplerine aittir.",
   "m_55901b02": "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu {{p0}}.",
-  "m_3311f5b2": "Kanunun 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, aktarıldığı kişileri bilme, otomatik analiz sonucuna itiraz etme ve zararının giderilmesini isteme hakkın var. Başvurunu {{p0}} adresine gönderebilirsin."
+  "m_3311f5b2": "Kanunun 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, aktarıldığı kişileri bilme, otomatik analiz sonucuna itiraz etme ve zararının giderilmesini isteme hakkın var. Başvurunu {{p0}} adresine gönderebilirsin.",
+  "rules.title": "Topluluk kuralları",
+  "rules.respect": "Hakaret, tehdit, taciz, zorbalık, nefret söylemi ve hedef gösterme yasaktır. Eleştiri ve farklı görüş serbesttir.",
+  "rules.unsafe": "Cinsel içerik, şiddet övgüsü, yasa dışı ürün veya işlem ve çocukların güvenliğini tehlikeye atan her türlü içerik yasaktır.",
+  "rules.privacy": "Kendinin veya başkasının telefonunu, adresini ya da başka kişisel bilgisini paylaşma. Fotoğrafta tanınabilir kişi bulunmasın.",
+  "rules.spam": "Spam, dolandırıcılık, başkasının kimliğine bürünme ve hak sahibi olmadığın fotoğraf yasaktır.",
+  "rules.report": "Uygunsuz paylaşımı “Şikâyet et” ile bildirebilir, bir kişiyi profilinden engelleyebilirsin. Şikâyetleri moderatörler inceler; kurala aykırı paylaşım kaldırılır, hesap kısıtlanabilir.",
+  "privacy.profile": "Profilin: kullanıcı adın, görünen adın, açıklaman ve varsa Google profil fotoğrafın topluluk profilinde herkese görünür. Profilini Ayarlarım ekranından özel yapabilirsin.",
+  "privacy.cardText": "Kartonetten okunan kısa metin, katalogda aramak için sunucumuza gönderilir ve saklanmaz. Android uygulamasında yazıyı Google ML Kit cihazında okur; Google yalnız cihaz modeli, uygulama sürümü, kuruluma özgü bir kimlik ve hata bilgisi gibi teknik verileri alır, fotoğrafı almaz."
 }

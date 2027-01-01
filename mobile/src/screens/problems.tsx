@@ -41,6 +41,23 @@ export function ReportProblem() {
   );
 }
 
+/** A person, not a post: it reaches the same admin list, so it needs no store of its own. */
+export function ReportPerson({ username, close }: { username: string; close: () => void }) {
+  useHCTranslation(["common","problems"]);
+
+  const { act, busy } = useApp();
+  const [reason, setReason] = useState("");
+  return (
+    <Sheet title={_t("profile.report")} close={close}>
+      <T kind="small">{_t("profile.reportHelp")}</T>
+      <Field label={_t("m_0bfd00e9")} multiline maxLength={1000} value={reason} onChangeText={setReason} />
+      <Button kind="primary" title={_t("m_5228efad")} loading={busy} disabled={!reason.trim()} onPress={async () => (await act(() => request("/problem-reports", {
+        message: `Kullanıcı şikâyeti: @${username}\n${reason.trim()}`, client: Platform.OS === "ios" ? "ios" : "android", appVersion: Constants.expoConfig?.version ?? "",
+      }), _t("profile.reported"))) && close()} />
+    </Sheet>
+  );
+}
+
 export function ProblemsScreen() {
   useHCTranslation(["common","problems"]);
 

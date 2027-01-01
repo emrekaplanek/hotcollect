@@ -68,7 +68,7 @@ public record GarageInput(string Username,string Slug,string DisplayName,string 
 public record SocialInput(bool Active);
 public record UsernameInput(string? Username);
 public record CoverInput(string? Cover);
-public record CommunityTextInput(string Kind,string Body,string Title="",Guid? Garage=null,Guid? Category=null,Guid? Parent=null,int Version=0,string PostType="Discussion",Guid? Variant=null,Guid? Space=null,Guid? List=null,ScanImage? Image=null,bool PhotoConsent=false,bool RemovePhoto=false);
+public record CommunityTextInput(string Kind,string Body,string Title="",Guid? Garage=null,Guid? Category=null,Guid? Parent=null,int Version=0,string PostType="Discussion",Guid? Variant=null,Guid? Space=null,Guid? List=null,ScanImage? Image=null,bool PhotoConsent=false,bool RemovePhoto=false,bool RulesAccepted=false);
 public record CommunityDecision(string Decision,string Reason,int Version,bool? Locked=null,bool? Pinned=null,Guid? Category=null,bool PhotoReviewed=false);
 public record CategoryInput(string Name,bool AdminOnly,bool Archived,int Position);
 public record ReportTextInput(string Reason);

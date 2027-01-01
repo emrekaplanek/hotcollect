@@ -65,6 +65,7 @@ using Match = System.Text.RegularExpressions.Match;
         {
             var r = await c.GetAsync("/support?lang=" + lang); var html = WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()); Assert.Equal(HttpStatusCode.OK, r.StatusCode); Assert.Equal("noindex", r.Headers.GetValues("X-Robots-Tag").Single());
             Assert.Contains($"<html lang=\"{lang}\">", html); Assert.Single(Regex.Matches(html, "<h1>")); Assert.Contains(heading, html); Assert.Contains(steps, html); Assert.Contains("id=\"delete-account\"", html); Assert.Contains("href=\"#delete-account\"", html); Assert.Contains($"href=\"/{lang}/app#profile\"", html); Assert.Contains("Mattel", html);
+            Assert.Contains(lang == "tr" ? "yüklü olmasa da hesabını bu siteden silebilirsin" : "even if the app is not installed", html);
             if (email != "") Assert.Contains("href=\"mailto:" + email + "\"", html); else Assert.DoesNotContain("mailto:", html);
         }
         using var english = new HttpRequestMessage(HttpMethod.Get, "/support"); english.Headers.AcceptLanguage.ParseAdd("en-US"); Assert.Contains("<html lang=\"en\">", await (await c.SendAsync(english)).Content.ReadAsStringAsync());

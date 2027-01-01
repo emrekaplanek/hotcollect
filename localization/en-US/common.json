@@ -1638,5 +1638,12 @@
   "scan.score": "{{p0}} points",
   "scan.artCarded": "Scan a carded vehicle",
   "scan.artLoose": "Scan a loose vehicle",
-  "scan.artBase": "Scan the underside"
+  "scan.artBase": "Scan the underside",
+  "rules.accept": "I have read and accept the terms of use and the community rules.",
+  "rules.summary": "Insults, threats, harassment, hate speech, sexual content, sharing personal information and spam are not allowed.",
+  "rules.read": "Read the terms and rules",
+  "account.deleting": "Deleting…",
+  "profile.report": "Report this person",
+  "profile.reportHelp": "Briefly describe the inappropriate name, photo, description or behavior. Administrators review your report; the person you report does not see it.",
+  "profile.reported": "Your report was sent to the administrators."
 }

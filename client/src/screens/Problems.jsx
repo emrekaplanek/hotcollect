@@ -66,6 +66,55 @@ export function ReportProblem() {
   );
 }
 
+/** A person, not a post: it reaches the same admin list, so it needs no store of its own. */
+export function ReportPerson({ username }) {
+  useHCTranslation(["common","problems"]);
+
+  const { session, act, busy } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  if (!session?.authenticated) return null;
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>{_t("profile.report")}</button>
+      {open && (
+        <Modal title={_t("profile.report")} close={() => setOpen(false)}>
+          <form
+            className="form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const message = `Kullanıcı şikâyeti: @${username}\n${reason.trim()}`;
+              if (
+                await act(
+                  () => request("/problem-reports", { message, client: "web" }),
+                  _t("profile.reported"),
+                )
+              ) {
+                setReason("");
+                setOpen(false);
+              }
+            }}
+          >
+            <small>{_t("profile.reportHelp")}</small>
+            <label>{_t("m_0bfd00e9")}<textarea
+                rows={4}
+                maxLength={1000}
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            <div className="modal-actions">
+              <button type="button" onClick={() => setOpen(false)}>{_t("m_5ad62e9f")}</button>
+              <button className="primary" disabled={busy || !reason.trim()}>{_t("m_5228efad")}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 export default function AdminProblems() {
   useHCTranslation(["common","problems"]);
 

@@ -34,14 +34,38 @@ public class CommunityTests
     [PostgresFact] public async Task TextPublishesAtOnceProfanityIsBlockedAndRemovedEditsNeedReview()
     {
         using var f=new MvpFactory();using var author=f.Client();using var admin=f.Client("test-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();var p=Profile(Unique.Word(),true);await author.PutAsJsonAsync("/api/v1/community/mine",p);var garage=await PublicId(author);
-        var created=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Çok güzel bir koleksiyon.",Garage:garage));Assert.Equal(HttpStatusCode.OK,created.StatusCode);var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
+        var created=await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Çok güzel bir koleksiyon.",Garage:garage,RulesAccepted:true));Assert.Equal(HttpStatusCode.OK,created.StatusCode);var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;
         async Task<JsonArray> Comments()=> (await guest.GetFromJsonAsync<JsonObject>("/api/v1/community/content?garage="+garage))!["items"]!.AsArray();Assert.Single(await Comments());
-        Assert.Equal(HttpStatusCode.BadRequest,(await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Siiiktir git buradan.",Garage:garage))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await author.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Comment","Siiiktir git buradan.",Garage:garage,RulesAccepted:true))).StatusCode);
         Assert.Equal(HttpStatusCode.OK,(await author.PutAsJsonAsync("/api/v1/community/content/"+id,new CommunityTextInput("Comment","Yeni düzenleme.",Garage:garage,Version:1))).StatusCode);
         var comments=await Comments();Assert.Single(comments);Assert.Equal("Yeni düzenleme.",(string)comments[0]!["body"]!);
         Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Removed","Kural ihlali",2))).StatusCode);Assert.Empty(await Comments());
         Assert.Equal(HttpStatusCode.OK,(await author.PutAsJsonAsync("/api/v1/community/content/"+id,new CommunityTextInput("Comment","Düzelttim.",Garage:garage,Version:3))).StatusCode);Assert.Empty(await Comments());
         Assert.Equal(HttpStatusCode.Forbidden,(await author.GetAsync("/api/v1/community/moderation")).StatusCode);
+    }
+    [PostgresFact] public async Task PostsNeedTheRulesAndAReportIsResolvedByAModerator()
+    {
+        using var f=new MvpFactory();using var author=f.Client();using var member=f.Client("test-member-"+Guid.NewGuid());using var admin=f.Client("test-mod-"+Guid.NewGuid(),true);using var guest=f.CreateClient();guest.DefaultRequestHeaders.Add("X-HotCollect","1");
+        await author.PutAsJsonAsync("/api/v1/community/mine",Profile(Unique.Word(),true));await member.PutAsJsonAsync("/api/v1/community/mine",Profile(Unique.Word(),true));var garage=await PublicId(author);
+        var post=new CommunityTextInput("Comment","Kural denemesi "+Unique.Word(),Garage:garage);
+        // Without the acceptance nothing is stored, for a new member or an old one.
+        var refused=await author.PostAsJsonAsync("/api/v1/community/content",post);Assert.Equal(HttpStatusCode.BadRequest,refused.StatusCode);Assert.Contains("community rules",(string)(await refused.Content.ReadFromJsonAsync<JsonObject>())!["error"]!);
+        async Task<JsonArray> Seen(HttpClient c)=>(await c.GetFromJsonAsync<JsonObject>("/api/v1/community/content?garage="+garage))!["items"]!.AsArray();Assert.Empty(await Seen(guest));
+        var created=await author.PostAsJsonAsync("/api/v1/community/content",post with{RulesAccepted=true});created.EnsureSuccessStatusCode();var id=(Guid)(await created.Content.ReadFromJsonAsync<JsonObject>())!["id"]!;Assert.Single(await Seen(member));
+        Assert.Equal(HttpStatusCode.BadRequest,(await member.PostAsJsonAsync("/api/v1/community/content",new CommunityTextInput("Reply","Yanıt",Parent:id))).StatusCode);
+
+        var report=new ReportTextInput("Hakaret içeriyor");Assert.Equal(HttpStatusCode.Unauthorized,(await guest.PostAsJsonAsync($"/api/v1/community/content/{id}/reports",report)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,(await member.PostAsJsonAsync($"/api/v1/community/content/{id}/reports",report)).StatusCode);Assert.Equal(HttpStatusCode.Conflict,(await member.PostAsJsonAsync($"/api/v1/community/content/{id}/reports",report)).StatusCode);
+        // The queue is oldest first and shared with other tests, so every page is read.
+        async Task<JsonNode?> Waiting(){for(var page=1;;page++){var items=(await admin.GetFromJsonAsync<JsonArray>("/api/v1/community/moderation?status=Reported&page="+page))!;if(items.FirstOrDefault(x=>id==(Guid)x!["id"]!) is {} hit)return hit;if(items.Count==0)return null;}}
+        Assert.Equal(1,(int)(await Waiting())!["reports"]!);var detail=await admin.GetFromJsonAsync<JsonObject>("/api/v1/community/moderation/"+id);Assert.Equal("Hakaret içeriyor",(string)detail!["reports"]![0]!["reason"]!);
+        Assert.Equal(HttpStatusCode.NoContent,(await admin.PutAsJsonAsync("/api/v1/community/moderation/"+id,new CommunityDecision("Removed","Kural ihlali",1))).StatusCode);
+        Assert.Null(await Waiting());Assert.Empty(await Seen(guest));detail=await admin.GetFromJsonAsync<JsonObject>("/api/v1/community/moderation/"+id);Assert.True((bool)detail!["reports"]![0]!["resolved"]!);
+
+        // Blocking hides the author's posts from the member at once.
+        var second=await author.PostAsJsonAsync("/api/v1/community/content",post with{Body="İkinci paylaşım "+Unique.Word(),RulesAccepted=true});second.EnsureSuccessStatusCode();Assert.Single(await Seen(member));
+        Assert.Equal(HttpStatusCode.NoContent,(await member.PutAsJsonAsync($"/api/v1/community/garages/{garage}/block",new SocialInput(true))).StatusCode);
+        var hidden=await member.GetAsync("/api/v1/community/content?garage="+garage);Assert.True(hidden.StatusCode==HttpStatusCode.NotFound||(await hidden.Content.ReadFromJsonAsync<JsonObject>())!["items"]!.AsArray().Count==0);Assert.Single((await member.GetFromJsonAsync<JsonArray>("/api/v1/community/blocks"))!);
     }
     [Theory]
     [InlineData("Bu araç sıkıştırılmış kutuda geldi.",false)]

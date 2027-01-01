@@ -68,5 +68,13 @@
   "m_88e05a79": "{{p0}} is an independent application for model car collectors, available at {{p1}} and in mobile applications. The service is operated by{{p2}}{{p3}}.",
   "m_3ad2a9ae": "{{p0}} lets you record your collection, search the catalog and share if you wish. It is an independent application and has no connection with Mattel or any other manufacturer. Trademarks and catalog images belong to their respective owners.",
   "m_55901b02": "The data controller under Turkish Personal Data Protection Law No. 6698 (KVKK) is {{p0}}.",
-  "m_3311f5b2": "Under Article 11 of the Law, you have the right to learn whether your data is processed, request information, request its correction or deletion, know the parties it is transferred to, object to the result of automated analysis and request compensation for damage. You can send your application to {{p0}}."
+  "m_3311f5b2": "Under Article 11 of the Law, you have the right to learn whether your data is processed, request information, request its correction or deletion, know the parties it is transferred to, object to the result of automated analysis and request compensation for damage. You can send your application to {{p0}}.",
+  "rules.title": "Community rules",
+  "rules.respect": "Insults, threats, harassment, bullying, hate speech and targeting people are not allowed. Criticism and different opinions are fine.",
+  "rules.unsafe": "Sexual content, praise of violence, illegal goods or activities and anything that endangers children are not allowed.",
+  "rules.privacy": "Do not share your own or anyone else’s phone number, address or other personal information. Photos must not show recognizable people.",
+  "rules.spam": "Spam, fraud, impersonation and photos you have no right to use are not allowed.",
+  "rules.report": "You can report a post with “Report” and block a person from their profile. Moderators review reports; content that breaks the rules is removed and the account may be restricted.",
+  "privacy.profile": "Your profile: your username, display name, description and Google profile photo, if you have one, are visible to everyone on your community profile. You can make your profile private in Settings.",
+  "privacy.cardText": "The short text read from the card is sent to our server to search the catalog and is not stored. In the Android app, Google ML Kit reads the text on your device; Google receives only technical data such as the device model, app version, a per-installation identifier and error details, not the photo."
 }
