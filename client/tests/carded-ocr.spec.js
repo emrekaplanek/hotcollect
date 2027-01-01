@@ -676,6 +676,9 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // The device's matches were wrong, so with permission AI takes the second look.
+  // The permission starts unticked, so it is offered beside the matches too.
+  await expect(page.getByText("Aynı fotoğrafı bir kez daha oku")).toBeVisible();
+  await page.locator(".consent input").check();
   await expect(page.getByText("Bu kez yapay zekâ incelesin")).toBeVisible();
   await page.getByRole("button", { name: "Yeniden tara", exact: true }).click();
   await expect.poll(() => observed.analyses.length).toBe(1);
