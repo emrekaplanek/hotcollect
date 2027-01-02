@@ -2603,7 +2603,12 @@
     "release.production": "common",
     "release.test": "common",
     "release.local": "common",
-    "release.unknown": "common"
+    "release.unknown": "common",
+    "seriesNavigation.owned": "common",
+    "seriesNavigation.all": "common",
+    "seriesNavigation.visit": "common",
+    "seriesNavigation.back": "common",
+    "seriesNavigation.open": "common"
   },
   "namespaces": [
     "access",

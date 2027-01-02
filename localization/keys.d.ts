@@ -1,4 +1,10 @@
 export type MessageKey =
+  | "seriesNavigation.owned"
+  | "seriesNavigation.all"
+  | "seriesNavigation.visit"
+  | "seriesNavigation.back"
+  | "seriesNavigation.open"
+
   | "release.title"
   | "release.version"
   | "release.environment"

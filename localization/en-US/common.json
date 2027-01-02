@@ -1672,5 +1672,10 @@
   "release.production": "Production",
   "release.test": "Test",
   "release.local": "Local",
-  "release.unknown": "Unknown"
+  "release.unknown": "Unknown",
+  "seriesNavigation.owned": "Your other cars from this series",
+  "seriesNavigation.all": "View full series",
+  "seriesNavigation.visit": "View cars in {{series}}",
+  "seriesNavigation.back": "Back to series",
+  "seriesNavigation.open": "Open {{name}}"
 }

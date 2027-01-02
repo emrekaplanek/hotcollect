@@ -37,6 +37,7 @@ import {
   addCollectionWithGarages,
   readStored,
   writeStored,
+  VEHICLE_RETURN,
 } from "./lib";
 import {
   Empty,
@@ -507,7 +508,13 @@ function AppScreens() {
     )
       track("add_to_wishlist");
   }
-  const open = (item) => go("vehicle/" + item.variant_id);
+  const open = (item, back = null) => {
+    try {
+      if (back) sessionStorage.setItem(VEHICLE_RETURN, JSON.stringify({ ...back, variant: item.variant_id }));
+      else sessionStorage.removeItem(VEHICLE_RETURN);
+    } catch {}
+    go("vehicle/" + item.variant_id);
+  };
   const value = {
     session,
     loadSession,

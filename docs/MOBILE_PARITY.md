@@ -294,3 +294,4 @@ Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullan
 | FEEDBACK-02 | Katalog mesajı ve tüm varyantlara geçiş | Implemented | Implemented | Ortak matcher ve katalog API; beş aday sınırı korunur |
 | FEEDBACK-03 | Yasal bağlantılar, kompakt butonlar, boş sayfalama | Implemented | Implemented | [Kapsam](MOBILE_FEEDBACK.md); native Steps mevcut davranışı korunur |
 | FEEDBACK-04 | Aranabilir ikonlu admin menüsü ve aday fotoğraf galerisi | Implemented | Implemented | Shared native gallery; RBAC değişmez, gerçek cihaz bekliyor |
+| SERIES-NAV-01 | Araç detayında seri bağlantısı ve aynı seriden sahip olunanların mini kartları | Implemented | Pending | Web Playwright; native kapsamına bu çalışmada alınmadı. Gerçek iPhone Safari testi yok. |

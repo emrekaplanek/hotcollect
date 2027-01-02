@@ -200,3 +200,9 @@ Web ve native aynı `localization/` kaynaklarını kullanır; [I18N](I18N.md). D
 Dil seçici web ve native'de küre ikonu + TR / EN kısaltması + açılır ok ile kompakt gösterilir. Web native HTML select kullanır; erişilebilir adı Dil / Language ve seçeneklerin tam isimleri korunur. Dokunma yüksekliği en az 44px; renkler mevcut açık/koyu tema token'larından gelir. Dil tercihi/senkronizasyon davranışı değişmez.
 
 Telefon kullanım geri bildirimleri: [MOBILE_FEEDBACK](MOBILE_FEEDBACK.md). Kartonetsiz taramada iki ayrı açı kutusu, üç satırlık açılır izin metni ve tüm çeşitler için katalog geçişi kullanılır. Admin menüsü ikonlu/aranabilir; benzer araç fotoğrafları açılır galeride incelenir.
+
+### Araç detayından seri gezinmesi
+
+Araç detayındaki resmî seri adı tıklanabilir bir etikettir; `#series` ekranına seri adı + yıl + segment kapsamıyla gider. Aynı adlı başka yıllar/ürün grupları karıştırılmaz, null kapsam alanları URL'de uydurulmaz. Seri ekranı mevcut API ile tüm varyantları sahip olunanlar önce gösterir; doğrulanmamış kapsamın yüzdesi üretilmez.
+
+Detayın altında «Bu seriden koleksiyonundakiler» yatay küçük kartları bulunur. Mevcut koleksiyon API'si `stat=seriesScope`, `pageSize=7` ile yalnız kullanıcının kayıtlarını getirir; açık varyant çıkarılıp en fazla altısı gösterilir. SKU/ad benzerliğiyle birleştirilmez, mevcut VehicleImage fotoğraf/placeholder davranışı kullanılır. Başka araç yoksa boş vitrin çizilmez; seri etiketi kullanılabilir kalır. Karttan açılan aracın geri bağlantısı seriye döner; seri sayfalaması korunur. Katalogdan normal araç açılması önceki seri dönüş bağlamını temizler. Türkçe/İngilizce, tema, klavye ve 44px seri bağlantısı korunur.

@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import { VehicleCard, Pager } from "../components";
+import { openFromSeries } from "./SeriesRelated";
 export default function SeriesDetail() {
   useHCTranslation(["common","seriesdetail"]);
 
   const { revision, open, collect, chooseList } = useApp();
   const scope = new URLSearchParams(location.hash.split("?")[1] || "");
-  const [page, setPage] = useState(1);
+  const requestedPage = Number(scope.get("page") || 1);
+  const [page, setPage] = useState(Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 100000 ? requestedPage : 1);
   const query = new URLSearchParams({
     name: scope.get("name") || "",
     ...(scope.has("year") ? { year: scope.get("year") } : {}),
@@ -50,7 +52,7 @@ export default function SeriesDetail() {
                 <VehicleCard
                   key={item.variant_id}
                   item={item}
-                  open={open}
+                  open={item => { const back = new URLSearchParams(scope); back.set("page", String(page)); openFromSeries(item, "#series?" + back, open); }}
                   collect={collect}
                   pickList={chooseList}
                 />

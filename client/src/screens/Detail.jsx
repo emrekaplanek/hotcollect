@@ -9,6 +9,7 @@ import {
   Check,
   PencilLine,
   Plus,
+  ArrowUpRight,
 } from "lucide-react";
 import { useApp, useResource, Resource } from "../App";
 import AdSlot from "../AdSlot";
@@ -26,6 +27,7 @@ import { GarageQuickPick } from "./AccountMenu";
 import PhotoContribution from "./PhotoContribution";
 import CatalogChangeRequest from "./CatalogChangeRequest";
 import { SPEC_GROUPS } from "../catalogFields";
+import SeriesRelated, { seriesHref, seriesScope } from "./SeriesRelated";
 // "In my collection" badge on the title row; the tooltip explains it and links to the copies.
 function OwnedBadge({ item }) {
   useHCTranslation(["common","detail"]);
@@ -87,19 +89,19 @@ export default function Detail({ id }) {
               try {
                 back = JSON.parse(sessionStorage.getItem(VEHICLE_RETURN));
               } catch {}
-              const fromGarage =
+              const hasReturn =
                 back?.variant?.toLowerCase() === String(id).toLowerCase();
               return (
                 <a
                   href={
-                    fromGarage
+                    hasReturn
                       ? back.href
                       : sessionStorage.getItem(LAST_CATALOG) || "#catalog"
                   }
                   className="back-link"
                 >
                   <ArrowLeft size={16} aria-hidden="true" />{" "}
-                  {fromGarage ? back.label : _t("m_99d0011f")}
+                  {hasReturn ? back.kind === "series" ? _t("seriesNavigation.back") : back.label : _t("m_99d0011f")}
                 </a>
               );
             })()}
@@ -151,7 +153,7 @@ export default function Detail({ id }) {
                   {item.owned && <OwnedBadge item={item} />}
                 </div>
                 <div className="detail-chips">
-                  {c.series_name && <span>{c.series_name}</span>}
+                  {typeof c.series_name === "string" && c.series_name.trim() && <a className="detail-series-link" href={seriesHref(c)} aria-label={_t("seriesNavigation.visit", {series: c.series_name})}>{c.series_name}<ArrowUpRight size={15} aria-hidden="true"/></a>}
                   {c.body_color && (
                     <span className="vehicle-color">
                       <ColorDot name={c.body_color} />
@@ -225,6 +227,7 @@ export default function Detail({ id }) {
               </section>
             </div>
             <AdSlot placement="detail" />
+            {session.authenticated && typeof c.series_name === "string" && c.series_name.trim() && <SeriesRelated key={seriesScope(c).toString()} catalog={c} currentId={item.variant_id}/>}
             {add && (
               <Modal
                 title={

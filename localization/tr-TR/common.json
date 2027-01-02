@@ -1672,5 +1672,10 @@
   "release.production": "Canlı",
   "release.test": "Test",
   "release.local": "Yerel",
-  "release.unknown": "Belirlenmemiş"
+  "release.unknown": "Belirlenmemiş",
+  "seriesNavigation.owned": "Bu seriden koleksiyonundakiler",
+  "seriesNavigation.all": "Serinin tüm araçları",
+  "seriesNavigation.visit": "{{series}} serisinin araçlarını gör",
+  "seriesNavigation.back": "Seriye dön",
+  "seriesNavigation.open": "{{name}} aracını aç"
 }
