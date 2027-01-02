@@ -442,7 +442,7 @@ export default function Scan() {
                 detail={_t("m_5051edda")}
               />
               <h2>{_t("m_9e4a86e9")}</h2>
-              <div className="vehicle-grid">
+              <div className="vehicle-grid scan-candidate-grid">
                 {read.map((item) => (
                   <VehicleCard
                     key={item.variant_id}
@@ -543,8 +543,8 @@ export default function Scan() {
               </details>
               {result.result.matches.length > 0 && result.result.ai.features?.modelName && <a className="button" href={"#catalog?q="+encodeURIComponent(result.result.ai.features.modelName)}>{_t("feedback.allVariants")}</a>}
               {result.result.matches.length ? (
-                <div className="vehicle-grid">
-                  {result.result.matches.map((m) => (
+                <div className="vehicle-grid scan-candidate-grid">
+                  {result.result.matches.slice(0, 5).map((m) => (
                     <div key={m.variantId}>
                       <VehicleCard
                         item={{
@@ -553,6 +553,8 @@ export default function Scan() {
                           catalog: m.catalog,
                         }}
                         open={open}
+                        className="scan-candidate-card"
+                        compare={false}
                         extra={
                           <>
                             <button onClick={() => setAdd(m)}>{_t("m_e3300f5d")}</button>

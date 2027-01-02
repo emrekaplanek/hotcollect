@@ -479,24 +479,25 @@ export default function CardedScan({ image, onBusy, replace }) {
       )}
       {matches.length > 0 && (
         <>
-          <div className="vehicle-grid">
+          <div className="vehicle-grid scan-candidate-grid">
             {matches.map((item) => (
               <VehicleCard
                 key={item.variant_id}
                 item={item}
                 open={setSelected}
+                className="scan-candidate-card"
+                compare={false}
+                metadata={
+                  <div className="scan-candidate-meta">
+                    {item.catalog.wheel_types && <p title={item.catalog.wheel_types}>{item.catalog.wheel_types}</p>}
+                    {item.catalog.sku && <span>{item.catalog.sku}</span>}
+                  </div>
+                }
                 extra={
-                  <>
-                    <p>
-                      {[item.catalog.wheel_types, item.catalog.sku]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
                     <button
-                      className="primary full"
+                      className="primary scan-candidate-select"
                       onClick={() => setSelected(item)}
                     >{_t("m_f45a2573")}</button>
-                  </>
                 }
               />
             ))}

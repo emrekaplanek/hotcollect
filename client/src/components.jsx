@@ -166,14 +166,14 @@ export function Skeleton() {
     </div>
   );
 }
-export function VehicleCard({ item, open, collect, pickList, extra }) {
+export function VehicleCard({ item, open, collect, pickList, extra, className = "", metadata, compare = true }) {
   useHCTranslation(["common"]);
 
   const { comparisonIds, toggleComparison } = useApp();
   const c = item.catalog || {};
   const rare = c.rarity;
   return (
-    <article className="vehicle-card">
+    <article className={`vehicle-card ${className}`.trim()}>
       <button
         className="vehicle-open"
         onClick={() => open(item)}
@@ -215,6 +215,7 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           </p>
         </div>
       </button>
+      {metadata}
       <footer>
         {extra}
         {collect && (
@@ -232,7 +233,7 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
             <span className="label-short" aria-hidden="true">{_t("m_9c45e5e6")}</span>
           </button>
         )}
-        <button
+        {compare && <button
           className="icon-button compare-toggle"
           aria-pressed={comparisonIds.includes(item.variant_id)}
           onClick={() => toggleComparison(item.variant_id)}
@@ -244,7 +245,7 @@ export function VehicleCard({ item, open, collect, pickList, extra }) {
           }
         >
           <ArrowLeftRight size={18} aria-hidden="true" />
-        </button>
+        </button>}
         {pickList && (
           <button
             className="card-list"

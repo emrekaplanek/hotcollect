@@ -41,8 +41,26 @@ async function setup(
     contributionReserved = false,
     archivePhoto = false,
     labelFallbackText = null,
+    longLabels = false,
+    aiMatches = false,
   } = {},
 ) {
+  const candidates = longLabels
+    ? variants.map((v, i) => ({
+        ...v,
+        catalog: {
+          ...v.catalog,
+          title: "'98 SUBARU IMPREZA 22B-STI VERSION",
+          wheel_types: i
+            ? "10SP 10-Spoke"
+            : "RR-5SPM Real Riders 5-Spoke Modern",
+          sku: i ? "HCY04" : "HKF16",
+          series_name: "Rally Champs",
+          release_year: 2023,
+          rarity: i === 1 ? "Treasure Hunt" : null,
+        },
+      }))
+    : variants;
   const observed = {
     diagnostics: [],
     analyses: [],
@@ -110,12 +128,15 @@ async function setup(
                   isMock: mockResult,
                   features: { suggestedAngles: ["Base"], ...aiFeatures },
                 },
-                matches: mockResult
-                  ? variants.map((v) => ({
-                      variantId: v.variant_id,
-                      catalog: v.catalog,
-                    }))
-                  : [],
+                matches:
+                  mockResult || aiMatches
+                    ? candidates.map((v) => ({
+                        variantId: v.variant_id,
+                        catalog: v.catalog,
+                        score: 90,
+                        reasons: [],
+                      }))
+                    : [],
               },
             },
           })
@@ -149,7 +170,7 @@ async function setup(
               : url.searchParams.has("ocrSku")));
       return route.fulfill({
         json: {
-          items: found ? variants.slice(0, 5) : [],
+          items: found ? candidates.slice(0, 5) : [],
           total: found ? 6 : 0,
           page: 1,
           pageSize: 5,
@@ -311,7 +332,9 @@ test("unreadable card uses exactly the same photo once with consent, including a
   await shot("scan-idle");
   await page.getByRole("checkbox").check();
   await start(page);
-  await expect(page.getByRole("heading", { name: "Eşleşme bulunamadı" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Eşleşme bulunamadı" }),
+  ).toBeVisible();
   await shot("scan-done");
   expect(observed.analyses).toEqual([
     {
@@ -373,8 +396,12 @@ for (const provider of [429, 502, 504])
     await expect(page.locator(".vehicle-card")).toHaveCount(5);
     expect(observed.analyses).toHaveLength(1);
     expect(observed.writes).toHaveLength(0);
-    await expect(page.getByRole("button", { name: "Atla", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Fotoğrafı değiştir", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Atla", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Fotoğrafı değiştir", exact: true }),
+    ).toBeVisible();
   });
 test("loose scan without readable text goes on to Gemini and the Base follow-up", async ({
   page,
@@ -454,7 +481,9 @@ test("method banner shows AI while waiting and labels an empty real result accur
   await expect(page.locator(".scan-outcome")).toContainText(
     "AI taraması · Tamamlandı",
   );
-  await expect(page.getByRole("heading", { name: "Eşleşme bulunamadı" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Eşleşme bulunamadı" }),
+  ).toBeVisible();
   expect(observed.analyses).toHaveLength(1);
 });
 for (const mockResult of [true, false])
@@ -606,11 +635,7 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await expect(
     page.getByRole("heading", { name: "Aracını seç", exact: true }),
   ).toBeVisible();
-  for (const name of [
-    "Analizi Başlat",
-    "Koleksiyonuma Ekle",
-    "Listeme Ekle",
-  ])
+  for (const name of ["Analizi Başlat", "Koleksiyonuma Ekle", "Listeme Ekle"])
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
       0,
     );
@@ -700,7 +725,9 @@ test("a car AI names but the catalog lacks is reported with that name, still edi
   ).toHaveCount(0);
   await start(page);
   const outcome = page.locator(".scan-outcome");
-  await expect(outcome).toContainText("Katalogda güvenilir bir eşleşme bulunamadı");
+  await expect(outcome).toContainText(
+    "Katalogda güvenilir bir eşleşme bulunamadı",
+  );
   await expect(outcome).toContainText("Fiat 500 Topolino");
   await expect(outcome).toBeInViewport();
   if (process.env.SHOTS)
@@ -789,3 +816,80 @@ test("a code typed by hand without a result starts the report", async ({
   await expect(page.getByLabel("Araç adı")).toHaveValue("");
   expect(observed.analyses).toHaveLength(0);
 });
+
+for (const mode of ["OCR", "Carded AI", "Loose AI"])
+  test(`${mode} candidates keep long names and wheel details above full-width actions`, async ({
+    page,
+  }) => {
+    const { observed, upload } = await setup(page, {
+      longLabels: true,
+      text: mode === "OCR" ? ["CFH97"] : [],
+      aiMatches: true,
+      aiFeatures: { suggestedAngles: [] },
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await upload(mode === "Loose AI" ? "Loose" : "Carded");
+    if (mode !== "OCR") await page.getByRole("checkbox").check();
+    await start(page);
+    const cards = page.locator(".scan-candidate-card");
+    await expect(cards).toHaveCount(5);
+    for (const width of [320, 375, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate(
+          (t) => (document.documentElement.dataset.theme = t),
+          theme,
+        );
+        for (const card of await cards.all()) {
+          const box = await card.boundingBox();
+          expect(box.height).toBeLessThan(550);
+          await expect(card.locator("h3")).toHaveText(
+            "'98 SUBARU IMPREZA 22B-STI VERSION",
+          );
+          await expect(card.locator(".compare-toggle")).toHaveCount(0);
+          for (const action of await card.locator("footer button").all()) {
+            const rect = await action.boundingBox();
+            const expected = await action.evaluate(e => {
+              const footer=e.closest('footer'), style=getComputedStyle(footer);
+              return footer.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+            });
+            expect(Math.abs(rect.width - expected)).toBeLessThanOrEqual(1);
+            expect(rect.height).toBeGreaterThanOrEqual(44);
+            expect(rect.height).toBeLessThan(100);
+          }
+          const footer = await card.locator("footer").boundingBox(),
+            copy = await card.locator(".vehicle-copy").boundingBox();
+          expect(footer.y).toBeGreaterThanOrEqual(copy.y + copy.height - 1);
+          if (mode !== "Loose AI") {
+            const meta = await card
+              .locator(".scan-candidate-meta")
+              .boundingBox();
+            expect(meta.width).toBeGreaterThan(box.width - 3);
+            expect(footer.y).toBeGreaterThanOrEqual(meta.y + meta.height - 1);
+          }
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        if (width === 390)
+          await page.screenshot({
+            path: `../artifacts/scan-results-${mode.replaceAll(" ", "-")}-${theme}-${test.info().project.name}.png`,
+            fullPage: true,
+          });
+      }
+    }
+    expect(observed.analyses).toHaveLength(mode === "OCR" ? 0 : 1);
+    expect(observed.writes).toHaveLength(0);
+    if (mode !== "Loose AI") {
+      await cards
+        .first()
+        .getByRole("button", { name: "Bu araç", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Seçtiğin araç" }),
+      ).toBeVisible();
+      expect(observed.writes).toHaveLength(0);
+    }
+  });

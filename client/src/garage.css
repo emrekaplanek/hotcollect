@@ -4375,3 +4375,17 @@ body, #root, .app-shell { min-width: 0; max-width: 100%; }
 @media(max-width:639px) {
   .top-actions .more-menu > div { position: fixed; left: var(--space-sm); right: var(--space-sm); top: calc(var(--topbar-height) + env(safe-area-inset-top,0px) + 4px); width: auto; max-height: min(70dvh, calc(100dvh - var(--topbar-height) - env(safe-area-inset-bottom,0px) - 80px)); }
 }
+
+/* Scan candidates keep descriptive text outside their action row. */
+.scan-candidate-grid { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); align-items: stretch; }
+.scan-candidate-card { display: flex; flex-direction: column; }
+.scan-candidate-card .vehicle-copy { padding: 10px 10px 4px; min-width: 0; }
+.scan-candidate-card .vehicle-copy h3 { font-size: 14px; line-height: 1.4; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.scan-candidate-card .vehicle-copy p { line-height: 1.4; }
+.scan-candidate-meta { min-width: 0; padding: 0 10px 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.scan-candidate-meta p { margin: 0 0 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+.scan-candidate-meta > span { display: block; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.scan-candidate-card footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: auto; padding: 0 10px 10px; }
+.scan-candidate-card footer button { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px 6px; font-size: 14px; line-height: 1.35; white-space: normal; word-break: normal; }
+.scan-candidate-card footer .scan-candidate-select { white-space: nowrap; }
+@media(min-width:768px) { .scan-candidate-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }

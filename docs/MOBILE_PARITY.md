@@ -296,3 +296,4 @@ Kartonet okuma web ve mobilde aynı ad kurallarını ve arama sırasını kullan
 | FEEDBACK-04 | Aranabilir ikonlu admin menüsü ve aday fotoğraf galerisi | Implemented | Implemented | Shared native gallery; RBAC değişmez, gerçek cihaz bekliyor |
 | SERIES-NAV-01 | Araç detayında seri bağlantısı ve aynı seriden sahip olunanların mini kartları | Implemented | Pending | Web Playwright; native kapsamına bu çalışmada alınmadı. Gerçek iPhone Safari testi yok. |
 | SCAN-UX-WEB-02 | Kompakt tarama görünümü, Atla kaldırma ve sayfa taşma sınırları | Implemented | N/A | Web yerleşimi; Chrome kontrolleri, gerçek iPhone Safari doğrulanmadı. |
+| SCAN-RESULT-WEB-03 | Tarama adaylarında metadata/aksiyon ayrımı ve tam genişlikte seçim | Implemented | N/A | Web flex yerleşimi düzeltildi; native görünüm bu çalışmanın kapsamında değil. |
