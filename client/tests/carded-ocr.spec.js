@@ -352,7 +352,7 @@ test("no consent means no upload; explicit Gemini choice reuses the photo", asyn
   expect(observed.analyses[0].images[0].data).toBe(firstPhoto);
 });
 for (const provider of [429, 502, 504])
-  test(`Gemini ${provider} keeps manual search and skip available without retry`, async ({
+  test(`Gemini ${provider} keeps manual search and photo replacement available without retry`, async ({
     page,
   }) => {
     const { observed, upload } = await setup(page, { text: [], provider });
@@ -373,8 +373,8 @@ for (const provider of [429, 502, 504])
     await expect(page.locator(".vehicle-card")).toHaveCount(5);
     expect(observed.analyses).toHaveLength(1);
     expect(observed.writes).toHaveLength(0);
-    await page.getByRole("button", { name: "Atla", exact: true }).click();
-    await expect(page).toHaveURL(/#catalog(\?seed=\w+)?$/);
+    await expect(page.getByRole("button", { name: "Atla", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Fotoğrafı değiştir", exact: true })).toBeVisible();
   });
 test("loose scan without readable text goes on to Gemini and the Base follow-up", async ({
   page,
@@ -620,19 +620,20 @@ test("matched carded scan shows a simple choice and reveals actions only after s
   await expect(page.getByText("Doğru aracı seç.", { exact: true })).toHaveCount(
     0,
   );
-  // Every way to go on is in sight and equally large.
+  // Recovery actions stay visible and compact with usable touch targets.
   const sizes = [];
   for (const name of [
     "Elle ara",
     "Yeniden tara",
     "Fotoğrafı değiştir",
     "Koleksiyonda eksik, bildir",
-    "Atla",
   ]) {
     const option = page.getByRole("button", { name, exact: true });
     await expect(option).toBeVisible();
     const box = await option.boundingBox();
-    sizes.push(Math.round(box.width) + "x" + Math.round(box.height));
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeLessThanOrEqual(112);
+    sizes.push(Math.round(box.width));
   }
   expect(new Set(sizes).size).toBe(1);
   await expect(

@@ -6,7 +6,6 @@ import {
   RotateCcw,
   ScanSearch,
   Search,
-  SkipForward,
 } from "lucide-react";
 import { useApp, go } from "../App";
 import { request, details, variantDetails } from "../lib";
@@ -551,12 +550,6 @@ export default function CardedScan({ image, onBusy, replace }) {
           {stage === "done" && !identified && (!manual || query.trim() || seen) && (
             report("tile")
           )}
-          <ScanOption
-            icon={SkipForward}
-            title={_t("m_8f99ec17")}
-            hint={_t("m_d1c84c60")}
-            onClick={() => go("catalog")}
-          />
         </ScanOptions>
       )}
       {matches.length > 0 && !manual && <AdSlot placement="scan" />}

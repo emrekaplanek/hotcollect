@@ -1,4 +1,5 @@
 export type MessageKey =
+  | "scanLayout.changeType"
   | "seriesNavigation.owned"
   | "seriesNavigation.all"
   | "seriesNavigation.visit"

@@ -13,8 +13,8 @@
 }
 .scan-options > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-auto-rows: auto;
   gap: 12px;
   margin-top: 14px;
 }
@@ -22,11 +22,12 @@ button.scan-option {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 14px;
+  gap: 10px;
+  min-width: 0;
   width: 100%;
-  min-height: 78px;
+  min-height: 64px;
   margin: 0;
-  padding: 12px 16px;
+  padding: 10px 12px;
   border: 2px solid var(--accent);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -56,14 +57,14 @@ button.scan-option svg {
 }
 @media (max-width: 520px) {
   .scan-options > div {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   button.scan-option {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
-    padding: 12px;
+    padding: 10px;
   }
 }
 .scan-outcome {
@@ -109,3 +110,10 @@ button.scan-option svg {
   margin: 6px 0 0;
   color: var(--text);
 }
+
+.scan-option > span { min-width: 0; overflow-wrap: anywhere; }
+.scan-options { margin-top: 12px; padding-top: 12px; }
+.scan-options h3 { font-size: 16px; }
+.scan-option small { line-height: 1.3; }
+@media(max-width:520px) { .scan-option strong {font-size:14px;} .scan-option small {font-size:12px;} button.scan-option svg {width:20px;height:20px;} }
+.scan-option small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

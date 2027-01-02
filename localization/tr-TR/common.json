@@ -1677,5 +1677,6 @@
   "seriesNavigation.all": "Serinin tüm araçları",
   "seriesNavigation.visit": "{{series}} serisinin araçlarını gör",
   "seriesNavigation.back": "Seriye dön",
-  "seriesNavigation.open": "{{name}} aracını aç"
+  "seriesNavigation.open": "{{name}} aracını aç",
+  "scanLayout.changeType": "Tür seçimi"
 }

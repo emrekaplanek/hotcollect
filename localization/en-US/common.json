@@ -1677,5 +1677,6 @@
   "seriesNavigation.all": "View full series",
   "seriesNavigation.visit": "View cars in {{series}}",
   "seriesNavigation.back": "Back to series",
-  "seriesNavigation.open": "Open {{name}}"
+  "seriesNavigation.open": "Open {{name}}",
+  "scanLayout.changeType": "Scan type"
 }

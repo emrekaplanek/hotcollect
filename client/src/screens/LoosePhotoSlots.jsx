@@ -71,7 +71,7 @@ export default function LoosePhotoSlots({
                 </div>
               )}
               {n < 2 && (
-                <>
+                <div className="loose-photo-inputs">
                   <button
                     disabled={disabled || (!photo && images.length >= 3)}
                     aria-label={t(
@@ -81,16 +81,16 @@ export default function LoosePhotoSlots({
                     onClick={() => take(slot)}
                   >
                     <Camera size={17} />
-                    {t("m_d114cc60")}
+                    <span>{t("m_d114cc60")}</span>
                   </button>
                   <button
                     disabled={disabled || (!photo && images.length >= 3)}
                     onClick={() => gallery(slot)}
                   >
                     <ImageIcon size={17} />
-                    {t("m_74c4f5d3")}
+                    <span>{t("m_74c4f5d3")}</span>
                   </button>
-                </>
+                </div>
               )}
             </article>
           );

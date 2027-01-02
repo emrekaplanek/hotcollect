@@ -89,12 +89,11 @@ export default function Scan() {
     setRead([]);
     return () => reading.current?.abort();
   }, [type, images]);
-  // The analyse button is the next step after a photo, so it must be in sight.
+  const workspace = useRef(null);
+  // The picker may leave the page scrolled to an old button. Restore the compact
+  // photo + consent + analyse overview, rather than jumping past the photo.
   useEffect(() => {
-    if (images.length && (type === "Carded" || images.length >= 2))
-      document
-        .querySelector(".scan-analyze")
-        ?.scrollIntoView({ block: "nearest" });
+    if (images.length) workspace.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [images, quality]);
   function receive(image) {
     const slot=targetSlot.current || `Extra-${Date.now()}`;
@@ -249,22 +248,16 @@ export default function Scan() {
       </>
     );
   return (
-    <>
+    <div ref={workspace} className="scan-workspace" data-scan-type={type || "select"} data-has-photos={images.length > 0}>
       {hiddenInputs}
       <div className="page-heading">
         <div>
-          <h1>{_t("m_9f0fbc9c")}</h1>
+          <h1>{type ? _t(type === "Carded" ? "m_ba7e207f" : "m_b6d7d92e") : _t("m_9f0fbc9c")}</h1>
         </div>
-        {type && (
-          <button
-            disabled={type === "Carded" && analyzing}
-            onClick={() => {
-              setType(null);
-              setImages([]);
-              setResult(null);
-            }}
-          >{_t("m_4e81899d")}</button>
-        )}
+        {type && <div className="scan-header-actions">
+          <button className="scan-header-control" aria-label={_t("m_c7ed274b")} onClick={() => setGuide("help")}><HelpCircle size={19} aria-hidden="true"/><span>{_t("m_c7ed274b")}</span></button>
+          <button className="scan-header-control" aria-label={_t("scanLayout.changeType")} disabled={type === "Carded" && analyzing} onClick={() => { setType(null);setImages([]);setResult(null); }}><ArrowLeft size={19} aria-hidden="true"/><span>{_t("scanLayout.changeType")}</span></button>
+        </div>}
       </div>
       {!type ? (
         <>
@@ -302,13 +295,6 @@ export default function Scan() {
         </>
       ) : (
         <>
-          <div className="section-heading">
-            <h2>
-              {type === "Carded" ? _t("m_ba7e207f") : _t("m_b6d7d92e")}
-            </h2>
-            <button onClick={() => setGuide("help")}>
-              <HelpCircle size={18} />{_t("m_c7ed274b")}</button>
-          </div>
           {images.length ? (
             <>
               {type === "Loose" ? loosePhotos : <div className="scan-previews" data-count={images.length}>
@@ -702,7 +688,7 @@ export default function Scan() {
           />
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 function Guide({ type, angle, close, complete }) {

@@ -2608,7 +2608,8 @@
     "seriesNavigation.all": "common",
     "seriesNavigation.visit": "common",
     "seriesNavigation.back": "common",
-    "seriesNavigation.open": "common"
+    "seriesNavigation.open": "common",
+    "scanLayout.changeType": "common"
   },
   "namespaces": [
     "access",
